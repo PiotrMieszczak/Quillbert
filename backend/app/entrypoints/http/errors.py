@@ -6,13 +6,33 @@ from app.domain.shared import (
     DomainError,
     FileTooLarge,
     NotFound,
+    RateLimited,
     UnsupportedFileType,
     ValidationFailed,
 )
 from app.domain.sheets import StatsInvalid
+from app.ports.mcp import AddressRefused, McpError
 
 
 def register_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AddressRefused)
+    async def refused(_request: Request, _exc: AddressRefused) -> JSONResponse:
+        # One message for every refused address, so the API cannot map a network.
+        return JSONResponse(
+            status_code=422, content={"detail": "this address cannot be used"}
+        )
+
+    @app.exception_handler(McpError)
+    async def unreachable(_request: Request, exc: McpError) -> JSONResponse:
+        # The client's messages never carry the token or the URL.
+        return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+    @app.exception_handler(RateLimited)
+    async def limited(_request: Request, exc: RateLimited) -> JSONResponse:
+        return JSONResponse(
+            status_code=429, content={"detail": str(exc)}, headers={"Retry-After": "60"}
+        )
+
     @app.exception_handler(NotFound)
     async def not_found(_request: Request, exc: NotFound) -> JSONResponse:
         return JSONResponse(status_code=404, content={"detail": str(exc)})
