@@ -27,6 +27,11 @@ class Target:
         literal = f"[{self.ip}]" if ":" in self.ip else self.ip
         return f"https://{literal}:{self.port}{self.path}"
 
+    @property
+    def netloc(self) -> str:
+        """The Host header: the name, with the port when it is not the default."""
+        return self.host if self.port == 443 else f"{self.host}:{self.port}"
+
 
 def _public(address: str) -> bool:
     ip = ipaddress.ip_address(address)

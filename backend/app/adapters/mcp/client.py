@@ -31,8 +31,14 @@ class HttpMcpClient:
         max_bytes: int = 256 * 1024,
     ) -> None:
         # Redirects are never followed: a 3xx could point at a private address.
+        # No keep-alive: the pool keys on the IP we dial, so two hostnames on one
+        # IP could share a socket and send the second's token over a connection
+        # verified for the first. The read timeout tracks the deadline, not a
+        # second magic number.
         self._client = client or httpx.Client(
-            timeout=httpx.Timeout(5, connect=3), follow_redirects=False
+            timeout=httpx.Timeout(deadline_s, connect=3),
+            follow_redirects=False,
+            limits=httpx.Limits(max_keepalive_connections=0),
         )
         self._resolve = resolve
         self._deadline_s = deadline_s
@@ -77,7 +83,7 @@ class HttpMcpClient:
                 target.url,
                 json=body,
                 headers={
-                    "Host": target.host,
+                    "Host": target.netloc,
                     "Accept": "application/json, text/event-stream",
                     **headers,
                 },
@@ -164,7 +170,13 @@ def _event(buffer: bytes, wanted: Any) -> dict[str, Any] | None:
             if line.startswith(b"data:")
         )
         message = _json(data)
-        if isinstance(message, dict) and message.get("id") == wanted:
+        # A response, never a server-initiated request that happens to share the id.
+        if (
+            isinstance(message, dict)
+            and message.get("id") == wanted
+            and "method" not in message
+            and ("result" in message or "error" in message)
+        ):
             return message
     return None
 

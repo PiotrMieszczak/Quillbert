@@ -126,6 +126,42 @@ def test_every_request_goes_to_the_address_that_was_checked() -> None:
         assert "authorization" not in request.headers
 
 
+def test_host_header_carries_a_non_default_port() -> None:
+    """The guard allows a non-443 port: the Host header keeps it, SNI does not."""
+    seen: list[httpx.Request] = []
+
+    _client(_server(seen)).list_tools("https://mcp.example.com:8443/mcp", None)
+
+    assert all(r.headers["host"] == "mcp.example.com:8443" for r in seen)
+    assert all(r.extensions["sni_hostname"] == "mcp.example.com" for r in seen)
+
+
+def test_a_server_request_sharing_the_id_is_not_read_as_the_reply() -> None:
+    """A server-initiated request may reuse our id; only a response ends the read."""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        body = json.loads(request.content)
+        rid = body.get("id")
+        if rid is None:
+            return httpx.Response(202)
+        if body["method"] == "initialize":
+            result = {"jsonrpc": "2.0", "id": rid, "result": {"capabilities": {}}}
+            return httpx.Response(200, json=result, headers={"mcp-session-id": "s"})
+        collide = json.dumps({"jsonrpc": "2.0", "id": rid, "method": "roots/list"})
+        reply = json.dumps({"jsonrpc": "2.0", "id": rid, "result": {"tools": TOOLS}})
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=f"data: {collide}\n\ndata: {reply}\n\n".encode(),
+        )
+
+    tools = _client(httpx.MockTransport(handler)).list_tools(URL, None)
+
+    assert {tool.name for tool in tools} == {t["name"] for t in TOOLS}
+
+
 def test_call_tool_returns_text_blocks_only() -> None:
     result = {
         "content": [
