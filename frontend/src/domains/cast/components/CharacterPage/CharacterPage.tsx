@@ -10,7 +10,7 @@ import {
 } from "../../api/characters";
 import { useSheet } from "../../api/sheets";
 import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft } from "../../model/types";
-import { errorMessage, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
+import { errorMessage, Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
 import { StatBlock } from "../StatBlock";
 import styles from "./CharacterPage.module.css";
 
@@ -42,9 +42,9 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
   ["pronouns", "Pronouns"],
 ];
 
-/** One character, laid out like a sheet at the table: the stat block and story in the wide
- *  column, the facts beside it (docs/design/overview.md §4 → Detail views). The stat block
- *  follows the campaign system's sheet (ADR-0030). */
+/** One character: who they are, then tabs for the sheet, their story and the GM's notes
+ *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
+ *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
   const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose } = props;
   // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
@@ -161,46 +161,73 @@ export function CharacterPage(props: CharacterPageProps) {
       onSave={() => void save()}
       onDiscard={discard}
       onRemove={() => void remove()}
-      side={
-        <>
-          <Panel title="Details">
-            <NumberRow label="Level" value={shown.level} onChange={(value) => set("level", value)} min={0} max={99} />
-            {DETAILS.map(([key, label]) => (
-              <Row key={key} label={label} {...text(key)} />
-            ))}
-            <Row label="Tags" value={tags ?? shown.tags.join(", ")} onChange={setTags} maxLength={800} placeholder="Comma-separated" />
-          </Panel>
-          {shown.isPlayer && (
-            <Panel title="Player">
-              {PROFILE.map(([key, label]) => (
-                <Row key={key} label={label} {...profile(key)} />
-              ))}
-              <Prose label="Bonds" {...profile("bonds")} />
+      tabs={[
+        {
+          key: "sheet",
+          label: "Sheet",
+          content: sheet.data ? (
+            <StatBlock sheet={sheet.data} stats={shown.stats} onChange={(stats) => set("stats", stats)} />
+          ) : (
+            <Panel title="Sheet">
+              <p className={styles.note}>
+                {sheet.isError
+                  ? `Could not load the ${systemName} sheet. ${errorMessage(sheet.error)}`
+                  : sheet.data === null
+                    ? `No character sheet is saved for ${systemName} yet, so there is no stat block.`
+                    : "Loading the sheet…"}
+              </p>
             </Panel>
-          )}
-          <Panel title="GM notes" note="Private">
-            <Prose label="Only you see these" {...text("notes")} maxLength={20000} placeholder="Secrets, plans, what not to reveal yet" />
-          </Panel>
-        </>
-      }
-    >
-      <Panel title={sheet.data ? `${systemName} sheet` : "Stats"}>
-        {sheet.data ? (
-          <StatBlock sheet={sheet.data} stats={shown.stats} onChange={(stats) => set("stats", stats)} />
-        ) : (
-          <p className={styles.note}>
-            {sheet.isError
-              ? `Could not load the ${systemName} sheet. ${errorMessage(sheet.error)}`
-              : sheet.data === null
-                ? `No character sheet is saved for ${systemName} yet, so there is no stat block.`
-                : "Loading the sheet…"}
-          </p>
-        )}
-      </Panel>
-      <Panel title="Story">
-        <Prose label="Bio" {...text("bio")} maxLength={20000} placeholder="Where they come from and what they want" />
-        <Prose label="Quote" {...text("quote")} placeholder="A line that sounds like them" />
-      </Panel>
-    </RecordPage>
+          ),
+        },
+        {
+          key: "story",
+          label: "Story",
+          content: (
+            <>
+              <Panel title="Story">
+                <Prose label="Bio" {...text("bio")} maxLength={20000} placeholder="Where they come from and what they want" />
+                <Prose label="Quote" {...text("quote")} placeholder="A line that sounds like them" />
+              </Panel>
+              <Panel title="In the campaign">
+                <Fields>
+                  {DETAILS.map(([key, label]) => (
+                    <Row key={key} label={label} {...text(key)} />
+                  ))}
+                  <NumberRow label="Level" value={shown.level} onChange={(value) => set("level", value)} min={0} max={99} />
+                  <Row label="Tags" value={tags ?? shown.tags.join(", ")} onChange={setTags} maxLength={800} placeholder="Comma-separated" />
+                </Fields>
+              </Panel>
+            </>
+          ),
+        },
+        ...(shown.isPlayer
+          ? [
+              {
+                key: "player",
+                label: "Player",
+                content: (
+                  <Panel title="Player">
+                    <Fields>
+                      {PROFILE.map(([key, label]) => (
+                        <Row key={key} label={label} {...profile(key)} />
+                      ))}
+                    </Fields>
+                    <Prose label="Bonds" {...profile("bonds")} />
+                  </Panel>
+                ),
+              },
+            ]
+          : []),
+        {
+          key: "notes",
+          label: "GM notes",
+          content: (
+            <Panel title="GM notes" note="Private">
+              <Prose label="Only you see these" {...text("notes")} maxLength={20000} placeholder="Secrets, plans, what not to reveal yet" />
+            </Panel>
+          ),
+        },
+      ]}
+    />
   );
 }

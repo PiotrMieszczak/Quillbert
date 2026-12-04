@@ -1,8 +1,8 @@
 import type { Sheet, SheetField, StatRow, Stats, StatValue } from "../../model/types";
+import { ratingGroups } from "./ratingGroups";
 import styles from "./StatBlock.module.css";
 
 type Scalar = number | string | undefined;
-type Section = Sheet["sections"][number];
 
 /** One value of the sheet, typed over in place; clearing it removes the value. */
 function Cell({ field, value, onChange }: { field: SheetField; value: Scalar; onChange: (value: Scalar) => void }) {
@@ -46,7 +46,7 @@ function Rows({ field, rows, onChange }: { field: SheetField; rows: StatRow[]; o
     );
   return (
     <div className={styles.list}>
-      {rows.length > 0 && (
+      <div className={styles.grid}>
         <table className={styles.table}>
           <thead>
             <tr>
@@ -59,6 +59,13 @@ function Rows({ field, rows, onChange }: { field: SheetField; rows: StatRow[]; o
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td className={styles.empty} colSpan={columns.length + 1}>
+                  None yet
+                </td>
+              </tr>
+            )}
             {rows.map((row, index) => (
               // Rows have no identity of their own; the index is stable while one is edited.
               <tr key={index}>
@@ -83,7 +90,7 @@ function Rows({ field, rows, onChange }: { field: SheetField; rows: StatRow[]; o
             ))}
           </tbody>
         </table>
-      )}
+      </div>
       <button type="button" className={styles.addRow} onClick={() => onChange([...rows, {}])}>
         <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
           <path d="M7 2.5v9M2.5 7h9" strokeLinecap="round" />
@@ -94,14 +101,8 @@ function Rows({ field, rows, onChange }: { field: SheetField; rows: StatRow[]; o
   );
 }
 
-/** A section too wide for half the sheet: a row of many numbers, or a table of many columns. */
-const isWide = (section: Section) =>
-  section.fields.filter((field) => field.type === "int").length > 4 ||
-  section.fields.some((field) => {
-    const columns = field.itemFields ?? [];
-    // Three columns of writing need the room as much as five of anything.
-    return columns.length > 4 || columns.filter((column) => column.type === "text").length > 2;
-  });
+// Past this many numbers a section is a rated list, such as every skill, not a row of tiles.
+const TILES_MAX = 12;
 
 type StatBlockProps = {
   sheet: Sheet;
@@ -109,9 +110,9 @@ type StatBlockProps = {
   onChange: (stats: Stats) => void;
 };
 
-/** The stat block of a character, laid out by the campaign system's sheet (ADR-0030): numbers as
- *  a row of tiles, text as labelled lines, repeating fields as tables. Narrow sections sit two
- *  abreast. */
+/** The stat block of a character, laid out by the campaign system's sheet (ADR-0030): one card per
+ *  section in the sheet's order. A few numbers are tiles, many are a rated list, text is a
+ *  labelled field and a repeating field is a table. */
 export function StatBlock({ sheet, stats, onChange }: StatBlockProps) {
   const set = (section: string, key: string, value: StatValue | undefined) => {
     const { [key]: _dropped, ...rest } = stats[section] ?? {};
@@ -126,10 +127,11 @@ export function StatBlock({ sheet, stats, onChange }: StatBlockProps) {
         const values = (saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {}) as Stats[string];
         const numbers = section.fields.filter((field) => field.type === "int");
         const texts = section.fields.filter((field) => field.type === "text");
+        const rated = numbers.length > TILES_MAX;
         return (
-          <section key={section.key} className={isWide(section) ? styles.wide : styles.section} aria-label={section.label}>
+          <section key={section.key} className={styles.section} aria-label={section.label}>
             <h3 className={styles.heading}>{section.label}</h3>
-            {numbers.length > 0 && (
+            {numbers.length > 0 && !rated && (
               <div className={styles.tiles}>
                 {numbers.map((field) => (
                   <label key={field.key} className={styles.tile}>
@@ -139,12 +141,30 @@ export function StatBlock({ sheet, stats, onChange }: StatBlockProps) {
                 ))}
               </div>
             )}
-            {texts.map((field) => (
-              <label key={field.key} className={styles.fact}>
-                <span className={styles.factLabel}>{field.label}</span>
-                <Cell field={field} value={values[field.key] as Scalar} onChange={(value) => set(section.key, field.key, value)} />
-              </label>
-            ))}
+            {rated && (
+              <div className={styles.ratings}>
+                {ratingGroups(numbers).map((group) => (
+                  <div key={group[0].field.key} className={styles.ratingGroup}>
+                    {group.map(({ field, label }, at) => (
+                      <label key={field.key} className={at === 0 ? styles.rating : styles.speciality}>
+                        <span className={styles.ratingLabel}>{label}</span>
+                        <Cell field={field} value={values[field.key] as Scalar} onChange={(value) => set(section.key, field.key, value)} />
+                      </label>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+            {texts.length > 0 && (
+              <div className={styles.facts}>
+                {texts.map((field) => (
+                  <label key={field.key} className={styles.fact}>
+                    <span className={styles.factLabel}>{field.label}</span>
+                    <Cell field={field} value={values[field.key] as Scalar} onChange={(value) => set(section.key, field.key, value)} />
+                  </label>
+                ))}
+              </div>
+            )}
             {section.fields
               .filter((field) => field.type === "list")
               .map((field) => (

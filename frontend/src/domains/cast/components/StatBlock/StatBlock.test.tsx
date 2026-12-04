@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sheet, Stats } from "../../model/types";
+import { ratingGroups } from "./ratingGroups";
 import { StatBlock } from "./StatBlock";
 
 afterEach(cleanup);
@@ -45,7 +46,18 @@ describe("StatBlock", () => {
     render(<StatBlock sheet={SHEET} stats={legacy} onChange={() => {}} />);
 
     expect((screen.getByLabelText("Strength") as HTMLInputElement).value).toBe("");
-    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText("None yet")).toBeTruthy();
+  });
+
+  it("lists many numbers as name and rating, in the sheet's order", () => {
+    const names = Array.from({ length: 13 }, (_, at) => `Skill ${at + 1}`);
+    const sheet: Sheet = {
+      sections: [{ key: "skills", label: "Skills", fields: names.map((label, at) => ({ key: `s${at}`, label, type: "int" })) }],
+    };
+    render(<StatBlock sheet={sheet} stats={{ skills: { s12: 2 } }} onChange={() => {}} />);
+
+    expect(screen.getAllByRole("spinbutton").map((input) => input.getAttribute("aria-label"))).toEqual(names);
+    expect((screen.getByLabelText("Skill 13") as HTMLInputElement).value).toBe("2");
   });
 
   it("writes a number under its section and drops a cleared field", () => {
@@ -67,5 +79,22 @@ describe("StatBlock", () => {
     expect(onChange).toHaveBeenLastCalledWith({ skills: { skills: [{ name: "Pilot" }, {}] } });
     fireEvent.click(screen.getByRole("button", { name: "Remove Skill row 1" }));
     expect(onChange).toHaveBeenLastCalledWith({ skills: {} });
+  });
+
+  it("puts a skill's specialities under it, named without the skill", () => {
+    const field = (key: string, label: string) => ({ key, label, type: "int" as const });
+    const groups = ratingGroups([
+      field("electronics", "Electronics"),
+      field("electronics_comms", "Electronics (Comms)"),
+      field("electronics_sensors", "Electronics (Sensors)"),
+      field("explosives", "Explosives"),
+      field("stray", "Pilot (Spacecraft)"),
+    ]);
+
+    expect(groups.map((group) => group.map((rated) => rated.label))).toEqual([
+      ["Electronics", "Comms", "Sensors"],
+      ["Explosives"],
+      ["Pilot (Spacecraft)"],
+    ]);
   });
 });

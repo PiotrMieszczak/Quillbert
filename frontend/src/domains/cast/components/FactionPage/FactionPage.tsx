@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { deleteFaction, factionsKey, saveFaction, useFactions } from "../../api/factions";
 import { emptyFaction, type FactionDraft } from "../../model/types";
-import { errorMessage, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
+import { errorMessage, Fields, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
 
 type FactionPageProps = {
   campaignId: string;
@@ -73,22 +73,31 @@ export function FactionPage({ campaignId, factionId, onClose }: FactionPageProps
         setError(null);
       }}
       onRemove={() => void run(() => deleteFaction(campaignId, factionId!), onClose)}
-      side={
-        <>
-          <Panel title="Details">
-            <Row label="Influence" {...text("influence")} placeholder="High, Unknown…" />
-            <Row label="Reach" {...text("reach")} placeholder="Old Quarter, Everywhere…" />
-          </Panel>
-          <Panel title="GM notes" note="Private">
-            <Prose label="Only you see these" {...text("notes")} maxLength={20000} placeholder="Secrets, plans, what not to reveal yet" />
-          </Panel>
-        </>
-      }
-    >
-      <Panel title="Purpose">
-        <Prose label="Motto" {...text("motto")} placeholder="What they say about themselves" />
-        <Prose label="Goal" {...text("goal")} placeholder="What they are working toward" />
-      </Panel>
-    </RecordPage>
+      tabs={[
+        {
+          key: "overview",
+          label: "Overview",
+          content: (
+            <Panel title="Purpose">
+              <Prose label="Motto" {...text("motto")} placeholder="What they say about themselves" />
+              <Prose label="Goal" {...text("goal")} placeholder="What they are working toward" />
+              <Fields>
+                <Row label="Influence" {...text("influence")} placeholder="High, Unknown…" />
+                <Row label="Reach" {...text("reach")} placeholder="Old Quarter, Everywhere…" />
+              </Fields>
+            </Panel>
+          ),
+        },
+        {
+          key: "notes",
+          label: "GM notes",
+          content: (
+            <Panel title="GM notes" note="Private">
+              <Prose label="Only you see these" {...text("notes")} maxLength={20000} placeholder="Secrets, plans, what not to reveal yet" />
+            </Panel>
+          ),
+        },
+      ]}
+    />
   );
 }
