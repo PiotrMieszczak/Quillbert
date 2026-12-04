@@ -9,6 +9,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL — a Supabase session-pooler URL (postgresql+psycopg://…)}
       OPEN_ROUTER_API_KEY: ${OPEN_ROUTER_API_KEY:-}
+      # Seals GMs' MCP tokens (ADR-0031). Unset: connections save without tokens.
+      CONNECTION_TOKEN_KEY: ${CONNECTION_TOKEN_KEY:-}
       SUPABASE_URL: ${VITE_SUPABASE_URL:-}
       # Swagger UI and ReDoc; false unless your .env turns them on (never set in production).
       ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}

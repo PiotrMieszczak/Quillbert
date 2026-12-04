@@ -16,3 +16,7 @@ class UnsupportedFileType(DomainError):
 
 class FileTooLarge(DomainError):
     """The file exceeds the upload limit (413)."""
+
+
+class RateLimited(DomainError):
+    """Too many attempts in a short time; try again later (429)."""
