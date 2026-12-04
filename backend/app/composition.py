@@ -46,6 +46,7 @@ from app.application.assistant import (
     RunAssistantTurn,
     StartConversation,
 )
+from app.application.assistant.external import ExternalSources
 from app.application.campaigns import (
     CreateCampaign,
     GetCampaign,
@@ -271,6 +272,7 @@ def build_use_cases(
         InMemoryConnectionRepo() if sessions is None else SqlConnectionRepo(sessions)
     )
     box = secrets or _secret_box(settings)
+    mcp_client = mcp or HttpMcpClient()
     store: FileStore = files or LocalDiskFileStore(Path(settings.file_store_path))
     provider = llm or _llm(settings)
     embed = embedder or _embedder(settings, persistent=sessions is not None)
@@ -314,7 +316,7 @@ def build_use_cases(
         test_connection=TestConnection(
             connection_repo,
             box,
-            mcp or HttpMcpClient(),
+            mcp_client,
             RateLimit(time, limit=CONNECTION_TESTS_PER_MINUTE, window_s=60),
         ),
         switch_connection=SwitchConnection(connection_repo, campaign_repo),
@@ -328,6 +330,7 @@ def build_use_cases(
             embed,
             top_k=settings.retrieval_top_k,
             history_messages=settings.history_messages,
+            external=ExternalSources(connection_repo, box, mcp_client),
         ),
         list_messages=ListMessages(conversations, provider),
         upload_document=UploadDocument(

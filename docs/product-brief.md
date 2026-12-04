@@ -57,7 +57,10 @@ virtual tabletop, not a campaign-sharing platform.
 ## Product principles
 
 **PRIN-001 — Facts are grounded; inventions are labelled.**
-Every statement about the campaign or its rules cites the indexed passage it came from.
+Every statement about the campaign or its rules cites the passage it came from: an
+indexed passage of the GM's material, or a passage from a source the GM connected, labelled
+as external ([ADR-0031](adr/adr-0031-gm-connected-sources.md)). The label says where a
+passage came from; it does not make it true.
 When material does not cover a factual question, the assistant says so before offering
 anything of its own. Inventing is allowed — finding fixes for a plot hole is invention —
 but an invention never carries a citation
