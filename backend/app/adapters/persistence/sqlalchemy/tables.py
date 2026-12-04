@@ -314,7 +314,8 @@ class ChunkRow(Base):
 
 
 class CitationRow(Base):
-    """An assistant message's source. The chunk is the source of truth."""
+    """An assistant message's source. The chunk is the source of truth; a source
+    outside the index (ADR-0031) has no chunk and keeps a snapshot instead."""
 
     __tablename__ = "citation"
 
@@ -322,12 +323,16 @@ class CitationRow(Base):
     message_id: Mapped[int] = mapped_column(
         ForeignKey("message.id", ondelete="CASCADE"), index=True
     )
-    chunk_id: Mapped[int] = mapped_column(
+    chunk_id: Mapped[int | None] = mapped_column(
         ForeignKey("chunk.id", ondelete="CASCADE"), index=True
     )
     # The label the model was shown, such as S1.
     label: Mapped[str] = mapped_column(Text)
+    # The snapshot, set only when chunk_id is null: the passage, its source's name
+    # and label ("External · Open5e").
     quote: Mapped[str | None] = mapped_column(Text)
+    filename: Mapped[str | None] = mapped_column(Text)
+    attribution: Mapped[str | None] = mapped_column(Text)
 
 
 class McpServerRow(Base):

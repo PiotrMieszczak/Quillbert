@@ -4,16 +4,18 @@ from typing import Protocol
 
 @dataclass(frozen=True)
 class Hit:
-    chunk_id: int
-    document_id: int
+    # Both None for text from outside the index, such as a GM's MCP connection
+    # (ADR-0031): the citation then stores a snapshot instead of a chunk id.
+    chunk_id: int | None
+    document_id: int | None
     filename: str
     page_from: int | None
     heading: str | None
     content: str
     # Reciprocal-rank-fusion score: only the order and the floor mean anything.
     score: float
-    # The layer a passage comes from, "My library"; None for the campaign's own
-    # documents (ADR-0027).
+    # The layer a passage comes from, "My library" or "External · {name}"; None for
+    # the campaign's own documents (ADR-0027).
     attribution: str | None = None
 
 

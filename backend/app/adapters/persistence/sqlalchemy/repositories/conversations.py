@@ -94,14 +94,30 @@ def _passages(
     session: Session, conversations: list[ConversationRow]
 ) -> dict[int, Citation]:
     """Citation row id -> the passage it points at, for every citation given."""
-    ids = [
-        citation.id
+    rows = [
+        citation
         for conversation in conversations
         for message in conversation.messages
         for citation in message.citations
     ]
+    # A source outside the index is its own snapshot (ADR-0031).
+    passages = {
+        row.id: Citation(
+            row.label,
+            None,
+            None,
+            row.filename or "",
+            None,
+            None,
+            row.attribution,
+            row.quote,
+        )
+        for row in rows
+        if row.chunk_id is None
+    }
+    ids = [row.id for row in rows if row.chunk_id is not None]
     if not ids:
-        return {}
+        return passages
     query = (
         select(
             CitationRow.id,
@@ -118,7 +134,7 @@ def _passages(
         .join(DocumentRow, DocumentRow.id == ChunkRow.document_id)
         .where(CitationRow.id.in_(ids))
     )
-    return {
+    return passages | {
         row_id: Citation(label, *rest)
         for row_id, label, *rest in session.execute(query)
     }

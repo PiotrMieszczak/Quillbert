@@ -345,8 +345,11 @@ it reads **only the content of the last user message** and ignores client-sent h
   "citations": [{ "label": "S1", "chunkId": 812, "documentId": 1,
                   "filename": "SRD 5.2.pdf", "pageFrom": 177, "heading": "Grappled",
                   "attribution": "SRD 5.2 · CC-BY-4.0" }] }
-  // attribution: "My library" for a GM-library passage (ADR-0027); null for the
-  // campaign's own documents.
+  // attribution: "My library" for a GM-library passage (ADR-0027), "External · {name}"
+  // for a GM's MCP connection (ADR-0031); null for the campaign's own documents.
+  // chunkId and documentId are null for an external passage: it has no chunk.
+  // toolLabel names connections too: "Searched 1 document · 1 connection · 4 passages",
+  // with " · {name} not reached" for each connection that failed or was too slow.
   // refused: the reply is the refusal sentence ("Not in your material."), so the panel
   // offers next steps. English only; translated refusals are not flagged (v2).
 ```

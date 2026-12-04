@@ -81,10 +81,12 @@ function Reply({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
                 title={[!citation.attribution && "Open in Documents", citation.heading, citation.attribution]
                   .filter(Boolean)
                   .join(" · ")}
-                // A library passage is not in this campaign's Documents (ADR-0027).
-                // Not `disabled`: the tooltip carries the layer and must still show.
+                // A library or external passage is not in this campaign's Documents
+                // (ADR-0027, ADR-0031). Not `disabled`: the tooltip carries the layer.
                 aria-disabled={citation.attribution !== null}
-                onClick={() => citation.attribution === null && onOpenSource(citation.documentId)}
+                onClick={() =>
+                  citation.attribution === null && citation.documentId !== null && onOpenSource(citation.documentId)
+                }
               >
                 <span className={styles.sourceN}>{citation.label.slice(1)}</span>
                 {citation.filename}
