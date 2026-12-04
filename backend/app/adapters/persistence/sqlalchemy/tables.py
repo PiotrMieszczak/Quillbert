@@ -328,3 +328,35 @@ class CitationRow(Base):
     # The label the model was shown, such as S1.
     label: Mapped[str] = mapped_column(Text)
     quote: Mapped[str | None] = mapped_column(Text)
+
+
+class McpServerRow(Base):
+    """A GM's MCP connection (ADR-0031). See docs/data-model.md `mcp_server`."""
+
+    __tablename__ = "mcp_server"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    # Owned by a GM, not a campaign: the Supabase Auth user id, as on campaign.
+    owner_id: Mapped[str] = mapped_column(Text, index=True)
+    name: Mapped[str] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    # Fernet ciphertext of the bearer token; never the token itself.
+    sealed_token: Mapped[str | None] = mapped_column(Text)
+    tools: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class CampaignMcpServerRow(Base):
+    """A connection switched on for a campaign. No row: off (ADR-0031 decision 8)."""
+
+    __tablename__ = "campaign_mcp_server"
+
+    mcp_server_id: Mapped[int] = mapped_column(
+        ForeignKey("mcp_server.id", ondelete="CASCADE"), primary_key=True
+    )
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), primary_key=True, index=True
+    )

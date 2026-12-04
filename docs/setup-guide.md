@@ -21,6 +21,7 @@ hiding the publishable key — that's why it's public.
 | `SUPABASE_PUBLISHABLE_KEY` | **public** | **Variable** | ✓ | ✓ as `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase → Settings → API (publishable / anon) |
 | `OPEN_ROUTER_API_KEY` | **secret** | **Secret** | ✓ (backend) | ✗ | openrouter.ai → Keys |
 | `DATABASE_URL` | **secret** | **Secret** (for the migrate Action) | ✓ (backend) | ✗ | Supabase → Settings → Database (see note) |
+| `CONNECTION_TOKEN_KEY` | **secret** | — | ✓ (backend) | ✗ | Generate once: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Seals GMs' MCP tokens at rest (ADR-0031). Unset: connections save without tokens. Changing it makes saved tokens unreadable |
 | `SUPABASE_SERVICE_ROLE_KEY` | **secret** | — | ✓ backend *(optional)* | ✗ | Supabase → Settings → API — only if the backend calls Supabase's Auth-admin or Storage APIs; **not needed** with direct Postgres + JWKS + R2 |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | **secret** | — | ✓ (backend) | ✗ | Cloudflare → R2 → API tokens |
 | `FILE_STORE_PATH` | config | — | set by compose (`/data/files`) | ✗ | Where uploads live until the R2 adapter ships; a named volume (`files`) |
@@ -133,7 +134,7 @@ openship deployment list --project proj_cGL8BrBLA8VtUdF5
   `Dockerfile`), targeting the `mikrus ted106` server.
 - Set the project **env**:
   - backend: `DATABASE_URL`, `SUPABASE_URL` (verifies login tokens; without it every
-    request is 401), `OPEN_ROUTER_API_KEY`, the four `R2_*` (plus
+    request is 401), `OPEN_ROUTER_API_KEY`, `CONNECTION_TOKEN_KEY`, the four `R2_*` (plus
     `SUPABASE_SERVICE_ROLE_KEY` only if you call Supabase's Auth-admin/Storage APIs) — set
     these as secrets in Openship (not committed). No JWT secret — tokens verify via JWKS.
   - frontend build: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (public; passed as
