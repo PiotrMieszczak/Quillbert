@@ -9,13 +9,15 @@ class Citation:
     """A passage an assistant message cites, as the GM sees it (AC-002)."""
 
     label: str
-    chunk_id: int
-    document_id: int
+    # None for a source outside the index (ADR-0031); `quote` then holds the passage.
+    chunk_id: int | None
+    document_id: int | None
     filename: str
     page_from: int | None
     heading: str | None
     # The layer outside the campaign it came from (ADR-0027); None for the campaign.
     attribution: str | None = None
+    quote: str | None = None
 
 
 @dataclass(frozen=True)

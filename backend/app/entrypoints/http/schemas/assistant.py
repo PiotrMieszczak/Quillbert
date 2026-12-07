@@ -22,13 +22,14 @@ class CitationOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
     label: str
-    chunk_id: int = Field(alias="chunkId")
-    document_id: int = Field(alias="documentId")
+    # Both null for a source outside the index, such as a GM's MCP connection.
+    chunk_id: int | None = Field(alias="chunkId")
+    document_id: int | None = Field(alias="documentId")
     filename: str
     page_from: int | None = Field(default=None, alias="pageFrom")
     heading: str | None = None
-    # "My library" for a GM-library passage (ADR-0027); null for the campaign's own
-    # documents.
+    # "My library" for a GM-library passage (ADR-0027), "External · {name}" for a
+    # GM's connection (ADR-0031); null for the campaign's own documents.
     attribution: str | None = None
 
 

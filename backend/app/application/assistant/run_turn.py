@@ -3,8 +3,10 @@ import re
 import time
 from collections.abc import Generator, Iterator
 from contextlib import closing
+from dataclasses import replace
 from uuid import uuid4
 
+from app.application.assistant.external import ExternalSources
 from app.application.dto import (
     TurnCited,
     TurnDelta,
@@ -27,6 +29,21 @@ logger = logging.getLogger(__name__)
 
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
+# Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
+_RRF_K = 60
+
+
+def _fuse(lists: list[list[Hit]], k: int) -> list[Hit]:
+    """One list by reciprocal rank; at equal rank the earlier list wins."""
+    ranked = sorted(
+        (
+            (1 / (_RRF_K + rank), position, rank, hit)
+            for position, hits in enumerate(lists)
+            for rank, hit in enumerate(hits, 1)
+        ),
+        key=lambda item: (-item[0], item[1]),
+    )
+    return [replace(hit, score=score) for score, _, _, hit in ranked[:k]]
 
 
 def _plural(n: int, noun: str) -> str:
@@ -48,6 +65,7 @@ class RunAssistantTurn:
         *,
         top_k: int = 6,
         history_messages: int = 6,
+        external: ExternalSources | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -56,6 +74,7 @@ class RunAssistantTurn:
         self._embedder = embedder
         self._top_k = top_k
         self._history_messages = history_messages
+        self._external = external
 
     def execute(
         self,
@@ -131,10 +150,18 @@ class RunAssistantTurn:
 
         hits = self._search.search(*reach, text, self._query_vector(text), self._top_k)
         documents = len({hit.document_id for hit in hits})
-        searched = (
-            f"Searched {_plural(documents, 'document')} · "
-            f"{_plural(len(hits), 'passage')}"
-        )
+        searched = f"Searched {_plural(documents, 'document')}"
+        campaign_id, owner_id, _ = reach
+        if self._external is not None and owner_id is not None:
+            # Only `text`, the GM's question, is sent (ADR-0031 decision 7).
+            reached, missed = self._external.search(owner_id, campaign_id, text)
+            if reached:
+                hits = _fuse([hits, *reached], self._top_k)
+                searched += f" · {_plural(len(reached), 'connection')}"
+        else:
+            missed = []
+        searched += f" · {_plural(len(hits), 'passage')}"
+        searched += "".join(f" · {name} not reached" for name in missed)
         yield TurnSearched(query=text, result=searched)
 
         usage: Usage | None = None
@@ -217,6 +244,8 @@ class RunAssistantTurn:
                 hit.page_from,
                 hit.heading,
                 hit.attribution,
+                # No chunk to point at: the passage itself is the record (ADR-0029).
+                hit.content if hit.chunk_id is None else None,
             )
             for label, hit in seen.items()
         )

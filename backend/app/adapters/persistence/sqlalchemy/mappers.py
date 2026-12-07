@@ -37,9 +37,18 @@ def message_to_row(message: Message) -> MessageRow:
         prompt_tokens=trace and trace.prompt_tokens,
         completion_tokens=trace and trace.completion_tokens,
         cost_usd=trace and trace.cost_usd,
-        citations=[
-            CitationRow(chunk_id=c.chunk_id, label=c.label) for c in message.citations
-        ],
+        citations=[_citation_to_row(c) for c in message.citations],
+    )
+
+
+def _citation_to_row(citation: Citation) -> CitationRow:
+    if citation.chunk_id is not None:
+        return CitationRow(chunk_id=citation.chunk_id, label=citation.label)
+    return CitationRow(
+        label=citation.label,
+        quote=citation.quote,
+        filename=citation.filename,
+        attribution=citation.attribution,
     )
 
 

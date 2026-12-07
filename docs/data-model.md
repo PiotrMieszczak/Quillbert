@@ -462,13 +462,18 @@ Session bodies are chunked and indexed like documents, so past sessions are retr
 |--------|-----------|
 | `conversation` | `id`, `campaign_id`, `mode` (legacy, not read), `started_at` |
 | `message` | `id`, `conversation_id`, `role` (`user`\|`assistant`), `content`, `mode` (legacy, not read), `created_at`, `tool_label?`, plus the trace columns below on assistant messages |
-| `citation` | `id`, `message_id`, `chunk_id`, `label`, `quote?` |
+| `citation` | `id`, `message_id`, `chunk_id?`, `label`, `quote?`, `filename?`, `attribution?` |
 
 Citations satisfy AC-002 and make grounding auditable. They are also the provenance of a
 reply: a paragraph is from the material exactly when it holds a stored citation's label,
 and every other paragraph is shown as an idea
 ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md); AC-015). `message.mode` is
 no longer written for new messages; it stays readable for rows written before ADR-0026.
+
+A passage from a GM's MCP connection has no chunk ([ADR-0031](adr/adr-0031-gm-connected-sources.md)):
+its citation has a null `chunk_id` and keeps a snapshot instead, the passage in `quote`, the
+connection's name in `filename` and `External · {name}` in `attribution`. The snapshot is
+never chunked or indexed (AC-017). Migration 0016.
 
 Conversations are **not** memory. They are never chunked or indexed (AC-017); only notes
 the GM saves become sources.
