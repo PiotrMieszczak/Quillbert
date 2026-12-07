@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { RELATIONSHIP_TONE, RELATIONSHIPS, type Relationship } from "../../model/types";
 import styles from "./RecordPage.module.css";
 
@@ -10,7 +10,7 @@ type FieldProps = {
   placeholder?: string;
 };
 
-/** One line of a panel: the label beside a value that is typed over in place. */
+/** One short value: the label above a line that is typed over in place. */
 export function Row({ label, value, onChange, maxLength = 120, placeholder = "—" }: FieldProps) {
   return (
     <label className={styles.row}>
@@ -28,7 +28,7 @@ export function Row({ label, value, onChange, maxLength = 120, placeholder = "�
   );
 }
 
-/** A whole number beside its label, or null when left empty. */
+/** A whole number under its label, or null when left empty. */
 export function NumberRow(props: { label: string; value: number | null; onChange: (value: number | null) => void; min: number; max: number }) {
   const { label, value, onChange, min, max } = props;
   return (
@@ -79,6 +79,14 @@ export function Panel({ title, note, children }: { title: string; note?: string;
   );
 }
 
+/** Short fields side by side, as many columns as the width allows. */
+export function Fields({ children }: { children: ReactNode }) {
+  return <div className={styles.fields}>{children}</div>;
+}
+
+/** One tab of the page. */
+export type RecordTab = { key: string; label: string; content: ReactNode };
+
 type RecordPageProps = {
   /** The list this page was opened from, for the back link. */
   listLabel: string;
@@ -94,7 +102,7 @@ type RecordPageProps = {
   /** A record that can carry a picture: what to show, the types to offer, and what to do with a
    *  picked file. Without it the tile shows the name's initial. */
   portrait?: { src: string | null; accept: string[]; onPick: (file: File) => void };
-  /** Not saved yet: there is nothing to delete, and the bar offers Create. */
+  /** Not saved yet: there is nothing to delete, and the actions offer Create. */
   isNew: boolean;
   /** Something was typed since the last save. */
   dirty: boolean;
@@ -107,17 +115,26 @@ type RecordPageProps = {
   onSave: () => void;
   onDiscard: () => void;
   onRemove: () => void;
-  /** The narrow column: facts about the record. */
-  side: ReactNode;
-  /** The wide column: what the GM reads at the table. */
-  children: ReactNode;
+  /** The record's parts, the first shown first. */
+  tabs: RecordTab[];
 };
 
-/** The frame of a character or faction page. Every value is typed over in place, like a paper
- *  sheet; nothing is saved until the bar that appears with the first change says so. */
+/** The frame of a character or faction page: who it is, then tabs. Every value is typed over in
+ *  place, like a paper sheet; Save sits beside the tabs and stays in view while scrolling. */
 export function RecordPage(props: RecordPageProps) {
-  const { listLabel, name, relationship, isNew, dirty, busy, canSave, error } = props;
+  const { listLabel, name, relationship, isNew, dirty, busy, canSave, error, tabs } = props;
   const [confirming, setConfirming] = useState(false);
+  const [tabKey, setTabKey] = useState(tabs[0].key);
+  const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
+  const baseId = useId();
+  // Arrow keys move between tabs, as the ARIA tabs pattern expects.
+  const moveTab = (event: KeyboardEvent) => {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+    setTabKey(next.key);
+    document.getElementById(`${baseId}-tab-${next.key}`)?.focus();
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (dirty && canSave && !busy) props.onSave();
@@ -186,22 +203,47 @@ export function RecordPage(props: RecordPageProps) {
         </div>
       </header>
 
-      <div className={styles.layout}>
-        <div className={styles.main}>{props.children}</div>
-        <aside className={styles.side}>{props.side}</aside>
-      </div>
-
-      {(dirty || error) && (
-        <div className={styles.saveBar} role="status">
-          <p className={error ? styles.error : styles.status}>{error ?? (isNew ? "Not saved yet" : "Unsaved changes")}</p>
-          <button type="button" className={styles.ghost} onClick={isNew ? props.onClose : props.onDiscard} disabled={busy}>
-            {isNew ? "Cancel" : "Discard"}
-          </button>
-          <button type="submit" className={styles.primary} disabled={busy || !dirty || !canSave}>
-            {busy ? "Saving…" : props.saveLabel}
-          </button>
+      <div className={styles.bar}>
+        <div className={styles.tabs} role="tablist" aria-label="Parts of this record" onKeyDown={moveTab}>
+          {tabs.map((candidate) => (
+            <button
+              key={candidate.key}
+              id={`${baseId}-tab-${candidate.key}`}
+              type="button"
+              role="tab"
+              aria-selected={candidate === tab}
+              aria-controls={`${baseId}-panel`}
+              tabIndex={candidate === tab ? 0 : -1}
+              className={candidate === tab ? styles.tabActive : styles.tab}
+              onClick={() => setTabKey(candidate.key)}
+            >
+              {candidate.label}
+            </button>
+          ))}
         </div>
+        {(dirty || isNew) && (
+          <div className={styles.saveActions}>
+            <span className={styles.status} role="status">
+              {isNew ? "Not saved yet" : "Unsaved changes"}
+            </span>
+            <button type="button" className={styles.ghost} onClick={isNew ? props.onClose : props.onDiscard} disabled={busy}>
+              {isNew ? "Cancel" : "Discard"}
+            </button>
+            <button type="submit" className={styles.primary} disabled={busy || !dirty || !canSave}>
+              {busy ? "Saving…" : props.saveLabel}
+            </button>
+          </div>
+        )}
+      </div>
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
       )}
+
+      <div id={`${baseId}-panel`} className={styles.tabPanel} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab.key}`}>
+        {tab.content}
+      </div>
     </form>
   );
 }

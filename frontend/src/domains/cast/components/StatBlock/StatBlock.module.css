@@ -1,46 +1,40 @@
-/* Two columns of sections; a wide one spans both, and narrow ones fill the gaps beside it. */
+/* One card per section, in the sheet's order, full width. */
 .block {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-flow: dense;
-  gap: 22px 28px;
-  container-type: inline-size;
-}
-
-.section,
-.wide {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-width: 0;
+  gap: 16px;
 }
 
-.wide {
-  grid-column: 1 / -1;
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
 }
 
 .heading {
   margin: 0;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  font: 600 13px/1.3 var(--font-body);
+  color: var(--text-primary);
+  font: 600 18px/1.2 var(--font-display);
 }
 
+/* A few numbers: tiles, mono label over a Newsreader value. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
 }
 
 .tile {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 2px;
-  /* A lone tile stays a tile, not a banner. */
-  max-width: 168px;
-  padding: 8px 10px 6px;
+  gap: 8px;
+  padding: 10px;
   background: var(--surface-elevated);
   border-radius: var(--radius-tile);
 }
@@ -55,14 +49,57 @@
   text-transform: uppercase;
 }
 
-/* A value typed over in place: it reads as text until the pointer or the caret reaches it. */
+/* Many numbers, such as every skill: name and rating in columns, read down like a paper sheet.
+   A skill and its specialities never split across columns. */
+.ratings {
+  columns: 220px;
+  column-gap: 28px;
+}
+
+.ratingGroup {
+  break-inside: avoid;
+}
+
+.rating,
+.speciality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ratingLabel {
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+/* A speciality sits indented under its skill, a step quieter. */
+.speciality {
+  padding-left: 16px;
+}
+
+.speciality .ratingLabel {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.rating .input,
+.speciality .input {
+  flex: none;
+  width: 56px;
+  text-align: center;
+}
+
+/* A value typed over in place, in a sunken well as on the record page, so it reads as a field. */
 .input {
   width: 100%;
   min-width: 0;
-  margin: 0 -5px;
-  padding: 2px 4px;
-  background: transparent;
-  border: 1px solid transparent;
+  margin: 0;
+  padding: 6px 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
   font: inherit;
@@ -81,11 +118,10 @@ textarea.input {
 }
 
 .input:hover {
-  border-color: var(--border-default);
+  border-color: var(--border-hover);
 }
 
 .input:focus {
-  background: var(--surface-sunken);
   border-color: var(--accent);
 }
 
@@ -108,11 +144,18 @@ textarea.input {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.fact {
+/* Text fields side by side, label above. */
+.facts {
   display: grid;
-  grid-template-columns: minmax(96px, 140px) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px 20px;
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .factLabel {
@@ -124,8 +167,17 @@ textarea.input {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
+}
+
+/* A repeating field is a grid of cells: the ruled lines show where to type, so cells need no
+   box of their own. */
+.grid {
+  width: 100%;
   overflow-x: auto;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
 }
 
 .table {
@@ -134,38 +186,66 @@ textarea.input {
 }
 
 .table th {
-  padding: 2px 8px 4px 0;
+  padding: 9px 12px;
+  background: var(--surface-elevated);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .table td {
-  padding: 1px 8px 1px 0;
+  padding: 0;
+  border-top: 1px solid var(--border-subtle);
   vertical-align: top;
 }
 
-.table tbody tr + tr td {
-  border-top: 1px solid var(--border-subtle);
+.table th + th,
+.table td + td {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.table .input {
+  padding: 9px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  /* The focus ring sits inside the cell, so neighbours do not shift. */
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+.table .input:focus {
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.table tbody tr:hover td {
+  background: var(--surface-raised);
 }
 
 /* Numbers get a narrow column of their own, flush right. */
 .table .num {
-  width: 64px;
+  width: 84px;
   text-align: right;
 }
 
 .table .num .input {
-  margin: 0;
   text-align: right;
 }
 
 .table .tool {
-  width: 26px;
-  padding-right: 0;
+  width: 36px;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.table .empty {
+  padding: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
 }
 
 /* Quiet until its row is hovered or it is focused, so a table reads as data, not controls. */
 .remove {
-  display: grid;
+  display: inline-grid;
   place-items: center;
   width: 26px;
   height: 26px;
@@ -192,14 +272,13 @@ textarea.input {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-left: -6px;
-  padding: 5px 8px 5px 6px;
+  padding: 6px 10px 6px 8px;
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--text-muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 .addRow:hover {
@@ -211,12 +290,5 @@ textarea.input {
 @media (hover: none) {
   .remove {
     opacity: 1;
-  }
-}
-
-/* One column once half the sheet is too narrow for a table. */
-@container (max-width: 620px) {
-  .section {
-    grid-column: 1 / -1;
   }
 }

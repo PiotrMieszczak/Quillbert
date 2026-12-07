@@ -1,2 +1,2 @@
 export { errorMessage } from "./errorMessage";
-export { NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "./RecordPage";
+export { Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row, type RecordTab } from "./RecordPage";

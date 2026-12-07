@@ -28,7 +28,7 @@
 .hero {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
 }
 
@@ -93,25 +93,27 @@
   opacity: 0;
 }
 
+/* Name (46) + gap (8) + role (34) = the portrait's 88, so both edges line up with it. */
 .identity {
   display: flex;
   flex: 1 1 280px;
   flex-direction: column;
-  gap: 2px;
+  gap: 8px;
   min-width: 0;
 }
 
-/* A value typed over in place: it reads as text until the pointer or the caret reaches it. */
+/* A value typed in place. A sunken well at rest, as in the add-campaign modal, so an empty
+   record shows where to type and a hint never reads as content. */
 .name,
 .subtitle,
 .quiet {
   width: 100%;
   min-width: 0;
-  margin: 0 -7px;
-  padding: 3px 6px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  margin: 0;
+  padding: 6px 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-input);
   color: var(--text-primary);
   font: inherit;
   outline: none;
@@ -121,13 +123,12 @@
 .name:hover,
 .subtitle:hover,
 .quiet:hover {
-  border-color: var(--border-default);
+  border-color: var(--border-hover);
 }
 
 .name:focus,
 .subtitle:focus,
 .quiet:focus {
-  background: var(--surface-sunken);
   /* The accent border is the focus ring, as in the add-campaign modal. */
   border-color: var(--accent);
 }
@@ -140,11 +141,15 @@
 }
 
 .name {
+  height: 46px;
+  padding: 0 12px;
   font: 600 30px/1.15 var(--font-display);
   text-overflow: ellipsis;
 }
 
 .subtitle {
+  height: 34px;
+  padding: 0 12px;
   color: var(--text-secondary);
   font-size: 15px;
   text-overflow: ellipsis;
@@ -155,6 +160,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+
+/* As tall as the name field beside them. */
+.heroActions select,
+.heroActions > button {
+  height: 46px;
 }
 
 .relationship {
@@ -173,10 +184,16 @@
   pointer-events: none;
 }
 
+/* Our own chevron, as in UploadReview: the native one sits flush with the edge. */
 .relationship select {
-  height: 38px;
-  padding: 0 14px 0 29px;
-  background: var(--surface-raised);
+  padding: 0 34px 0 29px;
+  appearance: none;
+  background-color: var(--surface-raised);
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-button);
   color: var(--text-primary);
@@ -234,22 +251,6 @@
   cursor: not-allowed;
 }
 
-/* The sheet beside the facts; one column once the side would squeeze the sheet. */
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  align-items: start;
-  gap: 20px;
-}
-
-.main,
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  min-width: 0;
-}
-
 .panel {
   display: flex;
   flex-direction: column;
@@ -278,11 +279,18 @@
 }
 
 .row {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  align-items: baseline;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
   font-size: 14px;
+}
+
+/* Short fields side by side: two or three across a wide page, one on a phone. */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px 20px;
 }
 
 .label {
@@ -293,7 +301,7 @@
 .prose {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   font-size: 14px;
 }
 
@@ -308,8 +316,7 @@
 .prose textarea {
   /* Grows with the writing where the browser can; elsewhere it scrolls. */
   field-sizing: content;
-  min-height: 2.6em;
-  max-width: 72ch;
+  min-height: 4.8em;
   line-height: 1.55;
   resize: none;
 }
@@ -324,35 +331,81 @@
   appearance: none;
 }
 
-/* Appears with the first change and stays in reach on a long sheet. */
-.saveBar {
+/* Tabs on the left, Save on the right; pinned under the top of the view on a long sheet. */
+.bar {
   position: sticky;
-  bottom: 12px;
+  top: 0;
   z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 0 -8px;
+  padding: 8px;
+  background: var(--surface-app);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* The segmented switch of the Document Library. */
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-button);
+}
+
+.tab,
+.tabActive {
+  height: 32px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: calc(var(--radius-button) - 2px);
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tab:hover {
+  color: var(--text-primary);
+}
+
+.tabActive {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+.saveActions {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 10px 10px 18px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
-  animation: global(rise) 0.2s var(--ease);
 }
 
-.status,
-.error {
-  flex: 1;
-  margin: 0;
-  font-size: 13px;
+.saveActions .ghost,
+.saveActions .primary {
+  height: 38px;
 }
 
 .status {
   color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .error {
+  margin: 0;
   color: var(--rel-enemy);
+  font-size: 13px;
+}
+
+.tabPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 }
 
 .message {
@@ -361,39 +414,22 @@
   font-size: 13px;
 }
 
-@media (max-width: 1000px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  /* Facts first on a narrow screen: they are short, the sheet is long. */
-  .side {
-    order: -1;
-  }
-}
-
 @media (max-width: 560px) {
   .heroActions {
     width: 100%;
   }
 
-  .saveBar {
-    flex-wrap: wrap;
+  .saveActions {
+    width: 100%;
   }
 
-  .status,
-  .error {
-    flex-basis: 100%;
-  }
-
-  .saveBar button {
+  .status {
     flex: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page,
-  .saveBar {
+  .page {
     animation: none;
   }
 }
