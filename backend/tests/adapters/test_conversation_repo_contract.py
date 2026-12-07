@@ -188,3 +188,29 @@ def test_citations_resolve_to_their_passage(sessions, migrated: str) -> None:
     # Deleting the document deletes its chunks, and the citations to them go too.
     documents.remove(Shelf.campaign("ashfall"), document.id)
     assert repo.get(conversation.id).messages[0].citations == ()
+
+
+def test_an_external_citation_keeps_its_snapshot_and_no_chunk(
+    sessions, migrated: str
+) -> None:
+    """Postgres only: a connection's passage is stored on the citation, never as a
+    chunk (ADR-0031, AC-017)."""
+    repo = SqlConversationRepo(sessions)
+    conversation = _conversation(repo)
+    citation = Citation(
+        "S1", None, None, "Open5e", None, None, "External · Open5e", "A grapple..."
+    )
+    reply = Message(
+        id=repo.next_message_id(),
+        conversation_id=conversation.id,
+        role=Role.ASSISTANT,
+        content="A grapple is a contest [S1].",
+        created_at=T0,
+        mode=Mode.RESEARCH,
+        citations=(citation,),
+    )
+    repo.add_message(reply)
+
+    assert repo.get(conversation.id).messages == [reply]
+    with sessions() as session:
+        assert session.execute(text("SELECT count(*) FROM chunk")).scalar_one() == 0

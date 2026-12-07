@@ -9,11 +9,13 @@ from app.adapters.persistence.sqlalchemy.tables import (
     ConversationRow,
     DocumentRow,
     FactionRow,
+    McpServerRow,
     MessageRow,
 )
 from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
 from app.domain.campaigns import Campaign, System
 from app.domain.cast import Character, Faction, PlayerProfile, Relationship
+from app.domain.connections import Connection
 from app.domain.documents import Document, DocumentKind, DocumentSource, DocumentStatus
 
 
@@ -35,9 +37,18 @@ def message_to_row(message: Message) -> MessageRow:
         prompt_tokens=trace and trace.prompt_tokens,
         completion_tokens=trace and trace.completion_tokens,
         cost_usd=trace and trace.cost_usd,
-        citations=[
-            CitationRow(chunk_id=c.chunk_id, label=c.label) for c in message.citations
-        ],
+        citations=[_citation_to_row(c) for c in message.citations],
+    )
+
+
+def _citation_to_row(citation: Citation) -> CitationRow:
+    if citation.chunk_id is not None:
+        return CitationRow(chunk_id=citation.chunk_id, label=citation.label)
+    return CitationRow(
+        label=citation.label,
+        quote=citation.quote,
+        filename=citation.filename,
+        attribution=citation.attribution,
     )
 
 
@@ -225,4 +236,23 @@ def faction_from_row(row: FactionRow) -> Faction:
         motto=row.motto,
         goal=row.goal,
         notes=row.notes,
+    )
+
+
+def connection_to_row(connection: Connection) -> McpServerRow:
+    fields = dataclasses.asdict(connection)
+    del fields["campaign_ids"]  # a separate table
+    return McpServerRow(**fields)
+
+
+def connection_from_row(row: McpServerRow, campaign_ids: list[str]) -> Connection:
+    return Connection(
+        id=row.id,
+        owner_id=row.owner_id,
+        name=row.name,
+        url=row.url,
+        consented_at=row.consented_at,
+        sealed_token=row.sealed_token,
+        tools=list(row.tools),
+        campaign_ids=campaign_ids,
     )

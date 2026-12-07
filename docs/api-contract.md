@@ -1,8 +1,9 @@
 # API Contract
 
 Base path `/api/v1`. JSON throughout, except the assistant stream (SSE) and uploads
-(multipart). All resources except campaigns are scoped to a campaign and enforce that
-scope server-side (BND-003).
+(multipart). All resources except campaigns, the GM's library and MCP servers are scoped
+to a campaign and enforce that scope server-side (BND-003); those three are scoped to the
+caller.
 
 ## Conventions
 
@@ -344,8 +345,11 @@ it reads **only the content of the last user message** and ignores client-sent h
   "citations": [{ "label": "S1", "chunkId": 812, "documentId": 1,
                   "filename": "SRD 5.2.pdf", "pageFrom": 177, "heading": "Grappled",
                   "attribution": "SRD 5.2 · CC-BY-4.0" }] }
-  // attribution: "My library" for a GM-library passage (ADR-0027); null for the
-  // campaign's own documents.
+  // attribution: "My library" for a GM-library passage (ADR-0027), "External · {name}"
+  // for a GM's MCP connection (ADR-0031); null for the campaign's own documents.
+  // chunkId and documentId are null for an external passage: it has no chunk.
+  // toolLabel names connections too: "Searched 1 document · 1 connection · 4 passages",
+  // with " · {name} not reached" for each connection that failed or was too slow.
   // refused: the reply is the refusal sentence ("Not in your material."), so the panel
   // offers next steps. English only; translated refusals are not flagged (v2).
 ```
@@ -445,6 +449,51 @@ iterations. There is no `dm.proposal` yet.
 A stream always opens with `RUN_STARTED` and closes with exactly one of `RUN_FINISHED` or
 `RUN_ERROR`. A stream ending without either is a bug: the client cannot tell it from a
 dropped connection.
+
+## MCP servers ([ADR-0031](adr/adr-0031-gm-connected-sources.md))
+
+A GM's read-only knowledge sources. Owned by the caller, not a campaign: another GM's
+connection answers `404`.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/mcp-servers` | List the caller's connections, oldest first |
+| `POST` | `/mcp-servers` | Add one |
+| `PATCH` | `/mcp-servers/{id}` | Change name, url, token or ticked tools |
+| `DELETE` | `/mcp-servers/{id}` | Remove it and its switches |
+| `POST` | `/mcp-servers/{id}/test` | List the server's tools (rate-limited) |
+| `PUT` | `/mcp-servers/{id}/campaigns/{cid}` | Switch on for a campaign |
+| `DELETE` | `/mcp-servers/{id}/campaigns/{cid}` | Switch off for a campaign |
+
+```jsonc
+// POST /mcp-servers
+{ "name": "Open5e", "url": "https://api.open5e.com/mcp", "token": "…", "consent": true }
+// → 201, and every connection in GET /mcp-servers:
+{ "id": 1, "name": "Open5e", "url": "https://api.open5e.com/mcp", "hasToken": true,
+  "tools": ["search_rules"], "campaignIds": ["k3x9…"],
+  "consentedAt": "2026-11-29T12:00:00Z" }
+// POST /mcp-servers/{id}/test → 200
+[ { "name": "search_rules", "description": "Search rules.", "readOnly": true,
+    "queryArg": "query" } ]
+```
+
+- **Add.** `consent` must be `true` (the GM agrees that questions leave Quillbert); the
+  time is stored as `consentedAt`. Without it, `400`. `url` must be plain `https` with no
+  credentials (`400`); the host is not resolved until it is called. At most three per GM:
+  a fourth is `400`. `token` is optional.
+- **Token.** Encrypted at rest with `CONNECTION_TOKEN_KEY`; never returned, only
+  `hasToken`. `PATCH` with `"token": null` removes it. A new `url` without a `token`
+  drops the saved one, so a secret never follows the address to another host. With no key
+  configured, sending a token is `400`.
+- **Tools.** `tools` are the names the GM ticked; `PATCH` replaces the list (at most 50).
+  The server's `readOnly` is its own claim: Settings disables ticking `false` or `null`
+  ones, and #160 refuses to call them.
+- **Switches.** Off for every campaign until switched on; both calls are idempotent and
+  answer `204`. The campaign must be the caller's too (`404`).
+- **Test.** Five per minute per GM, then `429` with `Retry-After`. Any address the guard
+  refuses gives one message, `422 {"detail": "this address cannot be used"}`, so the API
+  cannot map a network; a server that is unreachable, slow, too large or malformed is
+  `502` with the reason. `description` is for the GM and never reaches the model.
 
 ## Settings
 

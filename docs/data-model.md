@@ -9,6 +9,8 @@ database — hosted in v1, with local self-hosting as a v2 goal, the same store 
 ```mermaid
 erDiagram
     USER ||--o{ CAMPAIGN : owns
+    USER ||--o{ MCP_SERVER : connects
+    MCP_SERVER }o--o{ CAMPAIGN : "switched on for"
     USER ||--o{ OAUTH_ACCOUNT : "linked to"
     SYSTEM ||--o{ CAMPAIGN : "is played in"
 
@@ -460,13 +462,18 @@ Session bodies are chunked and indexed like documents, so past sessions are retr
 |--------|-----------|
 | `conversation` | `id`, `campaign_id`, `mode` (legacy, not read), `started_at` |
 | `message` | `id`, `conversation_id`, `role` (`user`\|`assistant`), `content`, `mode` (legacy, not read), `created_at`, `tool_label?`, plus the trace columns below on assistant messages |
-| `citation` | `id`, `message_id`, `chunk_id`, `label`, `quote?` |
+| `citation` | `id`, `message_id`, `chunk_id?`, `label`, `quote?`, `filename?`, `attribution?` |
 
 Citations satisfy AC-002 and make grounding auditable. They are also the provenance of a
 reply: a paragraph is from the material exactly when it holds a stored citation's label,
 and every other paragraph is shown as an idea
 ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md); AC-015). `message.mode` is
 no longer written for new messages; it stays readable for rows written before ADR-0026.
+
+A passage from a GM's MCP connection has no chunk ([ADR-0031](adr/adr-0031-gm-connected-sources.md)):
+its citation has a null `chunk_id` and keeps a snapshot instead, the passage in `quote`, the
+connection's name in `filename` and `External · {name}` in `attribution`. The snapshot is
+never chunked or indexed (AC-017). Migration 0016.
 
 Conversations are **not** memory. They are never chunked or indexed (AC-017); only notes
 the GM saves become sources.
@@ -484,6 +491,26 @@ was called ([ADR-0024](adr/adr-0024-quillbert-prompt-profiles.md)).
 | `cost_usd` | numeric(12,8)? | as reported by the provider |
 
 Migration 0009 adds the trace columns (`prompt_id` … `cost_usd`).
+
+### MCP server
+
+A read-only knowledge source a GM connected ([ADR-0031](adr/adr-0031-gm-connected-sources.md)).
+Owned by the GM, not a campaign (DEC-015).
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | int PK | |
+| `owner_id` | text | The Supabase Auth user id, as on `campaign` |
+| `name` | text | "Open5e" |
+| `url` | text | Plain `https`; the address guard checks the host on every call |
+| `sealed_token` | text? | Fernet ciphertext of the bearer token under `CONNECTION_TOKEN_KEY`; never returned |
+| `tools` | text[] | Tool names the GM ticked |
+| `consented_at` | timestamp | When the GM agreed that questions leave Quillbert |
+| `created_at` | timestamp | |
+
+`campaign_mcp_server(mcp_server_id, campaign_id)` is the per-campaign switch: a row is on,
+no row is off. Both foreign keys cascade, so removing the connection or the campaign
+turns it off. At most three per GM, checked on add. Migration 0015.
 
 ### User
 
@@ -602,3 +629,11 @@ system would need a type migration rather than a row.
 **DEC-004 — GM notes are private by construction.**
 `notes` on characters and factions hold spoilers ("Do not reveal before Session 15").
 They are never included in assistant context unless the GM asks about them explicitly.
+
+**DEC-015 — An MCP connection belongs to the GM, switched on per campaign.**
+A GM reads the same rules server in every campaign, so the connection, its URL and its
+token are stored once, under `owner_id`, and a join row switches it on for a campaign.
+Storing it per campaign would copy the token into every campaign that uses it. This is
+the third read scope beside campaign and GM library: one GM's connection must never be
+called for another GM's campaign, so a switch checks that the caller owns both
+([ADR-0031](adr/adr-0031-gm-connected-sources.md) NEG-003).

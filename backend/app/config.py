@@ -61,3 +61,8 @@ class Settings(BaseSettings):
 
     # Most recent messages replayed to the model, the new question included.
     history_messages: int = 6
+
+    # Fernet key that seals MCP connection tokens at rest (ADR-0031); make one with
+    # Fernet.generate_key() (docs/setup-guide.md). Unset: connections save without a
+    # token. Changing it makes saved tokens unreadable; GMs then enter them again.
+    connection_token_key: str | None = None

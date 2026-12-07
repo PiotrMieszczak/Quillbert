@@ -5,6 +5,9 @@ from app.adapters.persistence.sqlalchemy.repositories.characters import (
 from app.adapters.persistence.sqlalchemy.repositories.chunk_search import (
     SqlChunkSearch,
 )
+from app.adapters.persistence.sqlalchemy.repositories.connections import (
+    SqlConnectionRepo,
+)
 from app.adapters.persistence.sqlalchemy.repositories.conversations import (
     SqlConversationRepo,
 )
@@ -16,6 +19,7 @@ __all__ = [
     "SqlCampaignRepo",
     "SqlCharacterRepo",
     "SqlChunkSearch",
+    "SqlConnectionRepo",
     "SqlConversationRepo",
     "SqlDocumentRepo",
     "SqlFactionRepo",

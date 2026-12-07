@@ -18,9 +18,11 @@ from app.adapters.llm.fake import FakeLLM
 from app.adapters.llm.fake_embedder import FakeEmbedder
 from app.adapters.llm.openrouter import OpenRouterChat
 from app.adapters.llm.openrouter_embedder import OpenRouterEmbedder
+from app.adapters.mcp import HttpMcpClient
 from app.adapters.persistence.memory.campaigns import InMemoryCampaignRepo
 from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
 from app.adapters.persistence.memory.chunk_search import InMemoryChunkSearch
+from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
@@ -31,17 +33,20 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlCampaignRepo,
     SqlCharacterRepo,
     SqlChunkSearch,
+    SqlConnectionRepo,
     SqlConversationRepo,
     SqlDocumentRepo,
     SqlFactionRepo,
     SqlSheetRepo,
 )
+from app.adapters.secrets import FernetBox
 from app.application.assistant import (
     ListConversations,
     ListMessages,
     RunAssistantTurn,
     StartConversation,
 )
+from app.application.assistant.external import ExternalSources
 from app.application.campaigns import (
     CreateCampaign,
     GetCampaign,
@@ -64,6 +69,15 @@ from app.application.cast import (
     UpdateCharacter,
     UpdateFaction,
 )
+from app.application.connections import (
+    AddConnection,
+    DeleteConnection,
+    ListConnections,
+    RateLimit,
+    SwitchConnection,
+    TestConnection,
+    UpdateConnection,
+)
 from app.application.documents import (
     DeleteDocument,
     GetDocument,
@@ -81,20 +95,26 @@ from app.ports.embeddings import Embedder
 from app.ports.extraction import TextExtractor
 from app.ports.files import FileStore
 from app.ports.llm import LLMProvider
+from app.ports.mcp import McpClient
 from app.ports.repositories import (
     CampaignRepo,
     CharacterRepo,
+    ConnectionRepo,
     ConversationRepo,
     DocumentRepo,
     FactionRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch
+from app.ports.secrets import SecretBox
 
 logger = logging.getLogger(__name__)
 
 # Banners and portraits are shown at card size; nothing needs more than this.
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
+# "Test connection" makes the server dial a GM-chosen host: a few tries a minute.
+CONNECTION_TESTS_PER_MINUTE = 5
 
 
 @dataclass(frozen=True)
@@ -119,6 +139,12 @@ class UseCases:
     delete_faction: DeleteFaction
     get_sheet: GetSheet
     save_sheet: SaveSheet
+    add_connection: AddConnection
+    list_connections: ListConnections
+    update_connection: UpdateConnection
+    delete_connection: DeleteConnection
+    test_connection: TestConnection
+    switch_connection: SwitchConnection
     start_conversation: StartConversation
     run_turn: RunAssistantTurn
     list_conversations: ListConversations
@@ -183,6 +209,15 @@ def _llm(settings: Settings) -> LLMProvider:
     return FakeLLM()
 
 
+def _secret_box(settings: Settings) -> SecretBox | None:
+    if not settings.connection_token_key:
+        logger.warning(
+            "CONNECTION_TOKEN_KEY is not set; MCP connections are saved without tokens."
+        )
+        return None
+    return FernetBox(settings.connection_token_key)
+
+
 def _extractor(settings: Settings) -> TextExtractor:
     if not TesseractOcr.available():
         logger.warning(
@@ -206,6 +241,9 @@ def build_use_cases(
     characters: CharacterRepo | None = None,
     sheets: SheetRepo | None = None,
     factions: FactionRepo | None = None,
+    connections: ConnectionRepo | None = None,
+    mcp: McpClient | None = None,
+    secrets: SecretBox | None = None,
 ) -> UseCases:
     settings = Settings()
     # One engine and pool shared by every SQL repository.
@@ -230,6 +268,11 @@ def build_use_cases(
     sheet_repo: SheetRepo = sheets or (
         InMemorySheetRepo() if sessions is None else SqlSheetRepo(sessions)
     )
+    connection_repo: ConnectionRepo = connections or (
+        InMemoryConnectionRepo() if sessions is None else SqlConnectionRepo(sessions)
+    )
+    box = secrets or _secret_box(settings)
+    mcp_client = mcp or HttpMcpClient()
     store: FileStore = files or LocalDiskFileStore(Path(settings.file_store_path))
     provider = llm or _llm(settings)
     embed = embedder or _embedder(settings, persistent=sessions is not None)
@@ -266,6 +309,17 @@ def build_use_cases(
         delete_faction=DeleteFaction(faction_repo),
         get_sheet=GetSheet(sheet_repo),
         save_sheet=SaveSheet(sheet_repo, time),
+        add_connection=AddConnection(connection_repo, box, time),
+        list_connections=ListConnections(connection_repo),
+        update_connection=UpdateConnection(connection_repo, box),
+        delete_connection=DeleteConnection(connection_repo),
+        test_connection=TestConnection(
+            connection_repo,
+            box,
+            mcp_client,
+            RateLimit(time, limit=CONNECTION_TESTS_PER_MINUTE, window_s=60),
+        ),
+        switch_connection=SwitchConnection(connection_repo, campaign_repo),
         start_conversation=StartConversation(conversations, time),
         list_conversations=ListConversations(conversations),
         run_turn=RunAssistantTurn(
@@ -276,6 +330,7 @@ def build_use_cases(
             embed,
             top_k=settings.retrieval_top_k,
             history_messages=settings.history_messages,
+            external=ExternalSources(connection_repo, box, mcp_client),
         ),
         list_messages=ListMessages(conversations, provider),
         upload_document=UploadDocument(
@@ -336,6 +391,12 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.delete_faction = cases.delete_faction
     app.state.get_sheet = cases.get_sheet
     app.state.save_sheet = cases.save_sheet
+    app.state.add_connection = cases.add_connection
+    app.state.list_connections = cases.list_connections
+    app.state.update_connection = cases.update_connection
+    app.state.delete_connection = cases.delete_connection
+    app.state.test_connection = cases.test_connection
+    app.state.switch_connection = cases.switch_connection
     app.state.start_conversation = cases.start_conversation
     app.state.run_turn = cases.run_turn
     app.state.list_conversations = cases.list_conversations

@@ -5,6 +5,7 @@ from typing import Protocol
 from app.domain.assistant import Conversation, Message
 from app.domain.campaigns import Campaign, System
 from app.domain.cast import Character, Faction, Relationship
+from app.domain.connections import Connection
 from app.domain.documents import Chunk, Document, Shelf
 from app.domain.sheets import Sheet
 
@@ -115,6 +116,37 @@ class FactionRepo(Protocol):
 
     def list(self, campaign_id: str) -> list[Faction]:
         """The campaign's factions ordered by `Faction.sort_key`."""
+        ...
+
+
+class ConnectionRepo(Protocol):
+    """Every read takes the owner id: another GM's connection reads as missing
+    (ADR-0031 NEG-003). Callers check campaign ownership before a switch."""
+
+    def next_connection_id(self) -> int: ...
+
+    def add(self, connection: Connection) -> None: ...
+
+    def get(self, owner_id: str, connection_id: int) -> Connection | None: ...
+
+    def list(self, owner_id: str) -> list[Connection]:
+        """Oldest first."""
+        ...
+
+    def update(self, connection: Connection) -> None:
+        """Persist name, url, sealed token and tools; not the switches. Raises
+        NotFound when the owner has no such id."""
+        ...
+
+    def remove(self, owner_id: str, connection_id: int) -> Connection | None:
+        """Delete it and its switches, or None when the owner has none such."""
+        ...
+
+    def switch(
+        self, owner_id: str, connection_id: int, campaign_id: str, *, on: bool
+    ) -> None:
+        """Turn it on or off for a campaign; idempotent. Raises NotFound when the
+        owner has no such connection."""
         ...
 
 
