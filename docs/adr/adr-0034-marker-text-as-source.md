@@ -31,13 +31,14 @@ Proposed | **Accepted** | Rejected | Superseded | Deprecated
 
 ## Decision
 
-**Each map owns one generated Markdown document holding its markers' titles and
+**Each map owns one generated Markdown document holding its markers' titles, tags and
 descriptions. It is indexed and cited like any other campaign document.**
 
-1. **Content.** `maps/<map-slug>.md`: the map's name as the title, then one heading per
-   marker with its title, followed by its description. Markers are ordered by id so the
+1. **Content.** `map-<map-slug>.md`: the map's name as the title, then one heading per
+   marker with its title, followed by a `Tags: a, b` line when it has tags and then
+   its description. Markers are ordered by id so the
    same markers always produce the same bytes.
-2. **Never included.** `notes`, positions, icons, colours, groups and links. A marker
+2. **Never included.** `notes`, positions, icons, colours and links. A marker
    with an empty description contributes its title only.
 3. **When.** The document is rebuilt after a marker is created, edited or deleted, and
    after the map is renamed. The new document goes through the ordinary upload and
@@ -95,14 +96,18 @@ descriptions. It is indexed and cited like any other campaign document.**
 ## Implementation Notes
 
 - **IMP-001**: `map.source_document_id` holds the current document, nullable.
-- **IMP-002**: A `SyncMapSource` use case in `application/maps/`, called by the marker
-  and map use cases, building on `application/documents/upload_document.py` and
-  `delete_document.py`. `.md` is already an accepted document type.
+- **IMP-002**: `Atlas._sync` in `application/maps/atlas.py`, called after every marker
+  and map change, building on `application/documents/upload_document.py` and
+  `delete_document.py`. `.md` is already an accepted document type. An upload keeps only
+  the file's bare name, so the name is `map-<slug>.md`, not a path.
+- **IMP-006**: Identical text is the same document (the shelf dedupes by sha256), so a
+  change to `notes` or position re-embeds nothing. Two maps with the same name and the
+  same marker text share one document.
 - **IMP-003**: Tests: `notes` never appears in the generated text; the same markers give
   the same bytes; deleting a map removes its document; a failing rebuild does not fail
   the marker save.
-- **IMP-004**: Whether the library list hides `maps/…` documents or labels them is a
-  design choice made in the story.
+- **IMP-004**: The generated documents are listed among the campaign's documents under
+  their file name. Hiding or labelling them is left to design.
 - **IMP-005**: Story #179.
 
 ## References

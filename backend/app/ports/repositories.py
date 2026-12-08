@@ -1,12 +1,13 @@
 from collections.abc import Sequence
 from datetime import datetime
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 from app.domain.assistant import Conversation, Message
 from app.domain.campaigns import Campaign, System
 from app.domain.cast import Character, Faction, Relationship
 from app.domain.connections import Connection
 from app.domain.documents import Chunk, Document, Shelf
+from app.domain.maps import Map, Marker, TargetType
 from app.domain.sheets import Sheet
 
 
@@ -193,4 +194,48 @@ class CharacterRepo(Protocol):
     ) -> list[Character]:
         """At most `limit` characters ordered by `Character.sort_key`, starting after
         the key `after`. `name_contains` matches case-insensitively."""
+        ...
+
+
+MapEntity = TypeVar("MapEntity", Map, Marker)
+
+
+class MapRepo(Protocol):
+    """Maps and their markers (ADR-0032). `kind` is the entity class. Every
+    read takes the campaign id (DEC-005)."""
+
+    def next_id(self, kind: type) -> int: ...
+
+    def add(self, entity: Map | Marker) -> None: ...
+
+    def get(
+        self, kind: type[MapEntity], campaign_id: str, entity_id: int
+    ) -> MapEntity | None: ...
+
+    def update(self, entity: Map | Marker) -> None:
+        """Persist every field. Raises NotFound when its campaign has no such id."""
+        ...
+
+    def remove(
+        self, kind: type[MapEntity], campaign_id: str, entity_id: int
+    ) -> MapEntity | None:
+        """Delete and return it, or None. Removing a map removes its markers."""
+        ...
+
+    def list_maps(self, campaign_id: str) -> list[Map]:
+        """Ordered by `Map.sort_key`."""
+        ...
+
+    def list_markers(self, campaign_id: str, map_id: int) -> list[Marker]:
+        """Ordered by id."""
+        ...
+
+    def list_tags(self, campaign_id: str) -> list[str]:
+        """The distinct tags on the campaign's markers, sorted."""
+        ...
+
+    def clear_links(
+        self, campaign_id: str, target_type: TargetType, target_id: int
+    ) -> None:
+        """Unlink every marker pointing at a record that is being deleted."""
         ...

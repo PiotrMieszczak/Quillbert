@@ -42,6 +42,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M11 3v4h4M7 11h6M7 14h6" />
     </g>
   ),
+  maps: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 5l4.5-1.5 5 2L17 4v11l-4.5 1.5-5-2L3 16z" />
+      <path d="M7.5 3.5v11M12.5 5.5v11" />
+    </g>
+  ),
   graph: (
     <g strokeLinecap="round">
       <circle cx={5} cy={6} r={2} />

@@ -44,7 +44,7 @@ GM-only reference surface, never a play surface.**
    no player view. The "not player-facing" non-goal is untouched.
 2. **Maps.** A campaign has any number of maps. A map is a name and one image
    ([ADR-0033](adr-0033-map-image-and-rendering.md)). `map` scopes through `campaign_id`
-   (DEC-005); deleting the campaign or the map deletes its markers, groups and image.
+   (DEC-005); deleting the campaign or the map deletes its markers and image.
 3. **Markers.** A marker is a standalone pin with its own `title`, `description` and
    `notes`, an `icon` and a `color`. `notes` is GM-private and never reaches the
    assistant (DEC-004). A marker is not a Region and does not require one.
@@ -54,9 +54,10 @@ GM-only reference surface, never a play surface.**
    shape of the `relationship` edge. Types are `character`, `faction` and `map`. A link
    to a map is how maps nest: the world map's pin opens the city map. When the target is
    deleted the link is cleared and the pin stays.
-6. **Groups.** A marker may belong to one group of its map (`map_marker_group`: name and
-   colour). The GM shows and hides groups. Which groups are showing is view state in the
-   browser and is not stored.
+6. **Tags.** A marker carries free tags the GM types (`tags text[]`, as on a character).
+   The editor offers the tags already used in the campaign and accepts a new one. The
+   viewer filters by tag; the filter is view state in the browser and is not stored.
+   There is no tag table: a tag exists while a marker carries it.
 7. **Writes.** Only the GM creates, moves and edits markers. No assistant tool writes
    one (BND-007); a later `propose_marker` would return a draft like every other tool.
 8. **Reads.** Marker text becomes a source the assistant can cite. How is
@@ -105,19 +106,21 @@ GM-only reference surface, never a play surface.**
 
 ## Implementation Notes
 
-- **IMP-001**: Tables `map`, `map_marker_group`, `map_marker`. A marker carries
+- **IMP-001**: Tables `map` and `map_marker`. A marker carries
   `campaign_id` as well as `map_id` so the repository filter of BND-003 needs no join.
   Row-level security is enabled on each, as on every table.
 - **IMP-002**: Backend follows the faction slice layer for layer: `domain/maps`,
-  `application/maps`, memory and SQL repositories, `routers/maps.py`. Paths are
+  `application/maps`, memory and SQL repositories, `routers/maps.py`. The application
+  layer is one `Atlas` service, not a class per use case: a dozen small operations share
+  the same lookups and the source rebuild. Paths are
   `/campaigns/{cid}/maps[/{id}]`, `…/maps/{id}/markers[/{markerId}]` and
-  `…/maps/{id}/groups[/{groupId}]`.
+  `…/maps/tags`.
 - **IMP-003**: Frontend domain `domains/maps`, a Maps item on the nav rail and in the
   mobile More sheet.
 - **IMP-004**: `product-brief.md`, `mvp-scope.md`, `data-model.md` (entities and a new
   DEC), `api-contract.md` and `design/overview.md` change in the pull requests that
   change behaviour, not here.
-- **IMP-005**: Stories: #176 (epic); maps and image #177; markers, groups and links
+- **IMP-005**: Stories: #176 (epic); maps and image #177; markers, tags and links
   #178. Deferred: #181 (shapes), #182 (Region link), #183 (player view).
 
 ## References

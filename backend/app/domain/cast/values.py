@@ -37,7 +37,7 @@ def clean_tags(tags: list[str]) -> tuple[str, ...]:
         if tag and tag not in cleaned:
             cleaned.append(tag)
     if len(cleaned) > MAX_TAGS:
-        raise ValidationFailed(f"a character has at most {MAX_TAGS} tags")
+        raise ValidationFailed(f"at most {MAX_TAGS} tags")
     return tuple(cleaned)
 
 

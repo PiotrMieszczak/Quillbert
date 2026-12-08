@@ -121,7 +121,9 @@ feature assumes the GM believes the answers.
 
 ## Explicit non-goals
 
-- **Not a virtual tabletop.** No maps, tokens, initiative tracking, or dice rolling.
+- **Not a virtual tabletop.** No tokens, grid, fog of war, initiative tracking, or dice
+  rolling. Maps are a GM-only reference atlas of pins and notes, never a play surface
+  ([ADR-0032](adr/adr-0032-gm-reference-atlas.md)).
 - **Not player-facing.** No player logins, no shared views, no handouts.
 - **Not a rules engine.** It retrieves and explains rules; it does not adjudicate them.
 - **Not a source of truth about your rules.** Quillbert invents when asked; only its cited

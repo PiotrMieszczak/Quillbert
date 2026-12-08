@@ -116,6 +116,11 @@ byte for byte, and is shown as one `<img>` with pins laid over it.**
   reads `naturalWidth` and `naturalHeight` of the loaded image and of the chosen file.
 - **IMP-005**: The click-to-fraction conversion is a pure function with a unit test.
 - **IMP-006**: Story #177. Display copy or tiling: #180.
+- **IMP-007**: Pin drawings are 24 silhouettes from game-icons.net (Lorc, Delapouite),
+  copied as path data into `domains/maps/model/icons.ts`, no package. They are CC BY 3.0:
+  the credit line under the icon picker is a licence condition. Chosen over Lucide and
+  Tabler (ISC/MIT, no credit, but no cave, ruins, dungeon or village) and RPG Awesome (a
+  font, mostly weapons). A pin is 40px with a 26px drawing.
 
 ## References
 

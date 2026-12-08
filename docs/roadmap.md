@@ -109,6 +109,8 @@ The session-running surface.
 - Characters: NPC list with relationship filters, party list, Add Player, detail views,
   portrait upload
 - Factions: list, detail, membership, inter-faction relationships
+- Maps: a reference atlas with markers, tags and links
+  ([ADR-0032](adr/adr-0032-gm-reference-atlas.md), #176)
 - Quests: five status tabs, progress, subquests, transitions, reactivate
 - Sessions: list, rich-text composer, indexing of session bodies
 - Regions: nested tree, notable children surfaced on the parent page
