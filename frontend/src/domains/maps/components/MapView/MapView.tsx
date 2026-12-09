@@ -64,6 +64,9 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
   const viewRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const justDragged = useRef(false);
+  // Where arrow keys have moved a pin to, ahead of the server. One save runs at a time and
+  // the next sends wherever the keys got to meanwhile, so a held key never moves from a stale place.
+  const nudge = useRef<{ id: number; x: number; y: number; saving: boolean } | null>(null);
 
   const run = async <T,>(action: () => Promise<T>) => {
     try {
@@ -120,6 +123,17 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
   const shown = (markers.data ?? []).filter((marker) => active.length === 0 || marker.tags.some((tag) => active.includes(tag)));
   const current = markers.data?.find((marker) => marker.id === selected) ?? null;
 
+  const saveNudge = async (held: NonNullable<typeof nudge.current>): Promise<void> => {
+    held.saving = true;
+    const sent = { x: held.x, y: held.y };
+    const saved = await run(() => saveMarker(campaignId, map.id, held.id, sent));
+    // Another pin's keys took over; its own save loop owns the overlay now.
+    if (nudge.current !== held) return;
+    if (saved !== undefined && (held.x !== sent.x || held.y !== sent.y)) return saveNudge(held);
+    nudge.current = null;
+    setDrag(null);
+  };
+
   const pinHandlers = (marker: Marker) => ({
     onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -155,9 +169,12 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
       event.stopPropagation();
       const by = STEP * (event.shiftKey ? 5 : 1);
       const clamp = (value: number) => Math.min(1, Math.max(0, value));
-      void run(() =>
-        saveMarker(campaignId, map.id, marker.id, { x: clamp(marker.x + move[0] * by), y: clamp(marker.y + move[1] * by) }),
-      );
+      const held = nudge.current?.id === marker.id ? nudge.current : { id: marker.id, x: marker.x, y: marker.y, saving: false };
+      held.x = clamp(held.x + move[0] * by);
+      held.y = clamp(held.y + move[1] * by);
+      nudge.current = held;
+      setDrag({ id: held.id, x: held.x, y: held.y });
+      if (!held.saving) void saveNudge(held);
     },
   });
 
