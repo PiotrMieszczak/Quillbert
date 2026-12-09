@@ -220,8 +220,10 @@ def test_marker_text_becomes_one_campaign_document_without_notes(
     names = [d["filename"] for d in _documents(gm, campaign)]
     assert names == ["map-the-vale.md"]
     text = _source(app, campaign, "map-the-vale.md")
+    map_id = url.rsplit("/", 1)[1]
     assert text == (
-        "# The Vale\n\n## Salt Gate\n\nTags: gate, city\n\nThe east gate.\n\n"
+        f"# The Vale\n\nCampaign atlas map {map_id}.\n\n"
+        "## Salt Gate\n\nTags: gate, city\n\nThe east gate.\n\n"
         "## Old Mill\n"
     )
     assert "SECRET" not in text
@@ -242,6 +244,23 @@ def test_marker_text_becomes_one_campaign_document_without_notes(
 
     assert gm.delete(url).status_code == 204
     assert _documents(gm, campaign) == []
+
+
+def test_two_maps_with_the_same_text_keep_their_own_documents(
+    gm: TestClient,  # noqa: F811
+    campaign: str,
+    url: str,
+) -> None:
+    twin = gm.post(f"{campaign}/maps", json={"name": "The Vale"}).json()
+    twin_url = f"{campaign}/maps/{twin['id']}"
+    _marker(gm, url, description="The east gate.")
+    _marker(gm, twin_url, description="The east gate.")
+    assert len(_documents(gm, campaign)) == 2
+
+    # Deleting one map leaves the other's source in the library.
+    assert gm.delete(url).status_code == 204
+    (left,) = _documents(gm, campaign)
+    assert left["filename"] == "map-the-vale.md"
 
 
 def test_the_last_marker_gone_removes_the_document(

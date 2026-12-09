@@ -212,9 +212,8 @@ class Atlas:
             new_id: int | None = None
             if markers:
                 # Identical text is the same document (same sha256), so a change to
-                # notes or position re-embeds nothing.
-                # shortcut: two maps with the same name and marker text share one
-                # document; give the text a per-map line if that ever confuses a GM.
+                # notes or position re-embeds nothing. The text names the map's id,
+                # so two maps never share one.
                 result = self._upload.execute(
                     shelf=Shelf.campaign(a_map.campaign_id),
                     filename=source_filename(a_map),

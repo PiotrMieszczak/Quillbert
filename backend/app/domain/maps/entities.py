@@ -104,8 +104,9 @@ def source_filename(a_map: Map) -> str:
 
 def source_text(a_map: Map, markers: list[Marker]) -> str:
     """The Markdown the assistant may cite (ADR-0034): titles, tags and descriptions,
-    in id order so the same markers always give the same bytes."""
-    parts = [f"# {a_map.name}"]
+    in id order so the same markers always give the same bytes. The map's id keeps
+    two maps with the same name and markers from sharing one deduped document."""
+    parts = [f"# {a_map.name}", f"Campaign atlas map {a_map.id}."]
     for marker in sorted(markers, key=lambda m: m.id):
         parts.append(f"## {marker.title}")
         if marker.tags:

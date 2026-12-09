@@ -101,8 +101,8 @@ descriptions. It is indexed and cited like any other campaign document.**
   `delete_document.py`. `.md` is already an accepted document type. An upload keeps only
   the file's bare name, so the name is `map-<slug>.md`, not a path.
 - **IMP-006**: Identical text is the same document (the shelf dedupes by sha256), so a
-  change to `notes` or position re-embeds nothing. Two maps with the same name and the
-  same marker text share one document.
+  change to `notes` or position re-embeds nothing. The text carries a line naming the
+  map's id, so two maps with the same name and marker text never share one document.
 - **IMP-003**: Tests: `notes` never appears in the generated text; the same markers give
   the same bytes; deleting a map removes its document; a failing rebuild does not fail
   the marker save.
