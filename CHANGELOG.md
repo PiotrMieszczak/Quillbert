@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.5.0...v1.6.0) (2026-12-07)
+
+
+### Features
+
+* **cast:** tabbed record pages with visible fields ([#175](https://github.com/PiotrMieszczak/Quillbert/issues/175)) ([24e310b](https://github.com/PiotrMieszczak/Quillbert/commit/24e310bd5612e531ea2538738efd3c75e94de6d2)), closes [#174](https://github.com/PiotrMieszczak/Quillbert/issues/174)
+
+
+### Bug Fixes
+
+* **mcp:** harden the streamable-HTTP client ([#170](https://github.com/PiotrMieszczak/Quillbert/issues/170)) ([7e8e431](https://github.com/PiotrMieszczak/Quillbert/commit/7e8e431c90b450bd162b361fb90568f3a44190aa)), closes [#160](https://github.com/PiotrMieszczak/Quillbert/issues/160)
+
 ## [1.5.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.4.0...v1.5.0) (2026-11-18)
 
 
