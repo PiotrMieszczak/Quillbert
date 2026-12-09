@@ -1,4 +1,4 @@
-from sqlalchemy import case, select, text
+from sqlalchemy import case, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload, sessionmaker
 
@@ -10,7 +10,7 @@ from app.adapters.persistence.sqlalchemy.tables import (
     DocumentRow,
     MessageRow,
 )
-from app.domain.assistant import Citation, Conversation, Message
+from app.domain.assistant import SUPERSEDED, Citation, Conversation, Message
 from app.domain.shared import NotFound
 
 _FOREIGN_KEY_VIOLATION = "23503"
@@ -79,6 +79,31 @@ class SqlConversationRepo:
             rows = list(session.scalars(query))
             passages = _passages(session, rows)
             return [mappers.conversation_from_row(row, passages) for row in rows]
+
+    def keep_citations(self, document_id: int) -> None:
+        chunk = (
+            select(ChunkRow.content, DocumentRow.filename)
+            .join(DocumentRow, DocumentRow.id == ChunkRow.document_id)
+            .where(ChunkRow.id == CitationRow.chunk_id)
+            .where(ChunkRow.document_id == document_id)
+        )
+        with self._sessions.begin() as session:
+            session.execute(
+                update(CitationRow)
+                .where(
+                    CitationRow.chunk_id.in_(
+                        select(ChunkRow.id).where(ChunkRow.document_id == document_id)
+                    )
+                )
+                .values(
+                    quote=chunk.with_only_columns(ChunkRow.content).scalar_subquery(),
+                    filename=chunk.with_only_columns(
+                        DocumentRow.filename
+                    ).scalar_subquery(),
+                    attribution=SUPERSEDED,
+                    chunk_id=None,
+                )
+            )
 
     def _next_id(self, table: str) -> int:
         # The port hands out ids before insert; the identity column's sequence is

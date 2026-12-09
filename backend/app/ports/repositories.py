@@ -28,6 +28,12 @@ class ConversationRepo(Protocol):
         """Newest first."""
         ...
 
+    def keep_citations(self, document_id: int) -> None:
+        """Turn every citation of the document's chunks into a snapshot (its passage
+        and filename, no chunk), so the citations outlive the document. For a
+        document replaced by a rebuild (ADR-0034), not one the GM deletes."""
+        ...
+
 
 class DocumentRepo(Protocol):
     """Every read takes a shelf: a document shows only on its own shelf (ADR-0027)."""

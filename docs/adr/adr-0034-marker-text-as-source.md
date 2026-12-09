@@ -109,6 +109,11 @@ descriptions. It is indexed and cited like any other campaign document.**
 - **IMP-004**: The generated documents are listed among the campaign's documents under
   their file name. Hiding or labelling them is left to design.
 - **IMP-005**: Story #179.
+- **IMP-007**: A rebuild replaces the document, and a citation's chunk cascades away with
+  it. Before the old document is dropped, `ConversationRepo.keep_citations` turns its
+  citations into snapshots (passage in `quote`, attribution `Earlier version`), as
+  ADR-0031 does for external passages, so a reply keeps its provenance. Deleting a map
+  is the GM removing a source: its citations go, as for any deleted document.
 
 ## References
 

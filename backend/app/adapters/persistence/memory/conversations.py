@@ -1,12 +1,21 @@
-from app.domain.assistant import Conversation, Message
+import dataclasses
+
+from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+from app.domain.assistant import SUPERSEDED, Citation, Conversation, Message
 from app.domain.shared import NotFound
 
 
 class InMemoryConversationRepo:
-    def __init__(self, campaigns: set[str] | None = None) -> None:
+    def __init__(
+        self,
+        campaigns: set[str] | None = None,
+        documents: InMemoryDocumentRepo | None = None,
+    ) -> None:
         # None accepts any campaign id. A set mirrors the SQL foreign key, for the
         # contract suite.
         self._campaigns = campaigns
+        # Where keep_citations finds the passages; without it they keep no quote.
+        self._documents = documents
         self._conversations: dict[int, Conversation] = {}
         self._next_conversation_id = 1
         self._next_message_id = 1
@@ -44,3 +53,34 @@ class InMemoryConversationRepo:
             for conversation in reversed(self._conversations.values())
             if conversation.campaign_id == campaign_id
         ]
+
+    def keep_citations(self, document_id: int) -> None:
+        documents = self._documents.all() if self._documents else []
+        document = next((d for d in documents if d.id == document_id), None)
+        chunks = self._documents.chunks.get(document_id, []) if self._documents else []
+        # The in-memory search's stand-in chunk ids (InMemoryChunkSearch).
+        passages = {
+            document_id * 100_000 + chunk.ordinal: chunk.content for chunk in chunks
+        }
+
+        def kept(citation: Citation) -> Citation:
+            if citation.chunk_id is None or citation.document_id != document_id:
+                return citation
+            return Citation(
+                citation.label,
+                None,
+                None,
+                document.filename if document else citation.filename,
+                None,
+                None,
+                SUPERSEDED,
+                passages.get(citation.chunk_id),
+            )
+
+        for conversation in self._conversations.values():
+            conversation.messages[:] = [
+                dataclasses.replace(
+                    message, citations=tuple(map(kept, message.citations))
+                )
+                for message in conversation.messages
+            ]

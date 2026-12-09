@@ -263,6 +263,53 @@ def test_two_maps_with_the_same_text_keep_their_own_documents(
     assert left["filename"] == "map-the-vale.md"
 
 
+def test_a_rebuild_keeps_the_replies_that_cited_the_old_text(
+    gm: TestClient,  # noqa: F811
+    campaign: str,
+    url: str,
+    app,  # noqa: F811
+) -> None:
+    from datetime import UTC, datetime
+
+    from app.domain.assistant import (
+        SUPERSEDED,
+        Citation,
+        Conversation,
+        Message,
+        Mode,
+        Role,
+    )
+
+    marker = _marker(gm, url, description="The east gate.")
+    (document,) = _documents(gm, campaign)
+    conversations = app.state.atlas._conversations
+    conversation = Conversation(
+        conversations.next_conversation_id(),
+        campaign.rsplit("/", 1)[1],
+        Mode.RESEARCH,
+        datetime.now(UTC),
+    )
+    conversations.save(conversation)
+    chunk_id = document["id"] * 100_000
+    cited = Citation("S1", chunk_id, document["id"], "map-the-vale.md", None, None)
+    conversations.add_message(
+        Message(
+            conversations.next_message_id(),
+            conversation.id,
+            Role.ASSISTANT,
+            "It faces east [S1].",
+            datetime.now(UTC),
+            Mode.RESEARCH,
+            citations=(cited,),
+        )
+    )
+
+    gm.patch(f"{url}/markers/{marker['id']}", json={"description": "Barred."})
+    (kept,) = conversations.get(conversation.id).messages[0].citations
+    assert (kept.chunk_id, kept.document_id) == (None, None)
+    assert (kept.filename, kept.attribution) == ("map-the-vale.md", SUPERSEDED)
+
+
 def test_the_last_marker_gone_removes_the_document(
     gm: TestClient,  # noqa: F811
     campaign: str,

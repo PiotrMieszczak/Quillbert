@@ -22,7 +22,12 @@ from app.domain.maps import (
 )
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.files import FileStore
-from app.ports.repositories import CharacterRepo, FactionRepo, MapRepo
+from app.ports.repositories import (
+    CharacterRepo,
+    ConversationRepo,
+    FactionRepo,
+    MapRepo,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +71,7 @@ class Atlas:
         factions: FactionRepo,
         upload: UploadDocument,
         delete_document: DeleteDocument,
+        conversations: ConversationRepo,
         *,
         max_image_bytes: int,
     ) -> None:
@@ -75,6 +81,7 @@ class Atlas:
         self._factions = factions
         self._upload = upload
         self._delete_document = delete_document
+        self._conversations = conversations
         self._max_image_bytes = max_image_bytes
 
     # Maps
@@ -225,6 +232,9 @@ class Atlas:
                 a_map = dataclasses.replace(a_map, source_document_id=new_id)
                 self._repo.update(a_map)
                 if previous is not None:
+                    # A rebuild is not the GM deleting a source: replies that cited
+                    # the old text keep it (ADR-0034).
+                    self._conversations.keep_citations(previous)
                     self._drop_document(a_map.campaign_id, previous)
         except Exception:
             logger.exception("could not rebuild the source of map %s", a_map.id)

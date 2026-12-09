@@ -512,6 +512,11 @@ its citation has a null `chunk_id` and keeps a snapshot instead, the passage in 
 connection's name in `filename` and `External · {name}` in `attribution`. The snapshot is
 never chunked or indexed (AC-017). Migration 0016.
 
+A map's generated document is replaced on every marker save that changes its text
+([ADR-0034](adr/adr-0034-marker-text-as-source.md) IMP-007). Its citations become the same
+kind of snapshot first, with `Earlier version` in `attribution`, so a reply keeps its
+provenance.
+
 Conversations are **not** memory. They are never chunked or indexed (AC-017); only notes
 the GM saves become sources.
 

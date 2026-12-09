@@ -259,13 +259,17 @@ def build_use_cases(
     campaign_repo: CampaignRepo = campaigns or (
         InMemoryCampaignRepo() if sessions is None else SqlCampaignRepo(sessions)
     )
-    conversations: ConversationRepo = repo or (
-        InMemoryConversationRepo()
-        if sessions is None
-        else SqlConversationRepo(sessions)
-    )
     document_repo: DocumentRepo = documents or (
         InMemoryDocumentRepo() if sessions is None else SqlDocumentRepo(sessions)
+    )
+    conversations: ConversationRepo = repo or (
+        InMemoryConversationRepo(
+            documents=document_repo
+            if isinstance(document_repo, InMemoryDocumentRepo)
+            else None
+        )
+        if sessions is None
+        else SqlConversationRepo(sessions)
     )
     character_repo: CharacterRepo = characters or (
         InMemoryCharacterRepo() if sessions is None else SqlCharacterRepo(sessions)
@@ -332,6 +336,7 @@ def build_use_cases(
             faction_repo,
             upload_document,
             delete_document,
+            conversations,
             max_image_bytes=MAX_MAP_IMAGE_BYTES,
         ),
         get_sheet=GetSheet(sheet_repo),

@@ -5,7 +5,15 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
 from app.adapters.persistence.sqlalchemy.repositories import SqlConversationRepo
-from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
+from app.domain.assistant import (
+    SUPERSEDED,
+    Citation,
+    Conversation,
+    Message,
+    Mode,
+    Role,
+    Trace,
+)
 from app.domain.shared import NotFound
 from app.ports.repositories import ConversationRepo
 from sqlalchemy import text
@@ -214,3 +222,91 @@ def test_an_external_citation_keeps_its_snapshot_and_no_chunk(
     assert repo.get(conversation.id).messages == [reply]
     with sessions() as session:
         assert session.execute(text("SELECT count(*) FROM chunk")).scalar_one() == 0
+
+
+def _indexed(documents, sha: str = "2"):
+    from app.domain.documents import Chunk, Document, DocumentKind, DocumentStatus
+
+    document = Document(
+        id=documents.next_document_id(),
+        campaign_id="ashfall",
+        filename="map-the-vale.md",
+        kind=DocumentKind.DOC,
+        sha256=sha * 64,
+        storage_key="0" * 32,
+        uploaded_at=T0,
+    )
+    documents.add(document)
+    document.status = DocumentStatus.INDEXED
+    documents.index(document, [Chunk(0, "Salt Gate: the east gate.", None, None, None)])
+    return document
+
+
+def _cited(repo: ConversationRepo, citation: Citation) -> Conversation:
+    conversation = _conversation(repo)
+    repo.add_message(
+        Message(
+            id=repo.next_message_id(),
+            conversation_id=conversation.id,
+            role=Role.ASSISTANT,
+            content="The gate faces east [S1].",
+            created_at=T0,
+            mode=Mode.RESEARCH,
+            citations=(citation,),
+        )
+    )
+    return conversation
+
+
+SNAPSHOT = Citation(
+    "S1",
+    None,
+    None,
+    "map-the-vale.md",
+    None,
+    None,
+    SUPERSEDED,
+    "Salt Gate: the east gate.",
+)
+
+
+def test_kept_citations_outlive_their_document(sessions, migrated: str) -> None:
+    """Postgres only: a rebuilt map's old document goes, its citations stay as
+    snapshots (ADR-0034)."""
+    from app.adapters.persistence.sqlalchemy.repositories import SqlDocumentRepo
+    from app.domain.documents import Shelf
+
+    documents = SqlDocumentRepo(sessions)
+    document = _indexed(documents)
+    other = _indexed(documents, sha="3")
+    with sessions() as session:
+        chunk_id, other_chunk = session.execute(
+            text("SELECT id FROM chunk ORDER BY id")
+        ).scalars()
+    repo = SqlConversationRepo(sessions)
+    kept = _cited(repo, Citation("S1", chunk_id, document.id, "x", None, None))
+    untouched = Citation("S1", other_chunk, other.id, "map-the-vale.md", None, None)
+    left = _cited(repo, untouched)
+
+    repo.keep_citations(document.id)
+    documents.remove(Shelf.campaign("ashfall"), document.id)
+
+    assert repo.get(kept.id).messages[0].citations == (SNAPSHOT,)
+    assert repo.get(left.id).messages[0].citations == (untouched,)
+
+
+def test_kept_citations_in_memory() -> None:
+    from app.adapters.persistence.memory import InMemoryConversationRepo
+    from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+    from app.domain.documents import Shelf
+
+    documents = InMemoryDocumentRepo()
+    document = _indexed(documents)
+    repo = InMemoryConversationRepo(documents=documents)
+    chunk_id = document.id * 100_000
+    conversation = _cited(repo, Citation("S1", chunk_id, document.id, "x", None, None))
+
+    repo.keep_citations(document.id)
+    documents.remove(Shelf.campaign("ashfall"), document.id)
+
+    assert repo.get(conversation.id).messages[0].citations == (SNAPSHOT,)

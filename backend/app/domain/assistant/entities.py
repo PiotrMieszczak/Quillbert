@@ -20,6 +20,11 @@ class Citation:
     quote: str | None = None
 
 
+# The attribution of a citation whose document a rebuild replaced (ADR-0034): the
+# passage is kept as a snapshot, and there is no document left to open.
+SUPERSEDED = "Earlier version"
+
+
 @dataclass(frozen=True)
 class Trace:
     """What the Gateway recorded about one assistant reply (ADR-0024).
