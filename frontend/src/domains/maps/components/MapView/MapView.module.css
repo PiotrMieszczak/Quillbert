@@ -109,7 +109,8 @@
   cursor: crosshair;
 }
 
-.wrapper {
+/* Two classes: the zoom library's own width: fit-content on its wrapper beats one. */
+.viewport .wrapper {
   width: 100%;
   height: 100%;
 }

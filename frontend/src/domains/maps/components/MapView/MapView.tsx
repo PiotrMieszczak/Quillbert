@@ -68,11 +68,12 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
   // the next sends wherever the keys got to meanwhile, so a held key never moves from a stale place.
   const nudge = useRef<{ id: number; x: number; y: number; saving: boolean } | null>(null);
 
-  const run = async <T,>(action: () => Promise<T>) => {
+  // `deleted` names a map just deleted: its markers must not refetch, they would 404.
+  const run = async <T,>(action: () => Promise<T>, deleted?: number) => {
     try {
       setError(null);
       const result = await action();
-      await queryClient.invalidateQueries({ queryKey: mapsKey(campaignId) });
+      await queryClient.invalidateQueries({ queryKey: mapsKey(campaignId), predicate: (query) => query.queryKey[2] !== deleted });
       // Marker text is a campaign document (ADR-0034); the library list changes with it.
       void queryClient.invalidateQueries({ queryKey: ["documents", campaignId] });
       return result;
@@ -114,7 +115,7 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
 
   const remove = async () => {
     if (!window.confirm(`Delete the map "${map.name}" and its markers?`)) return;
-    if ((await run(() => deleteMap(campaignId, map.id))) !== undefined) onClose();
+    if ((await run(() => deleteMap(campaignId, map.id), map.id)) !== undefined) onClose();
   };
 
   const mapTags = [...new Set((markers.data ?? []).flatMap((marker) => marker.tags))].sort();
