@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.6.0...v1.7.0) (2026-12-09)
+
+
+### Features
+
+* **maps:** add campaign atlas with markers and tags ([#185](https://github.com/PiotrMieszczak/Quillbert/issues/185)) ([403bf83](https://github.com/PiotrMieszczak/Quillbert/commit/403bf830c5f89a03516c70e038183965c75edec6))
+
 ## [1.6.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.5.0...v1.6.0) (2026-12-07)
 
 
