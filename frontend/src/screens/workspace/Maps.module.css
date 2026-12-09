@@ -45,3 +45,9 @@
   font-family: var(--font-display);
   font-size: 17px;
 }
+
+.error {
+  margin: 0;
+  color: var(--rel-enemy);
+  font-size: 13px;
+}

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import type { Campaign } from "../../domains/campaign";
 import { useCharacters, useFactions } from "../../domains/cast";
 import { MapView, createMap, mapsKey, useMaps, type LinkOption } from "../../domains/maps";
+import { ApiError } from "../../lib/api";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 import own from "./Maps.module.css";
@@ -16,6 +17,7 @@ export function Maps({ campaign }: { campaign: Campaign }) {
   // The map shown in place of the list.
   const [open, setOpen] = useState<number | null>(null);
   const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   const current = maps.data?.find((map) => map.id === open);
   if (current) {
@@ -30,7 +32,14 @@ export function Maps({ campaign }: { campaign: Campaign }) {
   const add = async (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return;
-    const created = await createMap(campaign.id, name.trim());
+    setError(null);
+    let created;
+    try {
+      created = await createMap(campaign.id, name.trim());
+    } catch (failure) {
+      setError(failure instanceof ApiError ? failure.message : "Check your connection and try again.");
+      return;
+    }
     setName("");
     await queryClient.invalidateQueries({ queryKey: mapsKey(campaign.id) });
     setOpen(created.id);
@@ -50,6 +59,11 @@ export function Maps({ campaign }: { campaign: Campaign }) {
           </button>
         </form>
       </header>
+      {error && (
+        <p role="alert" className={own.error}>
+          {error}
+        </p>
+      )}
       {maps.isError && <p className={styles.sub}>The maps could not be loaded.</p>}
       {maps.data?.length === 0 && <p className={styles.sub}>No maps in this campaign yet.</p>}
       <ul className={own.list}>
