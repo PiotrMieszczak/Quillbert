@@ -7,6 +7,7 @@ import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
 import { Documents, type DocumentFocus } from "../screens/workspace/Documents";
 import { Factions } from "../screens/workspace/Factions";
+import { Maps } from "../screens/workspace/Maps";
 import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { AmbientCanvas } from "./ambient";
@@ -18,6 +19,7 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   npcs: Npcs,
   players: Players,
   factions: Factions,
+  maps: Maps,
   documents: Documents,
 };
 

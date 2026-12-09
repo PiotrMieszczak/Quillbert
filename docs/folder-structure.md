@@ -84,6 +84,7 @@ backend/
 │   │   │   ├── entities.py
 │   │   │   ├── values.py          # StatBlock, Disposition, RelationshipKind
 │   │   │   └── graph.py           # relationship traversal, pure
+│   │   ├── maps/                  # Map, Marker (ADR-0032)
 │   │   ├── world/                 # Region, Quest, Session
 │   │   ├── adventure/             # the richest context — real invariants live here
 │   │   │   ├── entities.py        # Adventure (root), Scene, Front
@@ -255,6 +256,7 @@ frontend/
 │   │   │   ├── store.ts           # Zustand slice, if needed
 │   │   │   └── index.ts           # PUBLIC API — the only legal import path
 │   │   ├── cast/
+│   │   ├── maps/                  # the campaign atlas (ADR-0032)
 │   │   ├── world/
 │   │   ├── adventure/
 │   │   │   ├── model/

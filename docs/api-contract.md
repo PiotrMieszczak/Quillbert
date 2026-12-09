@@ -277,6 +277,48 @@ list is unpaged, ordered by name (case-insensitive) then id, and carries every f
 sent, `null` clears one, and `name` and `relationship` cannot be cleared (`400`). `notes`
 is GM-private, as on a character (DEC-004).
 
+## Maps
+
+The campaign atlas ([ADR-0032](adr/adr-0032-gm-reference-atlas.md)). GM-only.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/campaigns/{cid}/maps` | List |
+| `POST` | `/campaigns/{cid}/maps` | Create, body `{ "name" }` |
+| `GET` | `/campaigns/{cid}/maps/{id}` | One map |
+| `PATCH` | `/campaigns/{cid}/maps/{id}` | Rename, body `{ "name" }` |
+| `DELETE` | `/campaigns/{cid}/maps/{id}` | Delete with its image, markers and source document |
+| `POST` | `/campaigns/{cid}/maps/{id}/image` | Set or replace the image (multipart `file`) |
+| `GET` | `/campaigns/{cid}/maps/{id}/image` | The image bytes, to the owner only |
+| `GET` `POST` | `/campaigns/{cid}/maps/{id}/markers` | List, create |
+| `PATCH` `DELETE` | `/campaigns/{cid}/maps/{id}/markers/{markerId}` | Update, delete |
+| `GET` | `/campaigns/{cid}/maps/tags` | Every tag on the campaign's markers, sorted, as `["inn", "town"]` |
+
+```jsonc
+// map
+{ "id": 3, "name": "The Vale", "imageUrl": "/api/v1/campaigns/ashfall/maps/3/image?v=1a2b3c4d" }
+// marker
+{ "id": 9, "x": 0.25, "y": 0.5, "title": "Salt Gate", "description": "The east gate.",
+  "notes": "Trapped", "icon": "castle", "color": "#aa0000", "tags": ["town", "port"],
+  "targetType": "faction", "targetId": 2 }
+```
+
+Maps list by name (case-insensitive) then id; markers by id, unpaged. The image
+follows the banner and portrait rules (PNG, JPEG or WebP by its bytes, `415` otherwise)
+with its own cap of 25 MB (`413`); it is stored as uploaded, and replacing it keeps every
+marker (ADR-0033). `imageUrl` is `null` until an image is set.
+
+`x` and `y` are fractions of the image, 0 to 1 (`400` outside). `title` is required.
+`color` is `#rrggbb`. `tags` follows a character's tags: trimmed, de-duplicated, at most 20 of 40 characters
+(`400`). `targetType` is
+`character`, `faction` or `map` and is sent together with `targetId`, which must exist in
+the campaign (`400`). Deleting the target clears the link. `PATCH` changes only the fields sent and `null` clears one; `x`, `y`, `title` and
+`tags` cannot be cleared (`400`); send `[]` to remove every tag. `notes` is GM-private (DEC-004).
+
+Marker titles and descriptions are written to one campaign document per map,
+`map-<slug>.md`, rebuilt when they change and listed among the campaign's documents
+(ADR-0034). `notes` is never written to it.
+
 ## Relationships
 
 | Method | Path | Purpose |
@@ -346,8 +388,9 @@ it reads **only the content of the last user message** and ignores client-sent h
                   "filename": "SRD 5.2.pdf", "pageFrom": 177, "heading": "Grappled",
                   "attribution": "SRD 5.2 · CC-BY-4.0" }] }
   // attribution: "My library" for a GM-library passage (ADR-0027), "External · {name}"
-  // for a GM's MCP connection (ADR-0031); null for the campaign's own documents.
-  // chunkId and documentId are null for an external passage: it has no chunk.
+  // for a GM's MCP connection (ADR-0031), "Earlier version" for a map's text that a
+  // later marker save replaced (ADR-0034); null for the campaign's own documents.
+  // chunkId and documentId are null for an external or earlier-version passage.
   // toolLabel names connections too: "Searched 1 document · 1 connection · 4 passages",
   // with " · {name} not reached" for each connection that failed or was too slow.
   // refused: the reply is the refusal sentence ("Not in your material."), so the panel

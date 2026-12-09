@@ -92,6 +92,19 @@ drafted from those rules and saved by the admin ([ADR-0030](adr/adr-0030-sheet-s
 - A typing indicator. No attach affordance in the composer: files enter through the
   Documents page. Quick-prompt chips are deferred until they can be answered
 
+### Maps — Full
+
+A GM-only reference atlas ([ADR-0032](adr/adr-0032-gm-reference-atlas.md)), added after
+v1 shipped. Not a play surface: no tokens, grid, fog of war or player view.
+
+- Any number of maps per campaign; upload and replace the image (ADR-0033)
+- Markers placed by click, moved by drag or arrow keys, with title, description, private
+  notes, icon and colour
+- Free tags on a marker, picked from those already used or typed new; the viewer filters
+  by tag
+- A marker links to one character, faction or other map
+- Marker titles, tags and descriptions are a campaign source the assistant cites (ADR-0034)
+
 ### NPCs, Players, Factions — Full
 
 The design models these as one `Character` entity split by an `isPlayer` flag, plus a
@@ -203,6 +216,8 @@ The MVP is done when all of the following hold:
   and marked notable is still one click from its parent.
 - **AC-019** Read-aloud text and GM notes are visually distinct everywhere both appear.
   Nothing marked GM-private can be surfaced in a read-aloud context.
+- **AC-023** A marker keeps its place on the map when the image is replaced with another
+  resolution, and its private notes never appear in the document the assistant reads.
 
 ## Deliberately unresolved
 

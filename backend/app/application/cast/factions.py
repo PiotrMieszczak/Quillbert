@@ -5,8 +5,9 @@ import dataclasses
 from typing import Any
 
 from app.domain.cast import Faction, Relationship, clean_faction
+from app.domain.maps import TargetType
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.repositories import FactionRepo
+from app.ports.repositories import FactionRepo, MapRepo
 
 # Fields a faction always has: sending null for one is an error, not a clear.
 REQUIRED = {"name", "relationship"}
@@ -78,9 +79,12 @@ class UpdateFaction:
 
 
 class DeleteFaction:
-    def __init__(self, repo: FactionRepo) -> None:
+    def __init__(self, repo: FactionRepo, maps: MapRepo) -> None:
         self._repo = repo
+        self._maps = maps
 
     def execute(self, *, campaign_id: str, faction_id: int) -> None:
         if self._repo.remove(campaign_id, faction_id) is None:
             raise NotFound("faction not found")
+        # A map marker linked to it keeps its pin and loses the link (ADR-0032).
+        self._maps.clear_links(campaign_id, TargetType.FACTION, faction_id)

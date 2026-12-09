@@ -17,6 +17,8 @@ erDiagram
     CAMPAIGN ||--o{ DOCUMENT : contains
     CAMPAIGN ||--o{ CHARACTER : contains
     CAMPAIGN ||--o{ FACTION : contains
+    CAMPAIGN ||--o{ MAP : contains
+    MAP       ||--o{ MAP_MARKER : holds
     CAMPAIGN ||--o{ QUEST : contains
     CAMPAIGN ||--o{ SESSION : contains
     CAMPAIGN ||--o{ CONVERSATION : contains
@@ -211,6 +213,41 @@ mid-session; everything else stays in the tree. Without this, "easy to find" deg
 Regions link to characters (`character.region_id`, replacing the free-text `location`) and
 participate in `relationship` edges, so a faction can control a district and the graph shows
 it.
+
+### Map and Map marker
+
+The campaign atlas ([ADR-0032](adr/adr-0032-gm-reference-atlas.md)): a GM-only reference
+map with pins. A campaign has any number of maps.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | int PK | |
+| `campaign_id` | text FK | |
+| `name` | text | |
+| `image_path` | text? | FileStore key of the image, stored as uploaded (ADR-0033) |
+| `source_document_id` | int? FK | The generated document holding marker text (ADR-0034); cleared if that document is deleted |
+
+`map_marker` is a pin:
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | int PK | |
+| `campaign_id` | text FK | Carried so the scoping filter needs no join (DEC-005) |
+| `map_id` | int FK | Deleting the map deletes its markers |
+| `x`, `y` | float | Fractions of the image's width and height, 0 to 1 (DEC-016) |
+| `title` | text | |
+| `description` | text? | Indexed as a campaign source (ADR-0034) |
+| `notes` | text? | GM-private, never indexed (DEC-004) |
+| `icon` | text? | A key the client maps to a drawing (`town`, `castle`, `cave`, …); an unknown key shows the plain pin |
+| `color` | text? | `#rrggbb` |
+| `tags` | text[] | Free labels the GM types, as on a character (at most 20, 40 characters each). Indexed with the description (ADR-0034). The viewer filters by them; there is no tag table, the tags in use are read off the markers |
+| `target_type` | enum? | `character` \| `faction` \| `map` |
+| `target_id` | int? | Set together with `target_type` |
+
+A marker links to at most one record, in the polymorphic shape of `relationship`. A link
+to a map is how maps nest. There is no foreign key, so deleting the target clears the link
+in application code and the pin stays. `region` joins the target types when Regions are
+built (DEC-006).
 
 ### Adventure
 
@@ -475,6 +512,11 @@ its citation has a null `chunk_id` and keeps a snapshot instead, the passage in 
 connection's name in `filename` and `External · {name}` in `attribution`. The snapshot is
 never chunked or indexed (AC-017). Migration 0016.
 
+A map's generated document is replaced on every marker save that changes its text
+([ADR-0034](adr/adr-0034-marker-text-as-source.md) IMP-007). Its citations become the same
+kind of snapshot first, with `Earlier version` in `attribution`, so a reply keeps its
+provenance.
+
 Conversations are **not** memory. They are never chunked or indexed (AC-017); only notes
 the GM saves become sources.
 
@@ -576,6 +618,12 @@ Built: the campaign repository filters every read on `owner_id`, and every route
 Migration 0007 adds the column as nullable because campaigns made before it have no
 known owner. Such a campaign is visible to nobody until it is claimed by hand:
 `UPDATE campaign SET owner_id = '<Supabase user id>' WHERE id = '…';`
+
+**DEC-016 — A marker's position is a fraction of the image, not a pixel.**
+A GM replaces a map with a sharper scan of the same drawing. Pixel coordinates would need
+every marker rescaled; fractions of width and height need nothing. A crop or a new margin
+still moves pins off their features under any scheme, so the client warns when the aspect
+ratio changes (ADR-0033).
 
 **DEC-006 — One Region entity at every scale, with notability as a separate flag.**
 A realm, a district, and a tavern are the same kind of thing differing in scope, so one

@@ -11,6 +11,7 @@ from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
+from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
 from app.adapters.persistence.sqlalchemy.repositories import (
@@ -20,6 +21,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlConversationRepo,
     SqlDocumentRepo,
     SqlFactionRepo,
+    SqlMapRepo,
     SqlSheetRepo,
 )
 from app.adapters.persistence.sqlalchemy.tables import CampaignRow
@@ -30,6 +32,7 @@ from app.ports.repositories import (
     ConversationRepo,
     DocumentRepo,
     FactionRepo,
+    MapRepo,
     SheetRepo,
 )
 from sqlalchemy import text
@@ -82,7 +85,8 @@ def sessions(migrated: str) -> Iterator[sessionmaker[Session]]:
         session.execute(
             text(
                 "TRUNCATE citation, chunk, document, message, conversation, character, "
-                "faction, campaign_mcp_server, mcp_server, campaign, sheet_template "
+                "faction, map_marker, map, campaign_mcp_server, mcp_server, campaign, "
+                "sheet_template "
                 "RESTART IDENTITY CASCADE"
             )
         )
@@ -145,3 +149,10 @@ def connection_repo(request: pytest.FixtureRequest) -> ConnectionRepo:
     if request.param == "memory":
         return InMemoryConnectionRepo()
     return SqlConnectionRepo(request.getfixturevalue("sessions"))
+
+
+@pytest.fixture(params=["memory", "postgres"])
+def map_repo(request: pytest.FixtureRequest) -> MapRepo:
+    if request.param == "memory":
+        return InMemoryMapRepo()
+    return SqlMapRepo(request.getfixturevalue("sessions"))

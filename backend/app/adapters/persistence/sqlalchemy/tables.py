@@ -8,6 +8,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Identity,
     Index,
@@ -365,3 +366,51 @@ class CampaignMcpServerRow(Base):
     campaign_id: Mapped[str] = mapped_column(
         ForeignKey("campaign.id", ondelete="CASCADE"), primary_key=True, index=True
     )
+
+
+class MapRow(Base):
+    """A campaign map (ADR-0032). See docs/data-model.md `map`."""
+
+    __tablename__ = "map"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), index=True
+    )
+    # "C" sorts by code point, as Map.sort_key does in Python.
+    name: Mapped[str] = mapped_column(Text(collation="C"))
+    image_path: Mapped[str | None] = mapped_column(Text)
+    source_document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("document.id", ondelete="SET NULL")
+    )
+
+
+class MapMarkerRow(Base):
+    """A pin. x and y are fractions of the image, not pixels (ADR-0032)."""
+
+    __tablename__ = "map_marker"
+    __table_args__ = (
+        CheckConstraint("x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1", name="position"),
+        CheckConstraint(
+            "target_type IN ('character', 'faction', 'map')", name="target_type"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), index=True
+    )
+    map_id: Mapped[int] = mapped_column(
+        ForeignKey("map.id", ondelete="CASCADE"), index=True
+    )
+    x: Mapped[float] = mapped_column(Float)
+    y: Mapped[float] = mapped_column(Float)
+    title: Mapped[str] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    icon: Mapped[str | None] = mapped_column(Text)
+    color: Mapped[str | None] = mapped_column(Text)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    # No foreign key: the target is one of several tables (as on `relationship`).
+    target_type: Mapped[str | None] = mapped_column(Text)
+    target_id: Mapped[int | None] = mapped_column(Integer)

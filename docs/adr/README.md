@@ -39,6 +39,9 @@ knowing why it was made, it belongs in an ADR.
 | [0029](adr-0029-wizard-vault-service.md) | The shared vault is wizard-vault, a separate service read over MCP | Accepted |
 | [0030](adr-0030-sheet-schemas.md) | Character sheets per system, drafted from the vault's rules and saved by the admin | Accepted |
 | [0031](adr-0031-gm-connected-sources.md) | A GM connects read-only knowledge sources over MCP | Accepted |
+| [0032](adr-0032-gm-reference-atlas.md) | A GM reference atlas; maps narrow the virtual-tabletop non-goal | Accepted |
+| [0033](adr-0033-map-image-and-rendering.md) | A map image is stored as uploaded and rendered as one image | Accepted |
+| [0034](adr-0034-marker-text-as-source.md) | Saved marker text is a campaign source | Accepted |
 
 ## Format
 

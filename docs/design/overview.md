@@ -162,7 +162,7 @@ expands to 236px on hover **or** when pinned. `--surface-raised`,
 
 A brand block heads the rail: the quill mark in a 38px tile, then the **Quillbert** wordmark,
 divided from the items by a `--border-subtle` rule. Items, in order: Overview, NPCs, Players,
-Factions, Quest Log, Documents, Knowledge Graph, Sessions, each with an 18px stroke icon
+Factions, Quest Log, Documents, Maps, Knowledge Graph, Sessions, each with an 18px stroke icon
 (`frontend/src/app/shell/NavIcon.tsx`). The active item sits on `--surface-elevated` with a
 `--text-primary` label, an amber icon and a 3px inset `--accent` edge; hover fills
 `--surface-subtle`. Labels and wordmark fade in only when expanded.
@@ -261,6 +261,7 @@ opens it from anywhere and focuses the composer.
 | **NPCs** | Relationship filter chips (All / Allies / Enemies / Family / Pro / Neutral) over a card grid. Cards show portrait, name, role, level, location, tags, and a relationship-coloured accent |
 | **Players** | Party cards showing character and player name, class, level; "Add Player" opens a form view |
 | **Factions** | Cards with name, type, influence, reach, motto, relationship colour; member count once membership exists (#150) |
+| **Maps** | A list of the campaign's maps with an inline "Add map". A map opens in place of the list: its name (edit in place), Upload/Replace image, Add marker and Delete map over a pan-and-zoom viewport, with a 300px side panel. The panel shows the map's tags as toggle chips (pick some to show only their markers) or, when a pin is selected, the marker form: title, description, GM notes marked *Private*, tags (chips, with an input that offers the campaign's existing tags and accepts a new one), a six-column icon picker, colour and link. Pins are 40px round buttons holding a 26px drawing, and keep their size while zooming. The drawings are game-icons.net silhouettes by Lorc and Delapouite (CC BY 3.0); the credit line under the picker is a licence condition. Not from the prototype: there is no design for this screen yet (ADR-0032) |
 | **Quests** | Status tabs (Available / In progress / Completed / Failed / Inactive) over rows with gradient glyph tile, title, subquest line, progress bar, and actions. Failed and inactive quests offer Reactivate |
 | **Documents** | List with type badge, page count, meta line, status pill (`Indexed` green / `Processing` accent / `Queued` muted / `Failed` red) and a progress bar. Files upload as soon as they are dropped or picked: each shows an `Uploading` row until the API accepts it, then the real `Queued` row; an `Uploading` row has **Cancel**, which aborts the request and drops the row;
 a refused file stays as a red `Failed` row with the server's reason and a dismiss button;
@@ -352,7 +353,7 @@ relationships from the graph is deferred (see [mvp-scope.md](../mvp-scope.md)).
 - **Bottom tab bar** — fixed, `--tabbar-height`, `--surface-tabbar` (no blur), top border `1px --border-subtle`. Five items: Home,
   NPCs, Party, Quests, More. Active `--accent`, inactive `--text-muted`
 - **More sheet** — bottom sheet, `--surface-raised`, rounded top `--radius-rail`, grab
-  handle, `rise` entrance, dimming backdrop. Rows: Factions, Documents, Knowledge Graph,
+  handle, `rise` entrance, dimming backdrop. Rows: Factions, Documents, Maps, Knowledge Graph,
   Sessions
 - **AI panel** — a bottom sheet, `--panel-height-mobile` (86vh), rounded top `20px`, grab
   handle, `transform: translateY(105% | 0)` over `--transition-sheet`, with backdrop.

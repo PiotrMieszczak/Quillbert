@@ -26,6 +26,7 @@ from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
+from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.embedding_space import check_embedding_space
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
@@ -37,6 +38,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlConversationRepo,
     SqlDocumentRepo,
     SqlFactionRepo,
+    SqlMapRepo,
     SqlSheetRepo,
 )
 from app.adapters.secrets import FernetBox
@@ -85,6 +87,7 @@ from app.application.documents import (
     ListDocuments,
     UploadDocument,
 )
+from app.application.maps import Atlas
 from app.application.sheets import GetSheet, SaveSheet
 from app.config import Settings
 from app.entrypoints.http.app import create_http_app
@@ -103,6 +106,7 @@ from app.ports.repositories import (
     ConversationRepo,
     DocumentRepo,
     FactionRepo,
+    MapRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch
@@ -112,6 +116,8 @@ logger = logging.getLogger(__name__)
 
 # Banners and portraits are shown at card size; nothing needs more than this.
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
+# A map is zoomed into, so it gets more room than a card image (ADR-0033).
+MAX_MAP_IMAGE_BYTES = 25 * 1024 * 1024
 
 # "Test connection" makes the server dial a GM-chosen host: a few tries a minute.
 CONNECTION_TESTS_PER_MINUTE = 5
@@ -137,6 +143,7 @@ class UseCases:
     get_faction: GetFaction
     update_faction: UpdateFaction
     delete_faction: DeleteFaction
+    atlas: Atlas
     get_sheet: GetSheet
     save_sheet: SaveSheet
     add_connection: AddConnection
@@ -244,6 +251,7 @@ def build_use_cases(
     connections: ConnectionRepo | None = None,
     mcp: McpClient | None = None,
     secrets: SecretBox | None = None,
+    maps: MapRepo | None = None,
 ) -> UseCases:
     settings = Settings()
     # One engine and pool shared by every SQL repository.
@@ -251,19 +259,26 @@ def build_use_cases(
     campaign_repo: CampaignRepo = campaigns or (
         InMemoryCampaignRepo() if sessions is None else SqlCampaignRepo(sessions)
     )
-    conversations: ConversationRepo = repo or (
-        InMemoryConversationRepo()
-        if sessions is None
-        else SqlConversationRepo(sessions)
-    )
     document_repo: DocumentRepo = documents or (
         InMemoryDocumentRepo() if sessions is None else SqlDocumentRepo(sessions)
+    )
+    conversations: ConversationRepo = repo or (
+        InMemoryConversationRepo(
+            documents=document_repo
+            if isinstance(document_repo, InMemoryDocumentRepo)
+            else None
+        )
+        if sessions is None
+        else SqlConversationRepo(sessions)
     )
     character_repo: CharacterRepo = characters or (
         InMemoryCharacterRepo() if sessions is None else SqlCharacterRepo(sessions)
     )
     faction_repo: FactionRepo = factions or (
         InMemoryFactionRepo() if sessions is None else SqlFactionRepo(sessions)
+    )
+    map_repo: MapRepo = maps or (
+        InMemoryMapRepo() if sessions is None else SqlMapRepo(sessions)
     )
     sheet_repo: SheetRepo = sheets or (
         InMemorySheetRepo() if sessions is None else SqlSheetRepo(sessions)
@@ -284,6 +299,13 @@ def build_use_cases(
         else InMemoryChunkSearch(document_repo)
     )
     time = clock or SystemClock()
+    upload_document = UploadDocument(
+        store,
+        document_repo,
+        time,
+        max_bytes=settings.max_upload_mb * 1024 * 1024,
+    )
+    delete_document = DeleteDocument(store, document_repo)
     return UseCases(
         list_systems=ListSystems(campaign_repo),
         list_campaigns=ListCampaigns(campaign_repo),
@@ -297,7 +319,7 @@ def build_use_cases(
         list_characters=ListCharacters(character_repo),
         get_character=GetCharacter(character_repo),
         update_character=UpdateCharacter(character_repo, sheet_repo),
-        delete_character=DeleteCharacter(character_repo, store),
+        delete_character=DeleteCharacter(character_repo, store, map_repo),
         set_character_portrait=SetCharacterPortrait(
             store, character_repo, max_bytes=MAX_IMAGE_BYTES
         ),
@@ -306,7 +328,17 @@ def build_use_cases(
         list_factions=ListFactions(faction_repo),
         get_faction=GetFaction(faction_repo),
         update_faction=UpdateFaction(faction_repo),
-        delete_faction=DeleteFaction(faction_repo),
+        delete_faction=DeleteFaction(faction_repo, map_repo),
+        atlas=Atlas(
+            map_repo,
+            store,
+            character_repo,
+            faction_repo,
+            upload_document,
+            delete_document,
+            conversations,
+            max_image_bytes=MAX_MAP_IMAGE_BYTES,
+        ),
         get_sheet=GetSheet(sheet_repo),
         save_sheet=SaveSheet(sheet_repo, time),
         add_connection=AddConnection(connection_repo, box, time),
@@ -333,15 +365,10 @@ def build_use_cases(
             external=ExternalSources(connection_repo, box, mcp_client),
         ),
         list_messages=ListMessages(conversations, provider),
-        upload_document=UploadDocument(
-            store,
-            document_repo,
-            time,
-            max_bytes=settings.max_upload_mb * 1024 * 1024,
-        ),
+        upload_document=upload_document,
         list_documents=ListDocuments(document_repo),
         get_document=GetDocument(document_repo),
-        delete_document=DeleteDocument(store, document_repo),
+        delete_document=delete_document,
         worker=None
         if embed is None
         else IngestionWorker(
@@ -389,6 +416,7 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_faction = cases.get_faction
     app.state.update_faction = cases.update_faction
     app.state.delete_faction = cases.delete_faction
+    app.state.atlas = cases.atlas
     app.state.get_sheet = cases.get_sheet
     app.state.save_sheet = cases.save_sheet
     app.state.add_connection = cases.add_connection
