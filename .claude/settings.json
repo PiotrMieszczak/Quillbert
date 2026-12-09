@@ -16,5 +16,19 @@
       "Bash(sed -n:*)",
       "Bash(wc:*)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/issue-sync-reminder.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
