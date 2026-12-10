@@ -143,15 +143,22 @@ ambient background shows through; each view enters with `rise .3s`.
   under `prefers-reduced-motion`. Sending a question **flares** it for 3.4s: the gears
   spin faster and throw sparks (`flare()` in `frontend/src/lib/flare.ts`). The prototype's
   "campfire" scene and an off switch are not built
-- **Theme** — dark by default, light on `<html data-theme="light">`. A 40px sun/moon
-  toggle sits in the workspace header and the picker header; the choice persists in
-  `localStorage` (`rf-theme`) and is applied before first paint
+- **Theme** — dark by default, light on `<html data-theme="light">`. The choice is Dark,
+  Light or Match device (`frontend/src/lib/theme.ts`, one store for every toggle), kept
+  per device in `localStorage` (`rf-theme`: `dark`, `light` or `system`) and applied
+  before first paint by `index.html`. Match device follows `prefers-color-scheme` live. A
+  40px sun/moon toggle in the workspace, picker, library and Settings headers flips
+  between Dark and Light; Settings → Appearance offers all three
+- **Reduce motion** — Settings → Appearance sets `<html data-motion="reduce">`
+  (`rf-motion`), which applies the same rules as `prefers-reduced-motion` and stills
+  the ambient scene
 
 ### Header
 
 Spans all columns. `rgb(var(--scrim) / .72)` over the ambient background, bottom border
 `1px --border-subtle`, `padding: 0 20px 0 100px`. Shows active campaign name and
-`Session {n} · {system}`. Right side: theme toggle, Sign out.
+`Session {n} · {system}`. Right side: theme toggle, Sign out, and the avatar, which opens
+Settings.
 
 ### Floating nav rail
 
@@ -345,6 +352,8 @@ needs no campaign. A back button returns to where the GM came from.
   (current, new, repeat, and a reset link; a Google-only account gets "Add a password"
   instead), Ways you sign in (Google connect or disconnect, never the last way in), and
   Other devices ("Sign out everywhere else").
+- **Appearance.** Theme as three radio cards with a preview each (Dark, Light, Match
+  device), and a Reduce motion switch. Both stay on this device.
 - **Assistant.** One "How I write" card: the style guide in a Newsreader 15/1.6 textarea,
   a `n / 4,000` counter, and Discard and Save.
 

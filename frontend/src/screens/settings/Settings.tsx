@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SecuritySettings } from "../../domains/auth";
 import { ProfileForm, StyleGuideForm } from "../../domains/profile";
 import { PageTitle, ThemeToggle } from "../../ui/components";
+import { AppearanceSettings } from "./AppearanceSettings";
 import styles from "./Settings.module.css";
 import { SETTINGS_TABS, tabFromHash, type SettingsTab } from "./tabs";
 
@@ -91,6 +92,8 @@ export function Settings({ backLabel, onBack }: SettingsProps) {
             <SecuritySettings />
           ) : tab === "assistant" ? (
             <StyleGuideForm />
+          ) : tab === "appearance" ? (
+            <AppearanceSettings />
           ) : (
             <p className={styles.lead}>{current.lead}</p>
           )}
