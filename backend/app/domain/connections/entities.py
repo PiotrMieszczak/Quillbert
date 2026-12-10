@@ -7,8 +7,8 @@ from urllib.parse import urlsplit
 
 from app.domain.shared import ValidationFailed
 
-# ADR-0031 decision 5.
-MAX_CONNECTIONS = 3
+# The GM's one line on what a source holds, read by the router (ADR-0035).
+MAX_DESCRIPTION = 200
 # The client keeps at most 50 tools of a server, so more could never be ticked.
 MAX_TOOLS = 50
 
@@ -29,6 +29,10 @@ class Connection:
     # Tools the GM ticked; each turn calls these with the question (#160).
     tools: list[str] = field(default_factory=list)
     campaign_ids: list[str] = field(default_factory=list)
+    # The catalog entry it was added from (#195); None for one added by raw URL.
+    catalog_id: str | None = None
+    # What it holds, in the GM's words; the router reads it (ADR-0035 decision 3).
+    description: str | None = None
 
 
 def clean_connection(connection: Connection) -> Connection:
@@ -53,4 +57,9 @@ def clean_connection(connection: Connection) -> Connection:
     tools = list(dict.fromkeys(t.strip() for t in connection.tools if t.strip()))
     if len(tools) > MAX_TOOLS:
         raise ValidationFailed(f"at most {MAX_TOOLS} tools can be ticked")
-    return dataclasses.replace(connection, name=name, url=url, tools=tools)
+    description = " ".join((connection.description or "").split()) or None
+    if description and len(description) > MAX_DESCRIPTION:
+        raise ValidationFailed(f"description is at most {MAX_DESCRIPTION} characters")
+    return dataclasses.replace(
+        connection, name=name, url=url, tools=tools, description=description
+    )

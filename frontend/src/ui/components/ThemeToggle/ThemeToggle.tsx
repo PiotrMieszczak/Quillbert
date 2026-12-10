@@ -1,23 +1,12 @@
-import { useState } from "react";
+import { useTheme } from "../../../lib/theme";
 import styles from "./ThemeToggle.module.css";
 
-const KEY = "rf-theme";
-
-/** Flips <html data-theme> between dark and light. index.html applies the saved choice before first paint. */
+/** Flips between dark and light. With "Match device" chosen, it picks the opposite of
+ *  what the device shows now; Settings → Appearance can switch back to matching. */
 export function ThemeToggle() {
-  const [light, setLight] = useState(() => document.documentElement.dataset.theme === "light");
-
-  const toggle = () => {
-    const next = !light;
-    setLight(next);
-    if (next) document.documentElement.dataset.theme = "light";
-    else delete document.documentElement.dataset.theme;
-    try {
-      localStorage.setItem(KEY, next ? "light" : "dark");
-    } catch {
-      // Storage blocked: the theme still applies for this visit.
-    }
-  };
+  const { resolved, setChoice } = useTheme();
+  const light = resolved === "light";
+  const toggle = () => setChoice(light ? "dark" : "light");
 
   return (
     <button

@@ -96,8 +96,7 @@ hosted deployment (PRIN-004).
 Full-viewport scroll on the landing radial gradient.
 
 - Header row: brand lockup left; right cluster is "Sign out" plus a 40px avatar
-  (`--radius-button`) showing the account's initial; it opens Settings once that screen
-  exists
+  (`--radius-button`) showing the account's initial; it opens Settings
 - "Your Campaigns" title; the subtitle reads "No campaigns yet. Start your first table."
   when the list is empty
 - Responsive grid of campaign cards (`minmax(280px, 1fr)`, one column on a phone): a 150px
@@ -144,15 +143,22 @@ ambient background shows through; each view enters with `rise .3s`.
   under `prefers-reduced-motion`. Sending a question **flares** it for 3.4s: the gears
   spin faster and throw sparks (`flare()` in `frontend/src/lib/flare.ts`). The prototype's
   "campfire" scene and an off switch are not built
-- **Theme** — dark by default, light on `<html data-theme="light">`. A 40px sun/moon
-  toggle sits in the workspace header and the picker header; the choice persists in
-  `localStorage` (`rf-theme`) and is applied before first paint
+- **Theme** — dark by default, light on `<html data-theme="light">`. The choice is Dark,
+  Light or Match device (`frontend/src/lib/theme.ts`, one store for every toggle), kept
+  per device in `localStorage` (`rf-theme`: `dark`, `light` or `system`) and applied
+  before first paint by `index.html`. Match device follows `prefers-color-scheme` live. A
+  40px sun/moon toggle in the workspace, picker, library and Settings headers flips
+  between Dark and Light; Settings → Appearance offers all three
+- **Reduce motion** — Settings → Appearance sets `<html data-motion="reduce">`
+  (`rf-motion`), which applies the same rules as `prefers-reduced-motion` and stills
+  the ambient scene
 
 ### Header
 
 Spans all columns. `rgb(var(--scrim) / .72)` over the ambient background, bottom border
 `1px --border-subtle`, `padding: 0 20px 0 100px`. Shows active campaign name and
-`Session {n} · {system}`. Right side: theme toggle, Sign out.
+`Session {n} · {system}`. Right side: theme toggle, Sign out, and the avatar, which opens
+Settings.
 
 ### Floating nav rail
 
@@ -323,18 +329,43 @@ connections, so cards show no member count.
 
 ### Settings
 
-`max-width: 1080px`, two columns `1fr 1fr`, gap `26px 28px`, `align-items: start`;
-collapses to one column ≤900px.
+The GM's own settings, opened from the avatar in the Campaign Picker or the workspace
+header. A full page like My library, not a workspace view: it belongs to the account, so it
+needs no campaign. A back button returns to where the GM came from.
 
-- **Left — Account.** Card `--surface-raised`, `1px --border-subtle`, `--radius-card`.
-  Avatar upload; inner `1fr 1fr` grid with Display name and Table/group paired, Email
-  spanning `grid-column: 1/-1`. Inputs 40px, `--radius-input`.
-- **Right — AI Gateway.** No provider selector — the LLM Gateway routes through OpenRouter
-  to a zero-retention allowlist, which is configuration rather than a user choice
-  ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md)). A green-tinted callout
-  (`--success-wash`, `--success-border`, check icon) explains that requests route through
-  the gateway to privacy-safe models only.
-- Footer actions: Cancel (ghost) and Save changes (accent), right-aligned.
+- Page title, then a tab bar: Profile, Sign-in and security, Assistant, Connections,
+  Appearance, Your data. `role="tablist"`; Left/Right move between tabs and wrap,
+  Home/End jump to the ends. The active tab has a 2px `--accent` underline.
+- The active tab is the URL hash (`#profile`, `#security`, `#assistant`, `#connections`,
+  `#appearance`, `#data`), so a link can land on a tab. Leaving Settings clears it.
+- Content column `max-width: 760px`; Connections uses `1080px` for its catalog grid.
+  At 900px or less the tab bar scrolls sideways with no visible scrollbar.
+- No AI Gateway card. The model and provider are configuration, not a user choice
+  ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md)), so the GM has nothing to
+  read or set there.
+
+- **Profile.** An avatar card (96px tile, Upload image, Remove; uploads at once) and a
+  Profile card with Display name and Table or group. Save and Discard enable only once a
+  field changed. The header avatar shows the picture, or the display name's initial.
+- **Sign-in and security.** Email (read-only with "comes from your Google account" when
+  there is no password; otherwise Change email, confirmed from both inboxes), Password
+  (current, new, repeat, and a reset link; a Google-only account gets "Add a password"
+  instead), Ways you sign in (Google connect or disconnect, never the last way in), and
+  Other devices ("Sign out everywhere else").
+- **Connections.** The GM's connections as rows that expand to the tools Quillbert may
+  use (ticking needs a Test first) and a switch per campaign, then "Add a source": a
+  catalog grid with filter chips (All, Notes, Boards, Rules). A card shows the catalog's
+  own description. Server apps open a side sheet (name, address, token, a "What leaves
+  Quillbert" strip, a consent tick that gates Test and connect); Test pre-ticks the app's
+  allowlisted read tools. Sign-in and built-in apps say "Coming soon" until #197 and #198.
+  No cap on connections (ADR-0035): the header counts them. A row and the side sheet
+  both carry "What's in it", the GM's one line the assistant reads to pick sources.
+- **Appearance.** Theme as three radio cards with a preview each (Dark, Light, Match
+  device), and a Reduce motion switch. Both stay on this device.
+- **Assistant.** One "How I write" card: the style guide in a Newsreader 15/1.6 textarea,
+  a `n / 4,000` counter, and Discard and Save.
+
+Tabs not described here are specified in their issues under epic #188.
 
 ## 5. Knowledge Graph
 

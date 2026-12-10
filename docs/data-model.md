@@ -547,12 +547,14 @@ Owned by the GM, not a campaign (DEC-015).
 | `url` | text | Plain `https`; the address guard checks the host on every call |
 | `sealed_token` | text? | Fernet ciphertext of the bearer token under `CONNECTION_TOKEN_KEY`; never returned |
 | `tools` | text[] | Tool names the GM ticked |
+| `catalog_id` | text? | The catalog entry it was added from (`obsidian`, …); its allowlist bounds `tools`. Migration 0019 |
+| `description` | text? | What it holds, in the GM's words, at most 200 characters; the router reads it (ADR-0035). Migration 0019 |
 | `consented_at` | timestamp | When the GM agreed that questions leave Quillbert |
 | `created_at` | timestamp | |
 
 `campaign_mcp_server(mcp_server_id, campaign_id)` is the per-campaign switch: a row is on,
 no row is off. Both foreign keys cascade, so removing the connection or the campaign
-turns it off. At most three per GM, checked on add. Migration 0015.
+turns it off. A GM may have any number (ADR-0035). Migration 0015.
 
 ### User
 
@@ -564,15 +566,16 @@ Google identity — live in Supabase's `auth` schema, not here. This record is t
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `id` | PK | The Supabase Auth user id |
-| `email` | text UNIQUE | Login identifier, from Supabase Auth |
-| `display_name` | text | "Game Master" |
+| `user_id` | text PK | The Supabase Auth user id |
+| `display_name` | text | "Game Master"; on first read, the email's local part |
 | `table_name` | text? | "The Ashfall Table" |
-| `avatar_path` | text? | Upload |
+| `avatar_key` | text? | File store key of the avatar, re-encoded to a 256×256 WebP |
 | `style_guide` | text? | "How I write adventures" — the GM's writing standards, placed after the system prompt in every campaign ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)). Edited in Settings or by saving a `propose_memory` style draft |
 | `created_at` | timestamp | |
 
-No password or email-verification columns here — Supabase Auth owns them.
+No email, password or email-verification columns here: Supabase Auth owns them, and the
+token carries the email. The table is `profile` (migration 0018); `style_guide` is at most
+4,000 characters.
 
 **Supporting tables**
 

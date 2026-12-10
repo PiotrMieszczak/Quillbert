@@ -299,7 +299,10 @@ function arcs(R: number, dpr: number, dark: boolean, seed: number) {
 export function mountAmbient(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // The device setting, or Settings → Appearance → Reduce motion (<html data-motion>).
+  const isReduced = () => motionQuery.matches || document.documentElement.dataset.motion === "reduce";
+  let reduce = isReduced();
   let W = 0, H = 0, dpr = 1, raf = 0, last = 0, alive = true;
   let mx = 0.65, my = 0.3, gx = 0.65, gy = 0.3, glow = 0, flareUntil = 0, spin = 0;
   let orrery: { key: string; layers: Orrery } | null = null;
@@ -567,8 +570,16 @@ export function mountAmbient(canvas: HTMLCanvasElement) {
     cancelAnimationFrame(raf);
     if (!document.hidden && !reduce) raf = requestAnimationFrame(frame);
   };
-  const themeObserver = new MutationObserver(redraw);
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  // A theme change redraws; a motion change starts or stops the loop.
+  const onPrefs = () => {
+    reduce = isReduced();
+    cancelAnimationFrame(raf);
+    if (reduce) redraw();
+    else if (!document.hidden) raf = requestAnimationFrame(frame);
+  };
+  const themeObserver = new MutationObserver(onPrefs);
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
+  motionQuery.addEventListener("change", onPrefs);
   // The numerals are drawn in Newsreader; rebuild the layers once the web font is in.
   void document.fonts?.ready.then(() => {
     orrery = null;
@@ -586,6 +597,7 @@ export function mountAmbient(canvas: HTMLCanvasElement) {
     alive = false;
     cancelAnimationFrame(raf);
     themeObserver.disconnect();
+    motionQuery.removeEventListener("change", onPrefs);
     window.removeEventListener("resize", size);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener(FLARE_EVENT, onFlare);

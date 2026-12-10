@@ -502,19 +502,28 @@ connection answers `404`.
 |--------|------|---------|
 | `GET` | `/mcp-servers` | List the caller's connections, oldest first |
 | `POST` | `/mcp-servers` | Add one |
-| `PATCH` | `/mcp-servers/{id}` | Change name, url, token or ticked tools |
+| `PATCH` | `/mcp-servers/{id}` | Change name, url, token, description or ticked tools |
 | `DELETE` | `/mcp-servers/{id}` | Remove it and its switches |
 | `POST` | `/mcp-servers/{id}/test` | List the server's tools (rate-limited) |
 | `PUT` | `/mcp-servers/{id}/campaigns/{cid}` | Switch on for a campaign |
 | `DELETE` | `/mcp-servers/{id}/campaigns/{cid}` | Switch off for a campaign |
+| `GET` | `/mcp-catalog` | The vetted apps a GM can add (#195) |
 
 ```jsonc
 // POST /mcp-servers
-{ "name": "Open5e", "url": "https://api.open5e.com/mcp", "token": "…", "consent": true }
+{ "name": "Open5e", "url": "https://api.open5e.com/mcp", "token": "…", "consent": true,
+  "catalogId": null,    // or a catalog entry's id, e.g. "obsidian"
+  "description": "5e rules, spells and monsters" }   // optional, at most 200
+
 // → 201, and every connection in GET /mcp-servers:
 { "id": 1, "name": "Open5e", "url": "https://api.open5e.com/mcp", "hasToken": true,
   "tools": ["search_rules"], "campaignIds": ["k3x9…"],
-  "consentedAt": "2026-11-29T12:00:00Z" }
+  "consentedAt": "2026-11-29T12:00:00Z", "catalogId": null,
+  "description": "5e rules, spells and monsters" }
+// GET /mcp-catalog → 200
+[ { "id": "obsidian", "name": "Obsidian", "category": "notes", "connect": "server",
+    "url": null, "allowedTools": ["obsidian_search_notes", "…"],
+    "description": "Your vault, through an MCP server you host. …", "setupHelp": "…" } ]
 // POST /mcp-servers/{id}/test → 200
 [ { "name": "search_rules", "description": "Search rules.", "readOnly": true,
     "queryArg": "query" } ]
@@ -522,8 +531,8 @@ connection answers `404`.
 
 - **Add.** `consent` must be `true` (the GM agrees that questions leave Quillbert); the
   time is stored as `consentedAt`. Without it, `400`. `url` must be plain `https` with no
-  credentials (`400`); the host is not resolved until it is called. At most three per GM:
-  a fourth is `400`. `token` is optional.
+  credentials (`400`); the host is not resolved until it is called. There is no cap on how
+  many (ADR-0035). `token` is optional.
 - **Token.** Encrypted at rest with `CONNECTION_TOKEN_KEY`; never returned, only
   `hasToken`. `PATCH` with `"token": null` removes it. A new `url` without a `token`
   drops the saved one, so a secret never follows the address to another host. With no key
@@ -531,28 +540,57 @@ connection answers `404`.
 - **Tools.** `tools` are the names the GM ticked; `PATCH` replaces the list (at most 50).
   The server's `readOnly` is its own claim: Settings disables ticking `false` or `null`
   ones, and #160 refuses to call them.
+- **Description.** What the source holds, in the GM's words: whitespace collapsed, at
+  most 200 characters (`422`), `null` clears it. With the catalog's own description it
+  is all the assistant reads when it picks which sources to ask (ADR-0035 decision 3).
 - **Switches.** Off for every campaign until switched on; both calls are idempotent and
   answer `204`. The campaign must be the caller's too (`404`).
 - **Test.** Five per minute per GM, then `429` with `Retry-After`. Any address the guard
   refuses gives one message, `422 {"detail": "this address cannot be used"}`, so the API
   cannot map a network; a server that is unreachable, slow, too large or malformed is
   `502` with the reason. `description` is for the GM and never reaches the model.
+- **Catalog.** A constant in the code (ADR-0031 decision 2), signed-in only. `connect` is
+  `signin` (Notion, Miro: OAuth, #197), `server` (the GM's address: Obsidian, Custom) or
+  `builtin` (SRD 5.2, #198). `description` is ours, never a server's tool text
+  (ADR-0031 CON-002). Adding with a `catalogId` that is `signin` or `builtin`, or
+  unknown, is `400` until those land. On a connection with a `catalogId`, ticking a tool
+  outside its `allowedTools` is `422`; `null` means any tool the server marks read-only.
 
 ## Settings
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/settings` | Profile fields, including `styleGuide` |
-| `PATCH` | `/settings` | Update profile fields, including `styleGuide` (the per-user style guide, ADR-0026) |
-| `POST` | `/settings/avatar` | Multipart upload |
-| `GET` | `/settings/ai` | Gateway reachability and the active model (read-only) |
+| `GET` | `/settings` | The caller's profile; the first read creates it, named from the email's local part |
+| `PATCH` | `/settings` | Update profile fields; an omitted field is kept, an unknown one is `422` |
+| `POST` | `/settings/avatar` | Multipart `file`: PNG, JPEG or WebP, 2 MB or less |
+| `GET` | `/settings/avatar` | The stored avatar, `image/webp` |
+| `DELETE` | `/settings/avatar` | Remove the avatar |
+
+Always the token's user: no path names a user, so one GM can never read or change another's
+profile.
 
 ```jsonc
-// GET /settings/ai — read-only; the model is admin/env config, not selectable here (ADR-0019)
-{ "model": "google-vertex/gemini-2.5-pro", "label": "Gemini 2.5 Pro (Vertex)",
-  "available": true }
+// GET /settings, and the response of every write below
+{ "displayName": "mira.vell", "tableName": null, "styleGuide": null,
+  "email": "mira.vell@example.com",
+  "avatarUrl": "/api/v1/settings/avatar?v=3f2a9c1e" }   // null when there is none
+
+// PATCH /settings
+{ "displayName": "Mira", "tableName": "The Ashfall Table",
+  "styleGuide": "Short, concrete sentences." }
 ```
 
-There is no provider or model picker: the active model is set by admin/env configuration,
+- `displayName` is trimmed and must be 1 to 60 characters; `tableName` is trimmed, at most
+  80, and `null` or `""` clears it. Out of range is `400` with the reason.
+- `styleGuide` (ADR-0026) is at most 4,000 characters (`422` above), trimmed, and `null`
+  or `""` clears it. It is sent after the prompt in every campaign the GM owns.
+- An avatar over 2 MB is `413`. One whose bytes are not PNG, JPEG or WebP, whatever its
+  name or declared type, or that does not decode, is `415`. A stored avatar is always
+  re-encoded to a 256×256 WebP, which drops EXIF and other metadata.
+- `avatarUrl` changes with every upload, so the image is served `immutable`. An `<img>`
+  cannot send the bearer token: the app fetches it and shows a blob, as for banners.
+- `email` comes from the token (Supabase Auth); it is shown, not stored.
+
+There is no provider or model setting: the active model is set by admin/env configuration,
 and the Gateway only ever routes to a zero-retention (non-training) provider on the
 allowlist ([ADR-0019](adr/adr-0019-openrouter-privacy-routing.md), AC-004).

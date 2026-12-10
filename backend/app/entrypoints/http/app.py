@@ -7,11 +7,13 @@ from app.entrypoints.http.errors import register_error_handlers
 from app.entrypoints.http.routers.assistant import router as assistant_router
 from app.entrypoints.http.routers.campaigns import router as campaigns_router
 from app.entrypoints.http.routers.characters import router as characters_router
+from app.entrypoints.http.routers.connections import catalog_router
 from app.entrypoints.http.routers.connections import router as connections_router
 from app.entrypoints.http.routers.documents import library_router
 from app.entrypoints.http.routers.documents import router as documents_router
 from app.entrypoints.http.routers.factions import router as factions_router
 from app.entrypoints.http.routers.maps import router as maps_router
+from app.entrypoints.http.routers.settings import router as settings_router
 from app.entrypoints.http.routers.sheets import router as sheets_router
 
 
@@ -36,4 +38,6 @@ def create_http_app(
     app.include_router(maps_router)
     app.include_router(sheets_router)
     app.include_router(connections_router)
+    app.include_router(catalog_router)
+    app.include_router(settings_router)
     return app

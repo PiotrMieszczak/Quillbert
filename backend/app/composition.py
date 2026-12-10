@@ -14,6 +14,7 @@ from app.adapters.auth.supabase_jwt import SupabaseJwtVerifier
 from app.adapters.clock.system import SystemClock
 from app.adapters.extraction import FileExtractor, TesseractOcr
 from app.adapters.files import LocalDiskFileStore
+from app.adapters.images import PillowAvatarEncoder
 from app.adapters.llm.fake import FakeLLM
 from app.adapters.llm.fake_embedder import FakeEmbedder
 from app.adapters.llm.openrouter import OpenRouterChat
@@ -27,6 +28,7 @@ from app.adapters.persistence.memory.conversations import InMemoryConversationRe
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
 from app.adapters.persistence.memory.maps import InMemoryMapRepo
+from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.embedding_space import check_embedding_space
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
@@ -39,6 +41,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlDocumentRepo,
     SqlFactionRepo,
     SqlMapRepo,
+    SqlProfileRepo,
     SqlSheetRepo,
 )
 from app.adapters.secrets import FernetBox
@@ -88,6 +91,13 @@ from app.application.documents import (
     UploadDocument,
 )
 from app.application.maps import Atlas
+from app.application.profiles import (
+    GetAvatar,
+    GetProfile,
+    RemoveAvatar,
+    SetAvatar,
+    UpdateProfile,
+)
 from app.application.sheets import GetSheet, SaveSheet
 from app.config import Settings
 from app.entrypoints.http.app import create_http_app
@@ -107,6 +117,7 @@ from app.ports.repositories import (
     DocumentRepo,
     FactionRepo,
     MapRepo,
+    ProfileRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch
@@ -152,6 +163,11 @@ class UseCases:
     delete_connection: DeleteConnection
     test_connection: TestConnection
     switch_connection: SwitchConnection
+    get_profile: GetProfile
+    update_profile: UpdateProfile
+    set_avatar: SetAvatar
+    remove_avatar: RemoveAvatar
+    get_avatar: GetAvatar
     start_conversation: StartConversation
     run_turn: RunAssistantTurn
     list_conversations: ListConversations
@@ -252,6 +268,7 @@ def build_use_cases(
     mcp: McpClient | None = None,
     secrets: SecretBox | None = None,
     maps: MapRepo | None = None,
+    profiles: ProfileRepo | None = None,
 ) -> UseCases:
     settings = Settings()
     # One engine and pool shared by every SQL repository.
@@ -285,6 +302,9 @@ def build_use_cases(
     )
     connection_repo: ConnectionRepo = connections or (
         InMemoryConnectionRepo() if sessions is None else SqlConnectionRepo(sessions)
+    )
+    profile_repo: ProfileRepo = profiles or (
+        InMemoryProfileRepo() if sessions is None else SqlProfileRepo(sessions)
     )
     box = secrets or _secret_box(settings)
     mcp_client = mcp or HttpMcpClient()
@@ -352,6 +372,11 @@ def build_use_cases(
             RateLimit(time, limit=CONNECTION_TESTS_PER_MINUTE, window_s=60),
         ),
         switch_connection=SwitchConnection(connection_repo, campaign_repo),
+        get_profile=GetProfile(profile_repo),
+        update_profile=UpdateProfile(profile_repo),
+        set_avatar=SetAvatar(store, profile_repo, PillowAvatarEncoder()),
+        remove_avatar=RemoveAvatar(store, profile_repo),
+        get_avatar=GetAvatar(store, profile_repo),
         start_conversation=StartConversation(conversations, time),
         list_conversations=ListConversations(conversations),
         run_turn=RunAssistantTurn(
@@ -362,7 +387,8 @@ def build_use_cases(
             embed,
             top_k=settings.retrieval_top_k,
             history_messages=settings.history_messages,
-            external=ExternalSources(connection_repo, box, mcp_client),
+            external=ExternalSources(connection_repo, box, mcp_client, provider),
+            profiles=profile_repo,
         ),
         list_messages=ListMessages(conversations, provider),
         upload_document=upload_document,
@@ -416,6 +442,11 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_faction = cases.get_faction
     app.state.update_faction = cases.update_faction
     app.state.delete_faction = cases.delete_faction
+    app.state.get_profile = cases.get_profile
+    app.state.update_profile = cases.update_profile
+    app.state.set_avatar = cases.set_avatar
+    app.state.remove_avatar = cases.remove_avatar
+    app.state.get_avatar = cases.get_avatar
     app.state.atlas = cases.atlas
     app.state.get_sheet = cases.get_sheet
     app.state.save_sheet = cases.save_sheet

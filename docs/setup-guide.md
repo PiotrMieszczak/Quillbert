@@ -165,6 +165,11 @@ openship deployment list --project proj_cGL8BrBLA8VtUdF5
   return there; anything not listed is refused.
 - Providers → **Google**: enable it with a Google OAuth client whose redirect URI is
   `<SUPABASE_URL>/auth/v1/callback`.
+- **Sign-in and security** (Settings tab, #191) relies on these. Providers → Email →
+  **Secure email change** on (the default): a new address is confirmed from both inboxes.
+  Authentication → Settings → **Manual linking** on: without it, Connect Google fails for
+  accounts made with email and password. **Secure password change** can stay off: the tab
+  checks the current password by signing in with it first.
 
 **Check it's live**
 - Frontend: `https://quillbert.app/` → 200 (the SPA).

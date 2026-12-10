@@ -10,8 +10,10 @@ import styles from "./WorkspaceShell.module.css";
 type WorkspaceShellProps = {
   campaign: Campaign;
   activeView: string;
+  email: string | undefined;
   onNavigate: (id: string) => void;
   onSwitchCampaign: () => void;
+  onOpenSettings: () => void;
   onSignOut: () => void;
   onOpenSource: (documentId: string) => void;
   onAddDocuments: () => void;
@@ -21,8 +23,10 @@ type WorkspaceShellProps = {
 export function WorkspaceShell({
   campaign,
   activeView,
+  email,
   onNavigate,
   onSwitchCampaign,
+  onOpenSettings,
   onSignOut,
   onOpenSource,
   onAddDocuments,
@@ -45,7 +49,13 @@ export function WorkspaceShell({
 
   return (
     <div className={[styles.shell, panelOpen && styles.panelOpen].filter(Boolean).join(" ")}>
-      <Header campaign={campaign} onSwitchCampaign={onSwitchCampaign} onSignOut={onSignOut} />
+      <Header
+        campaign={campaign}
+        email={email}
+        onSwitchCampaign={onSwitchCampaign}
+        onOpenSettings={onOpenSettings}
+        onSignOut={onSignOut}
+      />
       <NavRail active={activeView} onNavigate={onNavigate} />
       <main className={styles.main}>{children}</main>
       {mob && panelOpen && (

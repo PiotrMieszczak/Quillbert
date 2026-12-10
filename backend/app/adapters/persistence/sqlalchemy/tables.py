@@ -349,6 +349,10 @@ class McpServerRow(Base):
     # Fernet ciphertext of the bearer token; never the token itself.
     sealed_token: Mapped[str | None] = mapped_column(Text)
     tools: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    # The catalog entry it was added from (#195); its allowlist bounds `tools`.
+    catalog_id: Mapped[str | None] = mapped_column(Text)
+    # The GM's one line on what it holds; the router reads it (ADR-0035).
+    description: Mapped[str | None] = mapped_column(Text)
     consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -414,3 +418,19 @@ class MapMarkerRow(Base):
     # No foreign key: the target is one of several tables (as on `relationship`).
     target_type: Mapped[str | None] = mapped_column(Text)
     target_id: Mapped[int | None] = mapped_column(Integer)
+
+
+class ProfileRow(Base):
+    """A GM's profile (docs/data-model.md § User), keyed by Supabase user id."""
+
+    __tablename__ = "profile"
+
+    user_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    display_name: Mapped[str] = mapped_column(Text)
+    table_name: Mapped[str | None] = mapped_column(Text)
+    # File store key of the re-encoded avatar.
+    avatar_key: Mapped[str | None] = mapped_column(Text)
+    style_guide: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
