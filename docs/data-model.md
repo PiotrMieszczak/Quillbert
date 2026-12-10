@@ -548,12 +548,13 @@ Owned by the GM, not a campaign (DEC-015).
 | `sealed_token` | text? | Fernet ciphertext of the bearer token under `CONNECTION_TOKEN_KEY`; never returned |
 | `tools` | text[] | Tool names the GM ticked |
 | `catalog_id` | text? | The catalog entry it was added from (`obsidian`, …); its allowlist bounds `tools`. Migration 0019 |
+| `description` | text? | What it holds, in the GM's words, at most 200 characters; the router reads it (ADR-0035). Migration 0019 |
 | `consented_at` | timestamp | When the GM agreed that questions leave Quillbert |
 | `created_at` | timestamp | |
 
 `campaign_mcp_server(mcp_server_id, campaign_id)` is the per-campaign switch: a row is on,
 no row is off. Both foreign keys cascade, so removing the connection or the campaign
-turns it off. At most three per GM, checked on add. Migration 0015.
+turns it off. A GM may have any number (ADR-0035). Migration 0015.
 
 ### User
 

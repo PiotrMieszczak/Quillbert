@@ -7,7 +7,7 @@ from app.domain.connections.catalog import (
     check_tools,
 )
 from app.domain.connections.entities import (
-    MAX_CONNECTIONS,
+    MAX_DESCRIPTION,
     MAX_TOOLS,
     Connection,
     clean_connection,
@@ -15,7 +15,7 @@ from app.domain.connections.entities import (
 
 __all__ = [
     "CATALOG",
-    "MAX_CONNECTIONS",
+    "MAX_DESCRIPTION",
     "MAX_TOOLS",
     "CatalogEntry",
     "Connect",

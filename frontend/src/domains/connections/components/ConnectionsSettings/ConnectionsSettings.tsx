@@ -4,10 +4,11 @@ import { ApiError } from "../../../../lib/api";
 import { Card, SectionTitle } from "../../../../ui/components";
 import form from "../../../../ui/form/form.module.css";
 import {
-  MAX_CONNECTIONS,
+  MAX_DESCRIPTION,
   addConnection,
   connectionsKey,
   removeConnection,
+  setDescription,
   setTools,
   switchConnection,
   testConnection,
@@ -37,7 +38,6 @@ export function ConnectionsSettings({ campaigns }: { campaigns: CampaignOption[]
   const [filter, setFilter] = useState("all");
   const [adding, setAdding] = useState<CatalogEntry | null>(null);
   const list = connections.data ?? [];
-  const full = list.length >= MAX_CONNECTIONS;
   const entries = (catalog.data ?? []).filter((entry) => filter === "all" || entry.category === filter || entry.id === "custom");
   const byId = new Map((catalog.data ?? []).map((entry) => [entry.id, entry]));
 
@@ -45,12 +45,10 @@ export function ConnectionsSettings({ campaigns }: { campaigns: CampaignOption[]
     <div className={styles.stack}>
       <div className={styles.intro}>
         <p className={form.hint}>
-          Places your material lives. Quillbert sends your question to a source switched on for the campaign and reads what comes back. It never
-          writes, posts or sends anything else through them.
+          Places your material lives. For each question Quillbert picks the switched-on sources likely to hold the answer, sends them the question and
+          reads what comes back. It never writes, posts or sends anything else through them.
         </p>
-        <span className={styles.count}>
-          {list.length} of {MAX_CONNECTIONS} connected
-        </span>
+        <span className={styles.count}>{list.length} connected</span>
       </div>
 
       {connections.isError && (
@@ -76,7 +74,6 @@ export function ConnectionsSettings({ campaigns }: { campaigns: CampaignOption[]
           ))}
         </div>
       </div>
-      {full && <p className={form.hint}>You've reached {MAX_CONNECTIONS} connections. Remove one to add another.</p>}
       <div className={styles.grid}>
         {entries.map((entry) => (
           <Card key={entry.id} className={styles.app}>
@@ -95,7 +92,7 @@ export function ConnectionsSettings({ campaigns }: { campaigns: CampaignOption[]
               <button
                 type="button"
                 className={form.secondary}
-                disabled={entry.connect !== "server" || full}
+                disabled={entry.connect !== "server"}
                 title={entry.connect !== "server" ? "Not available yet" : undefined}
                 onClick={() => setAdding(entry)}
               >
@@ -213,6 +210,12 @@ function ConnectionRow({ connection, entry, campaigns }: { connection: Connectio
               );
             })}
           </div>
+          <DescriptionField
+            key={connection.description ?? ""}
+            saved={connection.description}
+            busy={busy}
+            onSave={(text) => void act(() => setDescription(connection.id, text))}
+          />
           <div className={[form.row, styles.full].join(" ")}>
             <button type="button" className={form.ghost} disabled={busy} onClick={() => void test()}>
               {tools === null ? "Test" : "Test again"}
@@ -232,6 +235,36 @@ function ConnectionRow({ connection, entry, campaigns }: { connection: Connectio
   );
 }
 
+const DESCRIPTION_HINT = "Quillbert reads this to decide when to ask this source.";
+
+/** The GM's one line on what a source holds: the assistant's only clue besides the name. */
+function DescriptionField({ saved, busy, onSave }: { saved: string | null; busy: boolean; onSave: (text: string | null) => void }) {
+  const [text, setText] = useState(saved ?? "");
+  const changed = text.trim() !== (saved ?? "");
+  return (
+    <div className={[styles.full, form.field].join(" ")}>
+      <label className={form.field}>
+        <span className={form.label}>What's in it</span>
+        <input
+          className={form.input}
+          maxLength={MAX_DESCRIPTION}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Session notes, NPCs and places for Ashfall"
+        />
+      </label>
+      <div className={form.row}>
+        <span className={form.hint}>{DESCRIPTION_HINT}</span>
+        {changed && (
+          <button type="button" className={[form.secondary, styles.push].join(" ")} disabled={busy} onClick={() => onSave(text.trim() || null)}>
+            Save
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function hostOf(url: string) {
   try {
     return new URL(url).host;
@@ -247,6 +280,7 @@ function ConnectSheet({ entry, onClose }: { entry: CatalogEntry; onClose: () => 
   const [name, setName] = useState(entry.id === "custom" ? "" : entry.name);
   const [url, setUrl] = useState("");
   const [token, setToken] = useState("");
+  const [description, setDescriptionText] = useState("");
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -264,7 +298,14 @@ function ConnectSheet({ entry, onClose }: { entry: CatalogEntry; onClose: () => 
     setBusy(true);
     setError(null);
     try {
-      const created = await addConnection({ name: name.trim(), url: url.trim(), token: token.trim() || null, consent, catalogId: entry.id === "custom" ? null : entry.id });
+      const created = await addConnection({
+        name: name.trim(),
+        url: url.trim(),
+        token: token.trim() || null,
+        consent,
+        catalogId: entry.id === "custom" ? null : entry.id,
+        description: description.trim() || null,
+      });
       let ticked = 0;
       try {
         const tools = await testConnection(created.id);
@@ -309,10 +350,23 @@ function ConnectSheet({ entry, onClose }: { entry: CatalogEntry; onClose: () => 
             </span>
             <input className={form.input} type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
           </label>
+          <label className={form.field}>
+            <span className={form.label}>
+              What's in it <span className={form.optional}>(optional)</span>
+            </span>
+            <input
+              className={form.input}
+              maxLength={MAX_DESCRIPTION}
+              value={description}
+              onChange={(e) => setDescriptionText(e.target.value)}
+              placeholder="Session notes, NPCs and places for Ashfall"
+            />
+            <span className={form.hint}>{DESCRIPTION_HINT}</span>
+          </label>
           <div className={styles.leaves}>
             <div className={styles.colTitle}>What leaves Quillbert</div>
             <p>
-              <strong>Goes:</strong> your question, when this source is switched on for the campaign.
+              <strong>Goes:</strong> your question, or a short search written from it, when Quillbert picks this source for a campaign it's switched on for.
             </p>
             <p>
               <strong>Stays:</strong> your notes, documents and chat history.

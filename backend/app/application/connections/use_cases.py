@@ -6,7 +6,6 @@ from typing import Any
 
 from app.application.connections.rate_limit import RateLimit
 from app.domain.connections import (
-    MAX_CONNECTIONS,
     Connect,
     Connection,
     catalog_entry,
@@ -21,7 +20,7 @@ from app.ports.secrets import SecretBox
 
 # Fields that may not be sent as null; `token` may, to remove it.
 REQUIRED = {"name", "url", "tools"}
-EDITABLE = REQUIRED | {"token"}
+EDITABLE = REQUIRED | {"token", "description"}
 
 
 def _seal(box: SecretBox | None, token: str | None) -> str | None:
@@ -59,6 +58,7 @@ class AddConnection:
         token: str | None,
         consent: bool,
         catalog_id: str | None = None,
+        description: str | None = None,
     ) -> Connection:
         if catalog_id is not None:
             entry = catalog_entry(catalog_id)
@@ -68,10 +68,7 @@ class AddConnection:
                 raise ValidationFailed(f"{entry.name} is built in: nothing to add")
         if consent is not True:
             raise ValidationFailed("consent is required: questions leave Quillbert")
-        # shortcut: two adds at the same instant can both pass this count; add a
-        # per-owner slot column with a unique index if that ever matters.
-        if len(self._repo.list(owner_id)) >= MAX_CONNECTIONS:
-            raise ValidationFailed(f"at most {MAX_CONNECTIONS} connections per GM")
+        # No cap on how many (ADR-0035 decision 1): routing picks per question.
         connection = clean_connection(
             Connection(
                 id=0,
@@ -80,6 +77,7 @@ class AddConnection:
                 url=url,
                 consented_at=self._clock.now(),
                 catalog_id=catalog_id,
+                description=description,
             )
         )
         connection.sealed_token = _seal(self._box, token)

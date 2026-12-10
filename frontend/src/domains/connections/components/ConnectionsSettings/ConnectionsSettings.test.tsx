@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { connectionsKey, type CatalogEntry, type Connection } from "../../api/connections";
 import { ConnectionsSettings } from "./ConnectionsSettings";
 
-const api = vi.hoisted(() => ({ addConnection: vi.fn(), testConnection: vi.fn(), setTools: vi.fn() }));
+const api = vi.hoisted(() => ({ addConnection: vi.fn(), testConnection: vi.fn(), setTools: vi.fn(), setDescription: vi.fn() }));
 vi.mock("../../api/connections", async (original) => ({ ...(await original<typeof import("../../api/connections")>()), ...api }));
 
 const OBSIDIAN: CatalogEntry = {
@@ -63,10 +63,25 @@ describe("ConnectionsSettings", () => {
     expect(api.setTools).toHaveBeenCalledWith(7, ["obsidian_search_notes"]);
   });
 
-  it("stops adding at the cap", () => {
-    const one = (id: number): Connection => ({ id, name: `S${id}`, url: "https://x.example.com/mcp", hasToken: false, tools: [], campaignIds: [], consentedAt: "", catalogId: null });
-    renderTab([one(1), one(2), one(3)]);
-    expect((screen.getByRole("button", { name: "Set up" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/Remove one to add another/)).toBeTruthy();
+  it("keeps adding past three connections and saves what a source holds", async () => {
+    const one = (id: number): Connection => ({
+      id,
+      name: `S${id}`,
+      url: "https://x.example.com/mcp",
+      hasToken: false,
+      tools: [],
+      campaignIds: [],
+      consentedAt: "",
+      catalogId: null,
+      description: null,
+    });
+    renderTab([one(1), one(2), one(3), one(4)]);
+    expect(screen.getByText("4 connected")).toBeTruthy();
+    for (const button of screen.getAllByRole("button", { name: "Set up" })) expect((button as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /S1/ }));
+    fireEvent.change(screen.getByLabelText("What's in it"), { target: { value: "  NPCs and places " } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(api.setDescription).toHaveBeenCalledWith(1, "NPCs and places"));
   });
 });

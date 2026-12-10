@@ -24,6 +24,8 @@ export type Connection = {
   campaignIds: string[];
   consentedAt: string;
   catalogId: string | null;
+  /** What it holds, in the GM's words; the assistant reads it to pick sources. */
+  description: string | null;
 };
 
 export type Tool = {
@@ -34,8 +36,8 @@ export type Tool = {
   queryArg: string | null;
 };
 
-/** ADR-0031 decision 5, until the ADR that lets the assistant pick sources replaces it. */
-export const MAX_CONNECTIONS = 3;
+/** No cap on connections: the assistant picks which to ask per question (ADR-0035). */
+export const MAX_DESCRIPTION = 200;
 
 export const connectionsKey = ["mcp-servers"] as const;
 
@@ -60,12 +62,23 @@ const json = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-export async function addConnection(input: { name: string; url: string; token: string | null; consent: boolean; catalogId: string | null }) {
+export async function addConnection(input: {
+  name: string;
+  url: string;
+  token: string | null;
+  consent: boolean;
+  catalogId: string | null;
+  description: string | null;
+}) {
   return (await apiFetch<Connection>("/mcp-servers", json("POST", input))).data;
 }
 
 export async function setTools(id: number, tools: string[]) {
   return (await apiFetch<Connection>(`/mcp-servers/${id}`, json("PATCH", { tools }))).data;
+}
+
+export async function setDescription(id: number, description: string | null) {
+  return (await apiFetch<Connection>(`/mcp-servers/${id}`, json("PATCH", { description }))).data;
 }
 
 export async function testConnection(id: number) {

@@ -351,6 +351,8 @@ class McpServerRow(Base):
     tools: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     # The catalog entry it was added from (#195); its allowlist bounds `tools`.
     catalog_id: Mapped[str | None] = mapped_column(Text)
+    # The GM's one line on what it holds; the router reads it (ADR-0035).
+    description: Mapped[str | None] = mapped_column(Text)
     consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

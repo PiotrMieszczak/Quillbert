@@ -35,6 +35,7 @@ def _out(connection: Connection) -> ConnectionOut:
         campaign_ids=connection.campaign_ids,
         consented_at=connection.consented_at,
         catalog_id=connection.catalog_id,
+        description=connection.description,
     )
 
 
@@ -52,6 +53,7 @@ def add_connection(
         token=body.token.get_secret_value() if body.token else None,
         consent=body.consent,
         catalog_id=body.catalog_id,
+        description=body.description,
     )
     return _out(connection)
 

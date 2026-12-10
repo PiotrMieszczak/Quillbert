@@ -1,4 +1,4 @@
-from app.adapters.llm.prompts import research
+from app.adapters.llm.prompts import research, route
 from app.domain.assistant import Mode
 from app.ports.llm import Profile
 
@@ -9,4 +9,4 @@ def profile(mode: Mode) -> Profile:
     return Profile(research.PROMPT_ID, research.VERSION, research.REFUSAL)
 
 
-__all__ = ["profile", "research"]
+__all__ = ["profile", "research", "route"]

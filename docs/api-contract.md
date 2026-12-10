@@ -502,7 +502,7 @@ connection answers `404`.
 |--------|------|---------|
 | `GET` | `/mcp-servers` | List the caller's connections, oldest first |
 | `POST` | `/mcp-servers` | Add one |
-| `PATCH` | `/mcp-servers/{id}` | Change name, url, token or ticked tools |
+| `PATCH` | `/mcp-servers/{id}` | Change name, url, token, description or ticked tools |
 | `DELETE` | `/mcp-servers/{id}` | Remove it and its switches |
 | `POST` | `/mcp-servers/{id}/test` | List the server's tools (rate-limited) |
 | `PUT` | `/mcp-servers/{id}/campaigns/{cid}` | Switch on for a campaign |
@@ -512,11 +512,14 @@ connection answers `404`.
 ```jsonc
 // POST /mcp-servers
 { "name": "Open5e", "url": "https://api.open5e.com/mcp", "token": "…", "consent": true,
-  "catalogId": null }   // or a catalog entry's id, e.g. "obsidian"
+  "catalogId": null,    // or a catalog entry's id, e.g. "obsidian"
+  "description": "5e rules, spells and monsters" }   // optional, at most 200
+
 // → 201, and every connection in GET /mcp-servers:
 { "id": 1, "name": "Open5e", "url": "https://api.open5e.com/mcp", "hasToken": true,
   "tools": ["search_rules"], "campaignIds": ["k3x9…"],
-  "consentedAt": "2026-11-29T12:00:00Z", "catalogId": null }
+  "consentedAt": "2026-11-29T12:00:00Z", "catalogId": null,
+  "description": "5e rules, spells and monsters" }
 // GET /mcp-catalog → 200
 [ { "id": "obsidian", "name": "Obsidian", "category": "notes", "connect": "server",
     "url": null, "allowedTools": ["obsidian_search_notes", "…"],
@@ -528,8 +531,8 @@ connection answers `404`.
 
 - **Add.** `consent` must be `true` (the GM agrees that questions leave Quillbert); the
   time is stored as `consentedAt`. Without it, `400`. `url` must be plain `https` with no
-  credentials (`400`); the host is not resolved until it is called. At most three per GM:
-  a fourth is `400`. `token` is optional.
+  credentials (`400`); the host is not resolved until it is called. There is no cap on how
+  many (ADR-0035). `token` is optional.
 - **Token.** Encrypted at rest with `CONNECTION_TOKEN_KEY`; never returned, only
   `hasToken`. `PATCH` with `"token": null` removes it. A new `url` without a `token`
   drops the saved one, so a secret never follows the address to another host. With no key
@@ -537,6 +540,9 @@ connection answers `404`.
 - **Tools.** `tools` are the names the GM ticked; `PATCH` replaces the list (at most 50).
   The server's `readOnly` is its own claim: Settings disables ticking `false` or `null`
   ones, and #160 refuses to call them.
+- **Description.** What the source holds, in the GM's words: whitespace collapsed, at
+  most 200 characters (`422`), `null` clears it. With the catalog's own description it
+  is all the assistant reads when it picks which sources to ask (ADR-0035 decision 3).
 - **Switches.** Off for every campaign until switched on; both calls are idempotent and
   answer `204`. The campaign must be the caller's too (`404`).
 - **Test.** Five per minute per GM, then `429` with `Retry-After`. Any address the guard

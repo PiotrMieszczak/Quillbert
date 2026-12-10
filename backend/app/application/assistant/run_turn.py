@@ -6,7 +6,7 @@ from contextlib import closing
 from dataclasses import replace
 from uuid import uuid4
 
-from app.application.assistant.external import ExternalSources
+from app.application.assistant.external import Asked, ExternalSources
 from app.application.dto import (
     TurnCited,
     TurnDelta,
@@ -156,14 +156,16 @@ class RunAssistantTurn:
         campaign_id, owner_id, _ = reach
         if self._external is not None and owner_id is not None:
             # Only `text`, the GM's question, is sent (ADR-0031 decision 7).
-            reached, missed = self._external.search(owner_id, campaign_id, text)
-            if reached:
-                hits = _fuse([hits, *reached], self._top_k)
-                searched += f" · {_plural(len(reached), 'connection')}"
+            asked = self._external.search(owner_id, campaign_id, text)
         else:
-            missed = []
+            asked = Asked()
+        if asked.reached:
+            hits = _fuse([hits, *asked.reached], self._top_k)
+            searched += f" · {_plural(len(asked.reached), 'connection')}"
         searched += f" · {_plural(len(hits), 'passage')}"
-        searched += "".join(f" · {name} not reached" for name in missed)
+        searched += "".join(f" · {name} not reached" for name in asked.missed)
+        if not asked.routed:
+            searched += " · connections not asked"
         yield TurnSearched(query=text, result=searched)
 
         usage: Usage | None = None

@@ -33,6 +33,24 @@ class Profile:
         return reply.strip().rstrip(".") == self.refusal.rstrip(".")
 
 
+@dataclass(frozen=True)
+class SourceCard:
+    """A connected source as the router sees it (ADR-0035 decision 3): text we or the
+    GM wrote, never a server's own tool text."""
+
+    key: str
+    name: str
+    description: str
+
+
+@dataclass(frozen=True)
+class Pick:
+    """A source the router chose, and the short query to send it."""
+
+    key: str
+    query: str
+
+
 def source_labels(hits: Sequence[Hit]) -> dict[str, Hit]:
     """The ids the model is shown, S1.. in rank order. The map stays on the server."""
     return {f"S{n}": hit for n, hit in enumerate(hits, 1)}
@@ -55,4 +73,12 @@ class LLMProvider(Protocol):
         adapter; `history` ends with the question. `style_guide` is the campaign
         owner's (ADR-0026), placed after the prompt. Raises LLMError. Closing the
         generator abandons the upstream call."""
+        ...
+
+    def route(
+        self, *, question: str, sources: Sequence[SourceCard], timeout_s: float
+    ) -> list[Pick]:
+        """The sources worth asking for `question`, possibly none (ADR-0035). Sees
+        the question and the cards only. Raises LLMError on a failed or unreadable
+        reply, or past `timeout_s`."""
         ...

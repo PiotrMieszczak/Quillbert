@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 from app.adapters.llm.openrouter import ZDR_PROVIDERS, OpenRouterChat
+from app.adapters.llm.prompts import route
 from app.domain.assistant import Message, Mode, Role
-from app.ports.llm import LLMError, Usage
+from app.ports.llm import LLMError, Pick, SourceCard, Usage
 from app.ports.search import Hit
 
 HISTORY = [
@@ -170,3 +171,62 @@ def test_the_provider_error_text_reaches_the_exception() -> None:
     )
     with pytest.raises(LLMError, match="Reasoning is mandatory"):
         _run(chat)
+
+
+# ADR-0035: the routing call.
+
+CARDS = [SourceCard("C1", "Vault", "Session notes"), SourceCard("C2", "Rules", "")]
+
+
+def _reply(content: str | None) -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "choices": [{"message": {"content": content}}],
+            "usage": {"total_tokens": 80, "cost": 0.00001},
+        },
+    )
+
+
+def test_routing_is_one_pinned_call_that_reads_only_the_cards_and_question() -> None:
+    sent: list[dict] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return _reply('{"ask": [{"source": "C2", "query": "grapple rules"}]}')
+
+    picks = _chat(handler).route(
+        question="How does grappling work?", sources=CARDS, timeout_s=4
+    )
+
+    assert picks == [Pick("C2", "grapple rules")]
+    (body,) = sent
+    assert body["provider"]["zdr"] is True and "stream" not in body
+    user = body["messages"][-1]["content"]
+    assert "C1 · Vault: Session notes" in user and "C2 · Rules" in user
+    assert "How does grappling work?" in user
+
+
+@pytest.mark.parametrize(
+    "content", ["not json", '{"ask": "C1"}', None, '{"other": []}']
+)
+def test_an_unreadable_routing_reply_is_an_llm_error(content) -> None:
+    chat = _chat(lambda request: _reply(content))
+    with pytest.raises(LLMError):
+        chat.route(question="q", sources=CARDS, timeout_s=4)
+
+
+def test_a_routing_http_error_is_an_llm_error() -> None:
+    chat = _chat(lambda request: httpx.Response(500, json={"error": {"message": "x"}}))
+    with pytest.raises(LLMError):
+        chat.route(question="q", sources=CARDS, timeout_s=4)
+
+
+def test_routing_drops_unknown_keys_repeats_and_long_queries() -> None:
+    picks = route.parse(
+        'Sure! {"ask": [{"source": "C9", "query": "x"}, {"source": "C1",'
+        ' "query": "' + "y" * 300 + '"}, {"source": "C1", "query": "z"},'
+        ' {"source": "C2"}]}',
+        CARDS,
+    )
+    assert picks == [Pick("C1", "y" * route.MAX_QUERY), Pick("C2", "")]

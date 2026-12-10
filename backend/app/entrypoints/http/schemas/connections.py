@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from app.domain.connections import MAX_TOOLS
+from app.domain.connections import MAX_DESCRIPTION, MAX_TOOLS
 
 NAME = 80
 URL = 2_000
@@ -20,6 +20,8 @@ class AddConnectionBody(BaseModel):
     consent: bool = False
     # The catalog entry it comes from; omitted for a raw address (Custom).
     catalog_id: str | None = Field(None, alias="catalogId", max_length=40)
+    # What it holds, in the GM's words; the assistant reads it to pick sources.
+    description: str | None = Field(None, max_length=MAX_DESCRIPTION)
 
 
 class UpdateConnectionBody(BaseModel):
@@ -29,6 +31,7 @@ class UpdateConnectionBody(BaseModel):
     url: str | None = Field(None, max_length=URL)
     token: SecretStr | None = Field(None, max_length=TOKEN)
     tools: list[ToolName] | None = Field(None, max_length=MAX_TOOLS)
+    description: str | None = Field(None, max_length=MAX_DESCRIPTION)
 
 
 class ConnectionOut(BaseModel):
@@ -44,6 +47,7 @@ class ConnectionOut(BaseModel):
     campaign_ids: list[str] = Field(alias="campaignIds")
     consented_at: datetime = Field(alias="consentedAt")
     catalog_id: str | None = Field(alias="catalogId")
+    description: str | None
 
 
 class ToolOut(BaseModel):

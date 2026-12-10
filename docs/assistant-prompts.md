@@ -326,6 +326,8 @@ POST content + optional focus
   → reject empty content
   → persist the user message (no prompt columns)
   → hits = embed query + hybrid search (campaign ∪ GM library, ADR-0027; ∪ wizard-vault over MCP, ADR-0029); may be empty
+  → if a GM connection is switched on: Gateway.route(question, source cards) picks
+    sources and queries (ADR-0035); at most 4 tool calls, 10 s; results fuse into hits
   → load the GM's style guide (owner of the campaign)
   → Gateway.stream(quillbert, history, hits, focus, style guide, tools)
       loop, at most 5 rounds (ADR-0011 IMP-002):
@@ -360,6 +362,33 @@ override the system rules.
 The fake adapter keeps the scripted reply. It must call `compose` and keep
 the result so a test can see the system message. That is the seam
 `fake.py` already points at with "the prompt is selected here".
+
+## Routing connected sources
+
+[ADR-0035](adr/adr-0035-assistant-picks-sources.md). A second, short prompt in
+`backend/app/adapters/llm/prompts/route.py`, versioned by hash like the research prompt
+and run on the same model through the same pinned endpoint. It runs only when the
+campaign has a switched-on connection with a ticked tool.
+
+```text
+system:  <routing text: pick only likely sources, none is fine, at most 4,
+          a short keyword query from the question, JSON only>
+user:    Sources:
+         C1 · My vault: Your vault, through an MCP server you host. … NPCs and places
+         C2 · Bridge
+         <question-KEY>
+         How does grappling work?
+         </question-KEY>
+reply:   {"ask": [{"source": "C2", "query": "grapple rules"}]}
+```
+
+A card is the GM's name for the source, our catalog description (none for Custom) and
+the GM's own "What's in it". The router never sees a server's tool names,
+descriptions or schemas, and never sees chunks, notes or history, so its query can only
+carry words from the question. Unknown keys and repeats are dropped; an unreadable
+reply, an HTTP error or more than 4 s means no source is asked and the search line says
+"connections not asked". The routing call's tokens are logged, not traced
+(ADR-0035 NEG-001).
 
 ## Tests that lock this
 

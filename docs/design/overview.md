@@ -358,7 +358,8 @@ needs no campaign. A back button returns to where the GM came from.
   own description. Server apps open a side sheet (name, address, token, a "What leaves
   Quillbert" strip, a consent tick that gates Test and connect); Test pre-ticks the app's
   allowlisted read tools. Sign-in and built-in apps say "Coming soon" until #197 and #198.
-  At most three connections until the ADR for #196 replaces ADR-0031 decision 5.
+  No cap on connections (ADR-0035): the header counts them. A row and the side sheet
+  both carry "What's in it", the GM's one line the assistant reads to pick sources.
 - **Appearance.** Theme as three radio cards with a preview each (Dark, Light, Match
   device), and a Reduce motion switch. Both stay on this device.
 - **Assistant.** One "How I write" card: the style guide in a Newsreader 15/1.6 textarea,

@@ -387,7 +387,7 @@ def build_use_cases(
             embed,
             top_k=settings.retrieval_top_k,
             history_messages=settings.history_messages,
-            external=ExternalSources(connection_repo, box, mcp_client),
+            external=ExternalSources(connection_repo, box, mcp_client, provider),
             profiles=profile_repo,
         ),
         list_messages=ListMessages(conversations, provider),

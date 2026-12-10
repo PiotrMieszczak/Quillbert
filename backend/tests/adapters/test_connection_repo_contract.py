@@ -25,7 +25,11 @@ def _add(repo: ConnectionRepo, owner_id: str = "gm", **fields) -> Connection:
 
 def test_a_connection_round_trips_every_field(connection_repo: ConnectionRepo) -> None:
     connection = _add(
-        connection_repo, sealed_token="sealed", tools=["search"], catalog_id="obsidian"
+        connection_repo,
+        sealed_token="sealed",
+        tools=["search"],
+        catalog_id="obsidian",
+        description="Session notes",
     )
     assert connection_repo.get("gm", connection.id) == connection
 
@@ -57,6 +61,7 @@ def test_update_keeps_the_switches(connection_repo: ConnectionRepo) -> None:
         url="https://n.example/mcp",
         sealed_token=None,
         tools=["find", "read"],
+        description="NPCs and places",
     )
     connection_repo.update(changed)
     assert connection_repo.get("gm", connection.id) == dataclasses.replace(

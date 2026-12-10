@@ -256,4 +256,5 @@ def connection_from_row(row: McpServerRow, campaign_ids: list[str]) -> Connectio
         tools=list(row.tools),
         campaign_ids=campaign_ids,
         catalog_id=row.catalog_id,
+        description=row.description,
     )

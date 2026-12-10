@@ -112,6 +112,7 @@ def test_the_owner_can_add_test_list_change_and_remove(
         "campaignIds": [],
         "consentedAt": "2026-11-29T12:00:00Z",
         "catalogId": None,
+        "description": None,
     }
     one = f"{URL}/{created['id']}"
 
@@ -234,16 +235,27 @@ def test_only_a_plain_https_url_is_saved(gm: TestClient, url: str) -> None:
     assert gm.get(URL).json() == []
 
 
-def test_a_fourth_connection_is_refused(gm: TestClient, rival: TestClient) -> None:
-    for n in range(3):
+def test_there_is_no_cap_on_connections(gm: TestClient) -> None:
+    # ADR-0035 decision 1: the fourth, tenth and fiftieth all save.
+    for n in range(50):
         _add(gm, name=f"Source {n}")
-    response = gm.post(
-        URL, json={"name": "Fourth", "url": "https://x.example/mcp", "consent": True}
-    )
-    assert response.status_code == 400
-    assert len(gm.get(URL).json()) == 3
-    # The limit is per GM.
-    _add(rival)
+    assert len(gm.get(URL).json()) == 50
+
+
+def test_the_gms_description_is_saved_cleaned_and_bounded(gm: TestClient) -> None:
+    created = gm.post(
+        URL,
+        json={
+            "name": "Vault",
+            "url": "https://vault.example/mcp",
+            "consent": True,
+            "description": "  Session notes   and NPCs ",
+        },
+    ).json()
+    assert created["description"] == "Session notes and NPCs"
+    one = f"{URL}/{created['id']}"
+    assert gm.patch(one, json={"description": "x" * 201}).status_code == 422
+    assert gm.patch(one, json={"description": None}).json()["description"] is None
 
 
 def test_a_connection_is_off_for_every_campaign_until_switched_on(
