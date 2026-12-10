@@ -42,6 +42,7 @@ knowing why it was made, it belongs in an ADR.
 | [0032](adr-0032-gm-reference-atlas.md) | A GM reference atlas; maps narrow the virtual-tabletop non-goal | Accepted |
 | [0033](adr-0033-map-image-and-rendering.md) | A map image is stored as uploaded and rendered as one image | Accepted |
 | [0034](adr-0034-marker-text-as-source.md) | Saved marker text is a campaign source | Accepted |
+| [0035](adr-0035-assistant-picks-sources.md) | The assistant picks which connected sources to ask | Accepted |
 
 ## Format
 
