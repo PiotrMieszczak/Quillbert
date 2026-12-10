@@ -337,7 +337,16 @@ needs no campaign. A back button returns to where the GM came from.
   ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md)), so the GM has nothing to
   read or set there.
 
-Each tab's content is specified in its issue under epic #188.
+- **Profile.** An avatar card (96px tile, Upload image, Remove; uploads at once) and a
+  Profile card with Display name and Table or group. Save and Discard enable only once a
+  field changed. The header avatar shows the picture, or the display name's initial.
+- **Sign-in and security.** Email (read-only with "comes from your Google account" when
+  there is no password; otherwise Change email, confirmed from both inboxes), Password
+  (current, new, repeat, and a reset link; a Google-only account gets "Add a password"
+  instead), Ways you sign in (Google connect or disconnect, never the last way in), and
+  Other devices ("Sign out everywhere else").
+
+Tabs not described here are specified in their issues under epic #188.
 
 ## 5. Knowledge Graph
 

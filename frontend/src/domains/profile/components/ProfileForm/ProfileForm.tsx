@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { ApiError } from "../../../../lib/api";
 import { Card, SectionTitle } from "../../../../ui/components";
+import form from "../../../../ui/form/form.module.css";
 import {
   AVATAR_MAX_BYTES,
   removeAvatar,
@@ -18,7 +19,7 @@ const failure = (error: unknown) => (error instanceof ApiError ? error.message :
 /** Settings → Profile: the avatar, the display name and the table name (#190). */
 export function ProfileForm() {
   const profile = useProfile();
-  if (profile.isError) return <p role="alert" className={styles.error}>Your profile couldn't load. {failure(profile.error)}</p>;
+  if (profile.isError) return <p role="alert" className={form.error}>Your profile couldn't load. {failure(profile.error)}</p>;
   if (!profile.data) return null;
   // Keyed on the saved values, so Discard and a save both reset the draft.
   const { displayName, tableName } = profile.data;
@@ -67,18 +68,18 @@ function AvatarCard({ profile }: { profile: Profile }) {
       </div>
       <div className={styles.avatarBody}>
         <SectionTitle>Avatar</SectionTitle>
-        <p className={styles.hint}>Square images work best. PNG, JPG or WebP, up to 2 MB. Until you add one, your initial is shown.</p>
-        <div className={styles.row}>
-          <label className={[styles.secondary, busy && styles.disabled].filter(Boolean).join(" ")}>
-            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pick} disabled={busy} className={styles.file} />
+        <p className={form.hint}>Square images work best. PNG, JPG or WebP, up to 2 MB. Until you add one, your initial is shown.</p>
+        <div className={form.row}>
+          <label className={[form.secondary, busy && form.disabled].filter(Boolean).join(" ")}>
+            <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pick} disabled={busy} className={form.file} />
             {busy ? "Saving…" : "Upload image"}
           </label>
-          <button type="button" className={styles.ghost} disabled={busy || !profile.avatarUrl} onClick={() => void run(removeAvatar)}>
+          <button type="button" className={form.ghost} disabled={busy || !profile.avatarUrl} onClick={() => void run(removeAvatar)}>
             Remove
           </button>
         </div>
         {error && (
-          <p role="alert" className={styles.error}>
+          <p role="alert" className={form.error}>
             {error}
           </p>
         )}
@@ -117,30 +118,30 @@ function NamesCard({ profile }: { profile: Profile }) {
 
   return (
     <Card>
-      <form className={styles.names} onSubmit={save}>
+      <form className={form.card} onSubmit={save}>
         <SectionTitle>Profile</SectionTitle>
-        <div className={styles.fields}>
-          <label className={styles.field}>
-            <span className={styles.label}>Display name</span>
-            <input className={styles.input} value={displayName} maxLength={60} required onChange={(e) => setDisplayName(e.target.value)} />
+        <div className={form.fields}>
+          <label className={form.field}>
+            <span className={form.label}>Display name</span>
+            <input className={form.input} value={displayName} maxLength={60} required onChange={(e) => setDisplayName(e.target.value)} />
           </label>
-          <label className={styles.field}>
-            <span className={styles.label}>
-              Table or group <span className={styles.optional}>(optional)</span>
+          <label className={form.field}>
+            <span className={form.label}>
+              Table or group <span className={form.optional}>(optional)</span>
             </span>
-            <input className={styles.input} value={tableName} maxLength={80} onChange={(e) => setTableName(e.target.value)} />
+            <input className={form.input} value={tableName} maxLength={80} onChange={(e) => setTableName(e.target.value)} />
           </label>
         </div>
         {error && (
-          <p role="alert" className={styles.error}>
+          <p role="alert" className={form.error}>
             {error}
           </p>
         )}
-        <div className={styles.actions}>
-          <button type="button" className={styles.ghost} disabled={!dirty || saving} onClick={discard}>
+        <div className={form.actions}>
+          <button type="button" className={form.ghost} disabled={!dirty || saving} onClick={discard}>
             Discard
           </button>
-          <button type="submit" className={styles.primary} disabled={!dirty || !valid || saving}>
+          <button type="submit" className={form.primary} disabled={!dirty || !valid || saving}>
             {saving ? "Saving…" : "Save changes"}
           </button>
         </div>
