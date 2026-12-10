@@ -111,6 +111,7 @@ def test_the_owner_can_add_test_list_change_and_remove(
         "tools": [],
         "campaignIds": [],
         "consentedAt": "2026-11-29T12:00:00Z",
+        "catalogId": None,
     }
     one = f"{URL}/{created['id']}"
 
@@ -291,3 +292,58 @@ def test_an_unreachable_server_is_a_bad_gateway(gm: TestClient, mcp: FakeMcp) ->
     response = gm.post(f"{one}/test")
     assert response.status_code == 502
     assert response.json() == {"detail": "the server was not reached (ConnectError)"}
+
+
+def test_the_catalog_lists_vetted_apps_in_our_words(gm: TestClient) -> None:
+    """#195: a card shows the catalog's description, never a server's tool text."""
+    response = gm.get("/api/v1/mcp-catalog")
+    assert response.status_code == 200
+    entries = {entry["id"]: entry for entry in response.json()}
+    assert list(entries) == ["notion", "miro", "obsidian", "srd", "custom"]
+    assert entries["notion"]["connect"] == "signin"
+    assert entries["notion"]["url"] == "https://mcp.notion.com/mcp"
+    assert entries["obsidian"]["allowedTools"] == [
+        "obsidian_search_notes",
+        "obsidian_get_note",
+        "obsidian_list_notes",
+        "obsidian_list_tags",
+    ]
+    assert entries["custom"]["allowedTools"] is None
+    assert all(entry["description"] for entry in entries.values())
+    assert TestClient(gm.app).get("/api/v1/mcp-catalog").status_code == 401
+
+
+def test_a_catalog_connection_ticks_only_its_allowlisted_tools(gm: TestClient) -> None:
+    created = _add(
+        gm,
+        name="Vault",
+        url="https://notes.example.com/mcp",
+        catalogId="obsidian",
+    )
+    assert created["catalogId"] == "obsidian"
+    one = f"{URL}/{created['id']}"
+    ok = gm.patch(one, json={"tools": ["obsidian_search_notes", "obsidian_get_note"]})
+    assert ok.status_code == 200, ok.text
+    refused = gm.patch(one, json={"tools": ["obsidian_write_note"]})
+    assert refused.status_code == 422
+    assert "obsidian_write_note" in refused.json()["detail"]
+    assert gm.get(URL).json()[0]["tools"] == [
+        "obsidian_search_notes",
+        "obsidian_get_note",
+    ]
+
+
+def test_sign_in_and_built_in_entries_cannot_be_added_by_address(
+    gm: TestClient,
+) -> None:
+    for entry in ("notion", "srd", "nope"):
+        response = gm.post(
+            URL,
+            json={
+                "name": "X",
+                "url": "https://x.example.com/mcp",
+                "consent": True,
+                "catalogId": entry,
+            },
+        )
+        assert response.status_code == 400, entry

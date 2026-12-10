@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.domain.campaigns import UnknownSystem
+from app.domain.connections import ToolNotAllowed
 from app.domain.shared import (
     DomainError,
     FileTooLarge,
@@ -40,6 +41,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ValidationFailed)
     async def invalid(_request: Request, exc: ValidationFailed) -> JSONResponse:
         return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+    @app.exception_handler(ToolNotAllowed)
+    async def tool_not_allowed(_request: Request, exc: ToolNotAllowed) -> JSONResponse:
+        return JSONResponse(status_code=422, content={"detail": str(exc)})
 
     @app.exception_handler(UnknownSystem)
     async def unknown_system(_request: Request, exc: UnknownSystem) -> JSONResponse:

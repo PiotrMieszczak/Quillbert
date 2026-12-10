@@ -29,6 +29,8 @@ class Connection:
     # Tools the GM ticked; each turn calls these with the question (#160).
     tools: list[str] = field(default_factory=list)
     campaign_ids: list[str] = field(default_factory=list)
+    # The catalog entry it was added from (#195); None for one added by raw URL.
+    catalog_id: str | None = None
 
 
 def clean_connection(connection: Connection) -> Connection:

@@ -507,14 +507,20 @@ connection answers `404`.
 | `POST` | `/mcp-servers/{id}/test` | List the server's tools (rate-limited) |
 | `PUT` | `/mcp-servers/{id}/campaigns/{cid}` | Switch on for a campaign |
 | `DELETE` | `/mcp-servers/{id}/campaigns/{cid}` | Switch off for a campaign |
+| `GET` | `/mcp-catalog` | The vetted apps a GM can add (#195) |
 
 ```jsonc
 // POST /mcp-servers
-{ "name": "Open5e", "url": "https://api.open5e.com/mcp", "token": "…", "consent": true }
+{ "name": "Open5e", "url": "https://api.open5e.com/mcp", "token": "…", "consent": true,
+  "catalogId": null }   // or a catalog entry's id, e.g. "obsidian"
 // → 201, and every connection in GET /mcp-servers:
 { "id": 1, "name": "Open5e", "url": "https://api.open5e.com/mcp", "hasToken": true,
   "tools": ["search_rules"], "campaignIds": ["k3x9…"],
-  "consentedAt": "2026-11-29T12:00:00Z" }
+  "consentedAt": "2026-11-29T12:00:00Z", "catalogId": null }
+// GET /mcp-catalog → 200
+[ { "id": "obsidian", "name": "Obsidian", "category": "notes", "connect": "server",
+    "url": null, "allowedTools": ["obsidian_search_notes", "…"],
+    "description": "Your vault, through an MCP server you host. …", "setupHelp": "…" } ]
 // POST /mcp-servers/{id}/test → 200
 [ { "name": "search_rules", "description": "Search rules.", "readOnly": true,
     "queryArg": "query" } ]
@@ -537,6 +543,12 @@ connection answers `404`.
   refuses gives one message, `422 {"detail": "this address cannot be used"}`, so the API
   cannot map a network; a server that is unreachable, slow, too large or malformed is
   `502` with the reason. `description` is for the GM and never reaches the model.
+- **Catalog.** A constant in the code (ADR-0031 decision 2), signed-in only. `connect` is
+  `signin` (Notion, Miro: OAuth, #197), `server` (the GM's address: Obsidian, Custom) or
+  `builtin` (SRD 5.2, #198). `description` is ours, never a server's tool text
+  (ADR-0031 CON-002). Adding with a `catalogId` that is `signin` or `builtin`, or
+  unknown, is `400` until those land. On a connection with a `catalogId`, ticking a tool
+  outside its `allowedTools` is `422`; `null` means any tool the server marks read-only.
 
 ## Settings
 

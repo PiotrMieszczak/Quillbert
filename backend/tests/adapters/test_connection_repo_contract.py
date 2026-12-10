@@ -24,7 +24,9 @@ def _add(repo: ConnectionRepo, owner_id: str = "gm", **fields) -> Connection:
 
 
 def test_a_connection_round_trips_every_field(connection_repo: ConnectionRepo) -> None:
-    connection = _add(connection_repo, sealed_token="sealed", tools=["search"])
+    connection = _add(
+        connection_repo, sealed_token="sealed", tools=["search"], catalog_id="obsidian"
+    )
     assert connection_repo.get("gm", connection.id) == connection
 
 

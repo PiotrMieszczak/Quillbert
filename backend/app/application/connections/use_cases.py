@@ -5,7 +5,14 @@ import dataclasses
 from typing import Any
 
 from app.application.connections.rate_limit import RateLimit
-from app.domain.connections import MAX_CONNECTIONS, Connection, clean_connection
+from app.domain.connections import (
+    MAX_CONNECTIONS,
+    Connect,
+    Connection,
+    catalog_entry,
+    check_tools,
+    clean_connection,
+)
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
 from app.ports.mcp import McpClient, McpTool
@@ -44,8 +51,21 @@ class AddConnection:
         self._clock = clock
 
     def execute(
-        self, *, owner_id: str, name: str, url: str, token: str | None, consent: bool
+        self,
+        *,
+        owner_id: str,
+        name: str,
+        url: str,
+        token: str | None,
+        consent: bool,
+        catalog_id: str | None = None,
     ) -> Connection:
+        if catalog_id is not None:
+            entry = catalog_entry(catalog_id)
+            if entry.connect is Connect.SIGNIN:
+                raise ValidationFailed(f"{entry.name} needs sign-in, not built yet")
+            if entry.connect is Connect.BUILTIN:
+                raise ValidationFailed(f"{entry.name} is built in: nothing to add")
         if consent is not True:
             raise ValidationFailed("consent is required: questions leave Quillbert")
         # shortcut: two adds at the same instant can both pass this count; add a
@@ -59,6 +79,7 @@ class AddConnection:
                 name=name,
                 url=url,
                 consented_at=self._clock.now(),
+                catalog_id=catalog_id,
             )
         )
         connection.sealed_token = _seal(self._box, token)
@@ -99,6 +120,7 @@ class UpdateConnection:
         if "token" in changes:
             fields["sealed_token"] = _seal(self._box, changes["token"])
         connection = clean_connection(dataclasses.replace(current, **fields))
+        check_tools(connection.catalog_id, connection.tools)
         if connection.url != current.url and "token" not in changes:
             connection.sealed_token = None
         self._repo.update(connection)

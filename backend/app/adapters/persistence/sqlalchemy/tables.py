@@ -349,6 +349,8 @@ class McpServerRow(Base):
     # Fernet ciphertext of the bearer token; never the token itself.
     sealed_token: Mapped[str | None] = mapped_column(Text)
     tools: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    # The catalog entry it was added from (#195); its allowlist bounds `tools`.
+    catalog_id: Mapped[str | None] = mapped_column(Text)
     consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

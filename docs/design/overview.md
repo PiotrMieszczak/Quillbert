@@ -352,6 +352,13 @@ needs no campaign. A back button returns to where the GM came from.
   (current, new, repeat, and a reset link; a Google-only account gets "Add a password"
   instead), Ways you sign in (Google connect or disconnect, never the last way in), and
   Other devices ("Sign out everywhere else").
+- **Connections.** The GM's connections as rows that expand to the tools Quillbert may
+  use (ticking needs a Test first) and a switch per campaign, then "Add a source": a
+  catalog grid with filter chips (All, Notes, Boards, Rules). A card shows the catalog's
+  own description. Server apps open a side sheet (name, address, token, a "What leaves
+  Quillbert" strip, a consent tick that gates Test and connect); Test pre-ticks the app's
+  allowlisted read tools. Sign-in and built-in apps say "Coming soon" until #197 and #198.
+  At most three connections until the ADR for #196 replaces ADR-0031 decision 5.
 - **Appearance.** Theme as three radio cards with a preview each (Dark, Light, Match
   device), and a Reduce motion switch. Both stay on this device.
 - **Assistant.** One "How I write" card: the style guide in a Newsreader 15/1.6 textarea,

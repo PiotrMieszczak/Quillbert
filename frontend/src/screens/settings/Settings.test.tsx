@@ -5,6 +5,8 @@ import { Settings } from "./Settings";
 
 vi.mock("../../domains/profile", () => ({ ProfileForm: () => <p>profile form</p>, StyleGuideForm: () => <p>style</p> }));
 vi.mock("../../domains/auth", () => ({ SecuritySettings: () => <p>security</p> }));
+vi.mock("../../domains/campaign", () => ({ useCampaigns: () => ({ data: [] }) }));
+vi.mock("../../domains/connections", () => ({ ConnectionsSettings: () => <p>connections</p> }));
 
 afterEach(() => {
   cleanup();

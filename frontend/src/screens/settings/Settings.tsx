@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SecuritySettings } from "../../domains/auth";
+import { useCampaigns } from "../../domains/campaign";
+import { ConnectionsSettings } from "../../domains/connections";
 import { ProfileForm, StyleGuideForm } from "../../domains/profile";
 import { PageTitle, ThemeToggle } from "../../ui/components";
 import { AppearanceSettings } from "./AppearanceSettings";
@@ -94,6 +96,8 @@ export function Settings({ backLabel, onBack }: SettingsProps) {
             <StyleGuideForm />
           ) : tab === "appearance" ? (
             <AppearanceSettings />
+          ) : tab === "connections" ? (
+            <Connections />
           ) : (
             <p className={styles.lead}>{current.lead}</p>
           )}
@@ -101,4 +105,10 @@ export function Settings({ backLabel, onBack }: SettingsProps) {
       </main>
     </div>
   );
+}
+
+/** Connections lists the GM's campaigns for its per-campaign switches. */
+function Connections() {
+  const campaigns = useCampaigns().data ?? [];
+  return <ConnectionsSettings campaigns={campaigns.map(({ id, name }) => ({ id, name }))} />;
 }

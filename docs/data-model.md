@@ -547,6 +547,7 @@ Owned by the GM, not a campaign (DEC-015).
 | `url` | text | Plain `https`; the address guard checks the host on every call |
 | `sealed_token` | text? | Fernet ciphertext of the bearer token under `CONNECTION_TOKEN_KEY`; never returned |
 | `tools` | text[] | Tool names the GM ticked |
+| `catalog_id` | text? | The catalog entry it was added from (`obsidian`, …); its allowlist bounds `tools`. Migration 0019 |
 | `consented_at` | timestamp | When the GM agreed that questions leave Quillbert |
 | `created_at` | timestamp | |
 

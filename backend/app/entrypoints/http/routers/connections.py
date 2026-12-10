@@ -10,10 +10,11 @@ from app.application.connections import (
     TestConnection,
     UpdateConnection,
 )
-from app.domain.connections import Connection
+from app.domain.connections import CATALOG, Connection
 from app.entrypoints.http.auth import require_identity
 from app.entrypoints.http.schemas.connections import (
     AddConnectionBody,
+    CatalogEntryOut,
     ConnectionOut,
     ToolOut,
     UpdateConnectionBody,
@@ -21,6 +22,7 @@ from app.entrypoints.http.schemas.connections import (
 from app.ports.auth import Identity
 
 router = APIRouter(prefix="/api/v1/mcp-servers")
+catalog_router = APIRouter(prefix="/api/v1/mcp-catalog")
 
 
 def _out(connection: Connection) -> ConnectionOut:
@@ -32,6 +34,7 @@ def _out(connection: Connection) -> ConnectionOut:
         tools=connection.tools,
         campaign_ids=connection.campaign_ids,
         consented_at=connection.consented_at,
+        catalog_id=connection.catalog_id,
     )
 
 
@@ -48,6 +51,7 @@ def add_connection(
         url=body.url,
         token=body.token.get_secret_value() if body.token else None,
         consent=body.consent,
+        catalog_id=body.catalog_id,
     )
     return _out(connection)
 
@@ -141,3 +145,25 @@ def switch_off(
         on=False,
     )
     return Response(status_code=204)
+
+
+@catalog_router.get("", response_model=list[CatalogEntryOut])
+def list_catalog(
+    _identity: Identity = Depends(require_identity),
+) -> list[CatalogEntryOut]:
+    """The vetted apps (#195). Signed-in only: it is product data, not public."""
+    return [
+        CatalogEntryOut(
+            id=entry.id,
+            name=entry.name,
+            category=entry.category,
+            connect=entry.connect.value,
+            url=entry.url,
+            allowed_tools=None
+            if entry.allowed_tools is None
+            else list(entry.allowed_tools),
+            description=entry.description,
+            setup_help=entry.setup_help,
+        )
+        for entry in CATALOG
+    ]
