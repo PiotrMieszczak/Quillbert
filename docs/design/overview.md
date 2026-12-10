@@ -345,6 +345,8 @@ needs no campaign. A back button returns to where the GM came from.
   (current, new, repeat, and a reset link; a Google-only account gets "Add a password"
   instead), Ways you sign in (Google connect or disconnect, never the last way in), and
   Other devices ("Sign out everywhere else").
+- **Assistant.** One "How I write" card: the style guide in a Newsreader 15/1.6 textarea,
+  a `n / 4,000` counter, and Discard and Save.
 
 Tabs not described here are specified in their issues under epic #188.
 

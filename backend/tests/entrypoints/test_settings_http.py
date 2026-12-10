@@ -65,6 +65,7 @@ def test_a_new_gm_gets_a_name_from_their_email(gm: TestClient) -> None:
     assert response.json() == {
         "displayName": "mira.vell",
         "tableName": None,
+        "styleGuide": None,
         "email": "mira.vell@example.com",
         "avatarUrl": None,
     }
@@ -145,3 +146,11 @@ def test_one_gm_never_sees_or_changes_anothers_profile(
 
 def test_settings_need_a_signed_in_user(app) -> None:
     assert TestClient(app).get(URL).status_code == 401
+
+
+def test_the_style_guide_is_saved_and_a_longer_one_is_refused(gm: TestClient) -> None:
+    body = gm.patch(URL, json={"styleGuide": "  Short, grim sentences.\n"}).json()
+    assert body["styleGuide"] == "Short, grim sentences."
+    assert gm.patch(URL, json={"styleGuide": "x" * 4_000}).status_code == 200
+    assert gm.patch(URL, json={"styleGuide": "x" * 4_001}).status_code == 422
+    assert gm.patch(URL, json={"styleGuide": ""}).json()["styleGuide"] is None

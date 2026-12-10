@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Settings } from "./Settings";
 
-vi.mock("../../domains/profile", () => ({ ProfileForm: () => <p>profile form</p> }));
+vi.mock("../../domains/profile", () => ({ ProfileForm: () => <p>profile form</p>, StyleGuideForm: () => <p>style</p> }));
 vi.mock("../../domains/auth", () => ({ SecuritySettings: () => <p>security</p> }));
 
 afterEach(() => {

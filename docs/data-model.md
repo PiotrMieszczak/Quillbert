@@ -572,7 +572,8 @@ Google identity — live in Supabase's `auth` schema, not here. This record is t
 | `created_at` | timestamp | |
 
 No email, password or email-verification columns here: Supabase Auth owns them, and the
-token carries the email. The table is `profile` (migration 0018); `style_guide` arrives with #192.
+token carries the email. The table is `profile` (migration 0018); `style_guide` is at most
+4,000 characters.
 
 **Supporting tables**
 

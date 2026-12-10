@@ -12,6 +12,7 @@ from app.domain.profiles import (
     Profile,
     default_display_name,
     display_name,
+    style_guide,
     table_name,
 )
 from app.domain.shared import FileTooLarge, NotFound
@@ -26,6 +27,7 @@ AVATAR_TYPE = "image/webp"
 class ProfileView:
     display_name: str
     table_name: str | None
+    style_guide: str | None
     email: str | None
     # Changes with every new avatar, so a cached image is never stale.
     avatar_version: str | None
@@ -35,6 +37,7 @@ def _view(profile: Profile, email: str | None) -> ProfileView:
     return ProfileView(
         display_name=profile.display_name,
         table_name=profile.table_name,
+        style_guide=profile.style_guide,
         email=email,
         avatar_version=None if profile.avatar_key is None else profile.avatar_key[:8],
     )
@@ -58,7 +61,8 @@ class GetProfile:
 
 
 class UpdateProfile:
-    """Changes only the fields given; `table_name` None or empty clears it."""
+    """Changes only the fields given; `table_name` or `style_guide` None or empty
+    clears it."""
 
     def __init__(self, repo: ProfileRepo) -> None:
         self._repo = repo
@@ -71,6 +75,8 @@ class UpdateProfile:
             profile.display_name = display_name(changes["display_name"] or "")
         if "table_name" in changes:
             profile.table_name = table_name(changes["table_name"])
+        if "style_guide" in changes:
+            profile.style_guide = style_guide(changes["style_guide"])
         self._repo.save(profile)
         return _view(profile, email)
 

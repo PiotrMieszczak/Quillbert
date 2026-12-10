@@ -5,12 +5,15 @@ import { apiBlob, apiFetch } from "../../../lib/api";
 export type Profile = {
   displayName: string;
   tableName: string | null;
+  /** The GM's writing standards, sent after the prompt in every campaign (ADR-0026). */
+  styleGuide: string | null;
   email: string | null;
   avatarUrl: string | null;
 };
 
 /** Avatars above this are refused before they are sent; the server checks again. */
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const STYLE_GUIDE_MAX = 4000;
 
 export const profileKey = ["settings"] as const;
 
@@ -28,7 +31,7 @@ export function useSetProfile() {
   return (profile: Profile) => queryClient.setQueryData(profileKey, profile);
 }
 
-export async function updateProfile(changes: { displayName?: string; tableName?: string | null }) {
+export async function updateProfile(changes: { displayName?: string; tableName?: string | null; styleGuide?: string | null }) {
   const { data } = await apiFetch<Profile>("/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },

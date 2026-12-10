@@ -304,3 +304,51 @@ def test_the_model_saying_the_refusal_counts_as_one(
     events = _ask(run_turn, _conversation(start))
 
     assert isinstance(events[-2], TurnRefused)
+
+
+def test_the_owners_style_guide_follows_the_prompt_and_no_one_elses(
+    fake_llm: FakeLLM,
+) -> None:
+    """#192: saved once, sent in every campaign the GM owns; never another GM's."""
+    from app.adapters.clock.frozen import FrozenClock
+    from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
+    from app.domain.profiles import Profile
+    from app.ports.search import Hit
+
+    class Search:
+        def search(self, campaign_id, owner_id, system_id, text, vector, k):
+            return [Hit(7, 3, "Mine.md", 2, None, "Speed is 0.", 1.0, None)]
+
+    profiles = InMemoryProfileRepo()
+    profiles.save(Profile("gm-a", "Mira", style_guide="Short, grim sentences."))
+    profiles.save(Profile("gm-b", "Vell"))
+    repo = InMemoryConversationRepo()
+    clock = FrozenClock(FROZEN)
+    turn = RunAssistantTurn(repo, fake_llm, clock, Search(), None, profiles=profiles)
+
+    def ask(campaign_id: str, owner_id: str) -> list[dict[str, str]]:
+        start = StartConversation(repo, clock)
+        conversation_id = start.execute(campaign_id=campaign_id, mode=Mode.RESEARCH).id
+        list(
+            turn.execute(
+                campaign_id=campaign_id,
+                conversation_id=conversation_id,
+                content=QUESTION,
+                owner_id=owner_id,
+            )
+        )
+        return fake_llm.calls[-1].messages
+
+    guide = {
+        "role": "system",
+        "content": "The game master's style guide:\nShort, grim sentences.",
+    }
+    for campaign_id in ("ashfall", "frontier"):
+        messages = ask(campaign_id, "gm-a")
+        assert messages[:2] == [{"role": "system", "content": research.SYSTEM}, guide]
+
+    others = ask("rival-campaign", "gm-b")
+    assert [m for m in others if m["role"] == "system"] == [
+        {"role": "system", "content": research.SYSTEM}
+    ]
+    assert all("grim" not in m["content"] for m in others)

@@ -14,7 +14,7 @@ vi.mock("../../api/profile", async (original) => ({
   ...api,
 }));
 
-const PROFILE: Profile = { displayName: "mira", tableName: null, email: "mira@example.com", avatarUrl: null };
+const PROFILE: Profile = { displayName: "mira", tableName: null, styleGuide: null, email: "mira@example.com", avatarUrl: null };
 
 afterEach(() => {
   cleanup();

@@ -426,6 +426,7 @@ class ProfileRow(Base):
     table_name: Mapped[str | None] = mapped_column(Text)
     # File store key of the re-encoded avatar.
     avatar_key: Mapped[str | None] = mapped_column(Text)
+    style_guide: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

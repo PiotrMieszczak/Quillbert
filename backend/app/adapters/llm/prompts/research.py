@@ -58,8 +58,13 @@ def _source(label: str, hit: Hit, key: str) -> str:
     return f"[{label}] ({', '.join(parts)})\n<source-{key}>\n{text}\n</source-{key}>"
 
 
+STYLE_GUIDE_LEAD = "The game master's style guide:"
+
+
 def compose(
-    history: Sequence[Message], hits: Sequence[Hit]
+    history: Sequence[Message],
+    hits: Sequence[Hit],
+    style_guide: str | None = None,
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -69,6 +74,11 @@ def compose(
     labels = source_labels(hits)
     *earlier, question = history
     messages = [{"role": "system", "content": SYSTEM}]
+    if style_guide:
+        # Its own block after the prompt: stable per GM, so the prefix still caches.
+        messages.append(
+            {"role": "system", "content": f"{STYLE_GUIDE_LEAD}\n{style_guide}"}
+        )
     messages += [{"role": m.role.value, "content": m.content} for m in earlier]
     if question.role is not Role.USER:
         raise ValueError("history must end with the question")

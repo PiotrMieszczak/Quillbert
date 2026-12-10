@@ -1,4 +1,4 @@
-"""GM profile: display name, table name, avatar (#190)
+"""GM profile: display name, table name, avatar, style guide (#190, #192)
 
 Revision ID: 0018
 Revises: 0017
@@ -26,6 +26,7 @@ def upgrade() -> None:
         sa.Column("display_name", sa.Text(), nullable=False),
         sa.Column("table_name", sa.Text(), nullable=True),
         sa.Column("avatar_key", sa.Text(), nullable=True),
+        sa.Column("style_guide", sa.Text(), nullable=True),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),

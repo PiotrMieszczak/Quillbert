@@ -549,19 +549,23 @@ connection answers `404`.
 | `DELETE` | `/settings/avatar` | Remove the avatar |
 
 Always the token's user: no path names a user, so one GM can never read or change another's
-profile. `styleGuide` (ADR-0026) joins these fields with #192.
+profile.
 
 ```jsonc
 // GET /settings, and the response of every write below
-{ "displayName": "mira.vell", "tableName": null, "email": "mira.vell@example.com",
+{ "displayName": "mira.vell", "tableName": null, "styleGuide": null,
+  "email": "mira.vell@example.com",
   "avatarUrl": "/api/v1/settings/avatar?v=3f2a9c1e" }   // null when there is none
 
 // PATCH /settings
-{ "displayName": "Mira", "tableName": "The Ashfall Table" }
+{ "displayName": "Mira", "tableName": "The Ashfall Table",
+  "styleGuide": "Short, concrete sentences." }
 ```
 
 - `displayName` is trimmed and must be 1 to 60 characters; `tableName` is trimmed, at most
   80, and `null` or `""` clears it. Out of range is `400` with the reason.
+- `styleGuide` (ADR-0026) is at most 4,000 characters (`422` above), trimmed, and `null`
+  or `""` clears it. It is sent after the prompt in every campaign the GM owns.
 - An avatar over 2 MB is `413`. One whose bytes are not PNG, JPEG or WebP, whatever its
   name or declared type, or that does not decode, is `415`. A stored avatar is always
   re-encoded to a 256×256 WebP, which drops EXIF and other metadata.

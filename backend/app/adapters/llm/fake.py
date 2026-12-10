@@ -26,11 +26,16 @@ class FakeLLM:
         return profile(mode)
 
     def stream(
-        self, *, mode: Mode, history: Sequence[Message], hits: Sequence[Hit]
+        self,
+        *,
+        mode: Mode,
+        history: Sequence[Message],
+        hits: Sequence[Hit],
+        style_guide: str | None = None,
     ) -> Generator[str | Usage, None, None]:
         if mode is not Mode.RESEARCH:
             raise ValueError("fake LLM only serves research mode")
-        messages, _ = research.compose(history, hits)
+        messages, _ = research.compose(history, hits, style_guide)
         self.calls.append(Call(mode, messages))
         yield "Scripted reply from your sources "
         yield "[S1]."

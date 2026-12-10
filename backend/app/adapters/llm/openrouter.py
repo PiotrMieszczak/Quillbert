@@ -60,11 +60,16 @@ class OpenRouterChat:
         return profile(mode)
 
     def stream(
-        self, *, mode: Mode, history: Sequence[Message], hits: Sequence[Hit]
+        self,
+        *,
+        mode: Mode,
+        history: Sequence[Message],
+        hits: Sequence[Hit],
+        style_guide: str | None = None,
     ) -> Generator[str | Usage, None, None]:
         if mode is not Mode.RESEARCH:
             raise ValueError("only research mode has a prompt")
-        messages, _ = research.compose(history, hits)
+        messages, _ = research.compose(history, hits, style_guide)
         body = {
             "model": self.model,
             "messages": messages,

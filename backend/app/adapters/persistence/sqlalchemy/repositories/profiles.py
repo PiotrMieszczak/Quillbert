@@ -21,6 +21,7 @@ class SqlProfileRepo:
                 display_name=row.display_name,
                 table_name=row.table_name,
                 avatar_key=row.avatar_key,
+                style_guide=row.style_guide,
             )
 
     def save(self, profile: Profile) -> None:
@@ -28,6 +29,7 @@ class SqlProfileRepo:
             "display_name": profile.display_name,
             "table_name": profile.table_name,
             "avatar_key": profile.avatar_key,
+            "style_guide": profile.style_guide,
         }
         query = (
             insert(ProfileRow)

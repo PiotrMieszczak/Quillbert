@@ -44,9 +44,15 @@ class LLMProvider(Protocol):
     def profile(self, mode: Mode) -> Profile: ...
 
     def stream(
-        self, *, mode: Mode, history: Sequence[Message], hits: Sequence[Hit]
+        self,
+        *,
+        mode: Mode,
+        history: Sequence[Message],
+        hits: Sequence[Hit],
+        style_guide: str | None = None,
     ) -> Generator[str | Usage, None, None]:
         """Yield text deltas, then one Usage. Prompting and grounding belong to the
-        adapter; `history` ends with the question. Raises LLMError. Closing the
+        adapter; `history` ends with the question. `style_guide` is the campaign
+        owner's (ADR-0026), placed after the prompt. Raises LLMError. Closing the
         generator abandons the upstream call."""
         ...

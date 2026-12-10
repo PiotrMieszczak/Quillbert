@@ -24,6 +24,7 @@ def _out(view: ProfileView) -> SettingsOut:
     return SettingsOut(
         display_name=view.display_name,
         table_name=view.table_name,
+        style_guide=view.style_guide,
         email=view.email,
         avatar_url=None if version is None else f"{AVATAR}?v={version}",
     )
