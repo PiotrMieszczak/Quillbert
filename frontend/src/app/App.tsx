@@ -46,7 +46,8 @@ function Screen() {
   const queryClient = useQueryClient();
   useEffect(() => {
     const onHash = () => {
-      if (tabFromHash(window.location.hash)) setSettings(true);
+      // Back from `/#connections` leaves no tab in the hash: close Settings with it.
+      setSettings(tabFromHash(window.location.hash) !== null);
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
