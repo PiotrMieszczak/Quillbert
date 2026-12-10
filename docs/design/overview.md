@@ -96,8 +96,7 @@ hosted deployment (PRIN-004).
 Full-viewport scroll on the landing radial gradient.
 
 - Header row: brand lockup left; right cluster is "Sign out" plus a 40px avatar
-  (`--radius-button`) showing the account's initial; it opens Settings once that screen
-  exists
+  (`--radius-button`) showing the account's initial; it opens Settings
 - "Your Campaigns" title; the subtitle reads "No campaigns yet. Start your first table."
   when the list is empty
 - Responsive grid of campaign cards (`minmax(280px, 1fr)`, one column on a phone): a 150px
@@ -323,18 +322,22 @@ connections, so cards show no member count.
 
 ### Settings
 
-`max-width: 1080px`, two columns `1fr 1fr`, gap `26px 28px`, `align-items: start`;
-collapses to one column ≤900px.
+The GM's own settings, opened from the avatar in the Campaign Picker or the workspace
+header. A full page like My library, not a workspace view: it belongs to the account, so it
+needs no campaign. A back button returns to where the GM came from.
 
-- **Left — Account.** Card `--surface-raised`, `1px --border-subtle`, `--radius-card`.
-  Avatar upload; inner `1fr 1fr` grid with Display name and Table/group paired, Email
-  spanning `grid-column: 1/-1`. Inputs 40px, `--radius-input`.
-- **Right — AI Gateway.** No provider selector — the LLM Gateway routes through OpenRouter
-  to a zero-retention allowlist, which is configuration rather than a user choice
-  ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md)). A green-tinted callout
-  (`--success-wash`, `--success-border`, check icon) explains that requests route through
-  the gateway to privacy-safe models only.
-- Footer actions: Cancel (ghost) and Save changes (accent), right-aligned.
+- Page title, then a tab bar: Profile, Sign-in and security, Assistant, Connections,
+  Appearance, Your data. `role="tablist"`; Left/Right move between tabs and wrap,
+  Home/End jump to the ends. The active tab has a 2px `--accent` underline.
+- The active tab is the URL hash (`#profile`, `#security`, `#assistant`, `#connections`,
+  `#appearance`, `#data`), so a link can land on a tab. Leaving Settings clears it.
+- Content column `max-width: 760px`; Connections uses `1080px` for its catalog grid.
+  At 900px or less the tab bar scrolls sideways with no visible scrollbar.
+- No AI Gateway card. The model and provider are configuration, not a user choice
+  ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md)), so the GM has nothing to
+  read or set there.
+
+Each tab's content is specified in its issue under epic #188.
 
 ## 5. Knowledge Graph
 

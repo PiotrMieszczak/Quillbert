@@ -545,14 +545,7 @@ connection answers `404`.
 | `GET` | `/settings` | Profile fields, including `styleGuide` |
 | `PATCH` | `/settings` | Update profile fields, including `styleGuide` (the per-user style guide, ADR-0026) |
 | `POST` | `/settings/avatar` | Multipart upload |
-| `GET` | `/settings/ai` | Gateway reachability and the active model (read-only) |
 
-```jsonc
-// GET /settings/ai — read-only; the model is admin/env config, not selectable here (ADR-0019)
-{ "model": "google-vertex/gemini-2.5-pro", "label": "Gemini 2.5 Pro (Vertex)",
-  "available": true }
-```
-
-There is no provider or model picker: the active model is set by admin/env configuration,
+There is no provider or model setting: the active model is set by admin/env configuration,
 and the Gateway only ever routes to a zero-retention (non-training) provider on the
 allowlist ([ADR-0019](adr/adr-0019-openrouter-privacy-routing.md), AC-004).

@@ -8,11 +8,12 @@ type CampaignPickerProps = {
   onOpen: (campaign: Campaign) => void;
   /** The GM's own library, outside any campaign (ADR-0027). */
   onOpenLibrary: () => void;
+  onOpenSettings: () => void;
   onSignOut: () => void;
 };
 
 /** The landing screen after sign-in (docs/design/overview.md §2). */
-export function CampaignPicker({ email, onOpen, onOpenLibrary, onSignOut }: CampaignPickerProps) {
+export function CampaignPicker({ email, onOpen, onOpenLibrary, onOpenSettings, onSignOut }: CampaignPickerProps) {
   const campaigns = useCampaigns();
   const [adding, setAdding] = useState(false);
   const addRef = useRef<HTMLButtonElement>(null);
@@ -35,10 +36,9 @@ export function CampaignPicker({ email, onOpen, onOpenLibrary, onSignOut }: Camp
           <button type="button" className={styles.signOut} onClick={onSignOut}>
             Sign out
           </button>
-          {/* Opens Settings once that screen exists. */}
-          <span className={styles.avatar} title={email}>
+          <button type="button" className={styles.avatar} onClick={onOpenSettings} title="Settings" aria-label="Settings">
             {(email ?? "?").slice(0, 1).toUpperCase()}
-          </span>
+          </button>
         </div>
       </header>
 
