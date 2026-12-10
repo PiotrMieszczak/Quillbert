@@ -542,9 +542,32 @@ connection answers `404`.
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/settings` | Profile fields, including `styleGuide` |
-| `PATCH` | `/settings` | Update profile fields, including `styleGuide` (the per-user style guide, ADR-0026) |
-| `POST` | `/settings/avatar` | Multipart upload |
+| `GET` | `/settings` | The caller's profile; the first read creates it, named from the email's local part |
+| `PATCH` | `/settings` | Update profile fields; an omitted field is kept, an unknown one is `422` |
+| `POST` | `/settings/avatar` | Multipart `file`: PNG, JPEG or WebP, 2 MB or less |
+| `GET` | `/settings/avatar` | The stored avatar, `image/webp` |
+| `DELETE` | `/settings/avatar` | Remove the avatar |
+
+Always the token's user: no path names a user, so one GM can never read or change another's
+profile. `styleGuide` (ADR-0026) joins these fields with #192.
+
+```jsonc
+// GET /settings, and the response of every write below
+{ "displayName": "mira.vell", "tableName": null, "email": "mira.vell@example.com",
+  "avatarUrl": "/api/v1/settings/avatar?v=3f2a9c1e" }   // null when there is none
+
+// PATCH /settings
+{ "displayName": "Mira", "tableName": "The Ashfall Table" }
+```
+
+- `displayName` is trimmed and must be 1 to 60 characters; `tableName` is trimmed, at most
+  80, and `null` or `""` clears it. Out of range is `400` with the reason.
+- An avatar over 2 MB is `413`. One whose bytes are not PNG, JPEG or WebP, whatever its
+  name or declared type, or that does not decode, is `415`. A stored avatar is always
+  re-encoded to a 256×256 WebP, which drops EXIF and other metadata.
+- `avatarUrl` changes with every upload, so the image is served `immutable`. An `<img>`
+  cannot send the bearer token: the app fetches it and shows a blob, as for banners.
+- `email` comes from the token (Supabase Auth); it is shown, not stored.
 
 There is no provider or model setting: the active model is set by admin/env configuration,
 and the Gateway only ever routes to a zero-retention (non-training) provider on the

@@ -1,4 +1,5 @@
 import type { Campaign } from "../../../domains/campaign";
+import { UserAvatar } from "../../../domains/profile";
 import { ThemeToggle } from "../../../ui/components";
 import styles from "./Header.module.css";
 
@@ -22,9 +23,7 @@ export function Header({ campaign, email, onSwitchCampaign, onOpenSettings, onSi
         <button type="button" className={styles.signOut} onClick={onSignOut}>
           Sign out
         </button>
-        <button type="button" className={styles.avatar} onClick={onOpenSettings} title="Settings" aria-label="Settings">
-          {(email ?? "?").slice(0, 1).toUpperCase()}
-        </button>
+        <UserAvatar email={email} onClick={onOpenSettings} />
       </div>
     </header>
   );

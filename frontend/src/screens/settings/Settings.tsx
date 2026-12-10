@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { ProfileForm } from "../../domains/profile";
 import { PageTitle, ThemeToggle } from "../../ui/components";
 import styles from "./Settings.module.css";
 import { SETTINGS_TABS, tabFromHash, type SettingsTab } from "./tabs";
@@ -83,7 +84,7 @@ export function Settings({ backLabel, onBack }: SettingsProps) {
           tabIndex={0}
           className={styles.panel}
         >
-          <p className={styles.lead}>{current.lead}</p>
+          {tab === "profile" ? <ProfileForm /> : <p className={styles.lead}>{current.lead}</p>}
         </section>
       </main>
     </div>

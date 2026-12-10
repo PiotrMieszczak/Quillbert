@@ -12,6 +12,7 @@ from app.entrypoints.http.routers.documents import library_router
 from app.entrypoints.http.routers.documents import router as documents_router
 from app.entrypoints.http.routers.factions import router as factions_router
 from app.entrypoints.http.routers.maps import router as maps_router
+from app.entrypoints.http.routers.settings import router as settings_router
 from app.entrypoints.http.routers.sheets import router as sheets_router
 
 
@@ -36,4 +37,5 @@ def create_http_app(
     app.include_router(maps_router)
     app.include_router(sheets_router)
     app.include_router(connections_router)
+    app.include_router(settings_router)
     return app

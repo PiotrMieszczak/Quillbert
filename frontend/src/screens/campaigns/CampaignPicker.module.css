@@ -57,23 +57,6 @@
   color: var(--text-primary);
 }
 
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-emphasis);
-  border-radius: var(--radius-button);
-  color: var(--text-secondary);
-  font: 600 13px var(--font-display);
-}
-
-.avatar:hover {
-  border-color: var(--accent);
-}
-
 .main {
   max-width: 1000px;
   margin: 0 auto;

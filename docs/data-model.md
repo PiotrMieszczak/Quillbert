@@ -564,15 +564,15 @@ Google identity — live in Supabase's `auth` schema, not here. This record is t
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `id` | PK | The Supabase Auth user id |
-| `email` | text UNIQUE | Login identifier, from Supabase Auth |
-| `display_name` | text | "Game Master" |
+| `user_id` | text PK | The Supabase Auth user id |
+| `display_name` | text | "Game Master"; on first read, the email's local part |
 | `table_name` | text? | "The Ashfall Table" |
-| `avatar_path` | text? | Upload |
+| `avatar_key` | text? | File store key of the avatar, re-encoded to a 256×256 WebP |
 | `style_guide` | text? | "How I write adventures" — the GM's writing standards, placed after the system prompt in every campaign ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)). Edited in Settings or by saving a `propose_memory` style draft |
 | `created_at` | timestamp | |
 
-No password or email-verification columns here — Supabase Auth owns them.
+No email, password or email-verification columns here: Supabase Auth owns them, and the
+token carries the email. The table is `profile` (migration 0018); `style_guide` arrives with #192.
 
 **Supporting tables**
 

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { AddCampaignModal, CampaignCard, useCampaigns, type Campaign } from "../../domains/campaign";
+import { UserAvatar } from "../../domains/profile";
 import { ThemeToggle } from "../../ui/components";
 import styles from "./CampaignPicker.module.css";
 
@@ -36,9 +37,7 @@ export function CampaignPicker({ email, onOpen, onOpenLibrary, onOpenSettings, o
           <button type="button" className={styles.signOut} onClick={onSignOut}>
             Sign out
           </button>
-          <button type="button" className={styles.avatar} onClick={onOpenSettings} title="Settings" aria-label="Settings">
-            {(email ?? "?").slice(0, 1).toUpperCase()}
-          </button>
+          <UserAvatar email={email} onClick={onOpenSettings} />
         </div>
       </header>
 
