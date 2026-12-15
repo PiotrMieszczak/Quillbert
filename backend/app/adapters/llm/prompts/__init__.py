@@ -1,12 +1,12 @@
-from app.adapters.llm.prompts import research
+from app.adapters.llm.prompts import quillbert
 from app.domain.assistant import Mode
 from app.ports.llm import Profile
 
 
 def profile(mode: Mode) -> Profile:
-    if mode is not Mode.RESEARCH:
-        raise ValueError(f"no prompt for mode {mode!r} yet")
-    return Profile(research.PROMPT_ID, research.VERSION, research.REFUSAL)
+    """One profile, quillbert, for every conversation (ADR-0026). `mode` stays on the
+    conversation for stored rows; it no longer picks a prompt."""
+    return Profile(quillbert.PROMPT_ID, quillbert.VERSION, quillbert.REFUSAL)
 
 
-__all__ = ["profile", "research"]
+__all__ = ["profile", "quillbert"]

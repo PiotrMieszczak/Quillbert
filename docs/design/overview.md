@@ -193,9 +193,9 @@ opens it from anywhere and focuses the composer.
   ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md))
 - Empty state: one assistant message in which Quillbert introduces itself: "I'm Quillbert.
   Ask me about your rulebooks and campaign notes — I answer from what you've uploaded,
-  cite the page, and tell you when something isn't there." (Slice 1 wording. Slice 2 adds
-  that it can find plot holes and draft ideas, marked as ideas; slice 3 that it remembers
-  what you save.) It is a frontend constant.
+  cite the page, and tell you when something isn't there. Ask for ideas too, like plot
+  fixes, hooks or an NPC: I mark those as ideas, never as your material." (Slice 2
+  wording; slice 3 adds that it remembers what you save.) It is a frontend constant.
   It is not stored and makes no model call
 - Message list: `gap 20px`. The user's message is a right-aligned `--surface-elevated`
   bubble (`14px 14px 4px 14px`, max 85%). Quillbert's reply has **no bubble**: a name row
@@ -217,8 +217,9 @@ opens it from anywhere and focuses the composer.
 - **Idea marking** (slice 2) per paragraph — the safety mechanism (PRIN-006), not
   decoration. A paragraph with no resolved citation gets a 2px `--accent` left border and
   a leading mono 11.5px label "✦ Idea — not from your material", so it does not rest on
-  colour alone. Cited paragraphs render plainly. Paragraphs are blank-line-separated
-  blocks of the reply
+  colour alone. A paragraph that opens with "Idea:" is marked even when it carries a
+  citation, since a citation there would be a cited invention. Other cited paragraphs
+  render plainly. Paragraphs are blank-line-separated blocks of the reply
 - **Citations**: `[Sn]` in the text renders as a small superscript number. Once the reply
   has finished writing, source **chips** pop in under it (`qb-pop .45s`, staggered
   `.12s`): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in

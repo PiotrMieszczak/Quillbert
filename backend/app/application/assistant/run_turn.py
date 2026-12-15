@@ -166,24 +166,27 @@ class RunAssistantTurn:
 
         usage: Usage | None = None
         first_token: float | None = None
-        if not hits:
-            reply = profile.refusal
-            yield TurnDelta(message_id=assistant_id, text=reply)
-        else:
-            parts: list[str] = []
-            deltas = self._llm.stream(mode=mode, history=history, hits=hits)
-            with closing(deltas):
-                for item in deltas:
-                    if isinstance(item, Usage):
-                        usage = item
-                        continue
-                    if first_token is None:
-                        first_token = time.monotonic()
-                    parts.append(item)
-                    yield TurnDelta(message_id=assistant_id, text=item)
-            reply = "".join(parts)
-            if not reply.strip():
-                raise LLMError("the model returned no text")
+        # No hits still asks the model: it says the material is silent, and may
+        # offer marked ideas (ADR-0026 decision 1).
+        parts: list[str] = []
+        deltas = self._llm.stream(
+            mode=mode,
+            history=history,
+            hits=hits,
+            session_id=f"conversation-{conversation_id}",
+        )
+        with closing(deltas):
+            for item in deltas:
+                if isinstance(item, Usage):
+                    usage = item
+                    continue
+                if first_token is None:
+                    first_token = time.monotonic()
+                parts.append(item)
+                yield TurnDelta(message_id=assistant_id, text=item)
+        reply = "".join(parts)
+        if not reply.strip():
+            raise LLMError("the model returned no text")
 
         citations = self._citations(reply, hits)
         end = time.monotonic()
