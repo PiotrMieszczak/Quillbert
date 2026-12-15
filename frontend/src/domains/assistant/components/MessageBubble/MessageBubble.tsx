@@ -117,15 +117,17 @@ function Reply({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
 }
 
 function Paragraphs({ message }: { message: Message }) {
-  // The intro and a refusal make no claim, so there is nothing to mark.
-  if (message.id === "intro" || message.refused) {
+  // The intro makes no claim, so there is nothing to mark.
+  if (message.id === "intro") {
     return <p className={styles.body}>{withCitations(message.content)}</p>;
   }
   const resolved = new Set(message.citations.map((citation) => citation.label));
   return (
     <div className={styles.paragraphs}>
       {paragraphs(message.content, resolved).map((block, index) =>
-        block.idea ? (
+        // A refusal opens with "not in your material": a statement about the
+        // material, not an idea. What follows it is marked as usual.
+        block.idea && !(message.refused && index === 0) ? (
           <div key={index} className={styles.idea}>
             <span className={styles.ideaLabel}>
               <span aria-hidden>✦ </span>Idea — not from your material

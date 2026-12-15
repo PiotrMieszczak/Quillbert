@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -58,6 +59,12 @@ class Settings(BaseSettings):
 
     # Sampling temperature (CHAT_TEMPERATURE). Unset sends none: some models reject it.
     chat_temperature: float | None = None
+
+    @field_validator("chat_temperature", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        # `CHAT_TEMPERATURE=` in an env file means unset, as for the reasoning effort.
+        return None if isinstance(value, str) and not value.strip() else value
 
     # Cap on the reply, in tokens, reasoning included. Ideas and read-aloud run longer
     # than a cited answer.

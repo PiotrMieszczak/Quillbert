@@ -393,7 +393,7 @@ it reads **only the content of the last user message** and ignores client-sent h
   // chunkId and documentId are null for an external or earlier-version passage.
   // toolLabel names connections too: "Searched 1 document · 1 connection · 4 passages",
   // with " · {name} not reached" for each connection that failed or was too slow.
-  // refused: the reply is the refusal sentence ("Not in your material."), so the panel
+  // refused: the reply opens with the refusal sentence ("Not in your material."), so the panel
   // offers next steps. English only; translated refusals are not flagged (v2).
 ```
 
@@ -430,7 +430,7 @@ data: {"type":"CUSTOM","name":"dm.citation","value":{"label":"S1","chunkId":812,
 data: {"type":"RUN_FINISHED","threadId":"12","runId":"run-88"}
 ```
 
-**A refusal is flagged.** When the stored reply is the refusal sentence, a
+**A refusal is flagged.** When the stored reply opens with the refusal sentence, a
 `{"type":"CUSTOM","name":"dm.refused","value":{}}` frame comes before `RUN_FINISHED`, and the
 message's history entry carries `"refused": true`.
 

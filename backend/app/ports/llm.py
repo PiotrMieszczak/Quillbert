@@ -29,8 +29,9 @@ class Profile:
     refusal: str
 
     def refused(self, reply: str) -> bool:
-        """The reply is the refusal sentence. English only: translations are v2."""
-        return reply.strip().rstrip(".") == self.refusal.rstrip(".")
+        """The reply opens with the refusal sentence; ideas may follow it (ADR-0026).
+        English only: translations are v2."""
+        return reply.strip().lower().startswith(self.refusal.rstrip(".").lower())
 
 
 def source_labels(hits: Sequence[Hit]) -> dict[str, Hit]:

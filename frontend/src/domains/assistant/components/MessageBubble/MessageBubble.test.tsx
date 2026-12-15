@@ -57,10 +57,17 @@ describe("MessageBubble", () => {
     expect(screen.getByText("let the ogre grapple twice.")).toBeTruthy();
   });
 
-  it("does not mark a refusal as an idea", () => {
-    render(<MessageBubble message={reply({ refused: true })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+  it("does not mark a refusal as an idea, only the ideas after it", () => {
+    render(
+      <MessageBubble
+        message={reply({ refused: true, content: "Not in your material.\n\nIdea: about 400 people." })}
+        onOpenSource={vi.fn()}
+        onAddDocuments={vi.fn()}
+      />,
+    );
 
-    expect(screen.queryByText("Idea — not from your material")).toBeNull();
+    expect(screen.getAllByText("Idea — not from your material")).toHaveLength(1);
+    expect(screen.getByText("Not in your material.")).toBeTruthy();
   });
 });
 

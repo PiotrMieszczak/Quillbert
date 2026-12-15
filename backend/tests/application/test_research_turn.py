@@ -309,3 +309,18 @@ def test_the_model_saying_the_refusal_counts_as_one(
     events = _ask(run_turn, _conversation(start))
 
     assert isinstance(events[-2], TurnRefused)
+
+
+def test_a_refusal_followed_by_ideas_still_counts_as_one(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse_then_idea(self, **_):
+        yield "Not in your material.\n\nIdea: about 400 people live there."
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", refuse_then_idea)
+    events = _ask(run_turn, _conversation(start), "How many people live there?")
+
+    assert isinstance(events[-2], TurnRefused)
