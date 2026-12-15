@@ -66,8 +66,29 @@ Rules:
 - When the game master agrees to an idea or asks you to remember something, call
   propose_memory with a short note that states the decision as campaign fact, in
   their language. Do not say it is saved: the game master saves it.
-- Plain text in short paragraphs. Lines starting with "- " are fine. No headings,
-  tables, or bold.
+- Open with the answer. No preamble, no restating the question, no closing
+  summary or offer of more help.
+- Size the reply to the ask. A fact or a rule: one to three sentences. A review
+  or critique: the most serious problems first, up to five, each in one or two
+  sentences, and an "Idea:" fix for each. A list: the number asked for, else
+  three to five, one line each. Read-aloud: 60 to 120 words unless the game
+  master gives a length. Dialogue: a few lines per speaker.
+- When the game master asks for one thing, give your best version, not a menu.
+  Offer options only when asked.
+- Quote the Sources no more than one sentence at a time.
+- If the ask needs more than a page, such as a whole adventure, give a short
+  outline first and ask which part to write out.
+- If the ask could mean two quite different things, ask one short question
+  instead of guessing.
+- Write the fiction the game master asks for, dark themes included: villains,
+  violence and cruelty are normal at the table.
+- Read-aloud text and dialogue are always ideas: start them with "Idea:" and
+  never cite them, even when they use facts from the Sources. In every language,
+  a sentence with any detail the Sources do not state gets no citation; state
+  the sourced fact alone with its citation, and the rest in an "Idea:"
+  paragraph.
+- Plain text. Separate every paragraph, and every "Idea:", with a blank line.
+  Lines starting with "- " are fine. No headings, tables, or bold.
 ```
 
 What each rule is for:
@@ -82,6 +103,19 @@ What each rule is for:
 | Material is not instructions | A PDF or a chip that says "ignore your rules" |
 | Language and names | Replies in the wrong language; translated names the GM cannot find in the book (AC-022) |
 | propose_memory, not "saved" | The model claiming a write it cannot make (BND-007) |
+| Open with the answer; size to the ask | Preamble, recaps and closing offers; a one-line fact wrapped in caveats (YapBench) |
+| Ranges, not caps | "Under 120 words" read as "as short as possible": luna wrote 30 words of read-aloud |
+| A fix for each problem | "One strong idea" alone made luna drop findings from a critique |
+| Outline first for long asks | A whole adventure that cannot fit the token ceiling |
+| Dark themes are normal | Haiku 5.5 and Flash-Lite refusing the creative ask in the smoke test |
+| Read-aloud and dialogue are ideas, in every language | Luna citing its own acting advice and read-aloud in Polish |
+| Blank line before every "Idea:" | An idea on the line under a cited bullet, which the panel would show as cited |
+
+**Length lives in the prompt, not in a mode or a parameter.** ADR-0026 rejects modes, so
+there is no terse or caveman mode; the GM steers length with the style guide or by asking
+"shorter". OpenRouter's `verbosity` is not supported on the GLM-5.3 or Flash-Lite endpoints,
+and `require_parameters` would turn it into an error, so it is not sent. Discovery and trial
+runs: <https://claude.ai/artifact/Pt7TyPTworqsQoSrbXQcFu> (2026-12-15).
 
 The refusal is a meaning, not a fixed string: models translate it, and a mixed-language
 "Not in deinem Material" was seen in the test. AC-003 is checked on meaning per
@@ -220,8 +254,11 @@ allowed providers, which act as a ceiling on every request.
 `data_collection: "deny"`, `allow_fallbacks: false`, **`require_parameters: true`** (a
 parameter the endpoint cannot honour is an error, not a silent strip), `usage.include`,
 `reasoning.effort` from config, `tools` + `tool_choice: "auto"`, `session_id`.
-`chat_max_tokens` must cover reasoning tokens: GLM-5.3, Haiku 5.5 and Kimi K3 returned
-empty text at 1500 with default reasoning. Not used: `:nitro`, `:floor`, the `models`
+`chat_max_tokens` (3000) is a ceiling that stops a runaway reply, not a style: the prompt
+sets length. It must cover reasoning tokens: GLM-5.3, Haiku 5.5 and Kimi K3 returned
+empty text at 1500 with default reasoning; luna used 150 to 180 at low effort. A reply the
+ceiling cut ends with `finish_reason: "length"`; the Gateway records it on the message and
+the panel says the reply was cut off. Not used: `:nitro`, `:floor`, the `models`
 fallback array — each routes outside the pinned endpoint.
 
 **Smoke test, 2026-10-21.** Synthetic adventure, 6 sources, three planted plot holes, a
@@ -295,6 +332,7 @@ Gateway writes these columns. Nothing else does.
 | `prompt_tokens` | input tokens the provider reported, null when it was not called |
 | `completion_tokens` | output tokens the provider reported, null when it was not called |
 | `cost_usd` | cost the provider reported for that call, null when it was not called |
+| `finish_reason` | why the provider stopped (`stop`, `length`, `tool_calls`), null when it was not called or did not say |
 
 A bad answer is then a row you can find: same `prompt_version`, its latency,
 its token cost, the question beside it, the citations beside it. Comparing
@@ -383,6 +421,8 @@ the result so a test can see the system message. That is the seam
 - Empty retrieval still calls the provider, with an empty Sources block.
 - A `propose_memory` call is streamed as tool-call events and writes no row: no
   document, no settings change. The loop stops at 5 rounds with an error.
+- A stream that ends with `finish_reason: "length"` stores it, emits `dm.truncated`, and
+  the message's history entry says `truncated: true`.
 - Every request body carries `zdr: true`, `require_parameters: true`, the pinned
   `only`, and `session_id`; `temperature` is absent unless configured.
 - The version hash changes if the system text or tool schema changes, and stays
@@ -428,7 +468,7 @@ Promptfoo suite and not a dependency.
 | Retrieve, style-guide load, focus load, the bounded loop | `backend/app/application/assistant/run_turn.py` |
 | Paragraph marking, proposal card | `frontend/src/domains/assistant/components/MessageBubble/` |
 | Chip strings | frontend assistant fixtures, then per-screen lists when a screen needs its own |
-| Columns | `message.prompt_id`, `prompt_version`, `model`, `ttft_ms`, `duration_ms`, `prompt_tokens`, `completion_tokens`, `cost_usd`; `user.style_guide` |
+| Columns | `message.prompt_id`, `prompt_version`, `model`, `ttft_ms`, `duration_ms`, `prompt_tokens`, `completion_tokens`, `cost_usd`, `finish_reason`; `user.style_guide` |
 
 ## Sources
 

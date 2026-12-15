@@ -26,6 +26,15 @@ def test_system_text_keeps_its_evidence_and_idea_rules() -> None:
     )
 
 
+def test_system_text_sizes_replies_and_keeps_table_text_uncited() -> None:
+    assert "Size the reply to the ask." in quillbert.SYSTEM
+    assert "Read-aloud: 60 to 120 words" in quillbert.SYSTEM
+    assert "give a short\n  outline first" in quillbert.SYSTEM
+    assert "Read-aloud text and dialogue are always ideas" in quillbert.SYSTEM
+    assert "a sentence with any detail the Sources do not state" in quillbert.SYSTEM
+    assert 'every "Idea:", with a blank line' in quillbert.SYSTEM
+
+
 def test_system_text_opens_with_the_role_sentence() -> None:
     assert quillbert.SYSTEM.startswith(
         "You are Quillbert, a game master's prep partner for one tabletop campaign."
@@ -40,7 +49,7 @@ def test_version_is_a_12_char_hash_of_system_text_and_format_line() -> None:
     assert len(quillbert.VERSION) == 12
     # Pins the wording: editing the system text or the format line must change this
     # on purpose, in the same commit as the edit.
-    assert quillbert.VERSION == "5b1f1a1506cf"
+    assert quillbert.VERSION == "02e39114353a"
 
 
 def test_chunk_text_is_only_in_the_last_user_message() -> None:
