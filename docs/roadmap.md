@@ -5,6 +5,20 @@ Phases are ordered by dependency and by what de-risks the product earliest. Each
 
 Phases are not dated. They are sized relative to one another and gated on evidence.
 
+## Status at v1.7.0
+
+| Phase | Status | Notes |
+|-------|--------|-------|
+| 0 — Foundation | Partial | Apps, tokens, CSS Modules, Vitest, pytest. No Storybook or Playwright E2E yet |
+| 1 — Authentication and campaigns | Built | |
+| 2 — Documents and retrieval | Built | BND-001 is test-enforced |
+| 3 — Assistant | Partial | Quillbert profile, citations, ideas, GM MCP sources. Tools, `propose_*`, memory, style guide and in-character are Planned; the ADR-0026 model eval has not run |
+| 4 — Campaign entities | Partial | Characters, factions, sheets and maps Built. Quests, sessions, regions, adventures Planned; the overview still shows fixture data |
+| 5 — Knowledge graph | Planned | Outside the current MVP focus ([mvp-scope.md](mvp-scope.md#mvp-focus-2026-12-12)) |
+| 6 — Hardening | Planned | |
+
+The work being picked next is the GitHub milestone **MVP**, not the phase order below.
+
 ## Phase 0 — Foundation
 
 Scaffold both applications and the token system.
