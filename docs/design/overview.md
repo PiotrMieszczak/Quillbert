@@ -217,8 +217,9 @@ opens it from anywhere and focuses the composer.
 - **Idea marking** (slice 2) per paragraph — the safety mechanism (PRIN-006), not
   decoration. A paragraph with no resolved citation gets a 2px `--accent` left border and
   a leading mono 11.5px label "✦ Idea — not from your material", so it does not rest on
-  colour alone. Cited paragraphs render plainly. Paragraphs are blank-line-separated
-  blocks of the reply
+  colour alone. A paragraph that opens with "Idea:" is marked even when it carries a
+  citation, since a citation there would be a cited invention. Other cited paragraphs
+  render plainly. Paragraphs are blank-line-separated blocks of the reply
 - **Citations**: `[Sn]` in the text renders as a small superscript number. Once the reply
   has finished writing, source **chips** pop in under it (`qb-pop .45s`, staggered
   `.12s`): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in

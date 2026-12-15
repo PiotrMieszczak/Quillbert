@@ -66,8 +66,8 @@ Rules:
 - When the game master agrees to an idea or asks you to remember something, call
   propose_memory with a short note that states the decision as campaign fact, in
   their language. Do not say it is saved: the game master saves it.
-- Plain text in short paragraphs. Lines starting with "- " are fine. No headings or
-  tables.
+- Plain text in short paragraphs. Lines starting with "- " are fine. No headings,
+  tables, or bold.
 ```
 
 What each rule is for:
@@ -212,8 +212,8 @@ allowed providers, which act as a ceiling on every request.
 
 | Setting | Value |
 |---------|-------|
-| Default | `openai/gpt-6-luna` @ `azure/eu` — ~$0.001/turn, EU, 2–8 s |
-| Fallback | `z-ai/glm-5.3` @ `novita/fp8` — ~$0.005/turn, best judgement, faithful in EN/PL/DE |
+| Default | `openai/gpt-6-luna` @ `azure` — ~$0.0005/turn, 8–14 s on plot analysis. `azure/eu` is no longer listed (2026-12-15), so this endpoint is not EU-pinned |
+| Fallback | `z-ai/glm-5.3` @ `fireworks` — ~$0.002/turn, best fixes, 12–19 s (`novita/fp8` left the ZDR list) |
 | Previous | `google/gemini-3.5-flash-lite` @ `google-vertex/global` — shallow on plot analysis |
 
 **Request settings** (`openrouter.py`): `provider.only = [chat_provider]`, `zdr: true`,
@@ -388,7 +388,8 @@ the result so a test can see the system message. That is the seam
 - The version hash changes if the system text or tool schema changes, and stays
   put if not.
 - Paragraph marking (frontend): a paragraph with a resolved label renders as cited;
-  one with none, or only an unknown label, renders as an idea.
+  one with none, or only an unknown label, or one that opens with "Idea:", renders as
+  an idea.
 
 The real-model refusal set (plausible questions the corpus does not cover)
 stays the phase 3 exit gate in [roadmap.md](roadmap.md). It is not a

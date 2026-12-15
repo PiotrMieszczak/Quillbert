@@ -73,12 +73,14 @@ describe("MessageBubble", () => {
 
 describe("paragraphs", () => {
   it("treats only resolved labels as cited", () => {
-    const blocks = paragraphs("A [S1, S2]\n\nB [S3]\n\n  \n\nC", new Set(["S2"]));
+    const blocks = paragraphs("A [S1, S2]\n\nB [S3]\n\n  \n\nC\n\nIdea: D [S2]", new Set(["S2"]));
 
     expect(blocks).toEqual([
       { text: "A [S1, S2]", idea: false },
       { text: "B [S3]", idea: true },
       { text: "C", idea: true },
+      // The model called it an idea; a citation on it does not make it a fact.
+      { text: "Idea: D [S2]", idea: true },
     ]);
   });
 });

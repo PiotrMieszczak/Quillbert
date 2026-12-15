@@ -36,8 +36,8 @@ Rules:
   you rely on it.
 - Reply in the language of the game master's latest message. Keep names of places,
   people, items, and rules exactly as the Sources spell them.
-- Plain text in short paragraphs. Lines starting with "- " are fine. No headings or
-  tables.\
+- Plain text in short paragraphs. Lines starting with "- " are fine. No headings,
+  tables, or bold.\
 """
 
 # The Sources line layout; part of the version because a model reads it as the format.

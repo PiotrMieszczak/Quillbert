@@ -40,7 +40,7 @@ def test_version_is_a_12_char_hash_of_system_text_and_format_line() -> None:
     assert len(quillbert.VERSION) == 12
     # Pins the wording: editing the system text or the format line must change this
     # on purpose, in the same commit as the edit.
-    assert quillbert.VERSION == "618f51b8a9bf"
+    assert quillbert.VERSION == "5b1f1a1506cf"
 
 
 def test_chunk_text_is_only_in_the_last_user_message() -> None:

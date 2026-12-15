@@ -13,11 +13,11 @@ logger = logging.getLogger(__name__)
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 
-# OpenRouter endpoint tags that serve Gemini with zero data retention (ADR-0019
-# IMP-003), per openrouter.ai/api/v1/endpoints/zdr. Google AI Studio is absent on
-# purpose: it retains prompts.
+# OpenRouter endpoint tags that serve the chat models with zero data retention
+# (ADR-0019 IMP-003), per openrouter.ai/api/v1/endpoints/zdr. Google AI Studio is
+# absent on purpose: it retains prompts. azure serves gpt-6-luna; it has no EU tag.
 ZDR_PROVIDERS = frozenset(
-    {"google-vertex/eu", "google-vertex/us", "google-vertex/global"}
+    {"google-vertex/eu", "google-vertex/us", "google-vertex/global", "azure"}
 )
 
 
