@@ -1,5 +1,5 @@
 ---
-title: "ADR-0035: Generated images go through the Gateway and are drafts"
+title: "ADR-0036: Generated images go through the Gateway and are drafts"
 status: "Proposed"
 date: "2026-12-15"
 authors: "Piotr Mieszczak"
@@ -8,7 +8,7 @@ supersedes: ""
 superseded_by: ""
 ---
 
-# ADR-0035: Generated images go through the Gateway and are drafts
+# ADR-0036: Generated images go through the Gateway and are drafts
 
 ## Status
 
