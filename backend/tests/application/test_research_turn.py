@@ -12,10 +12,11 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnTruncated,
 )
 from app.domain.assistant import Mode, Role
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.llm import LLMError
+from app.ports.llm import LLMError, Usage
 from tests.conftest import FROZEN, index_document
 
 QUESTION = "How does grappling work?"
@@ -324,3 +325,39 @@ def test_a_refusal_followed_by_ideas_still_counts_as_one(
     events = _ask(run_turn, _conversation(start), "How many people live there?")
 
     assert isinstance(events[-2], TurnRefused)
+
+
+def test_a_reply_the_ceiling_cut_is_flagged_and_stored(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    list_messages: ListMessages,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cut(self, **_):
+        yield "Idea: the gate opens onto"
+        yield Usage("fake", 10, 3000, 0.0, finish_reason="length")
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", cut)
+    conversation_id = _conversation(start)
+    events = _ask(run_turn, conversation_id, "Write the whole adventure.")
+
+    assert isinstance(events[-2], TurnTruncated)
+    messages = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert [m.truncated for m in messages] == [False, True]
+    assert messages[1].refused is False
+
+
+def test_a_finished_reply_is_not_flagged(
+    start: StartConversation, run_turn: RunAssistantTurn, list_messages: ListMessages
+) -> None:
+    conversation_id = _conversation(start)
+    events = _ask(run_turn, conversation_id)
+
+    assert not any(isinstance(e, TurnTruncated) for e in events)
+    messages = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert [m.truncated for m in messages] == [False, False]

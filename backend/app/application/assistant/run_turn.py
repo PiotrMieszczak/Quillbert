@@ -16,6 +16,7 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
 from app.domain.shared import NotFound, ValidationFailed
@@ -209,6 +210,7 @@ class RunAssistantTurn:
                     prompt_tokens=usage and usage.prompt_tokens,
                     completion_tokens=usage and usage.completion_tokens,
                     cost_usd=usage and usage.cost_usd,
+                    finish_reason=usage and usage.finish_reason,
                 ),
             )
         )
@@ -216,6 +218,8 @@ class RunAssistantTurn:
             yield TurnCited(citation)
         if profile.refused(reply):
             yield TurnRefused()
+        if usage is not None and usage.finish_reason == "length":
+            yield TurnTruncated()
         yield TurnFinished(
             conversation_id=conversation_id, run_id=run_id, message_id=assistant_id
         )

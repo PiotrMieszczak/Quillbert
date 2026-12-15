@@ -531,8 +531,10 @@ was called ([ADR-0024](adr/adr-0024-quillbert-prompt-profiles.md)).
 | `ttft_ms`, `duration_ms` | int? | time to first token, total |
 | `prompt_tokens`, `completion_tokens` | int? | as reported by the provider |
 | `cost_usd` | numeric(12,8)? | as reported by the provider |
+| `finish_reason` | text? | why the provider stopped; `length` = the token ceiling cut the reply, which the panel flags |
 
-Migration 0009 adds the trace columns (`prompt_id` … `cost_usd`).
+Migration 0009 adds the trace columns (`prompt_id` … `cost_usd`); migration 0018 adds
+`finish_reason`.
 
 ### MCP server
 

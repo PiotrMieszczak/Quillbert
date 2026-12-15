@@ -25,6 +25,7 @@ class ListMessages:
                 citations=message.citations,
                 refused=message.role is Role.ASSISTANT
                 and self._llm.profile(message.mode).refused(message.content),
+                truncated=message.trace is not None and message.trace.truncated,
             )
             for message in conversation.messages
         ]

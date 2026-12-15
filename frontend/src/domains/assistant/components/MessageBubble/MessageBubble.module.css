@@ -75,6 +75,14 @@
   white-space: nowrap;
 }
 
+/* Under a reply the token ceiling cut: says it is incomplete, quieter than the reply. */
+.truncated {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* Under a refused reply: what was searched and a way forward, quieter than the answer itself. */
 .refusal {
   display: flex;

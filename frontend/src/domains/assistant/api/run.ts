@@ -11,6 +11,8 @@ export type RunHandlers = {
   onCitation: (citation: Citation) => void;
   /** The reply is the refusal (`dm.refused`). */
   onRefused: () => void;
+  /** The token ceiling cut the reply (`dm.truncated`). */
+  onTruncated: () => void;
   onError: (message: string) => void;
 };
 
@@ -49,6 +51,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
             if (aborted) return;
             if (event.name === "dm.citation") handlers.onCitation(toCitation(event.value as CitationDto));
             if (event.name === "dm.refused") handlers.onRefused();
+            if (event.name === "dm.truncated") handlers.onTruncated();
           },
           onRunFinishedEvent: () => {
             finished = true;

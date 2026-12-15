@@ -32,6 +32,20 @@ describe("MessageBubble", () => {
     expect(screen.queryByRole("button", { name: "Add documents" })).toBeNull();
   });
 
+  it("says when the length limit cut the reply", () => {
+    render(
+      <MessageBubble message={reply({ content: "Idea: the gate opens onto", truncated: true })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />,
+    );
+
+    expect(screen.getByText(/Cut off at the length limit/)).toBeTruthy();
+  });
+
+  it("says nothing about length under a finished reply", () => {
+    render(<MessageBubble message={reply({ content: "A grapple is… [S1]" })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(screen.queryByText(/Cut off/)).toBeNull();
+  });
+
   it("names a citation marker for screen readers", () => {
     const { container } = render(
       <MessageBubble message={reply({ content: "A grapple is… [S2]" })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />,
@@ -82,5 +96,21 @@ describe("paragraphs", () => {
       // The model called it an idea; a citation on it does not make it a fact.
       { text: "Idea: D [S2]", idea: true },
     ]);
+  });
+
+  it("splits an idea off the cited line right above it", () => {
+    const blocks = paragraphs("- The gate is sealed. [S1]\nIdea: Vessa left it open.\n\nThe ring opens it. [S1]", new Set(["S1"]));
+
+    expect(blocks).toEqual([
+      { text: "- The gate is sealed. [S1]", idea: false },
+      { text: "Idea: Vessa left it open.", idea: true },
+      { text: "The ring opens it. [S1]", idea: false },
+    ]);
+  });
+
+  it("does not split on idea in the middle of a line", () => {
+    const blocks = paragraphs("Her idea: keep the ring. [S1]", new Set(["S1"]));
+
+    expect(blocks).toEqual([{ text: "Her idea: keep the ring. [S1]", idea: false }]);
   });
 });

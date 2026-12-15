@@ -384,6 +384,7 @@ it reads **only the content of the last user message** and ignores client-sent h
 // GET .../messages → MessageOut[]
 { "id": 57, "role": "assistant", "content": "A grapple is … [S1]",
   "createdAt": "…", "toolLabel": "Searched 2 documents · 6 passages", "refused": false,
+  "truncated": false,
   "citations": [{ "label": "S1", "chunkId": 812, "documentId": 1,
                   "filename": "SRD 5.2.pdf", "pageFrom": 177, "heading": "Grappled",
                   "attribution": "SRD 5.2 · CC-BY-4.0" }] }
@@ -395,6 +396,7 @@ it reads **only the content of the last user message** and ignores client-sent h
   // with " · {name} not reached" for each connection that failed or was too slow.
   // refused: the reply opens with the refusal sentence ("Not in your material."), so the panel
   // offers next steps. English only; translated refusals are not flagged (v2).
+  // truncated: the token ceiling cut the reply (finish_reason "length"); the panel says so.
 ```
 
 `GET /campaigns/{cid}/conversations` lists newest first. The panel opens the newest one, or
@@ -433,6 +435,10 @@ data: {"type":"RUN_FINISHED","threadId":"12","runId":"run-88"}
 **A refusal is flagged.** When the stored reply opens with the refusal sentence, a
 `{"type":"CUSTOM","name":"dm.refused","value":{}}` frame comes before `RUN_FINISHED`, and the
 message's history entry carries `"refused": true`.
+
+**A cut-off reply is flagged.** When the provider stopped at the token ceiling
+(`finish_reason: "length"`), a `{"type":"CUSTOM","name":"dm.truncated","value":{}}` frame comes
+before `RUN_FINISHED`, and the message's history entry carries `"truncated": true`.
 
 On failure after `RUN_STARTED` (provider error, timeout, database error) the stream ends
 with `{"type":"RUN_ERROR","message":"…","code":"provider_error"}` and no assistant message
