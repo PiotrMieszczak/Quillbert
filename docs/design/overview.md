@@ -193,9 +193,9 @@ opens it from anywhere and focuses the composer.
   ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md))
 - Empty state: one assistant message in which Quillbert introduces itself: "I'm Quillbert.
   Ask me about your rulebooks and campaign notes — I answer from what you've uploaded,
-  cite the page, and tell you when something isn't there." (Slice 1 wording. Slice 2 adds
-  that it can find plot holes and draft ideas, marked as ideas; slice 3 that it remembers
-  what you save.) It is a frontend constant.
+  cite the page, and tell you when something isn't there. Ask for ideas too, like plot
+  fixes, hooks or an NPC: I mark those as ideas, never as your material." (Slice 2
+  wording; slice 3 adds that it remembers what you save.) It is a frontend constant.
   It is not stored and makes no model call
 - Message list: `gap 20px`. The user's message is a right-aligned `--surface-elevated`
   bubble (`14px 14px 4px 14px`, max 85%). Quillbert's reply has **no bubble**: a name row

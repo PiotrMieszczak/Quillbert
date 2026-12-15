@@ -44,9 +44,15 @@ class LLMProvider(Protocol):
     def profile(self, mode: Mode) -> Profile: ...
 
     def stream(
-        self, *, mode: Mode, history: Sequence[Message], hits: Sequence[Hit]
+        self,
+        *,
+        mode: Mode,
+        history: Sequence[Message],
+        hits: Sequence[Hit],
+        session_id: str | None = None,
     ) -> Generator[str | Usage, None, None]:
         """Yield text deltas, then one Usage. Prompting and grounding belong to the
-        adapter; `history` ends with the question. Raises LLMError. Closing the
-        generator abandons the upstream call."""
+        adapter; `history` ends with the question and `hits` may be empty.
+        `session_id` groups one conversation's calls at the provider. Raises
+        LLMError. Closing the generator abandons the upstream call."""
         ...

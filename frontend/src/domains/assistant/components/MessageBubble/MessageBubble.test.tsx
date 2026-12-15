@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "../../model/types";
 import { MessageBubble } from "./MessageBubble";
+import { paragraphs } from "./paragraphs";
 
 afterEach(cleanup);
 
@@ -37,5 +38,40 @@ describe("MessageBubble", () => {
     );
 
     expect(container.querySelector("sup")?.textContent).toBe("source 2");
+  });
+
+  it("marks a paragraph with no resolved citation as an idea", () => {
+    const citation = { label: "S1", documentId: "7", filename: "SRD.pdf", page: 177, heading: null, attribution: null };
+    render(
+      <MessageBubble
+        message={reply({
+          content: "Grappling uses Athletics. [S1]\n\nIdea: let the ogre grapple twice.\n\nSee also [S9].",
+          citations: [citation],
+        })}
+        onOpenSource={vi.fn()}
+        onAddDocuments={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText("Idea — not from your material")).toHaveLength(2);
+    expect(screen.getByText("let the ogre grapple twice.")).toBeTruthy();
+  });
+
+  it("does not mark a refusal as an idea", () => {
+    render(<MessageBubble message={reply({ refused: true })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(screen.queryByText("Idea — not from your material")).toBeNull();
+  });
+});
+
+describe("paragraphs", () => {
+  it("treats only resolved labels as cited", () => {
+    const blocks = paragraphs("A [S1, S2]\n\nB [S3]\n\n  \n\nC", new Set(["S2"]));
+
+    expect(blocks).toEqual([
+      { text: "A [S1, S2]", idea: false },
+      { text: "B [S3]", idea: true },
+      { text: "C", idea: true },
+    ]);
   });
 });

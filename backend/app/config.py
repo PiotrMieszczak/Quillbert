@@ -56,8 +56,12 @@ class Settings(BaseSettings):
     # Empty sends nothing. Some endpoints reject "none" ("reasoning is mandatory").
     chat_reasoning_effort: str = "low"
 
-    # Cap on the reply, in tokens. Research answers are short paragraphs.
-    chat_max_tokens: int = 700
+    # Sampling temperature (CHAT_TEMPERATURE). Unset sends none: some models reject it.
+    chat_temperature: float | None = None
+
+    # Cap on the reply, in tokens, reasoning included. Ideas and read-aloud run longer
+    # than a cited answer.
+    chat_max_tokens: int = 1500
 
     # Most recent messages replayed to the model, the new question included.
     history_messages: int = 6

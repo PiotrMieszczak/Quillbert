@@ -1,6 +1,6 @@
 import pytest
 from app.adapters.llm.fake import FakeLLM
-from app.adapters.llm.prompts import research
+from app.adapters.llm.prompts import quillbert
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.application.assistant import ListMessages, RunAssistantTurn, StartConversation
@@ -76,7 +76,7 @@ def test_a_grounded_turn_streams_cites_and_stores_the_trace(
     assert user.citations == ()
 
     (call,) = fake_llm.calls
-    assert call.messages[0] == {"role": "system", "content": research.SYSTEM}
+    assert call.messages[0] == {"role": "system", "content": quillbert.SYSTEM}
     assert "Grappling uses an Athletics check." in call.messages[-1]["content"]
 
 
@@ -93,7 +93,7 @@ def test_the_assistant_message_stores_the_trace_and_the_user_message_none(
     user, assistant = repo.get(conversation_id).messages
     assert user.trace is None
     trace = assistant.trace
-    assert (trace.prompt_id, trace.prompt_version) == ("research", research.VERSION)
+    assert (trace.prompt_id, trace.prompt_version) == ("quillbert", quillbert.VERSION)
     assert len(trace.prompt_version) == 12
     assert (trace.model, trace.prompt_tokens, trace.completion_tokens) == (
         "fake",
@@ -104,7 +104,7 @@ def test_the_assistant_message_stores_the_trace_and_the_user_message_none(
     assert trace.ttft_ms is not None and trace.duration_ms is not None
 
 
-def test_no_hits_writes_the_refusal_and_never_calls_the_model(
+def test_no_hits_still_asks_the_model_with_no_sources(
     start: StartConversation,
     run_turn: RunAssistantTurn,
     repo: InMemoryConversationRepo,
@@ -112,26 +112,21 @@ def test_no_hits_writes_the_refusal_and_never_calls_the_model(
 ) -> None:
     conversation_id = _conversation(start)
 
-    events = _ask(run_turn, conversation_id, "Tell me about starships")
+    events = _ask(run_turn, conversation_id, "Invent a starship captain")
 
-    assert fake_llm.calls == []
+    (call,) = fake_llm.calls
+    assert call.messages[-1]["content"].endswith("Sources:\n(none)")
     assert events[1] == TurnSearched(
-        "Tell me about starships", "Searched 0 documents · 0 passages"
+        "Invent a starship captain", "Searched 0 documents · 0 passages"
     )
-    assert [e.text for e in events if isinstance(e, TurnDelta)] == [research.REFUSAL]
+    # The fake cites [S1], which this turn never showed: dropped, so no citation.
     assert not any(isinstance(e, TurnCited) for e in events)
-    assert isinstance(events[-2], TurnRefused)
+    assert not any(isinstance(e, TurnRefused) for e in events)
     assistant = repo.get(conversation_id).messages[-1]
-    assert assistant.content == research.REFUSAL
     assert assistant.citations == ()
     trace = assistant.trace
-    assert (trace.prompt_id, trace.prompt_version) == ("research", research.VERSION)
-    assert (trace.model, trace.ttft_ms) == (None, None)
-    assert (trace.prompt_tokens, trace.completion_tokens, trace.cost_usd) == (
-        None,
-        None,
-        None,
-    )
+    assert (trace.prompt_id, trace.prompt_version) == ("quillbert", quillbert.VERSION)
+    assert trace.model == "fake"
 
 
 def test_only_this_campaigns_documents_are_searched(
@@ -142,7 +137,8 @@ def test_only_this_campaigns_documents_are_searched(
 ) -> None:
     index_document(document_repo, "other", "Secret.pdf", "Grappling secrets")
     _ask(run_turn, _conversation(start))
-    assert fake_llm.calls == []
+    (call,) = fake_llm.calls
+    assert "Grappling secrets" not in call.messages[-1]["content"]
 
 
 def test_a_label_the_model_made_up_is_not_a_citation(
@@ -275,9 +271,18 @@ def test_history_flags_the_refusal_and_only_the_refusal(
     run_turn: RunAssistantTurn,
     list_messages: ListMessages,
     document_repo: InMemoryDocumentRepo,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     conversation_id = _conversation(start)
+    scripted = fake_llm.__class__.stream
+
+    def refuse(self, **_):
+        yield "Not in your material."
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", refuse)
     _ask(run_turn, conversation_id, "Tell me about starships")
+    monkeypatch.setattr(fake_llm.__class__, "stream", scripted)
     index_document(document_repo, "ashfall", "SRD.pdf", "Grappling rules")
     events = _ask(run_turn, conversation_id)
 

@@ -129,7 +129,13 @@ def test_history_returns_the_message_with_its_citations(
     assert str(messages[1]["id"]) == events[5].message_id
 
 
-def test_no_hits_streams_the_refusal_as_the_usual_frames(client: TestClient) -> None:
+def test_a_refusal_streams_dm_refused_before_run_finished(
+    client: TestClient, fake_llm, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self, **_):
+        yield "Not in your material."
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", refuse)
     conversation_id = _start(client)
     events = _frames(_send(client, conversation_id, content="starships").text)
 

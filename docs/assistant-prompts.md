@@ -33,7 +33,9 @@ stable per user and therefore cacheable.
 One profile in `backend/app/adapters/llm/prompts/quillbert.py`: system text, tool set,
 optional temperature. The text below is the one the 2026-10-21 smoke test ran, plus the
 two rules that test showed were missing (cite only what a source states; keep source
-names).
+names). The built profile (#165) leaves out the style-guide and `propose_memory` rules
+until those features exist (#192, #91): a rule naming a tool the model is not offered
+invites a made-up call.
 
 ```text
 You are Quillbert, a game master's prep partner for one tabletop campaign.
