@@ -92,6 +92,7 @@ class OpenRouterChat:
             body["reasoning"] = {"effort": self._reasoning_effort}
         model = self.model
         usage: dict = {}
+        finish_reason: str | None = None
         try:
             with self._client.stream(
                 "POST", URL, json=body, headers=self._headers
@@ -114,17 +115,21 @@ class OpenRouterChat:
                     model = chunk.get("model", model)
                     usage = chunk.get("usage") or usage
                     for choice in chunk.get("choices", []):
+                        finish_reason = choice.get("finish_reason") or finish_reason
                         if text := (choice.get("delta") or {}).get("content"):
                             yield text
         except (httpx.HTTPError, ValueError) as exc:
             # ValueError: a malformed SSE payload.
             raise LLMError(f"OpenRouter chat: {type(exc).__name__}") from exc
         logger.info("chat reply from %s", model)
+        if finish_reason == "length":
+            logger.warning("chat reply cut at max_tokens=%s", self._max_tokens)
         yield Usage(
             model=model,
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
             cost_usd=usage.get("cost"),
+            finish_reason=finish_reason,
         )
 
 

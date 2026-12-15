@@ -20,6 +20,8 @@ export type Message = {
   searched?: string;
   /** The reply is the refusal: nothing in the material answered it, so the bubble offers next steps. */
   refused?: boolean;
+  /** The token ceiling cut the reply, so the bubble says it is incomplete. */
+  truncated?: boolean;
   /** Set only on the live reply: `waiting` (nothing arrived yet), `streaming`, then `done` until the
    *  stored history replaces it. Unset for history, which renders without animation. */
   phase?: "waiting" | "streaming" | "done";

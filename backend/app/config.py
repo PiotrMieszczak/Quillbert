@@ -66,9 +66,9 @@ class Settings(BaseSettings):
         # `CHAT_TEMPERATURE=` in an env file means unset, as for the reasoning effort.
         return None if isinstance(value, str) and not value.strip() else value
 
-    # Cap on the reply, in tokens, reasoning included. Ideas and read-aloud run longer
-    # than a cited answer.
-    chat_max_tokens: int = 1500
+    # Ceiling on the reply, in tokens, reasoning included. It stops a runaway reply;
+    # the prompt sets length. A reply it cuts is flagged (docs/assistant-prompts.md).
+    chat_max_tokens: int = 3000
 
     # Most recent messages replayed to the model, the new question included.
     history_messages: int = 6

@@ -27,6 +27,7 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnTruncated,
 )
 
 logger = logging.getLogger(__name__)
@@ -79,6 +80,8 @@ def _events(turn: Iterable[TurnEvent]) -> Iterator[BaseEvent]:
                 )
             case TurnRefused():
                 yield CustomEvent(name="dm.refused", value={})
+            case TurnTruncated():
+                yield CustomEvent(name="dm.truncated", value={})
             case TurnFinished():
                 yield RunFinishedEvent(thread_id=thread_id, run_id=run_id)
             case TurnFailed():

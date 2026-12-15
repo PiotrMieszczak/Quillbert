@@ -18,6 +18,8 @@ class Usage:
     prompt_tokens: int | None
     completion_tokens: int | None
     cost_usd: float | None
+    # Why the provider stopped: "stop", "length" (the token ceiling cut it), or None.
+    finish_reason: str | None = None
 
 
 @dataclass(frozen=True)

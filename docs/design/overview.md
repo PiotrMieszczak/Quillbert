@@ -219,7 +219,12 @@ opens it from anywhere and focuses the composer.
   a leading mono 11.5px label "✦ Idea — not from your material", so it does not rest on
   colour alone. A paragraph that opens with "Idea:" is marked even when it carries a
   citation, since a citation there would be a cited invention. Other cited paragraphs
-  render plainly. Paragraphs are blank-line-separated blocks of the reply
+  render plainly. Paragraphs are blank-line-separated blocks of the reply; a line that
+  opens with "Idea:" also starts a new block, so an idea never joins the cited line
+  above it
+- **Cut-off note**: a reply the token ceiling cut ends with "Cut off at the length limit.
+  Ask Quillbert to continue, or for a shorter version." in `--text-secondary` 13px, under
+  the reply text
 - **Citations**: `[Sn]` in the text renders as a small superscript number. Once the reply
   has finished writing, source **chips** pop in under it (`qb-pop .45s`, staggered
   `.12s`): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in

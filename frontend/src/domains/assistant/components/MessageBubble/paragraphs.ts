@@ -1,6 +1,8 @@
 const LABELS = /S\d+/g;
 const CITE_GROUP = /\[(S\d+(?:[,\s]+S\d+)*)\]/g;
-const PARAGRAPH_BREAK = /\n\s*\n/;
+// A blank line, or a line break before a line that opens with "Idea:": an idea the model
+// put right under a cited line is still its own block, never part of the cited one.
+const PARAGRAPH_BREAK = /\n\s*\n|\n(?=[ \t]*idea:)/i;
 const IDEA = /^idea:/i;
 
 /** Blank-line-separated blocks; a block with no label the reply resolved is the
