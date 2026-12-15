@@ -313,8 +313,8 @@ and wrong for the app: server data and UI chrome have different lifetimes.
 
 ## Boundaries that matter
 
-Each boundary says how it is enforced today. CLAUDE.md calls them test-enforced; only
-the ones marked *Test* are.
+Each boundary says how it is enforced today; only the ones marked *Test* are
+test-enforced.
 
 **BND-001 — No generative model in the ingestion path.** Enforced structurally:
 the ingestion use cases and `adapters/extraction/` have no import path to `adapters/llm/`
