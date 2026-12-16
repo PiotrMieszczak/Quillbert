@@ -292,3 +292,28 @@ textarea.input {
     opacity: 1;
   }
 }
+
+/* Only the skills a character has, then tools to add one or see the whole sheet. */
+.ratingTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ratingTools .addPick {
+  max-width: 240px;
+  padding: 6px 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+}
+
+p.empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}

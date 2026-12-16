@@ -49,12 +49,13 @@ describe("StatBlock", () => {
     expect(screen.getByText("None yet")).toBeTruthy();
   });
 
-  it("lists many numbers as name and rating, in the sheet's order", () => {
+  it("lists many numbers as name and rating, in the sheet's order, when all are shown", () => {
     const names = Array.from({ length: 13 }, (_, at) => `Skill ${at + 1}`);
     const sheet: Sheet = {
       sections: [{ key: "skills", label: "Skills", fields: names.map((label, at) => ({ key: `s${at}`, label, type: "int" })) }],
     };
     render(<StatBlock sheet={sheet} stats={{ skills: { s12: 2 } }} onChange={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 13" }));
 
     expect(screen.getAllByRole("spinbutton").map((input) => input.getAttribute("aria-label"))).toEqual(names);
     expect((screen.getByLabelText("Skill 13") as HTMLInputElement).value).toBe("2");
@@ -96,5 +97,22 @@ describe("StatBlock", () => {
       ["Explosives"],
       ["Pilot (Spacecraft)"],
     ]);
+  });
+});
+
+describe("StatBlock rated lists", () => {
+  const skills = Array.from({ length: 14 }, (_, n) => ({ key: `s${n}`, label: `Skill ${n}`, type: "int" as const, min: 0, max: 4 }));
+  const sheet: Sheet = { sections: [{ key: "skills", label: "Skills", fields: skills }] };
+
+  it("shows only the skills the character has, adds one from the picker, and can show all", () => {
+    const onChange = vi.fn();
+    render(<StatBlock sheet={sheet} stats={{ skills: { s3: 2 } }} onChange={onChange} />);
+
+    expect(screen.getByLabelText("Skill 3")).toBeTruthy();
+    expect(screen.queryByLabelText("Skill 4")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Add"), { target: { value: "s4" } });
+    expect(onChange).toHaveBeenCalledWith({ skills: { s3: 2, s4: 0 } });
+    fireEvent.click(screen.getByRole("button", { name: "Show all 14" }));
+    expect(screen.getByLabelText("Skill 4")).toBeTruthy();
   });
 });

@@ -313,7 +313,9 @@ The Sheet tab is drawn from the campaign system's sheet
 Up to twelve `int` fields are tiles (`--surface-elevated`, mono label over a Newsreader
 value); more, such as every skill, are a ruled list of name and rating, read down in
 columns. A field labelled `Skill (Speciality)` right after `Skill` is its speciality: indented
-under it, named without the skill, and never split from it across columns. `text`
+under it, named without the skill, and never split from it across columns. The list
+shows only the fields the character has; an "+ Add…" picker adds one at its minimum, and
+"Show all N" opens the whole list as on paper. `text`
 fields sit side by side, label above. A `list` field is a table drawn as a grid on
 `--surface-sunken`: cells are borderless and take an inset accent ring on focus, with add
 row below and remove on hover; an empty one says *None yet*. A system with no saved sheet
