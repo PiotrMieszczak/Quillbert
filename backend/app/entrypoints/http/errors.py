@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -11,7 +13,10 @@ from app.domain.shared import (
     ValidationFailed,
 )
 from app.domain.sheets import StatsInvalid
+from app.ports.images import ImageRefused, ImageUnavailable
 from app.ports.mcp import AddressRefused, McpError
+
+logger = logging.getLogger(__name__)
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -26,6 +31,27 @@ def register_error_handlers(app: FastAPI) -> None:
     async def unreachable(_request: Request, exc: McpError) -> JSONResponse:
         # The client's messages never carry the token or the URL.
         return JSONResponse(status_code=502, content={"detail": str(exc)})
+
+    @app.exception_handler(ImageRefused)
+    async def image_refused(_request: Request, _exc: ImageRefused) -> JSONResponse:
+        return JSONResponse(
+            status_code=422,
+            content={
+                "detail": "The image model declined this description. "
+                "Try different wording."
+            },
+        )
+
+    @app.exception_handler(ImageUnavailable)
+    async def image_unavailable(
+        _request: Request, exc: ImageUnavailable
+    ) -> JSONResponse:
+        # The provider's own message goes to the log, not to the GM.
+        logger.warning("image generation failed: %s", exc)
+        return JSONResponse(
+            status_code=502,
+            content={"detail": "Couldn't make an image right now. Try again."},
+        )
 
     @app.exception_handler(RateLimited)
     async def limited(_request: Request, exc: RateLimited) -> JSONResponse:

@@ -1,0 +1,102 @@
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from app.adapters.llm.fake_images import FakeImages
+from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
+from app.application.cast import GeneratePortrait, ImageBudget
+from app.application.cast.portrait_generation import describe
+from app.domain.cast import Character, PlayerProfile, Relationship
+from app.domain.shared import RateLimited
+from app.ports.images import GeneratedImage, ImageRefused
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.at = datetime(2026, 12, 16, 10, tzinfo=UTC)
+
+    def now(self) -> datetime:
+        return self.at
+
+
+class Priced(FakeImages):
+    def __init__(self, cost: float) -> None:
+        super().__init__()
+        self.cost = cost
+
+    def portrait(self, *, description: str, style: str) -> GeneratedImage:
+        image = super().portrait(description=description, style=style)
+        return GeneratedImage(image.data, image.media_type, image.model, self.cost)
+
+
+def _setup(images=None, *, per_user: int = 2, daily_usd: float = 5.0):
+    repo = InMemoryCharacterRepo()
+    character = Character(
+        id=1,
+        campaign_id="c1",
+        name="Ansel",
+        is_player=False,
+        relationship=Relationship.NEUTRAL,
+    )
+    repo.add(character)
+    clock = Clock()
+    budget = ImageBudget(clock, per_user=per_user, daily_usd=daily_usd)
+    use_case = GeneratePortrait(images or FakeImages(), repo, budget)
+
+    def run(user: str = "gm", description: str = "An abbess"):
+        return use_case.execute(
+            user_id=user,
+            campaign_id="c1",
+            character_id=character.id,
+            description=description,
+            style="painterly",
+        )
+
+    return run, clock
+
+
+def test_a_user_gets_a_daily_quota_that_resets_the_next_day() -> None:
+    run, clock = _setup(per_user=2)
+    run()
+    run()
+    with pytest.raises(RateLimited):
+        run()
+    run(user="other")
+    clock.at += timedelta(days=1)
+    run()
+
+
+def test_a_refused_image_does_not_count() -> None:
+    run, _ = _setup(per_user=1)
+    with pytest.raises(ImageRefused):
+        run(description="REFUSE")
+    run()
+
+
+def test_the_daily_spend_cap_pauses_everyone() -> None:
+    run, clock = _setup(Priced(0.04), per_user=100, daily_usd=0.1)
+    run()
+    run(user="b")
+    run(user="c")
+    with pytest.raises(RateLimited):
+        run(user="d")
+    clock.at += timedelta(days=1)
+    run(user="d")
+
+
+def test_describe_uses_saved_fields_and_never_notes() -> None:
+    character = Character(
+        id=1,
+        campaign_id="c1",
+        name="Tamsin",
+        is_player=True,
+        relationship=Relationship.NEUTRAL,
+        role="Scout",
+        tags=("Quiet", "Archer"),
+        notes="Owes the guild",
+        bio="Grew up " + "in the marsh " * 60,
+        player_profile=PlayerProfile(race="Elf", character_class="Ranger"),
+    )
+    text = describe(character)
+    assert text.startswith("Tamsin, Scout. Elf Ranger. Quiet, Archer. Grew up")
+    assert "guild" not in text
+    assert len(text) < 450

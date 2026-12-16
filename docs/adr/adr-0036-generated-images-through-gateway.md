@@ -1,6 +1,6 @@
 ---
 title: "ADR-0036: Generated images go through the Gateway and are drafts"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-15"
 authors: "Piotr Mieszczak"
 tags: ["architecture", "decision", "llm", "images", "cast"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed** | Accepted | Rejected | Superseded | Deprecated
+Proposed | **Accepted** | Rejected | Superseded | Deprecated
 
 ## Context
 
@@ -41,27 +41,28 @@ becomes a portrait or emblem.**
 1. **Port and adapter.** An `ImageGenerator` port beside `LLMProvider`, with an
    `OpenRouterImages` adapter and a fake. Nothing outside `adapters/llm/` calls an image
    API (BND-002).
-2. **Routing.** Every request pins one allowlisted provider with `only`, `zdr: true`,
-   `allow_fallbacks: false` and `data_collection: deny`, as `OpenRouterChat` does. The
-   model and provider are configuration (`image_model`, `image_provider`); defaults
+2. **Routing.** Every request pins one allowlisted provider with `only`, `zdr: true`
+   and `allow_fallbacks: false`, and asks for `b64_json`. `data_collection: deny` is left
+   out, as in the embedder, because it also excludes Vertex. The model and provider are configuration (`image_model`, `image_provider`); defaults
    `google/gemini-3.1-flash-lite-image` on `google-vertex/global`, 1K, one image.
-3. **Prompt.** Composed on the server from the record's saved fields and a campaign
-   style preset, behind a fixed prefix (a fictional character or emblem, no lettering).
+3. **Prompt.** Composed on the server from the record's saved fields (never GM notes,
+   DEC-004) and a style preset, behind a fixed prefix (a fictional character or emblem, no lettering).
    The GM sees and may edit the prompt before generating. The prompt is versioned with
    the others (docs/assistant-prompts.md).
 4. **Trigger.** Only a GM's click generates. The assistant may propose a prompt; it never
    generates on its own.
-5. **Draft, then accept.** A generated image is stored as a draft and shown with an
-   AI-generated mark. "Use this" sets the portrait or emblem through the same use case
-   as an upload, and the mark stays on the record. Drafts not accepted are deleted after
-   24 hours.
+5. **Draft, then accept.** A generated image is returned to the browser and stored
+   nowhere. "Use this portrait" then Save uploads it through the same use case as any
+   upload, flagged `generated`, and the record keeps an AI-generated mark until another
+   image replaces it. A draft the GM leaves is simply gone, so nothing needs sweeping.
 6. **Bytes.** Stored as returned, checked by bytes for PNG, JPEG or WebP, under the
    portrait cap. No re-encoding, as for uploads
    ([ADR-0033](adr-0033-map-image-and-rendering.md) decision 3).
 7. **Limits.** A per-user daily generation quota and a global daily spend cap summed from
    each generation's reported cost. Exceeding either answers 429 before any request
-   (ADR-0028 decision 1). The OpenRouter key carries its own spending limit as a
-   backstop.
+   (ADR-0028 decision 1). A refused or failed generation does not count. The counts
+   live in the API process for now and reset on restart, so the OpenRouter key carries
+   its own spending limit as the backstop.
 8. **Safety.** A provider block (`403 content_policy_violation`) gives the GM a plain
    retry message; nothing is stored. Generated images join ADR-0028's flag-only
    screening when it is built.
@@ -86,6 +87,10 @@ becomes a portrait or emblem.**
   GM can regenerate. The quota bounds it; it does not remove it.
 - **NEG-003**: The synchronous call holds a request for several seconds.
 - **NEG-004**: Generated PNGs are larger than a re-encoded WebP would be (decision 6).
+- **NEG-005**: The quota and cap reset when the API restarts (decision 7). Moving them
+  to Postgres belongs with ADR-0028's spend cap.
+- **NEG-006**: The browser uploads the accepted bytes, so the AI-generated mark is the
+  client's word. It is a label for the GM, not a security property.
 
 ## Alternatives Considered
 
@@ -105,13 +110,14 @@ becomes a portrait or emblem.**
 
 ## Implementation Notes
 
-- **IMP-001**: Story #216.
+- **IMP-001**: Story #216. NPC portraits ship first; faction emblems follow.
 - **IMP-002**: The adapter reuses `ZDR_PROVIDERS` and fails closed on a provider outside
   it. A test asserts the routing block and the refusal (ADR-0019 IMP-003).
 - **IMP-003**: Factions gain an image key, upload, serve and replace routes on the
   portrait's rules, before generation is wired to them.
-- **IMP-004**: Each generation's model, cost and outcome is recorded per user for the
-  quota and the cap; prompt text is not shown to the admin (ADR-0028 decision 2).
+- **IMP-004**: `ImageBudget` in `application/cast/portrait_generation.py` counts per
+  user and sums reported cost per UTC day. Prompt text is never logged or shown to the
+  admin (ADR-0028 decision 2).
 - **IMP-005**: Quota and cap values are configuration. Starting values are set in #216.
 
 ## References

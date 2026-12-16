@@ -20,8 +20,15 @@ class SetCharacterPortrait:
         self._max_bytes = max_bytes
 
     def execute(
-        self, *, campaign_id: str, character_id: int, content: BinaryIO
+        self,
+        *,
+        campaign_id: str,
+        character_id: int,
+        content: BinaryIO,
+        generated: bool = False,
     ) -> CharacterView:
+        """`generated`: the image is an accepted draft from GeneratePortrait, and is
+        marked as AI-generated wherever it shows."""
         character = self._repo.get(campaign_id, character_id)
         if character is None:
             raise NotFound("character not found")
@@ -30,7 +37,9 @@ class SetCharacterPortrait:
 
         stored = self._files.put(content, max_bytes=self._max_bytes)
         previous = character.portrait_key
-        character = dataclasses.replace(character, portrait_key=stored.key)
+        character = dataclasses.replace(
+            character, portrait_key=stored.key, portrait_generated=generated
+        )
         try:
             self._repo.update(character)
         except Exception:
