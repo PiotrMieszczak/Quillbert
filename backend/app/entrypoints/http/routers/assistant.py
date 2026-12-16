@@ -79,8 +79,9 @@ def _message_out(view: MessageView) -> MessageOut:
 
 
 def _question(body: RunAgentInput, conversation_id: int) -> str:
-    """The text of the last user message. History, tools, context and state in the body
-    are the client's claim, not the server's record, and are ignored."""
+    """The text of the last user message. History, context and state in the body are
+    the client's claim, not the server's record, and are ignored. Of the tools, only
+    the names count (ADR-0037)."""
     if body.thread_id != str(conversation_id):
         raise ValidationFailed("threadId must be the conversation id")
     user = next(
@@ -141,6 +142,8 @@ def send_message(
         content=_question(body, conversation_id),
         owner_id=identity.user_id,
         system_id=campaign.system.id,
+        # Names only: descriptions and schemas are the server's (ADR-0037).
+        tools=[tool.name for tool in body.tools],
     )
     # Validation and not-found errors surface here as HTTP errors, before streaming.
     first = next(events)

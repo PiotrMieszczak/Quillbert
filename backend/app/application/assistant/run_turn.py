@@ -7,6 +7,12 @@ from dataclasses import replace
 from uuid import uuid4
 
 from app.application.assistant.external import ExternalSources
+from app.application.assistant.tools import (
+    OPEN_CHARACTER_DRAFT,
+    draft_name,
+    offered,
+    source_labels_in,
+)
 from app.application.dto import (
     TurnCited,
     TurnDelta,
@@ -16,13 +22,14 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnToolCall,
     TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
 from app.ports.embeddings import Embedder, EmbeddingUnavailable
-from app.ports.llm import LLMError, LLMProvider, Usage, source_labels
+from app.ports.llm import LLMError, LLMProvider, ToolCall, Usage, source_labels
 from app.ports.repositories import ConversationRepo
 from app.ports.search import ChunkSearch, Hit
 
@@ -85,9 +92,11 @@ class RunAssistantTurn:
         content: str,
         owner_id: str | None = None,
         system_id: str | None = None,
+        tools: list[str] | None = None,
     ) -> Generator[TurnEvent, None, None]:
         """`owner_id` and `system_id` are the campaign's: they reach the GM's library
-        documents for that system (ADR-0027)."""
+        documents for that system (ADR-0027). `tools` are the UI tool names the
+        browser offers; only known ones reach the model (ADR-0037)."""
         text = content.strip()
         if not text:
             raise ValidationFailed("content is required")
@@ -122,6 +131,7 @@ class RunAssistantTurn:
                 assistant_id,
                 text,
                 run_id,
+                offered(tools or []),
             )
         except LLMError:
             logger.exception("assistant turn failed at the provider")
@@ -137,6 +147,7 @@ class RunAssistantTurn:
         assistant_id: int,
         text: str,
         run_id: str,
+        tools: frozenset[str],
     ) -> Iterator[TurnEvent]:
         started = time.monotonic()
         conversation = self._repo.get(conversation_id)
@@ -170,26 +181,43 @@ class RunAssistantTurn:
         # No hits still asks the model: it says the material is silent, and may
         # offer marked ideas (ADR-0026 decision 1).
         parts: list[str] = []
+        draft: ToolCall | None = None
         deltas = self._llm.stream(
             mode=mode,
             history=history,
             hits=hits,
             session_id=f"conversation-{conversation_id}",
+            tools=tools,
         )
         with closing(deltas):
             for item in deltas:
                 if isinstance(item, Usage):
                     usage = item
                     continue
+                if isinstance(item, ToolCall):
+                    # One draft per turn (ADR-0037 decision 4); a tool the browser
+                    # did not offer is dropped, never run.
+                    if item.name not in tools or draft is not None:
+                        logger.warning("dropped tool call %s", item.name)
+                    else:
+                        draft = item
+                    continue
                 if first_token is None:
                     first_token = time.monotonic()
                 parts.append(item)
                 yield TurnDelta(message_id=assistant_id, text=item)
         reply = "".join(parts)
-        if not reply.strip():
+        if not reply.strip() and draft is None:
             raise LLMError("the model returned no text")
 
-        citations = self._citations(reply, hits)
+        # A draft's field sources resolve like labels in text (ADR-0037 decision 7).
+        cited = reply
+        if draft is not None:
+            labels = source_labels_in(draft.arguments)
+            cited += "".join(f"[{label}]" for label in labels)
+            if draft.name == OPEN_CHARACTER_DRAFT:
+                searched += f" · Drafted {draft_name(draft.arguments) or 'an NPC'}"
+        citations = self._citations(cited, hits)
         end = time.monotonic()
         self._repo.add_message(
             Message(
@@ -216,6 +244,8 @@ class RunAssistantTurn:
         )
         for citation in citations:
             yield TurnCited(citation)
+        if draft is not None:
+            yield TurnToolCall(draft.id, draft.name, draft.arguments)
         if profile.refused(reply):
             yield TurnRefused()
         if usage is not None and usage.finish_reason == "length":

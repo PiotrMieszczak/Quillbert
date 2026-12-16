@@ -4,8 +4,9 @@ from datetime import UTC, datetime
 import httpx
 import pytest
 from app.adapters.llm.openrouter import ZDR_PROVIDERS, OpenRouterChat
+from app.adapters.llm.prompts.tools import SCHEMAS
 from app.domain.assistant import Message, Mode, Role
-from app.ports.llm import LLMError, Usage
+from app.ports.llm import LLMError, ToolCall, Usage
 from app.ports.search import Hit
 
 HISTORY = [
@@ -222,3 +223,58 @@ def test_a_finished_reply_reports_stop() -> None:
     *_, usage = _run(chat)
 
     assert isinstance(usage, Usage) and usage.finish_reason == "stop"
+
+
+def _tool_delta(index: int, *, id: str = "", name: str = "", args: str = "") -> dict:
+    function = {k: v for k, v in (("name", name), ("arguments", args)) if v}
+    piece = {"index": index, "function": function, **({"id": id} if id else {})}
+    return {"choices": [{"delta": {"tool_calls": [piece]}}]}
+
+
+def test_offered_tools_send_the_servers_schema_and_skip_unknown_names() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=_sse("[DONE]"))
+
+    chat = _chat(handler)
+    list(
+        chat.stream(
+            mode=Mode.RESEARCH,
+            history=HISTORY,
+            hits=HITS,
+            tools=["open_character_draft", "delete_campaign"],
+        )
+    )
+    _run(chat)
+
+    with_tools, without = (json.loads(request.content) for request in seen)
+    (tool,) = with_tools["tools"]
+    assert tool == SCHEMAS["open_character_draft"]
+    assert with_tools["provider"]["require_parameters"] is True
+    assert "tools" not in without
+
+
+def test_a_streamed_tool_call_is_joined_and_yielded_after_the_text() -> None:
+    body = _sse(
+        _delta("Drafting."),
+        _tool_delta(0, id="call_1", name="open_character_draft", args='{"na'),
+        _tool_delta(0, args='me": "Selma"}'),
+        USAGE,
+        "[DONE]",
+    )
+    chat = _chat(lambda request: httpx.Response(200, content=body))
+
+    items = list(
+        chat.stream(
+            mode=Mode.RESEARCH,
+            history=HISTORY,
+            hits=HITS,
+            tools=["open_character_draft"],
+        )
+    )
+
+    assert items[0] == "Drafting."
+    assert items[1] == ToolCall("call_1", "open_character_draft", '{"name": "Selma"}')
+    assert isinstance(items[2], Usage)

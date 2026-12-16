@@ -1,5 +1,6 @@
-import { useId, useState, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { RELATIONSHIP_TONE, RELATIONSHIPS, type Relationship } from "../../model/types";
+import { useDraftInbox } from "../../model/assistantDraft";
 import styles from "./RecordPage.module.css";
 
 type FieldProps = {
@@ -125,6 +126,13 @@ export function RecordPage(props: RecordPageProps) {
   const { listLabel, name, relationship, isNew, dirty, busy, canSave, error, tabs } = props;
   const [confirming, setConfirming] = useState(false);
   const [tabKey, setTabKey] = useState(tabs[0].key);
+  // Work the leave prompt would ask about; Quillbert's drafts never replace it (ADR-0037).
+  const unsaved = dirty && (!isNew || name.trim() !== "");
+  const setUnsaved = useDraftInbox((state) => state.setUnsaved);
+  useEffect(() => {
+    setUnsaved(unsaved);
+    return () => setUnsaved(false);
+  }, [unsaved, setUnsaved]);
   const tab = tabs.find((candidate) => candidate.key === tabKey) ?? tabs[0];
   const baseId = useId();
   // Arrow keys move between tabs, as the ARIA tabs pattern expects.

@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Citation, Message } from "../model/types";
+import type { Citation, Message, RunTool } from "../model/types";
 import { conversationsKey, createConversation, useConversations, useMessages } from "./conversations";
 import { sendMessage } from "./run";
 
@@ -13,12 +13,13 @@ type Run = {
   refused?: boolean;
   truncated?: boolean;
   citations: Citation[];
+  action?: Message["action"];
   error?: string;
 };
 
 /** One campaign's assistant panel: the open conversation's history plus the reply being streamed.
  *  Opens the newest conversation; the first send creates one if there is none. */
-export function useChat(campaignId: string) {
+export function useChat(campaignId: string, runTool: RunTool) {
   const queryClient = useQueryClient();
   const conversations = useConversations(campaignId);
   // undefined follows the newest conversation, null is a blank new one, a number is a chosen/created one.
@@ -26,6 +27,8 @@ export function useChat(campaignId: string) {
   const conversationId = selected === undefined ? (conversations.data?.[0]?.id ?? null) : selected;
   const history = useMessages(campaignId, conversationId);
   const [run, setRun] = useState<Run | null>(null);
+  // What each tool call did, by stored message id, so the line outlives the live reply.
+  const [actions, setActions] = useState<Record<string, NonNullable<Message["action"]>>>({});
   const generation = useRef(0);
   const abortRun = useRef<(() => void) | null>(null);
 
@@ -68,12 +71,23 @@ export function useChat(campaignId: string) {
         setSelected(id);
       }
 
+      // The tool runs with the reply's citations, which arrive before it.
+      const cited: Citation[] = [];
       const sending = sendMessage(campaignId, id, content, {
         onSearched: (searched) => patch({ status: "streaming", searched }),
         onText: (text) => patch({ status: "streaming", text }),
-        onCitation: (citation) => live() && setRun((current) => current && { ...current, citations: [...current.citations, citation] }),
+        onCitation: (citation) => {
+          cited.push(citation);
+          if (live()) setRun((current) => current && { ...current, citations: [...current.citations, citation] });
+        },
         onRefused: () => patch({ refused: true }),
         onTruncated: () => patch({ truncated: true }),
+        onToolCall: (call) => {
+          if (!live()) return;
+          const action = runTool(call, cited);
+          patch({ action });
+          if (call.messageId) setActions((known) => ({ ...known, [call.messageId!]: action }));
+        },
         onError: fail,
       });
       abortRun.current = sending.abort;
@@ -85,7 +99,7 @@ export function useChat(campaignId: string) {
       await queryClient.invalidateQueries({ queryKey: conversationsKey(campaignId) });
       if (live()) setRun(null);
     },
-    [campaignId, conversationId, queryClient],
+    [campaignId, conversationId, queryClient, runTool],
   );
 
   const newConversation = useCallback(() => {
@@ -100,7 +114,9 @@ export function useChat(campaignId: string) {
     return question;
   }, [run]);
 
-  const messages: Message[] = [...(history.data ?? [])];
+  const messages: Message[] = (history.data ?? []).map((message) =>
+    actions[message.id] ? { ...message, action: actions[message.id] } : message,
+  );
   if (run) {
     messages.push({ id: "live-question", role: "user", content: run.question, citations: [] });
     if (run.status !== "error") {
@@ -112,6 +128,7 @@ export function useChat(campaignId: string) {
         searched: run.searched,
         refused: run.refused,
         truncated: run.truncated,
+        action: run.action,
         phase: run.status,
       });
     }

@@ -1,12 +1,13 @@
 import json
 import logging
-from collections.abc import Generator, Sequence
+from collections.abc import Collection, Generator, Sequence
 
 import httpx
 
 from app.adapters.llm.prompts import profile, quillbert
+from app.adapters.llm.prompts.tools import SCHEMAS
 from app.domain.assistant import Message, Mode
-from app.ports.llm import LLMError, Profile, Usage
+from app.ports.llm import LLMError, Profile, ToolCall, Usage
 from app.ports.search import Hit
 
 logger = logging.getLogger(__name__)
@@ -70,7 +71,8 @@ class OpenRouterChat:
         history: Sequence[Message],
         hits: Sequence[Hit],
         session_id: str | None = None,
-    ) -> Generator[str | Usage, None, None]:
+        tools: Collection[str] = (),
+    ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(history, hits)
         body: dict = {
             "model": self.model,
@@ -80,6 +82,11 @@ class OpenRouterChat:
             "usage": {"include": True},
             "provider": self._provider,
         }
+        offered = [SCHEMAS[name] for name in sorted(tools) if name in SCHEMAS]
+        if offered:
+            # Server-written schemas only (ADR-0037); require_parameters makes an
+            # endpoint without tool support an error, not a silent strip.
+            body["tools"] = offered
         if session_id:
             # Groups a conversation's calls, so the provider can reuse its cache.
             body["session_id"] = session_id
@@ -93,6 +100,8 @@ class OpenRouterChat:
         model = self.model
         usage: dict = {}
         finish_reason: str | None = None
+        # Streamed tool calls arrive in pieces, keyed by index.
+        calls: dict[int, dict[str, str]] = {}
         try:
             with self._client.stream(
                 "POST", URL, json=body, headers=self._headers
@@ -116,11 +125,28 @@ class OpenRouterChat:
                     usage = chunk.get("usage") or usage
                     for choice in chunk.get("choices", []):
                         finish_reason = choice.get("finish_reason") or finish_reason
-                        if text := (choice.get("delta") or {}).get("content"):
+                        delta = choice.get("delta") or {}
+                        if text := delta.get("content"):
                             yield text
+                        for piece in delta.get("tool_calls") or []:
+                            call = calls.setdefault(
+                                piece.get("index", 0),
+                                {"id": "", "name": "", "arguments": ""},
+                            )
+                            call["id"] = piece.get("id") or call["id"]
+                            function = piece.get("function") or {}
+                            call["name"] = function.get("name") or call["name"]
+                            call["arguments"] += function.get("arguments") or ""
         except (httpx.HTTPError, ValueError) as exc:
             # ValueError: a malformed SSE payload.
             raise LLMError(f"OpenRouter chat: {type(exc).__name__}") from exc
+        for index, call in sorted(calls.items()):
+            if call["name"]:
+                yield ToolCall(
+                    id=call["id"] or f"call-{index}",
+                    name=call["name"],
+                    arguments=call["arguments"] or "{}",
+                )
         logger.info("chat reply from %s", model)
         if finish_reason == "length":
             logger.warning("chat reply cut at max_tokens=%s", self._max_tokens)

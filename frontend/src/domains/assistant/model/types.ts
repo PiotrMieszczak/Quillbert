@@ -22,7 +22,19 @@ export type Message = {
   refused?: boolean;
   /** The token ceiling cut the reply, so the bubble says it is incomplete. */
   truncated?: boolean;
+  /** What a tool the reply called did on screen, e.g. "Opened a draft of Selma Varde". */
+  action?: { text: string; failed: boolean };
   /** Set only on the live reply: `waiting` (nothing arrived yet), `streaming`, then `done` until the
    *  stored history replaces it. Unset for history, which renders without animation. */
   phase?: "waiting" | "streaming" | "done";
 };
+
+/** A UI tool the reply called (ADR-0037); `args` is the model's JSON text, unchecked. */
+export type ToolCall = { id: string; name: string; args: string; messageId?: string };
+
+/** Runs a tool call on screen and says what happened, in a line the chat shows. */
+export type RunTool = (call: ToolCall, citations: Citation[]) => { text: string; failed: boolean };
+
+/** The UI tools this browser can run. The server offers the model its own schema for each
+ *  name and ignores the rest of this declaration (ADR-0037). */
+export const UI_TOOLS = [{ name: "open_character_draft", description: "", parameters: {} }];

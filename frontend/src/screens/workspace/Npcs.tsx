@@ -1,26 +1,44 @@
 import { useState } from "react";
 import { type Campaign, useSystems } from "../../domains/campaign";
-import { CardGrid, CharacterCard, CharacterPage, RelationshipFilter, useCharacters, type Relationship } from "../../domains/cast";
+import {
+  CardGrid,
+  CharacterCard,
+  CharacterPage,
+  RelationshipFilter,
+  useCharacters,
+  useDraftInbox,
+  type Relationship,
+} from "../../domains/cast";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 
 export function Npcs({ campaign }: { campaign: Campaign }) {
   const [relationship, setRelationship] = useState<Relationship | null>(null);
   // The character shown in place of the list; id null is a new one.
-  const [open, setOpen] = useState<{ id: string | null } | null>(null);
+  const [picked, setPicked] = useState<{ id: string | null } | null>(null);
+  // A draft Quillbert opened shows until it is created or closed (ADR-0037).
+  const drafted = useDraftInbox((state) => state.incoming);
+  const clearDraft = useDraftInbox((state) => state.clear);
+  const open = drafted ? { id: null, drafted } : picked;
+  const close = () => {
+    clearDraft();
+    setPicked(null);
+  };
   const npcs = useCharacters(campaign.id, { isPlayer: false, relationship });
   // The campaign carries its system's name, not the id the sheet is keyed by.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
   if (open)
     return (
       <CharacterPage
+        key={"drafted" in open ? open.drafted.at : (open.id ?? "new")}
+        assistantDraft={"drafted" in open ? open.drafted : undefined}
         campaignId={campaign.id}
         systemId={systemId}
         systemName={campaign.system}
         characterId={open.id}
         isPlayer={false}
         listLabel="NPCs"
-        onClose={() => setOpen(null)}
+        onClose={close}
       />
     );
   return (
@@ -30,13 +48,13 @@ export function Npcs({ campaign }: { campaign: Campaign }) {
           <PageTitle>NPCs</PageTitle>
           <p className={styles.sub}>The cast the party has met, by how they stand toward it.</p>
         </div>
-        <button type="button" className={styles.add} onClick={() => setOpen({ id: null })}>
+        <button type="button" className={styles.add} onClick={() => setPicked({ id: null })}>
           Add NPC
         </button>
       </header>
       <RelationshipFilter value={relationship} onChange={setRelationship} />
       <CardGrid query={npcs} empty={relationship ? "No NPCs with this relationship yet." : "No NPCs in this campaign yet."}>
-        {(character) => <CharacterCard character={character} onOpen={() => setOpen({ id: character.id })} />}
+        {(character) => <CharacterCard character={character} onOpen={() => setPicked({ id: character.id })} />}
       </CardGrid>
     </div>
   );

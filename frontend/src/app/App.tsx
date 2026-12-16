@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type ComponentType } from "react";
+import { useMemo, useState, type ComponentType } from "react";
 import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
@@ -11,6 +11,7 @@ import { Maps } from "../screens/workspace/Maps";
 import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { AmbientCanvas } from "./ambient";
+import { assistantTools } from "./assistantTools";
 import { WorkspaceShell } from "./shell";
 
 // shortcut: view and campaign live in state, not the URL; React Router replaces this in #7.
@@ -40,6 +41,8 @@ function Screen() {
   // The document a citation chip asked to see; `at` re-triggers the highlight on a repeat click.
   const [focus, setFocus] = useState<DocumentFocus | null>(null);
   const queryClient = useQueryClient();
+  // Stable, so a reply in flight keeps the same runner.
+  const runTool = useMemo(() => assistantTools(() => setView("npcs")), []);
   if (!ready) return null;
   // A reset link signs the user in; keep them on the form until they pick a new password.
   if (!session || recovering) return <Login />;
@@ -74,6 +77,7 @@ function Screen() {
         setView("documents");
         setFocus({ at: Date.now() });
       }}
+      onTool={runTool}
     >
       <View campaign={campaign} focus={focus} />
     </WorkspaceShell>

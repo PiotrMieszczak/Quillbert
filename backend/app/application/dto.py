@@ -131,6 +131,15 @@ class TurnCited:
 
 
 @dataclass(frozen=True)
+class TurnToolCall:
+    """The model called a UI tool; the browser runs it after the run (ADR-0037)."""
+
+    id: str
+    name: str
+    arguments: str
+
+
+@dataclass(frozen=True)
 class TurnTruncated:
     """The token ceiling cut the reply; the panel says so."""
 
@@ -153,6 +162,7 @@ TurnEvent = (
     | TurnSearched
     | TurnDelta
     | TurnCited
+    | TurnToolCall
     | TurnRefused
     | TurnTruncated
     | TurnFinished

@@ -1,6 +1,6 @@
 import { HttpAgent } from "@ag-ui/client";
 import { accessToken } from "../../../lib/api";
-import type { Citation } from "../model/types";
+import { UI_TOOLS, type Citation, type ToolCall } from "../model/types";
 import { messagesPath, toCitation, type CitationDto } from "./conversations";
 
 export type RunHandlers = {
@@ -13,8 +13,13 @@ export type RunHandlers = {
   onRefused: () => void;
   /** The token ceiling cut the reply (`dm.truncated`). */
   onTruncated: () => void;
+  /** The reply called a UI tool; it runs once the run has finished. */
+  onToolCall: (call: ToolCall) => void;
   onError: (message: string) => void;
 };
+
+/** The server runs this one itself and reports it as a tool call with a result. */
+const SEARCH_TOOL = "search_documents";
 
 /** Sends `content` as the user's turn and streams the reply (docs/api-contract.md → Assistant).
  *  `done` resolves when the run ends, however it ends; failures go to `onError`. `abort` is usable
@@ -27,6 +32,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
     let text = "";
     let failure: string | undefined;
     let finished = false;
+    let call: ToolCall | undefined;
     try {
       const token = await accessToken();
       if (aborted) return;
@@ -37,8 +43,14 @@ export function sendMessage(campaignId: string, conversationId: number, content:
         initialMessages: [{ id: crypto.randomUUID(), role: "user", content }],
       });
       await agent.runAgent(
-        {},
+        { tools: UI_TOOLS },
         {
+          onToolCallStartEvent: ({ event }) => {
+            if (event.toolCallName !== SEARCH_TOOL) call = { id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId };
+          },
+          onToolCallArgsEvent: ({ event }) => {
+            if (call?.id === event.toolCallId) call.args += event.delta;
+          },
           onTextMessageContentEvent: ({ event }) => {
             if (aborted) return;
             text += event.delta;
@@ -63,6 +75,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
       );
       // The client resolves on RUN_ERROR and on a dropped stream; only the network failing rejects.
       if (!aborted && !finished) handlers.onError(failure ?? "The connection dropped before the reply finished.");
+      else if (!aborted && call) handlers.onToolCall(call);
     } catch (error) {
       if (!aborted) handlers.onError(failure ?? (error instanceof Error ? error.message : "Something went wrong."));
     }

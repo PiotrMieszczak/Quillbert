@@ -1,8 +1,10 @@
 import hashlib
+import json
 import re
 import secrets
 from collections.abc import Sequence
 
+from app.adapters.llm.prompts.tools import SCHEMAS
 from app.domain.assistant import Message, Role
 from app.ports.llm import source_labels
 from app.ports.search import Hit
@@ -57,6 +59,10 @@ Rules:
   a sentence with any detail the Sources do not state gets no citation; state
   the sourced fact alone with its citation, and the rest in an "Idea:"
   paragraph.
+- When a tool is offered and the game master asks you to create, add or draft
+  an NPC, call it instead of writing the NPC out. Fill only what the Sources or
+  the request support and list each field's Source ids. Keep any text beside the
+  call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
@@ -68,8 +74,11 @@ FORMAT = "sources: [S{n}] (file, page, heading) <source-KEY>text</source-KEY>"
 # the reply for the panel's next steps; the model is free to word it (ADR-0026).
 REFUSAL = "Not in your material."
 
-# The hash is the version; nobody bumps a number (docs/assistant-prompts.md).
-VERSION = hashlib.sha256(f"{SYSTEM}\n{FORMAT}".encode()).hexdigest()[:12]
+# The hash is the version; nobody bumps a number (docs/assistant-prompts.md). The tool
+# schemas are prompt text too (ADR-0037).
+VERSION = hashlib.sha256(
+    f"{SYSTEM}\n{FORMAT}\n{json.dumps(SCHEMAS, sort_keys=True)}".encode()
+).hexdigest()[:12]
 
 
 # A citation-shaped string inside a passage, so a source cannot pose as another.

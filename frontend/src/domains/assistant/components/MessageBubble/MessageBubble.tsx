@@ -73,6 +73,11 @@ function Reply({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
       ) : (
         <Paragraphs message={message} />
       )}
+      {!writing && message.action && (
+        <p className={message.action.failed ? styles.toolFailed : styles.toolDone} role={message.action.failed ? "alert" : undefined}>
+          {message.action.text}
+        </p>
+      )}
       {!writing && message.truncated && (
         <p className={styles.truncated}>Cut off at the length limit. Ask Quillbert to continue, or for a shorter version.</p>
       )}

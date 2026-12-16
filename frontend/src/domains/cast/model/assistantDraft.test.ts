@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { offerDraft, parseAssistantDraft, useDraftInbox } from "./assistantDraft";
+
+const names: Record<string, string> = { S1: "Paal.pdf, p. 4", S2: "Paal.pdf, p. 5" };
+const sourceName = (label: string) => names[label];
+
+describe("parseAssistantDraft", () => {
+  it("fills the form and gives each filled field its sources or marks it an idea", () => {
+    const parsed = parseAssistantDraft(
+      {
+        name: " Selma Varde ",
+        role: "Port traffic officer",
+        relationship: "enemy",
+        quote: "Permits cost extra.",
+        sources: { name: ["S1"], role: ["S1", "S2", "S1"], quote: ["S9"] },
+      },
+      sourceName,
+    );
+    if ("error" in parsed) throw new Error(parsed.error);
+    expect(parsed.draft).toMatchObject({ name: "Selma Varde", role: "Port traffic officer", relationship: "enemy", isPlayer: false, notes: "" });
+    expect(parsed.sources).toEqual({
+      name: ["Paal.pdf, p. 4"],
+      role: ["Paal.pdf, p. 4", "Paal.pdf, p. 5"],
+      relationship: [],
+      // S9 was never shown in the reply, so the quote counts as an idea.
+      quote: [],
+    });
+  });
+
+  it.each([
+    ["no name", { role: "Clerk" }],
+    ["a field the page lacks", { name: "Selma", notes: "secret" }],
+    ["an unknown relationship", { name: "Selma", relationship: "rival" }],
+    ["text over the limit", { name: "x".repeat(121) }],
+    ["not an object", ["Selma"]],
+    ["sources that are not a map", { name: "Selma", sources: ["S1"] }],
+  ])("refuses %s", (_, args) => {
+    expect(parseAssistantDraft(args, sourceName)).toHaveProperty("error");
+  });
+});
+
+describe("offerDraft", () => {
+  beforeEach(() => useDraftInbox.setState({ incoming: null, unsaved: false }));
+  const draft = parseAssistantDraft({ name: "Selma" }, sourceName);
+
+  it("hands the draft to the NPC page", () => {
+    if ("error" in draft) throw new Error(draft.error);
+    expect(offerDraft(draft)).toBe(true);
+    expect(useDraftInbox.getState().incoming?.draft.name).toBe("Selma");
+  });
+
+  it("changes nothing while unsaved work is open", () => {
+    if ("error" in draft) throw new Error(draft.error);
+    useDraftInbox.getState().setUnsaved(true);
+    expect(offerDraft(draft)).toBe(false);
+    expect(useDraftInbox.getState().incoming).toBeNull();
+  });
+});

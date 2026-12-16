@@ -1,4 +1,4 @@
-from collections.abc import Generator, Sequence
+from collections.abc import Collection, Generator, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -20,6 +20,16 @@ class Usage:
     cost_usd: float | None
     # Why the provider stopped: "stop", "length" (the token ceiling cut it), or None.
     finish_reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ToolCall:
+    """A UI tool the model called (ADR-0037). `arguments` is the model's JSON, as sent;
+    the browser validates and runs it."""
+
+    id: str
+    name: str
+    arguments: str
 
 
 @dataclass(frozen=True)
@@ -53,9 +63,12 @@ class LLMProvider(Protocol):
         history: Sequence[Message],
         hits: Sequence[Hit],
         session_id: str | None = None,
-    ) -> Generator[str | Usage, None, None]:
-        """Yield text deltas, then one Usage. Prompting and grounding belong to the
-        adapter; `history` ends with the question and `hits` may be empty.
-        `session_id` groups one conversation's calls at the provider. Raises
-        LLMError. Closing the generator abandons the upstream call."""
+        tools: Collection[str] = (),
+    ) -> Generator[str | ToolCall | Usage, None, None]:
+        """Yield text deltas, then any tool calls, then one Usage. Prompting and
+        grounding belong to the adapter; `history` ends with the question and `hits`
+        may be empty. `tools` names the UI tools the model may call; the adapter
+        writes their schemas and ignores a name it has none for. `session_id` groups
+        one conversation's calls at the provider. Raises LLMError. Closing the
+        generator abandons the upstream call."""
         ...

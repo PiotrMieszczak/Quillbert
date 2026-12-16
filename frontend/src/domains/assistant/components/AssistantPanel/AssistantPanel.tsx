@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { flare } from "../../../../lib/flare";
 import type { Campaign } from "../../../campaign";
 import { useChat } from "../../api/useChat";
+import type { RunTool } from "../../model/types";
 import { Composer } from "../Composer";
 import { MessageList } from "../MessageList";
 import styles from "./AssistantPanel.module.css";
@@ -18,10 +19,12 @@ type AssistantPanelProps = {
   onOpenSource: (documentId: string) => void;
   /** A refused reply's "Add documents" was clicked: show the upload zone. */
   onAddDocuments: () => void;
+  /** Runs a UI tool the reply called, such as opening an NPC draft (ADR-0037). */
+  onTool: RunTool;
 };
 
-export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, onAddDocuments }: AssistantPanelProps) {
-  const chat = useChat(campaign.id);
+export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, onAddDocuments, onTool }: AssistantPanelProps) {
+  const chat = useChat(campaign.id, onTool);
   const { abort } = chat;
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);

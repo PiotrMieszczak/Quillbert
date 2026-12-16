@@ -382,7 +382,10 @@ retrievable alongside documents.
 The send body is AG-UI's `RunAgentInput`, so any AG-UI client can drive the endpoint
 (the panel uses `@ag-ui/client`'s `HttpAgent`). The server owns history and the prompt:
 it reads **only the content of the last user message** and ignores client-sent history,
-`tools`, `context` and `state`. `threadId` must equal the conversation id in the path.
+`context` and `state`. Of `tools` it reads only the names: a name on the server's UI tool
+list (`open_character_draft`) is offered to the model with the server's own description and
+schema; any other is dropped ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). `threadId`
+must equal the conversation id in the path.
 
 ```jsonc
 // POST .../conversations/12/messages   (Accept: text/event-stream)
@@ -454,20 +457,27 @@ On failure after `RUN_STARTED` (provider error, timeout, database error) the str
 with `{"type":"RUN_ERROR","message":"…","code":"provider_error"}` and no assistant message
 is stored. Client disconnect closes the upstream provider stream.
 
-**Proposals arrive as a custom event too.** An extracted entity is not written; it is
-emitted for the GM to confirm ([ADR-0011](adr/adr-0011-assistant-tools.md)):
+**An NPC draft is a UI tool call.** An extracted NPC is not written. When the browser
+offered `open_character_draft` and the model calls it, the call streams after the citations
+and before `RUN_FINISHED`, with no `TOOL_CALL_RESULT`: the browser runs it
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md), keeping [ADR-0011](adr/adr-0011-assistant-tools.md)'s proposal rule):
 
 ```
-data: {"type":"CUSTOM","name":"dm.proposal","value":{
-        "kind":"character",
-        "draft":{"name":"Brother Cael","role":"Human Cleric","level":5},
-        "sources":{"name":[812],"role":[812],"level":[815]}}}
+data: {"type":"TOOL_CALL_START","toolCallId":"call_1","toolCallName":"open_character_draft","parentMessageId":"57"}
+
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"call_1","delta":"{\"name\":\"Selma Varde\",\"role\":\"Port traffic officer\",\"relationship\":\"enemy\",\"sources\":{\"name\":[\"S1\"],\"role\":[\"S1\"]}}"}
+
+data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
 ```
 
-`sources` maps each populated field to the chunks it came from. A field absent from
-`sources` was invented by the model and the form marks it as unsourced. The GM submits the
-result through the ordinary `POST /campaigns/{cid}/characters` — there is no privileged
-assistant write path.
+Fields: `name` (required), `role`, `relationship`, `location`, `disposition`, `bio`,
+`quote`. `sources` maps each filled field to the `S` labels it came from; the server
+resolves them like labels in text, so they arrive as `dm.citation` events, and a label it
+never showed is dropped. A filled field with no resolved source is the model's idea and the
+page marks it so. One draft per reply. The browser checks the arguments, opens the NPC page
+with the draft unsaved, and refuses while a record page with unsaved edits is open. The GM
+saves through the ordinary `POST /campaigns/{cid}/characters`; there is no assistant write
+path. The stored message's `toolLabel` gains ` · Drafted <name>`.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls
 `propose_memory`; the server streams the call and writes nothing

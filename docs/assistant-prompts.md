@@ -87,6 +87,10 @@ Rules:
   a sentence with any detail the Sources do not state gets no citation; state
   the sourced fact alone with its citation, and the rest in an "Idea:"
   paragraph.
+- When a tool is offered and the game master asks you to create, add or draft
+  an NPC, call it instead of writing the NPC out. Fill only what the Sources or
+  the request support and list each field's Source ids. Keep any text beside the
+  call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.
 ```
@@ -110,6 +114,7 @@ What each rule is for:
 | Dark themes are normal | Haiku 5.5 and Flash-Lite refusing the creative ask in the smoke test |
 | Read-aloud and dialogue are ideas, in every language | Luna citing its own acting advice and read-aloud in Polish |
 | Blank line before every "Idea:" | An idea on the line under a cited bullet, which the panel would show as cited |
+| Call the draft tool, not prose | An NPC printed in chat that the GM must copy into the form by hand (ADR-0037) |
 
 **Length lives in the prompt, not in a mode or a parameter.** ADR-0026 rejects modes, so
 there is no terse or caveman mode; the GM steers length with the style guide or by asking
@@ -170,7 +175,11 @@ not a string from the page.
 **Tools** contribute a name, a description, and a JSON schema (ADR-0011). They sit with
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
-the same on every call, so it never breaks the cache. There is one tool:
+the same on every call, so it never breaks the cache. One tool is built:
+`open_character_draft` (ADR-0037), schema in `prompts/tools.py`. It is a UI tool: the
+browser names it in the run input, the server offers its own schema, and the browser runs
+the call by opening the NPC page with a filled, unsaved draft. The schema is hashed into the
+prompt version. `propose_memory` is planned with #91:
 
 ```jsonc
 { "type": "function", "function": {

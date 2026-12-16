@@ -9,6 +9,7 @@ import {
   usePortrait,
 } from "../../api/characters";
 import { useSheet } from "../../api/sheets";
+import { DRAFT_FIELD_LABELS, type AssistantDraft } from "../../model/assistantDraft";
 import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft } from "../../model/types";
 import { errorMessage, Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
 import { StatBlock } from "../StatBlock";
@@ -25,6 +26,8 @@ type CharacterPageProps = {
   /** The list this page was opened from, for the back link. */
   listLabel: string;
   onClose: () => void;
+  /** A new NPC Quillbert filled in (ADR-0037): it opens unsaved, with each field's source. */
+  assistantDraft?: AssistantDraft;
 };
 
 const DETAILS: ["location" | "disposition" | "lastSeen", string][] = [
@@ -46,7 +49,7 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
  *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
  *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
-  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose } = props;
+  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, assistantDraft } = props;
   // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const id = characterId ?? createdId;
@@ -55,7 +58,9 @@ export function CharacterPage(props: CharacterPageProps) {
   const character = useCharacter(campaignId, id);
   const sheet = useSheet(systemId);
   // What was typed since the last save; null means the page shows what is saved.
-  const [draft, setDraft] = useState<CharacterDraft | null>(isNew ? emptyDraft(isPlayer) : null);
+  const [draft, setDraft] = useState<CharacterDraft | null>(
+    isNew ? (assistantDraft?.draft ?? emptyDraft(isPlayer)) : null,
+  );
   // Tags are typed as one comma-separated line and split on save.
   const [tags, setTags] = useState<string | null>(null);
   // A picked portrait waits for Save like every other change; `preview` is its blob URL.
@@ -162,6 +167,15 @@ export function CharacterPage(props: CharacterPageProps) {
       onDiscard={discard}
       onRemove={() => void remove()}
       tabs={[
+        ...(assistantDraft && isNew
+          ? [
+              {
+                key: "drafted",
+                label: "From Quillbert",
+                content: <DraftSources sources={assistantDraft.sources} />,
+              },
+            ]
+          : []),
         {
           key: "sheet",
           label: "Sheet",
@@ -229,5 +243,25 @@ export function CharacterPage(props: CharacterPageProps) {
         },
       ]}
     />
+  );
+}
+
+/** Where each field Quillbert filled came from, or that it is Quillbert's own idea (AC-014). */
+function DraftSources({ sources }: { sources: AssistantDraft["sources"] }) {
+  const fields = Object.entries(sources) as [keyof typeof DRAFT_FIELD_LABELS, string[]][];
+  return (
+    <Panel title="From Quillbert" note="Not saved yet">
+      <p className={styles.note}>Check each field against its source, edit what is wrong, then create the NPC.</p>
+      <dl className={styles.sources}>
+        {fields.map(([field, names]) => (
+          <div key={field} className={styles.source}>
+            <dt>{DRAFT_FIELD_LABELS[field]}</dt>
+            <dd className={names.length ? undefined : styles.idea}>
+              {names.length ? names.join(" · ") : "✦ Idea — not from your material"}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
   );
 }
