@@ -1,0 +1,26 @@
+.text {
+  min-height: 200px;
+  padding: 14px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-input);
+  color: var(--text-primary);
+  font: 15px/1.6 var(--font-display);
+  resize: vertical;
+  outline: none;
+}
+
+.text:focus {
+  border-color: var(--accent);
+}
+
+.meta {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
+.count {
+  color: var(--text-muted);
+  font: 12px var(--font-mono);
+}

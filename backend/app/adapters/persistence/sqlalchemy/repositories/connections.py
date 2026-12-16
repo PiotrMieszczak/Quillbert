@@ -58,6 +58,7 @@ class SqlConnectionRepo:
             row.url = connection.url
             row.sealed_token = connection.sealed_token
             row.tools = list(connection.tools)
+            row.description = connection.description
 
     def remove(self, owner_id: str, connection_id: int) -> Connection | None:
         found = self.get(owner_id, connection_id)

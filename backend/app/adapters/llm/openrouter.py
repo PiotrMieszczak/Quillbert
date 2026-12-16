@@ -4,11 +4,11 @@ from collections.abc import Collection, Generator, Sequence
 
 import httpx
 
-from app.adapters.llm.prompts import look, profile, quillbert
+from app.adapters.llm.prompts import look, profile, quillbert, route
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
 from app.domain.sheets import Sheet
-from app.ports.llm import LLMError, Profile, ToolCall, Usage
+from app.ports.llm import LLMError, Pick, Profile, SourceCard, ToolCall, Usage
 from app.ports.search import Hit
 
 logger = logging.getLogger(__name__)
@@ -100,11 +100,12 @@ class OpenRouterChat:
         mode: Mode,
         history: Sequence[Message],
         hits: Sequence[Hit],
+        style_guide: str | None = None,
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
-        messages, _ = quillbert.compose(history, hits)
+        messages, _ = quillbert.compose(history, hits, style_guide)
         body: dict = {
             "model": self.model,
             "messages": messages,
@@ -188,6 +189,50 @@ class OpenRouterChat:
             cost_usd=usage.get("cost"),
             finish_reason=finish_reason,
         )
+
+    def route(
+        self, *, question: str, sources: Sequence[SourceCard], timeout_s: float
+    ) -> list[Pick]:
+        """One short, non-streaming call that picks sources (ADR-0035)."""
+        body = {
+            "model": self.model,
+            "messages": route.compose(question, sources),
+            "temperature": route.TEMPERATURE,
+            # Room for low-effort thinking plus a few picks.
+            "max_tokens": 1024,
+            "response_format": {"type": "json_object"},
+            "usage": {"include": True},
+            "provider": self._provider,
+        }
+        if self._reasoning_effort:
+            body["reasoning"] = {"effort": self._reasoning_effort}
+        try:
+            response = self._client.post(
+                URL,
+                json=body,
+                headers=self._headers,
+                timeout=httpx.Timeout(timeout_s, connect=min(timeout_s, 3)),
+            )
+            if response.status_code != 200:
+                raise LLMError(
+                    f"OpenRouter route: HTTP {response.status_code} "
+                    f"{_error_message(response.content)}"
+                )
+            data = response.json()
+            text = data["choices"][0]["message"]["content"] or ""
+            picks = route.parse(text, sources)
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMError(f"OpenRouter route: {type(exc).__name__}") from exc
+        usage = data.get("usage") or {}
+        # Not on the message trace (ADR-0035 NEG-001): logged only.
+        logger.info(
+            "routing picked %d of %d sources, %s tokens, cost %s",
+            len(picks),
+            len(sources),
+            usage.get("total_tokens"),
+            usage.get("cost"),
+        )
+        return picks
 
 
 def _error_message(body: bytes) -> str:

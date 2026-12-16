@@ -19,6 +19,8 @@ dependencies = [
   "httpx>=0.28",
   "python-multipart>=0.0.20",
   "ag-ui-protocol>=1.0",
+  # Re-encodes avatars to WebP, which also drops EXIF (#190).
+  "pillow>=11",
 ]
 
 [project.optional-dependencies]

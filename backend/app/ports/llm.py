@@ -47,6 +47,24 @@ class Profile:
         return reply.strip().lower().startswith(self.refusal.rstrip(".").lower())
 
 
+@dataclass(frozen=True)
+class SourceCard:
+    """A connected source as the router sees it (ADR-0035 decision 3): text we or the
+    GM wrote, never a server's own tool text."""
+
+    key: str
+    name: str
+    description: str
+
+
+@dataclass(frozen=True)
+class Pick:
+    """A source the router chose, and the short query to send it."""
+
+    key: str
+    query: str
+
+
 def source_labels(hits: Sequence[Hit]) -> dict[str, Hit]:
     """The ids the model is shown, S1.. in rank order. The map stays on the server."""
     return {f"S{n}": hit for n, hit in enumerate(hits, 1)}
@@ -70,15 +88,25 @@ class LLMProvider(Protocol):
         mode: Mode,
         history: Sequence[Message],
         hits: Sequence[Hit],
+        style_guide: str | None = None,
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         """Yield text deltas, then any tool calls, then one Usage. Prompting and
         grounding belong to the adapter; `history` ends with the question and `hits`
-        may be empty. `tools` names the UI tools the model may call; the adapter
-        writes their schemas and ignores a name it has none for. `sheet` is the
-        campaign system's character sheet, which a draft's stats follow.
+        may be empty. `style_guide` is the campaign owner's (ADR-0026), placed after
+        the prompt. `tools` names the UI tools the model may call; the adapter writes
+        their schemas and ignores a name it has none for. `sheet` is the campaign
+        system's character sheet, which a draft's stats follow.
         `session_id` groups one conversation's calls at the provider. Raises
         LLMError. Closing the generator abandons the upstream call."""
+        ...
+
+    def route(
+        self, *, question: str, sources: Sequence[SourceCard], timeout_s: float
+    ) -> list[Pick]:
+        """The sources worth asking for `question`, possibly none (ADR-0035). Sees
+        the question and the cards only. Raises LLMError on a failed or unreadable
+        reply, or past `timeout_s`."""
         ...

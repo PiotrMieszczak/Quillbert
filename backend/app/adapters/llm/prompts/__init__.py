@@ -1,4 +1,4 @@
-from app.adapters.llm.prompts import quillbert
+from app.adapters.llm.prompts import quillbert, route
 from app.domain.assistant import Mode
 from app.ports.llm import Profile
 
@@ -9,4 +9,4 @@ def profile(mode: Mode) -> Profile:
     return Profile(quillbert.PROMPT_ID, quillbert.VERSION, quillbert.REFUSAL)
 
 
-__all__ = ["profile", "quillbert"]
+__all__ = ["profile", "quillbert", "route"]
