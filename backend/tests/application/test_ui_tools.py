@@ -1,15 +1,19 @@
 import json
 
 from app.adapters.llm.fake import FakeLLM
+from app.adapters.llm.prompts.tools import schemas
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.application.assistant import ListMessages, RunAssistantTurn, StartConversation
 from app.application.assistant.tools import (
     draft_name,
+    fit_draft,
     offered,
     source_labels_in,
 )
 from app.application.dto import TurnCited, TurnFinished, TurnToolCall
+from app.composition import UseCases
 from app.domain.assistant import Mode
+from app.domain.sheets import Sheet
 from app.ports.llm import ToolCall
 from tests.conftest import index_document
 
@@ -102,3 +106,98 @@ def test_a_tool_the_browser_did_not_offer_is_never_emitted(
     (call,) = fake_llm.calls
     assert call.tools == ()
     assert not any(isinstance(event, TurnToolCall) for event in events)
+
+
+SHEET = {
+    "sections": [
+        {
+            "key": "characteristics",
+            "label": "Characteristics",
+            "fields": [
+                {"key": "STR", "label": "Strength", "type": "int", "min": 0, "max": 15}
+            ],
+        }
+    ]
+}
+
+
+def test_the_draft_offers_the_systems_sheet_and_keeps_only_stats_that_fit(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    sheet = Sheet.model_validate(SHEET)
+    use_cases.save_sheet.execute(
+        system_id="traveller-2e", sheet=sheet, saved_by="admin"
+    )
+    fake_llm.tool_calls = [
+        ToolCall(
+            "call-1",
+            DRAFT,
+            _args(
+                name="Selma Varde",
+                stats={"characteristics": {"STR": 7}, "luck": {"LCK": 3}},
+            ),
+        )
+    ]
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    events = list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Create Selma Varde as an NPC",
+            system_id="traveller-2e",
+            tools=[DRAFT],
+        )
+    )
+
+    assert fake_llm.calls[0].sheet == sheet
+    (draft,) = [event for event in events if isinstance(event, TurnToolCall)]
+    assert json.loads(draft.arguments)["stats"] == {"characteristics": {"STR": 7}}
+
+
+def test_stats_are_dropped_without_a_sheet() -> None:
+    arguments = _args(name="Selma", stats={"a": {"b": 1}}, sources={"stats": ["S1"]})
+    assert json.loads(fit_draft(arguments, None)) == {"name": "Selma", "sources": {}}
+    assert fit_draft("not json", None) == "not json"
+
+
+def test_the_stats_schema_follows_the_sheet() -> None:
+    (schema,) = schemas(["open_character_draft"], Sheet.model_validate(SHEET))
+    stats = schema["function"]["parameters"]["properties"]["stats"]
+    strength = stats["properties"]["characteristics"]["properties"]["STR"]
+    assert strength == {
+        "type": "integer",
+        "description": "Strength",
+        "minimum": 0,
+        "maximum": 15,
+    }
+    # The shared schema is not changed for the next campaign.
+    (plain,) = schemas(["open_character_draft"], None)
+    assert "stats" not in plain["function"]["parameters"]["properties"]
+
+
+def test_a_draft_asked_over_two_turns_still_searches_the_first_ask(
+    use_cases: UseCases, document_repo: InMemoryDocumentRepo, fake_llm: FakeLLM
+) -> None:
+    index_document(
+        document_repo, "ashfall", "Kessler.pdf", "Kessler station docks at dawn."
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(content: str, tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content=content,
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    ask("A new NPC who works at Kessler station", [DRAFT])
+    assert "Kessler station docks" in ask("Grumpy, and yes to a portrait", [DRAFT])
+    assert "Kessler station docks" not in ask("Grumpy, and yes to a portrait", [])

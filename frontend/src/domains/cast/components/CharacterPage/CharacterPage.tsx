@@ -9,9 +9,10 @@ import {
   usePortrait,
 } from "../../api/characters";
 import { useSheet } from "../../api/sheets";
-import { DRAFT_FIELD_LABELS, type AssistantDraft } from "../../model/assistantDraft";
-import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft } from "../../model/types";
+import type { AssistantDraft } from "../../model/assistantDraft";
+import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft, type Sheet } from "../../model/types";
 import { errorMessage, Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
+import { DraftFields } from "../DraftCard";
 import { StatBlock } from "../StatBlock";
 import styles from "./CharacterPage.module.css";
 
@@ -178,7 +179,7 @@ export function CharacterPage(props: CharacterPageProps) {
               {
                 key: "drafted",
                 label: "From Quillbert",
-                content: <DraftSources sources={assistantDraft.sources} />,
+                content: <DraftSources drafted={assistantDraft} sheet={sheet.data} />,
               },
             ]
           : []),
@@ -253,21 +254,11 @@ export function CharacterPage(props: CharacterPageProps) {
 }
 
 /** Where each field Quillbert filled came from, or that it is Quillbert's own idea (AC-014). */
-function DraftSources({ sources }: { sources: AssistantDraft["sources"] }) {
-  const fields = Object.entries(sources) as [keyof typeof DRAFT_FIELD_LABELS, string[]][];
+function DraftSources({ drafted, sheet }: { drafted: AssistantDraft; sheet: Sheet | null | undefined }) {
   return (
     <Panel title="From Quillbert" note="Not saved yet">
-      <p className={styles.note}>Check each field against its source, edit what is wrong, then create it.</p>
-      <dl className={styles.sources}>
-        {fields.map(([field, names]) => (
-          <div key={field} className={styles.source}>
-            <dt>{DRAFT_FIELD_LABELS[field]}</dt>
-            <dd className={names.length ? undefined : styles.idea}>
-              {names.length ? names.join(" · ") : "✦ Idea — not from your material"}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <p className={styles.note}>What Quillbert proposed and where each part came from. Check it, edit what is wrong, then create it.</p>
+      <DraftFields drafted={drafted} sheet={sheet} />
     </Panel>
   );
 }

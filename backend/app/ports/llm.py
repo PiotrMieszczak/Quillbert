@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from app.domain.assistant import Message, Mode
+from app.domain.sheets import Sheet
 from app.ports.search import Hit
 
 
@@ -64,11 +65,13 @@ class LLMProvider(Protocol):
         hits: Sequence[Hit],
         session_id: str | None = None,
         tools: Collection[str] = (),
+        sheet: Sheet | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         """Yield text deltas, then any tool calls, then one Usage. Prompting and
         grounding belong to the adapter; `history` ends with the question and `hits`
         may be empty. `tools` names the UI tools the model may call; the adapter
-        writes their schemas and ignores a name it has none for. `session_id` groups
-        one conversation's calls at the provider. Raises LLMError. Closing the
-        generator abandons the upstream call."""
+        writes their schemas and ignores a name it has none for. `sheet` is the
+        campaign system's character sheet, which a draft's stats follow.
+        `session_id` groups one conversation's calls at the provider. Raises
+        LLMError. Closing the generator abandons the upstream call."""
         ...

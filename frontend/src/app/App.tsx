@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ComponentType } from "react";
 import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
-import { clearDraft, CreatedCard, showCharacter } from "../domains/cast";
+import { clearDraft, showCharacter } from "../domains/cast";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -13,6 +13,7 @@ import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { AmbientCanvas } from "./ambient";
 import { assistantTools } from "./assistantTools";
+import { DraftReply } from "./DraftReply";
 import { WorkspaceShell } from "./shell";
 
 // shortcut: view and campaign live in state, not the URL; React Router replaces this in #7.
@@ -44,10 +45,7 @@ function Screen() {
   const queryClient = useQueryClient();
   // Stable per campaign, so a reply in flight keeps the same runner.
   const campaignId = campaign?.id ?? null;
-  const runTool = useMemo(
-    () => assistantTools(campaignId, (isPlayer) => setView(isPlayer ? "players" : "npcs")),
-    [campaignId],
-  );
+  const runTool = useMemo(() => assistantTools(campaignId), [campaignId]);
   if (!ready) return null;
   // A reset link signs the user in; keep them on the form until they pick a new password.
   if (!session || recovering) return <Login />;
@@ -88,11 +86,19 @@ function Screen() {
         setFocus({ at: Date.now() });
       }}
       onTool={runTool}
-      replyExtra={(message) => (
-        <CreatedCard
-          campaignId={campaign.id}
+      replyExtra={(message, leave) => (
+        <DraftReply
+          campaign={campaign}
           messageId={message.id}
-          onOpen={(id, isPlayer) => showCharacter(id, isPlayer) && setView(isPlayer ? "players" : "npcs")}
+          onShowList={(isPlayer) => {
+            leave();
+            setView(isPlayer ? "players" : "npcs");
+          }}
+          onOpen={(id, isPlayer) => {
+            if (!showCharacter(id, isPlayer)) return;
+            leave();
+            setView(isPlayer ? "players" : "npcs");
+          }}
         />
       )}
     >

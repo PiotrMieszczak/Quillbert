@@ -471,12 +471,19 @@ data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
 ```
 
 Fields: `name` (required), `isPlayer`, `role`, `relationship`, `location`, `disposition`,
-`bio`, `quote`, and for a player character `playerName`, `class`, `race`, `background`. `sources` maps each filled field to the `S` labels it came from; the server
+`bio`, `quote`, `portrait` (the GM wants a portrait), `stats`, and for a player character `playerName`, `class`, `race`, `background`. `stats` is offered only when the
+campaign's system has a sheet, with the sheet's sections and fields as its schema; the
+server keeps only the values the sheet accepts, and drops `stats` when there is no sheet.
+When a draft is asked over several turns, the search also runs on the GM's previous
+message. `sources` maps each filled field to the `S` labels it came from; the server
 resolves them like labels in text, so they arrive as `dm.citation` events, and a label it
 never showed is dropped. A filled field with no resolved source is the model's idea and the
-page marks it so. One draft per reply. The browser checks the arguments, opens the NPC page
-(or the party page for a player character) with the draft unsaved, and refuses while a record page with unsaved edits is open. The GM
-saves through the ordinary `POST /campaigns/{cid}/characters`; there is no assistant write
+card marks it so. One draft per reply. The browser checks the arguments and shows the
+draft as a card under the reply: every field with its value and its source (file, page,
+heading) or an Idea mark, the stats, and Create, Edit on page and Discard. Edit on page
+opens the NPC page (or the party page for a player character) with the draft unsaved, and
+refuses while a record page with unsaved edits is open. Create, on the card or the page,
+is the ordinary `POST /campaigns/{cid}/characters`; there is no assistant write
 path. The stored message's `toolLabel` gains ` · Drafted <name>`. Once the GM creates the
 character, the reply shows a card with the saved name, role, portrait and the start of the
 bio, read from `GET /campaigns/{cid}/characters/{id}`; the link between reply and character

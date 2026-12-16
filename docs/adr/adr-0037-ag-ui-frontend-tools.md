@@ -1,5 +1,5 @@
 ---
-title: "ADR-0037: AG-UI frontend tools; a draft opens on the record's page"
+title: "ADR-0037: AG-UI frontend tools; a draft shows as a card in the chat"
 status: "Proposed"
 date: "2026-12-16"
 authors: "Piotr Mieszczak"
@@ -8,7 +8,7 @@ supersedes: ""
 superseded_by: ""
 ---
 
-# ADR-0037: AG-UI frontend tools; a draft opens on the record's page
+# ADR-0037: AG-UI frontend tools; a draft shows as a card in the chat
 
 ## Status
 
@@ -24,8 +24,9 @@ Partly replaces [ADR-0009](adr-0009-ag-ui-protocol.md) (its "streaming only" sco
   the last user message of the AG-UI run input (#164, #166).
 - **CON-002**: [ADR-0011](adr-0011-assistant-tools.md) already allows extract-and-propose
   from indexed chunks, on request, with the GM committing. It pictured the draft as a
-  form inside a chat bubble; the design has no such form, and the NPC page already has a
-  full one.
+  form inside a chat bubble. A first build opened the draft on the NPC page instead; the
+  GM tried it on the real model and asked for the draft in the chat (2026-12-16). The
+  same run showed empty bio, quote and stats, and a placeholder name.
 - **CON-003**: [ADR-0009](adr-0009-ag-ui-protocol.md) adopted AG-UI for streaming only.
   AG-UI's frontend tools fit this case: the client declares tools in the run input, the
   agent streams a call, and the client runs it.
@@ -39,8 +40,8 @@ Partly replaces [ADR-0009](adr-0009-ag-ui-protocol.md) (its "streaming only" sco
 ## Decision
 
 **The browser offers named UI tools through AG-UI; the model may call them; the browser
-runs them. The first, `open_character_draft`, opens the NPC page, or the party page for a
-player character, with a filled form that the GM saves or discards.**
+runs them. The first, `open_character_draft`, shows a draft card under the reply that the
+GM creates, edits on the NPC or party page, or discards.**
 
 1. **Names, not schemas, come from the client.** The server keeps an allowlist of UI tool
    names and their schemas. A tool in the run input whose name is on the list is offered
@@ -53,30 +54,39 @@ player character, with a filled form that the GM saves or discards.**
    (#168); this ADR does not need it.
 4. **One draft per turn.** Only the first `open_character_draft` call in a reply is
    emitted; the rest are dropped and logged.
-5. **The draft opens on the real page.** The NPC or party page opens in its create state with the
-   fields filled. Nothing is saved until the GM clicks Create, which calls the ordinary
-   `POST /characters` (ADR-0011 IMP-005). The proposal rule stands; only where the draft
-   is shown changes.
+5. **The draft is a card in the chat (AG-UI generative UI).** It shows every field with
+   its value and source, the stats, and Create, Edit on page and Discard. Edit on page
+   opens the NPC or party page in its create state with the fields filled. Nothing is
+   saved until the GM clicks Create, on the card or the page, which calls the ordinary
+   `POST /characters` (ADR-0011 IMP-005). The proposal rule stands.
 6. **Never over unsaved work.** If a record page with unsaved edits is open, the tool
    changes nothing and the chat says why.
 7. **Sources per field.** The call carries the `S` labels each field came from. The server
    resolves them as it resolves labels in text, so they become the reply's citations, and
-   a label it did not show is dropped. The page lists each filled field with its source,
+   a label it did not show is dropped. The card lists each filled field with its source,
    or marks it as not from the material (AC-014, ADR-0026). GM notes are never filled.
 8. **Bad calls are visible and inert.** An unknown tool or arguments that fail the
    schema show an error in the chat and open nothing.
 9. **The record of the turn.** The stored reply keeps its text and citations; the chip
    label gains "Drafted <name>". The draft itself is not stored (ADR-0011 IMP-004).
-10. **What was created shows in the chat.** After Create, the reply that drafted the
-    character shows a card read from the saved record: name, role, portrait, the start of
-    the bio, and a link to open it. The link between reply and record is browser state.
+10. **What was created shows in the chat.** After Create, the draft card becomes a card
+    read from the saved record: name, role, portrait, the start of the bio, and a link
+    to open it. The link between reply and record is browser state.
+11. **Stats follow the system's sheet.** When the campaign's system has a sheet
+    (ADR-0030), the tool's `stats` property is built from it. The model takes stats from
+    the Sources, or suggests them from the character's occupation as ideas. The server
+    keeps only values the sheet accepts, so Create never fails on a suggestion.
+12. **A new character starts with questions.** For a character the Sources do not hold,
+    the model first asks what they do, where they fit and whether to make a portrait,
+    then drafts from the campaign's notes. Every field is filled; invented ones are ideas.
+    The portrait answer is carried as `portrait`; generating one waits for ADR-0036.
 
 ## Consequences
 
 ### Positive
 
-- **POS-001**: The GM's ask works with the form they already know, and the GM still
-  commits (BND-007).
+- **POS-001**: The GM reviews and creates the draft where they asked for it, the full
+  form is one click away, and the GM still commits (BND-007).
 - **POS-002**: Tool prompt text stays server-written (CON-005), so the browser cannot
   steer the model through a tool description.
 - **POS-003**: No new write path and no new table.
@@ -89,14 +99,17 @@ player character, with a filled form that the GM saves or discards.**
   prompt version and needs the provenance eval rerun.
 - **NEG-003**: The draft lives in browser state only. A reload before Create loses it, and
   after a reload the created-character card no longer shows under its reply.
+- **NEG-004**: A turn that may draft searches twice when the GM answered a question, which
+  costs one more embedding call.
 
 ## Alternatives Considered
 
-### Draft form inside the chat
+### Draft only on the record's page
 
-- **ALT-001**: **Description**: As ADR-0011 pictured: render the NPC fields in a bubble.
-- **ALT-002**: **Rejection Reason**: A second NPC form to build and keep in step with the
-  page, in a 360 px panel. The page form already validates and saves.
+- **ALT-001**: **Description**: Open the NPC page with the filled form; no card in chat.
+- **ALT-002**: **Rejection Reason**: Built first and tried on the real model: the GM lost
+  the conversation's context and wanted to review the draft where they asked for it.
+  The page stays one click away (Edit on page), so no second form is built.
 
 ### Server-run proposal tool
 

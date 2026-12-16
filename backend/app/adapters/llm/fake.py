@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from app.adapters.llm.prompts import profile, quillbert
 from app.domain.assistant import Message, Mode
+from app.domain.sheets import Sheet
 from app.ports.llm import Profile, ToolCall, Usage
 from app.ports.search import Hit
 
@@ -12,6 +13,7 @@ class Call:
     mode: Mode
     messages: list[dict[str, str]]
     tools: tuple[str, ...] = ()
+    sheet: Sheet | None = None
 
 
 class FakeLLM:
@@ -36,9 +38,10 @@ class FakeLLM:
         hits: Sequence[Hit],
         session_id: str | None = None,
         tools: Collection[str] = (),
+        sheet: Sheet | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(history, hits)
-        self.calls.append(Call(mode, messages, tuple(sorted(tools))))
+        self.calls.append(Call(mode, messages, tuple(sorted(tools)), sheet))
         yield "Scripted reply from your sources "
         yield "[S1]."
         for call in self.tool_calls:

@@ -5,8 +5,9 @@ from collections.abc import Collection, Generator, Sequence
 import httpx
 
 from app.adapters.llm.prompts import profile, quillbert
-from app.adapters.llm.prompts.tools import SCHEMAS
+from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
+from app.domain.sheets import Sheet
 from app.ports.llm import LLMError, Profile, ToolCall, Usage
 from app.ports.search import Hit
 
@@ -72,6 +73,7 @@ class OpenRouterChat:
         hits: Sequence[Hit],
         session_id: str | None = None,
         tools: Collection[str] = (),
+        sheet: Sheet | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(history, hits)
         body: dict = {
@@ -82,7 +84,7 @@ class OpenRouterChat:
             "usage": {"include": True},
             "provider": self._provider,
         }
-        offered = [SCHEMAS[name] for name in sorted(tools) if name in SCHEMAS]
+        offered = schemas(sorted(tools), sheet)
         if offered:
             # Server-written schemas only (ADR-0037); require_parameters makes an
             # endpoint without tool support an error, not a silent strip.

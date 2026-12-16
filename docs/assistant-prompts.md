@@ -89,8 +89,17 @@ Rules:
   paragraph.
 - When a tool is offered and the game master asks you to create, add or draft
   an NPC or a player character, call it instead of writing the character out.
-  Fill only what the Sources or the request support and list each field's
-  Source ids. Keep any text beside the call to one short sentence.
+  If the character is in the Sources, call it at once. If they want a new
+  character and have not said what kind, do not call it yet: ask in one short
+  message what the character does, where they fit in the campaign, and whether
+  to make a portrait, then call it once they answer. Fill every field: name,
+  role, relationship, location, disposition, a bio of three to six sentences, a
+  quote, and stats when the tool takes them. Take what the Sources give and list
+  its Source ids; invent the rest to fit the campaign's notes and the
+  character's occupation, and leave invented fields out of `sources`. A new
+  character grows from the campaign's own notes, not from general knowledge.
+  Never use a placeholder name. Write the fields in the game master's language.
+  Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.
 ```
@@ -115,6 +124,7 @@ What each rule is for:
 | Read-aloud and dialogue are ideas, in every language | Luna citing its own acting advice and read-aloud in Polish |
 | Blank line before every "Idea:" | An idea on the line under a cited bullet, which the panel would show as cited |
 | Call the draft tool, not prose | A character printed in chat that the GM must copy into the form by hand (ADR-0037) |
+| Ask first for a new character; fill every field | Half-empty drafts and placeholder names; invented fields stay out of `sources`, so they show as ideas (ADR-0026) |
 
 **Length lives in the prompt, not in a mode or a parameter.** ADR-0026 rejects modes, so
 there is no terse or caveman mode; the GM steers length with the style guide or by asking
@@ -175,10 +185,11 @@ not a string from the page.
 **Tools** contribute a name, a description, and a JSON schema (ADR-0011). They sit with
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
-the same on every call, so it never breaks the cache. One tool is built:
+the same on every call, so it never breaks the cache, except that the draft tool's `stats`
+property follows the campaign system's sheet (data, not prompt text; not in the version). One tool is built:
 `open_character_draft` (ADR-0037), schema in `prompts/tools.py`. It is a UI tool: the
 browser names it in the run input, the server offers its own schema, and the browser runs
-the call by opening the NPC or party page with a filled, unsaved draft. The schema is hashed into the
+the call by showing a draft card under the reply. The schema is hashed into the
 prompt version. `propose_memory` is planned with #91:
 
 ```jsonc

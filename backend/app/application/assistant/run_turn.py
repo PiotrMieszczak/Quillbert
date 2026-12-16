@@ -10,6 +10,7 @@ from app.application.assistant.external import ExternalSources
 from app.application.assistant.tools import (
     OPEN_CHARACTER_DRAFT,
     draft_name,
+    fit_draft,
     offered,
     source_labels_in,
 )
@@ -30,7 +31,7 @@ from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
 from app.ports.embeddings import Embedder, EmbeddingUnavailable
 from app.ports.llm import LLMError, LLMProvider, ToolCall, Usage, source_labels
-from app.ports.repositories import ConversationRepo
+from app.ports.repositories import ConversationRepo, SheetRepo
 from app.ports.search import ChunkSearch, Hit
 
 logger = logging.getLogger(__name__)
@@ -74,6 +75,7 @@ class RunAssistantTurn:
         top_k: int = 6,
         history_messages: int = 6,
         external: ExternalSources | None = None,
+        sheets: SheetRepo | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -83,6 +85,7 @@ class RunAssistantTurn:
         self._top_k = top_k
         self._history_messages = history_messages
         self._external = external
+        self._sheets = sheets
 
     def execute(
         self,
@@ -161,9 +164,28 @@ class RunAssistantTurn:
             history = history[1:]
 
         hits = self._search.search(*reach, text, self._query_vector(text), self._top_k)
+        earlier = self._earlier_ask(history)
+        if tools and earlier:
+            # A draft is often asked over turns ("a new NPC" -> "a smuggler on
+            # Paal"): the earlier ask still says what to search for.
+            more = f"{earlier}\n{text}"
+            hits = _fuse(
+                [
+                    hits,
+                    self._search.search(
+                        *reach, more, self._query_vector(more), self._top_k
+                    ),
+                ],
+                self._top_k,
+            )
         documents = len({hit.document_id for hit in hits})
         searched = f"Searched {_plural(documents, 'document')}"
-        campaign_id, owner_id, _ = reach
+        campaign_id, owner_id, system_id = reach
+        sheet = (
+            self._sheets.get(system_id)
+            if tools and self._sheets is not None and system_id is not None
+            else None
+        )
         if self._external is not None and owner_id is not None:
             # Only `text`, the GM's question, is sent (ADR-0031 decision 7).
             reached, missed = self._external.search(owner_id, campaign_id, text)
@@ -188,6 +210,7 @@ class RunAssistantTurn:
             hits=hits,
             session_id=f"conversation-{conversation_id}",
             tools=tools,
+            sheet=sheet,
         )
         with closing(deltas):
             for item in deltas:
@@ -200,7 +223,9 @@ class RunAssistantTurn:
                     if item.name not in tools or draft is not None:
                         logger.warning("dropped tool call %s", item.name)
                     else:
-                        draft = item
+                        draft = replace(
+                            item, arguments=fit_draft(item.arguments, sheet)
+                        )
                     continue
                 if first_token is None:
                     first_token = time.monotonic()
@@ -253,6 +278,12 @@ class RunAssistantTurn:
         yield TurnFinished(
             conversation_id=conversation_id, run_id=run_id, message_id=assistant_id
         )
+
+    @staticmethod
+    def _earlier_ask(history: list[Message]) -> str | None:
+        """The user message before the latest, when the window holds one."""
+        asks = [m.content for m in history if m.role is Role.USER]
+        return asks[-2] if len(asks) > 1 else None
 
     def _query_vector(self, text: str) -> list[float] | None:
         if self._embedder is None:

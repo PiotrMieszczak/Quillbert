@@ -125,3 +125,40 @@ def _check(fields: list[SheetField], values: Any, path: str) -> None:
                 raise StatsInvalid(f"{where} must be a list of at most {MAX_ROWS} rows")
             for index, row in enumerate(value):
                 _check(field.item_fields or [], row, f"{where}[{index}]")
+
+
+def fit_stats(sheet: Sheet, stats: Any) -> dict[str, Any]:
+    """What of a drafted `stats` fits the sheet: each value that would pass
+    `validate_stats` on its own, the rest dropped. A model's draft is a suggestion,
+    so one wrong value must not lose the others (ADR-0037)."""
+    if not isinstance(stats, dict):
+        return {}
+    fitted: dict[str, Any] = {}
+    for section in sheet.sections:
+        values = _fit(section.fields, stats.get(section.key))
+        if values:
+            fitted[section.key] = values
+    return fitted
+
+
+def _fit(fields: list[SheetField], values: Any) -> dict[str, Any]:
+    if not isinstance(values, dict):
+        return {}
+    kept: dict[str, Any] = {}
+    for field in fields:
+        value = values.get(field.key)
+        if value is None:
+            continue
+        if field.type == "list":
+            if not isinstance(value, list):
+                continue
+            rows = [_fit(field.item_fields or [], row) for row in value[:MAX_ROWS]]
+            if rows := [row for row in rows if row]:
+                kept[field.key] = rows
+            continue
+        try:
+            _check([field], {field.key: value}, "stats")
+        except StatsInvalid:
+            continue
+        kept[field.key] = value
+    return kept

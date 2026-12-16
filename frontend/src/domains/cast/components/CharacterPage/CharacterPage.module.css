@@ -4,28 +4,3 @@
   font-size: 13px;
 }
 
-.sources {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 0;
-}
-
-.source {
-  display: grid;
-  grid-template-columns: 110px 1fr;
-  gap: 12px;
-  font-size: 13px;
-}
-
-.source dt {
-  color: var(--text-muted);
-}
-
-.source dd {
-  margin: 0;
-}
-
-.idea {
-  color: var(--text-muted);
-  font: 500 11.5px var(--font-mono);
-}

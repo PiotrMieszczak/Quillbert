@@ -18,7 +18,8 @@ type WorkspaceShellProps = {
   /** Runs a UI tool Quillbert called (ADR-0037). */
   onTool: RunTool;
   /** What the panel shows under a stored reply. */
-  replyExtra?: (message: Message) => ReactNode;
+  /** Shown under a reply; `leave` closes the panel on a phone before the reply opens a page. */
+  replyExtra?: (message: Message, leave: () => void) => ReactNode;
   children: ReactNode;
 };
 
@@ -92,13 +93,15 @@ export function WorkspaceShell({
               if (mob) closePanel();
               onAddDocuments();
             }}
-            replyExtra={replyExtra}
-            onTool={(call, citations) => {
-              const result = onTool(call, citations);
-              // On a phone the sheet covers the page the draft opened on.
-              if (mob && !result.failed) closePanel();
-              return result;
-            }}
+            replyExtra={
+              replyExtra &&
+              ((message) =>
+                replyExtra(message, () => {
+                  // On a phone the sheet covers the page the reply opens.
+                  if (mob) closePanel();
+                }))
+            }
+            onTool={onTool}
           />
         </div>
       </aside>

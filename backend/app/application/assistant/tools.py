@@ -4,6 +4,8 @@ is not here is ignored; the Gateway writes the schema for each name."""
 import json
 import re
 
+from app.domain.sheets import Sheet, fit_stats
+
 OPEN_CHARACTER_DRAFT = "open_character_draft"
 
 UI_TOOLS = frozenset({OPEN_CHARACTER_DRAFT})
@@ -40,3 +42,23 @@ def draft_name(arguments: str) -> str | None:
     except (ValueError, AttributeError):
         return None
     return name.strip()[:120] if isinstance(name, str) and name.strip() else None
+
+
+def fit_draft(arguments: str, sheet: Sheet | None) -> str:
+    """The call's arguments with `stats` cut to what the system's sheet takes, or
+    dropped when there is no sheet, so Create never fails on a suggested value.
+    Malformed JSON passes through: the browser shows it as an error."""
+    try:
+        draft = json.loads(arguments)
+    except ValueError:
+        return arguments
+    if not isinstance(draft, dict) or "stats" not in draft:
+        return arguments
+    stats = fit_stats(sheet, draft["stats"]) if sheet is not None else {}
+    if stats:
+        draft["stats"] = stats
+    else:
+        del draft["stats"]
+        if isinstance(draft.get("sources"), dict):
+            draft["sources"].pop("stats", None)
+    return json.dumps(draft, ensure_ascii=False)

@@ -1,8 +1,14 @@
 """UI tool schemas the Gateway offers the model (ADR-0037).
 
 The browser names the tools it can run; the text and schema the model reads are only
-these, written here, never the browser's.
+these, written here, never the browser's. The campaign system's sheet, when one is
+saved, adds a `stats` property (ADR-0030); it is data an admin wrote, not prompt text.
 """
+
+import copy
+from typing import Any
+
+from app.domain.sheets import Sheet, SheetField
 
 # Fields a draft may fill, with the longest text the character form takes for each.
 _TEXT_FIELDS = {
@@ -20,20 +26,20 @@ _PROFILE_FIELDS = {
     "race": ("Race, species or homeworld in the game's terms.", 120),
     "background": ("Background in the game's terms.", 120),
 }
-DRAFT_FIELDS = (*_TEXT_FIELDS, *_PROFILE_FIELDS, "relationship")
+DRAFT_FIELDS = (*_TEXT_FIELDS, *_PROFILE_FIELDS, "relationship", "stats")
 
 OPEN_CHARACTER_DRAFT = {
     "type": "function",
     "function": {
         "name": "open_character_draft",
         "description": (
-            "Open the NPC page, or the party page for a player character, with a "
-            "new, unsaved character filled in, for the game master to edit and "
-            "save. Call it when the game master asks you to create, add or draft "
-            "an NPC or a player character. It saves nothing. One character per "
-            "call, and at most one call per reply. Fill only what the Sources or "
-            "the game master's request support, and say in `sources` which "
-            "Sources each field came from."
+            "Show the game master a draft card in the chat with a new, unsaved "
+            "NPC or player character, which they create, edit or discard. Call "
+            "it when the game master asks you to create, add or draft an NPC or "
+            "a player character. It saves nothing. One character per call, and "
+            "at most one call per reply. Fill every field you can. In `sources`, "
+            "list the Sources ids each field came from; leave out a field you "
+            "invented, so it shows as your idea."
         ),
         "parameters": {
             "type": "object",
@@ -63,6 +69,13 @@ OPEN_CHARACTER_DRAFT = {
                         "How they stand toward the party; neutral if unknown."
                     ),
                 },
+                "portrait": {
+                    "type": "boolean",
+                    "description": (
+                        "True when the game master wants a portrait made for "
+                        "this character."
+                    ),
+                },
                 "sources": {
                     "type": "object",
                     "description": (
@@ -84,3 +97,63 @@ OPEN_CHARACTER_DRAFT = {
 }
 
 SCHEMAS = {"open_character_draft": OPEN_CHARACTER_DRAFT}
+
+_STATS_TEXT = (
+    "The character's game statistics, on this system's sheet. Take them from the "
+    "Sources when they give them; otherwise suggest values that fit the "
+    "character's occupation and experience, and leave `stats` out of `sources`."
+)
+
+
+def _field_schema(field: SheetField) -> dict[str, Any]:
+    if field.type == "int":
+        schema: dict[str, Any] = {"type": "integer", "description": field.label}
+        if field.min is not None:
+            schema["minimum"] = field.min
+        if field.max is not None:
+            schema["maximum"] = field.max
+        return schema
+    if field.type == "text":
+        return {"type": "string", "description": field.label, "maxLength": 2000}
+    return {
+        "type": "array",
+        "description": field.label,
+        "items": _object(field.item_fields or []),
+    }
+
+
+def _object(fields: list[SheetField]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {field.key: _field_schema(field) for field in fields},
+        "additionalProperties": False,
+    }
+
+
+def stats_schema(sheet: Sheet) -> dict[str, Any]:
+    """The `stats` property for a sheet: `{section: {field: value}}`."""
+    return {
+        "type": "object",
+        "description": _STATS_TEXT,
+        "properties": {
+            section.key: {**_object(section.fields), "description": section.label}
+            for section in sheet.sections
+        },
+        "additionalProperties": False,
+    }
+
+
+def schemas(names: list[str], sheet: Sheet | None) -> list[dict[str, Any]]:
+    """The schemas for the offered names, the draft tool with the sheet's stats."""
+    offered = []
+    for name in names:
+        if name not in SCHEMAS:
+            continue
+        schema = SCHEMAS[name]
+        if name == "open_character_draft" and sheet is not None:
+            schema = copy.deepcopy(schema)
+            schema["function"]["parameters"]["properties"]["stats"] = stats_schema(
+                sheet
+            )
+        offered.append(schema)
+    return offered

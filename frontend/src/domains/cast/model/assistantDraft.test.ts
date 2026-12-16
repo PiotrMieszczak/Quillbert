@@ -75,3 +75,20 @@ describe("recordCreated and showCharacter", () => {
     expect(useDraftInbox.getState().show).toBeNull();
   });
 });
+
+describe("parseAssistantDraft stats and portrait", () => {
+  it("keeps the stats and the portrait wish; stats without a source are an idea", () => {
+    const parsed = parseAssistantDraft({ name: "Selma", portrait: true, stats: { skills: { skills: [{ name: "Pilot", level: 2 }] } } }, sourceName);
+    if ("error" in parsed) throw new Error(parsed.error);
+    expect(parsed.portrait).toBe(true);
+    expect(parsed.draft.stats).toEqual({ skills: { skills: [{ name: "Pilot", level: 2 }] } });
+    expect(parsed.sources.stats).toEqual([]);
+  });
+
+  it.each([
+    ["a portrait that is not a boolean", { name: "Selma", portrait: "yes" }],
+    ["stats that are not sections", { name: "Selma", stats: { STR: 7 } }],
+  ])("refuses %s", (_, args) => {
+    expect(parseAssistantDraft(args, sourceName)).toHaveProperty("error");
+  });
+});
