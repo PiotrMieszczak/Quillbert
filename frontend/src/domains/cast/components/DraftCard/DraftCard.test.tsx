@@ -12,6 +12,9 @@ vi.mock("../../api/characters", () => ({
   // The created card reads the saved record; this test stops at Create.
   useCharacter: () => ({ data: undefined }),
   usePortrait: () => ({ data: undefined }),
+  usePortraitPrompt: () => ({ data: undefined }),
+  generatePortrait: vi.fn(),
+  uploadPortrait: vi.fn(),
 }));
 vi.mock("../../api/sheets", () => ({ useSheet: () => ({ data: undefined }) }));
 
@@ -55,12 +58,14 @@ describe("DraftCard", () => {
 
   it("creates the character through the ordinary create call, and only on click", async () => {
     saveCharacter.mockResolvedValue({ id: "9" });
-    show({ name: "Selma Varde" });
+    show({ name: "Selma Varde", portrait: true });
     expect(saveCharacter).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Create Selma Varde" }));
     await vi.waitFor(() => expect(useDraftInbox.getState().created["57"]).toBe("9"));
     expect(saveCharacter).toHaveBeenCalledWith("c1", null, expect.objectContaining({ name: "Selma Varde" }));
     expect(useDraftInbox.getState().chat["57"]).toBeUndefined();
+    // The created card opens the portrait generator for it.
+    expect(useDraftInbox.getState().portraitAsked["57"]).toBe(true);
   });
 
   it("discards without saving", () => {

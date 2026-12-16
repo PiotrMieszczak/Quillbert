@@ -503,7 +503,9 @@ refuses while a record page with unsaved edits is open. Create, on the card or t
 is the ordinary `POST /campaigns/{cid}/characters`; there is no assistant write
 path. The stored message's `toolLabel` gains ` · Drafted <name>`. Once the GM creates the
 character, the reply shows a card with the saved name, role, portrait and the start of the
-bio, read from `GET /campaigns/{cid}/characters/{id}`; the link between reply and character
+bio, read from `GET /campaigns/{cid}/characters/{id}`. Without a portrait the card offers
+generated portraits (open at once when the draft had `portrait: true`) through the
+`…/portrait/prompt`, `…/portrait/generate` and `…/portrait` calls above; the link between reply and character
 lives in the browser for the session only.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls

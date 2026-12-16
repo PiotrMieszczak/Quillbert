@@ -85,7 +85,6 @@
 }
 
 .open {
-  align-self: flex-start;
   padding: 6px 12px;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-button);
@@ -98,4 +97,16 @@
 
 .open:hover {
   border-color: var(--border-hover);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.error {
+  margin: 0;
+  color: var(--rel-enemy);
+  font-size: 12.5px;
 }

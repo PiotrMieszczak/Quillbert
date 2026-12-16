@@ -80,7 +80,7 @@ export function DraftCard({ campaignId, systemId, messageId, onShowList, onOpen 
       <DraftFields drafted={drafted} sheet={sheet} skip={["name"]} />
       {drafted.portrait && (
         <p className={styles.note}>
-          You asked for a portrait. Generating one isn’t available yet; after Create you can upload one on the {kind}’s page.
+          You asked for a portrait. It is generated here once {draft.name} is created, from the saved fields.
         </p>
       )}
       {error && (

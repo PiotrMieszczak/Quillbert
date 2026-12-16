@@ -105,6 +105,8 @@ type DraftInbox = {
   incoming: (AssistantDraft & { at: number; campaignId: string; origin?: string }) | null;
   /** Characters created from a draft, by the chat message that drafted them. */
   created: Record<string, string>;
+  /** Created characters whose draft asked for a portrait, by the same chat message. */
+  portraitAsked: Record<string, boolean>;
   /** A character the chat asked the NPC page to show. */
   show: { id: string; isPlayer: boolean; at: number } | null;
   /** A record page with unsaved work is on screen; nothing may replace it. */
@@ -117,6 +119,7 @@ export const useDraftInbox = create<DraftInbox>((set) => ({
   chat: {},
   incoming: null,
   created: {},
+  portraitAsked: {},
   show: null,
   unsaved: false,
   setUnsaved: (unsaved) => set({ unsaved }),
@@ -146,8 +149,13 @@ export function offerDraft(draft: AssistantDraft, campaignId: string, origin?: s
 /** The drafted character was created: the chat message it came from can show it. */
 export function recordCreated(origin: string, characterId: string) {
   useDraftInbox.setState((state) => {
-    const { [origin]: _dropped, ...chat } = state.chat;
-    return { chat, created: { ...state.created, [origin]: characterId } };
+    const { [origin]: drafted, ...chat } = state.chat;
+    const asked = drafted?.portrait ?? (state.incoming?.origin === origin && state.incoming.portrait);
+    return {
+      chat,
+      created: { ...state.created, [origin]: characterId },
+      portraitAsked: { ...state.portraitAsked, [origin]: Boolean(asked) },
+    };
   });
 }
 
@@ -160,7 +168,7 @@ export function showCharacter(id: string, isPlayer: boolean): boolean {
 
 /** Drops a waiting draft and what was created, e.g. when the GM leaves the campaign. */
 export function clearDraft() {
-  useDraftInbox.setState({ chat: {}, incoming: null, show: null, created: {} });
+  useDraftInbox.setState({ chat: {}, incoming: null, show: null, created: {}, portraitAsked: {} });
 }
 
 type OpenRecord = { id: string | null; key: string | number; drafted?: NonNullable<DraftInbox["incoming"]> };

@@ -1,7 +1,10 @@
-import type { CSSProperties } from "react";
-import { useCharacter, usePortrait } from "../../api/characters";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState, type CSSProperties } from "react";
+import { charactersKey, uploadPortrait, useCharacter, usePortrait } from "../../api/characters";
 import { useDraftInbox } from "../../model/assistantDraft";
 import { RELATIONSHIP_TONE } from "../../model/types";
+import { PortraitGenerator } from "../PortraitGenerator";
+import { errorMessage } from "../RecordPage";
 import styles from "./CreatedCard.module.css";
 
 /** Longest bio shown on the card before it is cut at a word. */
@@ -13,13 +16,32 @@ function short(text: string) {
 }
 
 /** The NPC a chat reply drafted, once the GM created it (ADR-0037). Renders nothing until then.
- *  Reads the saved record, so it shows what the GM kept, not what Quillbert proposed. */
+ *  Reads the saved record, so it shows what the GM kept, not what Quillbert proposed. Without a
+ *  portrait it offers to generate one (ADR-0036), open at once if the GM asked for one. */
 export function CreatedCard(props: { campaignId: string; messageId: string; onOpen: (id: string, isPlayer: boolean) => void }) {
   const { campaignId, messageId, onOpen } = props;
   const id = useDraftInbox((state) => state.created[messageId] ?? null);
+  const asked = useDraftInbox((state) => state.portraitAsked[messageId] ?? false);
   const character = useCharacter(campaignId, id).data;
   const portrait = usePortrait(character?.portraitUrl ?? null).data;
+  const queryClient = useQueryClient();
+  // The generator opens by itself when the GM asked for a portrait in the chat (ADR-0037).
+  const [generating, setGenerating] = useState<boolean | null>(null);
+  const [error, setError] = useState<string | null>(null);
   if (!id || !character) return null;
+  const showGenerator = !character.portraitUrl && (generating ?? asked);
+
+  // A kept draft is uploaded with the AI-generated mark (ADR-0036); nothing is stored before.
+  const use = async (file: File) => {
+    setError(null);
+    try {
+      await uploadPortrait(campaignId, id, file, true);
+      await queryClient.invalidateQueries({ queryKey: charactersKey(campaignId) });
+      setGenerating(false);
+    } catch (failure) {
+      setError(`The portrait was not saved. ${errorMessage(failure)}`);
+    }
+  };
   return (
     <article className={styles.card} style={{ "--tone": RELATIONSHIP_TONE[character.relationship] } as CSSProperties} aria-label={`Created ${character.name}`}>
       <p className={styles.kicker}>✓ Created {character.isPlayer ? "player character" : "NPC"}</p>
@@ -36,9 +58,22 @@ export function CreatedCard(props: { campaignId: string; messageId: string; onOp
         </div>
       </div>
       {character.bio && <p className={styles.bio}>{short(character.bio)}</p>}
-      <button type="button" className={styles.open} onClick={() => onOpen(character.id, character.isPlayer)}>
-        Open {character.name}
-      </button>
+      {showGenerator && <PortraitGenerator campaignId={campaignId} characterId={id} onUse={(file) => void use(file)} />}
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+      <div className={styles.actions}>
+        <button type="button" className={styles.open} onClick={() => onOpen(character.id, character.isPlayer)}>
+          Open {character.name}
+        </button>
+        {!character.portraitUrl && !showGenerator && (
+          <button type="button" className={styles.open} onClick={() => setGenerating(true)}>
+            Generate portrait
+          </button>
+        )}
+      </div>
     </article>
   );
 }

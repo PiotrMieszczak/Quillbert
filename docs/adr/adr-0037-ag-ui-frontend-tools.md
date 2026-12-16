@@ -79,7 +79,8 @@ GM creates, edits on the NPC or party page, or discards.**
 12. **A new character starts with questions.** For a character the Sources do not hold,
     the model first asks what they do, where they fit and whether to make a portrait,
     then drafts from the campaign's notes. Every field is filled; invented ones are ideas.
-    The portrait answer is carried as `portrait`; generating one waits for ADR-0036.
+    The portrait answer is carried as `portrait`. After Create, the created card opens
+    the ADR-0036 generator for it (or offers it when not asked); only a kept draft is saved.
 
 ## Consequences
 
