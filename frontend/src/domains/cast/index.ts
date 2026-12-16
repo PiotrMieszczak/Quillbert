@@ -5,7 +5,9 @@ export type { Character, Faction, Relationship } from "./model/types";
 export {
   clearDraft,
   offerDraft,
+  draftOrigin,
   putInChat,
+  useReplyDrafts,
   parseAssistantDraft,
   showCharacter,
   useDraftInbox,

@@ -80,9 +80,12 @@ def test_the_browser_offered_draft_reaches_the_model_and_the_browser(
 
     (call,) = fake_llm.calls
     assert call.tools == (DRAFT,)
-    # One draft per turn, after the citations and before the run ends.
+    # Every draft of the turn, after the citations and before the run ends.
     drafts = [event for event in events if isinstance(event, TurnToolCall)]
-    assert drafts == [TurnToolCall("call-1", DRAFT, arguments)]
+    assert drafts == [
+        TurnToolCall("call-1", DRAFT, arguments),
+        TurnToolCall("call-2", DRAFT, _args(name="Tobias Rell")),
+    ]
     assert isinstance(events[events.index(drafts[0]) - 1], TurnCited)
     assert isinstance(events[-1], TurnFinished)
     # The text cites S1; the draft adds S2; S7 was never shown and is dropped.
@@ -92,7 +95,7 @@ def test_the_browser_offered_draft_reaches_the_model_and_the_browser(
     _, assistant = list_messages.execute(
         campaign_id="ashfall", conversation_id=conversation_id
     )
-    assert assistant.tool_label.endswith(" · Drafted Selma Varde")
+    assert assistant.tool_label.endswith(" · Drafted Selma Varde, Tobias Rell")
     assert [c.label for c in assistant.citations] == ["S1", "S2"]
 
 
@@ -201,3 +204,16 @@ def test_a_draft_asked_over_two_turns_still_searches_the_first_ask(
     ask("A new NPC who works at Kessler station", [DRAFT])
     assert "Kessler station docks" in ask("Grumpy, and yes to a portrait", [DRAFT])
     assert "Kessler station docks" not in ask("Grumpy, and yes to a portrait", [])
+
+
+def test_a_turn_drafts_at_most_ten_characters(
+    start: StartConversation, run_turn: RunAssistantTurn, fake_llm: FakeLLM
+) -> None:
+    fake_llm.tool_calls = [
+        ToolCall(f"call-{n}", DRAFT, _args(name=f"NPC {n}")) for n in range(12)
+    ]
+
+    _, events = _ask(run_turn, start, [DRAFT])
+
+    drafts = [event for event in events if isinstance(event, TurnToolCall)]
+    assert [draft.id for draft in drafts] == [f"call-{n}" for n in range(10)]

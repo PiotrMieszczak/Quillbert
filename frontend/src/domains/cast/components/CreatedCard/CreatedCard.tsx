@@ -18,10 +18,10 @@ function short(text: string) {
 /** The NPC a chat reply drafted, once the GM created it (ADR-0037). Renders nothing until then.
  *  Reads the saved record, so it shows what the GM kept, not what Quillbert proposed. Without a
  *  portrait it offers to generate one (ADR-0036), open at once if the GM asked for one. */
-export function CreatedCard(props: { campaignId: string; messageId: string; onOpen: (id: string, isPlayer: boolean) => void }) {
-  const { campaignId, messageId, onOpen } = props;
-  const id = useDraftInbox((state) => state.created[messageId] ?? null);
-  const asked = useDraftInbox((state) => state.portraitAsked[messageId] ?? false);
+export function CreatedCard(props: { campaignId: string; origin: string; onOpen: (id: string, isPlayer: boolean) => void }) {
+  const { campaignId, origin, onOpen } = props;
+  const id = useDraftInbox((state) => state.created[origin] ?? null);
+  const asked = useDraftInbox((state) => state.portraitAsked[origin] ?? false);
   const character = useCharacter(campaignId, id).data;
   const portrait = usePortrait(character?.portraitUrl ?? null).data;
   const queryClient = useQueryClient();

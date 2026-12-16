@@ -25,10 +25,10 @@ const names: Record<string, string> = { S1: "Paal.pdf, p. 4, â€œPort Authorityâ€
 function show(args: object) {
   const parsed = parseAssistantDraft(args, (label) => names[label]);
   if ("error" in parsed) throw new Error(parsed.error);
-  putInChat(parsed, "c1", "57");
+  putInChat(parsed, "c1", "57", "call_1");
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DraftCard campaignId="c1" systemId={undefined} messageId="57" onShowList={() => {}} onOpen={() => {}} />
+      <DraftCard campaignId="c1" systemId={undefined} origin="57/call_1" onShowList={() => {}} onOpen={() => {}} />
     </QueryClientProvider>,
   );
 }
@@ -61,11 +61,11 @@ describe("DraftCard", () => {
     show({ name: "Selma Varde", portrait: true });
     expect(saveCharacter).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Create Selma Varde" }));
-    await vi.waitFor(() => expect(useDraftInbox.getState().created["57"]).toBe("9"));
+    await vi.waitFor(() => expect(useDraftInbox.getState().created["57/call_1"]).toBe("9"));
     expect(saveCharacter).toHaveBeenCalledWith("c1", null, expect.objectContaining({ name: "Selma Varde" }));
-    expect(useDraftInbox.getState().chat["57"]).toBeUndefined();
+    expect(useDraftInbox.getState().chat["57/call_1"]).toBeUndefined();
     // The created card opens the portrait generator for it.
-    expect(useDraftInbox.getState().portraitAsked["57"]).toBe(true);
+    expect(useDraftInbox.getState().portraitAsked["57/call_1"]).toBe(true);
   });
 
   it("discards without saving", () => {

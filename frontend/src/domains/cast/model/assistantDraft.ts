@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { create } from "zustand";
+import { useShallow } from "zustand/react/shallow";
 import { emptyDraft, RELATIONSHIPS, type CharacterDraft, type Relationship, type Stats } from "./types";
 
 /** Fields Quillbert may fill, with the longest value the NPC form takes (ADR-0037). GM notes
@@ -98,9 +99,9 @@ function isStats(value: unknown): value is Stats {
 }
 
 type DraftInbox = {
-  /** Drafts shown as cards in the chat, by the reply that drafted them, until created or
-   *  discarded (ADR-0037). */
-  chat: Record<string, AssistantDraft & { campaignId: string }>;
+  /** Drafts shown as cards in the chat until created or discarded, keyed by origin: the reply's
+   *  message id and the call's id, "57/call_1" (ADR-0037). */
+  chat: Record<string, AssistantDraft & { campaignId: string; messageId: string }>;
   /** The draft the NPC page shows until it is created or closed. */
   incoming: (AssistantDraft & { at: number; campaignId: string; origin?: string }) | null;
   /** Characters created from a draft, by the chat message that drafted them. */
@@ -126,9 +127,23 @@ export const useDraftInbox = create<DraftInbox>((set) => ({
   clear: () => set({ incoming: null, show: null }),
 }));
 
+/** Where a drafted character came from: the reply and the tool call within it. */
+export const draftOrigin = (messageId: string, callId: string) => `${messageId}/${callId}`;
+
 /** Shows a draft as a card under the reply that drafted it. */
-export function putInChat(draft: AssistantDraft, campaignId: string, origin: string) {
-  useDraftInbox.setState((state) => ({ chat: { ...state.chat, [origin]: { ...draft, campaignId } } }));
+export function putInChat(draft: AssistantDraft, campaignId: string, messageId: string, callId: string) {
+  const origin = draftOrigin(messageId, callId);
+  useDraftInbox.setState((state) => ({ chat: { ...state.chat, [origin]: { ...draft, campaignId, messageId } } }));
+}
+
+/** The drafts and created characters under one reply, in the order they were drafted. */
+export function useReplyDrafts(messageId: string): string[] {
+  return useDraftInbox(
+    useShallow((state) => {
+      const prefix = `${messageId}/`;
+      return [...new Set([...Object.keys(state.chat), ...Object.keys(state.created)])].filter((origin) => origin.startsWith(prefix));
+    }),
+  );
 }
 
 /** Takes the draft card off a reply: it was discarded, or created. */

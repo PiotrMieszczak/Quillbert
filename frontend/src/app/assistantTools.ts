@@ -27,7 +27,8 @@ export function assistantTools(campaignId: string | null): RunTool {
     if ("error" in parsed) return { text: `Quillbert’s NPC draft couldn’t open: ${parsed.error}`, failed: true };
     if (!campaignId) return { text: "Open a campaign first.", failed: true };
     if (!call.messageId) return { text: "Quillbert’s draft arrived without its reply, so nothing opened. Ask again.", failed: true };
-    putInChat(parsed, campaignId, call.messageId);
-    return { text: `Drafted ${parsed.draft.name}. Nothing is saved until you click Create.`, failed: false };
+    // One card per call; a reply may draft several characters (ADR-0037).
+    putInChat(parsed, campaignId, call.messageId, call.id);
+    return { text: `Drafted ${parsed.draft.name}.`, failed: false };
   };
 }

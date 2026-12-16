@@ -25,7 +25,7 @@ afterEach(cleanup);
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CreatedCard campaignId="c1" messageId="57" onOpen={() => {}} />
+      <CreatedCard campaignId="c1" origin="57" onOpen={() => {}} />
     </QueryClientProvider>,
   );
 

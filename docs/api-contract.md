@@ -495,7 +495,7 @@ When a draft is asked over several turns, the search also runs on the GM's previ
 message. `sources` maps each filled field to the `S` labels it came from; the server
 resolves them like labels in text, so they arrive as `dm.citation` events, and a label it
 never showed is dropped. A filled field with no resolved source is the model's idea and the
-card marks it so. One draft per reply. The browser checks the arguments and shows the
+card marks it so. Up to ten drafts per reply, one call and one card each. The browser checks the arguments and shows the
 draft as a card under the reply: every field with its value and its source (file, page,
 heading) or an Idea mark, the stats, and Create, Edit on page and Discard. Edit on page
 opens the NPC page (or the party page for a player character) with the draft unsaved, and

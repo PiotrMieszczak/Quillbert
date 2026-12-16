@@ -52,8 +52,8 @@ GM creates, edits on the NPC or party page, or discards.**
 3. **A UI tool call ends the run.** The browser runs it when the run finishes. Returning
    its result into a following run, so the model can go on, arrives with chained steps
    (#168); this ADR does not need it.
-4. **One draft per turn.** Only the first `open_character_draft` call in a reply is
-   emitted; the rest are dropped and logged.
+4. **Up to ten drafts per turn.** A GM asking for several characters gets one call, and
+   one card, each. Calls past the tenth are dropped and logged.
 5. **The draft is a card in the chat (AG-UI generative UI).** It shows every field with
    its value and source, the stats, and Create, Edit on page and Discard. Edit on page
    opens the NPC or party page in its create state with the fields filled. Nothing is

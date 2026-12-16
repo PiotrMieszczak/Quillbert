@@ -1,5 +1,5 @@
 import { type Campaign, useSystems } from "../domains/campaign";
-import { DraftCard } from "../domains/cast";
+import { DraftCard, useReplyDrafts } from "../domains/cast";
 
 type DraftReplyProps = {
   campaign: Campaign;
@@ -8,9 +8,11 @@ type DraftReplyProps = {
   onOpen: (id: string, isPlayer: boolean) => void;
 };
 
-/** What a reply drafted, under the reply: the draft card, or the character once created. */
-export function DraftReply({ campaign, ...rest }: DraftReplyProps) {
+/** What a reply drafted, under the reply: a card per character, a draft or, once created, the
+ *  character (ADR-0037). */
+export function DraftReply({ campaign, messageId, ...rest }: DraftReplyProps) {
   // The campaign names its system; the sheet is keyed by the system's id.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
-  return <DraftCard campaignId={campaign.id} systemId={systemId} {...rest} />;
+  const origins = useReplyDrafts(messageId);
+  return origins.map((origin) => <DraftCard key={origin} campaignId={campaign.id} systemId={systemId} origin={origin} {...rest} />);
 }

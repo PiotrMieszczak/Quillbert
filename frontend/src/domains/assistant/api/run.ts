@@ -13,7 +13,7 @@ export type RunHandlers = {
   onRefused: () => void;
   /** The token ceiling cut the reply (`dm.truncated`). */
   onTruncated: () => void;
-  /** The reply called a UI tool; it runs once the run has finished. */
+  /** The reply called a UI tool; each call runs, in order, once the run has finished. */
   onToolCall: (call: ToolCall) => void;
   onError: (message: string) => void;
 };
@@ -32,7 +32,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
     let text = "";
     let failure: string | undefined;
     let finished = false;
-    let call: ToolCall | undefined;
+    const calls: ToolCall[] = [];
     try {
       const token = await accessToken();
       if (aborted) return;
@@ -46,10 +46,11 @@ export function sendMessage(campaignId: string, conversationId: number, content:
         { tools: UI_TOOLS },
         {
           onToolCallStartEvent: ({ event }) => {
-            if (event.toolCallName !== SEARCH_TOOL) call = { id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId };
+            if (event.toolCallName !== SEARCH_TOOL) calls.push({ id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId });
           },
           onToolCallArgsEvent: ({ event }) => {
-            if (call?.id === event.toolCallId) call.args += event.delta;
+            const call = calls.find((candidate) => candidate.id === event.toolCallId);
+            if (call) call.args += event.delta;
           },
           onTextMessageContentEvent: ({ event }) => {
             if (aborted) return;
@@ -75,7 +76,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
       );
       // The client resolves on RUN_ERROR and on a dropped stream; only the network failing rejects.
       if (!aborted && !finished) handlers.onError(failure ?? "The connection dropped before the reply finished.");
-      else if (!aborted && call) handlers.onToolCall(call);
+      else if (!aborted) calls.forEach((call) => handlers.onToolCall(call));
     } catch (error) {
       if (!aborted) handlers.onError(failure ?? (error instanceof Error ? error.message : "Something went wrong."));
     }

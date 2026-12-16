@@ -36,8 +36,9 @@ OPEN_CHARACTER_DRAFT = {
             "Show the game master a draft card in the chat with a new, unsaved "
             "NPC or player character, which they create, edit or discard. Call "
             "it when the game master asks you to create, add or draft an NPC or "
-            "a player character. It saves nothing. One character per call, and "
-            "at most one call per reply. Fill every field you can. In `sources`, "
+            "a player character. It saves nothing. One character per call; when "
+            "asked for several, call it once for each, up to ten in one reply. "
+            "Fill every field you can. In `sources`, "
             "list the Sources ids each field came from; leave out a field you "
             "invented, so it shows as your idea."
         ),

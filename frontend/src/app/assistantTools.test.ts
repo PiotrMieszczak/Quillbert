@@ -11,7 +11,7 @@ describe("assistantTools", () => {
   it("shows the draft as a card under its reply, with each source's page and heading", () => {
     const result = assistantTools("c1")(call('{"name": "Selma", "portrait": true, "sources": {"name": ["S1"]}}'), [citation]);
     expect(result).toEqual({ failed: false, text: expect.stringContaining("Drafted Selma") });
-    expect(useDraftInbox.getState().chat["57"]).toMatchObject({
+    expect(useDraftInbox.getState().chat["57/c1"]).toMatchObject({
       campaignId: "c1",
       portrait: true,
       sources: { name: ["Paal.pdf, p. 4, “Port Authority”"] },
@@ -23,7 +23,7 @@ describe("assistantTools", () => {
   it("drafts a player character with stats", () => {
     const args = '{"name": "Ilsa", "isPlayer": true, "class": "Scout", "stats": {"characteristics": {"STR": 7}}}';
     expect(assistantTools("c1")(call(args), [])).toMatchObject({ failed: false });
-    expect(useDraftInbox.getState().chat["57"]).toMatchObject({
+    expect(useDraftInbox.getState().chat["57/c1"]).toMatchObject({
       draft: { isPlayer: true, profile: { class: "Scout" }, stats: { characteristics: { STR: 7 } } },
       sources: { stats: [] },
     });
@@ -45,5 +45,15 @@ describe("assistantTools without a campaign", () => {
     useDraftInbox.setState({ chat: {} });
     expect(assistantTools(null)(call('{"name": "Selma"}'), [])).toMatchObject({ failed: true });
     expect(useDraftInbox.getState().chat).toEqual({});
+  });
+});
+
+describe("several drafts in one reply", () => {
+  it("gives each call its own card under the reply", () => {
+    useDraftInbox.setState({ chat: {} });
+    const run = assistantTools("c1");
+    run({ id: "a", name: "open_character_draft", args: '{"name": "Yae"}', messageId: "57" }, []);
+    run({ id: "b", name: "open_character_draft", args: '{"name": "Eihei"}', messageId: "57" }, []);
+    expect(Object.keys(useDraftInbox.getState().chat)).toEqual(["57/a", "57/b"]);
   });
 });

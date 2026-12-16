@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
+# Characters one reply may draft, one card each (ADR-0037 decision 4).
+MAX_DRAFTS = 10
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
 _RRF_K = 60
 
@@ -203,7 +205,7 @@ class RunAssistantTurn:
         # No hits still asks the model: it says the material is silent, and may
         # offer marked ideas (ADR-0026 decision 1).
         parts: list[str] = []
-        draft: ToolCall | None = None
+        drafts: list[ToolCall] = []
         deltas = self._llm.stream(
             mode=mode,
             history=history,
@@ -218,13 +220,13 @@ class RunAssistantTurn:
                     usage = item
                     continue
                 if isinstance(item, ToolCall):
-                    # One draft per turn (ADR-0037 decision 4); a tool the browser
-                    # did not offer is dropped, never run.
-                    if item.name not in tools or draft is not None:
+                    # Up to MAX_DRAFTS per turn (ADR-0037 decision 4); a tool the
+                    # browser did not offer is dropped, never run.
+                    if item.name not in tools or len(drafts) >= MAX_DRAFTS:
                         logger.warning("dropped tool call %s", item.name)
                     else:
-                        draft = replace(
-                            item, arguments=fit_draft(item.arguments, sheet)
+                        drafts.append(
+                            replace(item, arguments=fit_draft(item.arguments, sheet))
                         )
                     continue
                 if first_token is None:
@@ -232,16 +234,21 @@ class RunAssistantTurn:
                 parts.append(item)
                 yield TurnDelta(message_id=assistant_id, text=item)
         reply = "".join(parts)
-        if not reply.strip() and draft is None:
+        if not reply.strip() and not drafts:
             raise LLMError("the model returned no text")
 
         # A draft's field sources resolve like labels in text (ADR-0037 decision 7).
         cited = reply
-        if draft is not None:
+        for draft in drafts:
             labels = source_labels_in(draft.arguments)
             cited += "".join(f"[{label}]" for label in labels)
-            if draft.name == OPEN_CHARACTER_DRAFT:
-                searched += f" · Drafted {draft_name(draft.arguments) or 'an NPC'}"
+        names = [
+            draft_name(draft.arguments) or "an NPC"
+            for draft in drafts
+            if draft.name == OPEN_CHARACTER_DRAFT
+        ]
+        if names:
+            searched += f" · Drafted {', '.join(names)}"
         citations = self._citations(cited, hits)
         end = time.monotonic()
         self._repo.add_message(
@@ -269,7 +276,7 @@ class RunAssistantTurn:
         )
         for citation in citations:
             yield TurnCited(citation)
-        if draft is not None:
+        for draft in drafts:
             yield TurnToolCall(draft.id, draft.name, draft.arguments)
         if profile.refused(reply):
             yield TurnRefused()

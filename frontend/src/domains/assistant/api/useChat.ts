@@ -73,6 +73,7 @@ export function useChat(campaignId: string, runTool: RunTool) {
 
       // The tool runs with the reply's citations, which arrive before it.
       const cited: Citation[] = [];
+      let action: NonNullable<Message["action"]> | undefined;
       const sending = sendMessage(campaignId, id, content, {
         onSearched: (searched) => patch({ status: "streaming", searched }),
         onText: (text) => patch({ status: "streaming", text }),
@@ -84,9 +85,12 @@ export function useChat(campaignId: string, runTool: RunTool) {
         onTruncated: () => patch({ truncated: true }),
         onToolCall: (call) => {
           if (!live()) return;
-          const action = runTool(call, cited);
-          patch({ action });
-          if (call.messageId) setActions((known) => ({ ...known, [call.messageId!]: action }));
+          // Several drafts in one reply read as one line: "Drafted Yae. Drafted Eihei."
+          const ran = runTool(call, cited);
+          action = action ? { text: `${action.text} ${ran.text}`, failed: action.failed || ran.failed } : ran;
+          const line = action;
+          patch({ action: line });
+          if (call.messageId) setActions((known) => ({ ...known, [call.messageId!]: line }));
         },
         onError: fail,
       });

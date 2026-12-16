@@ -13,8 +13,8 @@ type DraftCardProps = {
   campaignId: string;
   /** The campaign's system, for the sheet's stat labels; undefined while it loads. */
   systemId: string | undefined;
-  /** The reply that drafted the character. */
-  messageId: string;
+  /** Where the draft came from: the reply and its tool call (draftOrigin). */
+  origin: string;
   /** Show the NPC list or the party, where an opened draft or a created character is. */
   onShowList: (isPlayer: boolean) => void;
   onOpen: (id: string, isPlayer: boolean) => void;
@@ -24,16 +24,16 @@ type DraftCardProps = {
  *  generative UI). Every field shows its source or an Idea mark. Nothing is saved until the GM
  *  clicks Create, which is the ordinary create call (BND-007); "Edit on page" opens the full form.
  *  Once created, the card becomes the created-character card. */
-export function DraftCard({ campaignId, systemId, messageId, onShowList, onOpen }: DraftCardProps) {
-  const drafted = useDraftInbox((state) => state.chat[messageId]);
-  const created = useDraftInbox((state) => state.created[messageId]);
+export function DraftCard({ campaignId, systemId, origin, onShowList, onOpen }: DraftCardProps) {
+  const drafted = useDraftInbox((state) => state.chat[origin]);
+  const created = useDraftInbox((state) => state.created[origin]);
   const sheet = useSheet(systemId).data;
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (created || !drafted || drafted.campaignId !== campaignId) {
-    return <CreatedCard campaignId={campaignId} messageId={messageId} onOpen={onOpen} />;
+    return <CreatedCard campaignId={campaignId} origin={origin} onOpen={onOpen} />;
   }
   const { draft, sources } = drafted;
   const kind = draft.isPlayer ? "player character" : "NPC";
@@ -44,7 +44,7 @@ export function DraftCard({ campaignId, systemId, messageId, onShowList, onOpen 
     try {
       const saved = await saveCharacter(campaignId, null, draft);
       await queryClient.invalidateQueries({ queryKey: charactersKey(campaignId) });
-      recordCreated(messageId, saved.id);
+      recordCreated(origin, saved.id);
     } catch (failure) {
       setError(`${draft.name} was not created. ${errorMessage(failure)} You can fix it on the page.`);
     } finally {
@@ -52,7 +52,7 @@ export function DraftCard({ campaignId, systemId, messageId, onShowList, onOpen 
     }
   };
   const edit = () => {
-    if (!offerDraft(drafted, campaignId, messageId)) {
+    if (!offerDraft(drafted, campaignId, origin)) {
       setError("Save or discard the record you’re editing first.");
       return;
     }
@@ -95,7 +95,7 @@ export function DraftCard({ campaignId, systemId, messageId, onShowList, onOpen 
         <button type="button" className={styles.secondary} onClick={edit} disabled={saving}>
           Edit on page
         </button>
-        <button type="button" className={styles.secondary} onClick={() => dropFromChat(messageId)} disabled={saving}>
+        <button type="button" className={styles.secondary} onClick={() => dropFromChat(origin)} disabled={saving}>
           Discard
         </button>
       </div>
