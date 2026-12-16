@@ -30,8 +30,9 @@ document upload.
   the Docker image ships it. `INGESTION_WORKER=false` turns the worker off.
 
 Each question embeds the query, runs hybrid search over the campaign's indexed chunks, and
-sends the top hits to the model as a Sources block (`adapters/llm/prompts/research.py`).
-No hits: the reply is `Not in your material.` with no model call. With
+sends the top hits to the model as a Sources block (`adapters/llm/prompts/quillbert.py`,
+ADR-0026). No hits still calls the model, with an empty Sources block: it says the
+material does not cover the question, then may offer ideas, which the panel marks. With
 `OPEN_ROUTER_API_KEY` the model is `CHAT_MODEL` on `CHAT_PROVIDER`, pinned zero-retention
 (`adapters/llm/openrouter.py`); without it `adapters/llm/fake.py` replies. Conversations live in PostgreSQL when
 `DATABASE_URL` is set, and in memory (with a warning in the log) when it is not. A

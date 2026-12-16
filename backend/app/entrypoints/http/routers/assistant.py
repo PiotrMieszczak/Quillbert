@@ -62,6 +62,7 @@ def _message_out(view: MessageView) -> MessageOut:
         mode=view.mode,
         tool_label=view.tool_label,
         refused=view.refused,
+        truncated=view.truncated,
         citations=[
             CitationOut(
                 label=c.label,

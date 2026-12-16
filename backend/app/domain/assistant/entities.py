@@ -40,6 +40,12 @@ class Trace:
     prompt_tokens: int | None = None
     completion_tokens: int | None = None
     cost_usd: float | None = None
+    finish_reason: str | None = None
+
+    @property
+    def truncated(self) -> bool:
+        """The token ceiling cut the reply (docs/assistant-prompts.md)."""
+        return self.finish_reason == "length"
 
 
 @dataclass(frozen=True)

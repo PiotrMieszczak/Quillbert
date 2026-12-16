@@ -82,14 +82,14 @@ a build orchestrator. [folder-structure.md](folder-structure.md) is authoritativ
 both trees; this is the outline.
 
 ```
-dm_assistant/
+Quillbert/
 ├── docs/                     # this documentation
 ├── frontend/
 │   ├── src/
 │   │   ├── app/              # router, providers, shell
 │   │   ├── screens/          # login, campaigns, workspace views
-│   │   ├── features/         # documents, characters, factions, quests,
-│   │   │                     #   sessions, graph, assistant
+│   │   ├── domains/          # auth, campaign, cast, maps, library, assistant
+│   │   │                     #   (quests, sessions, graph planned)
 │   │   ├── ui/               # Radix wrappers + design-token primitives
 │   │   ├── styles/           # tokens.css, reset, global
 │   │   └── lib/              # api client, hooks, utils
@@ -97,17 +97,18 @@ dm_assistant/
 ├── backend/                  # hexagonal: ports and adapters
 │   ├── app/
 │   │   ├── domain/           # entities and values, stdlib only
-│   │   ├── ports/            # protocols: repositories, llm, search, files, clock
+│   │   ├── ports/            # protocols: repositories, llm, embeddings, search, mcp, files, clock
 │   │   ├── application/      # use cases: assistant turn, upload, ingest, retrieval
 │   │   ├── adapters/
 │   │   │   ├── persistence/  # sqlalchemy (PostgreSQL, migrations, hybrid chunk search) + memory
 │   │   │   ├── llm/          # the Gateway: openrouter, fake, prompts
-│   │   │   ├── extraction/   # PyMuPDF, OCR (no LLM)
-│   │   │   └── files/        # FileStore: local disk, object store
-│   │   ├── entrypoints/      # http routers, worker, cli
+│   │   │   ├── extraction/   # PyMuPDF, text, OCR (no LLM)
+│   │   │   ├── mcp/          # client + address guard (ADR-0031)
+│   │   │   └── files/        # FileStore: local disk (object store planned)
+│   │   ├── entrypoints/      # http routers, worker
 │   │   └── composition.py    # the only module wiring ports to adapters
 │   └── pyproject.toml
-├── compose.yaml              # db, backend, frontend for local use
+├── compose.yaml              # backend, frontend (the database is Supabase Cloud)
 └── README.md
 ```
 
@@ -186,7 +187,7 @@ sequenceDiagram
 
 Every arrow back to the GM is an **AG-UI event**; everything between API, Retrieval, and
 Gateway is our own code. The protocol governs the wire, not the logic
-([ADR-0009](adr/adr-0009-ag-ui-protocol.md), [ADR-0010](adr/adr-0010-no-agent-framework.md)).
+([ADR-0009](adr/adr-0009-ag-ui-protocol.md), [ADR-0011](adr/adr-0011-assistant-tools.md)).
 
 **The grounding rule.** The prompt instructs the model to cite every factual statement
 from the supplied context, to state plainly when the context does not answer a factual
@@ -201,7 +202,7 @@ GM-private `notes` are excluded from retrieval context by default (DEC-004).
 
 What actually happens when a GM types a question. **Only the middle band is AG-UI** — the
 protocol owns the events on the wire and nothing else. Retrieval, the prompt, the provider
-call, and the loop are all our own code ([ADR-0010](adr/adr-0010-no-agent-framework.md)).
+call, and the loop are all our own code ([ADR-0011](adr/adr-0011-assistant-tools.md)).
 
 ```mermaid
 flowchart TB
@@ -250,15 +251,18 @@ flowchart TB
 
 ### The tools
 
-The loop is bounded and the tool set is small ([ADR-0011](adr/adr-0011-assistant-tools.md)):
+The loop is bounded and the tool set is small ([ADR-0011](adr/adr-0011-assistant-tools.md)).
+Today a turn runs retrieval (campaign documents, the GM's library, and the GM's connected
+MCP sources) before one model call, and streams it as a tool chip; the model calls no
+tools yet.
 
-| Tool | Purpose | Writes |
-|------|---------|--------|
-| `search_documents` | Hybrid search over indexed chunks | — |
-| `get_session`, `list_sessions` | Session records, for summaries | — |
-| `get_character`, `get_faction` | Campaign entities | — |
-| `propose_character`, `propose_faction` | A draft plus per-field sources | **Draft only** |
-| `propose_memory` | A campaign note or a style-guide addition ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)) | **Draft only** |
+| Tool | Purpose | Writes | Status |
+|------|---------|--------|--------|
+| `search_documents` | Hybrid search over indexed chunks | — | Built, run by the turn, not by the model |
+| `get_session`, `list_sessions` | Session records, for summaries | — | Planned (#212) |
+| `get_character`, `get_faction` | Campaign entities | — | Planned (#167) |
+| `propose_character`, `propose_faction` | A draft plus per-field sources | **Draft only** | Planned (#166, #168) |
+| `propose_memory` | A campaign note or a style-guide addition ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)) | **Draft only** | Planned (#91) |
 
 **No tool writes.** A proposal returns a populated form with the chunk ids each field came
 from; the GM edits and submits through the normal `POST /characters`. The model suggests,
@@ -280,7 +284,8 @@ a style addition through `PATCH /settings`.
 Pydantic AI would each take over the loop in step 5 — and with it the prompt assembly,
 which is the one place PRIN-001's grounding rule is enforced. With one assistant and one
 tool, that loop is a few dozen readable lines. See
-[ADR-0010](adr/adr-0010-no-agent-framework.md).
+[ADR-0011](adr/adr-0011-assistant-tools.md), which re-made the case of the superseded
+ADR-0010.
 
 **Where a framework would slot in**, if it ever earns its place: between the endpoint and
 the Gateway, owning steps 5 through 8. The Gateway boundary is what keeps that swap
@@ -308,6 +313,9 @@ and wrong for the app: server data and UI chrome have different lifetimes.
 
 ## Boundaries that matter
 
+Each boundary says how it is enforced today; only the ones marked *Test* are
+test-enforced.
+
 **BND-001 — No generative model in the ingestion path.** Enforced structurally:
 the ingestion use cases and `adapters/extraction/` have no import path to `adapters/llm/`
 (the Gateway). A test asserts this. The embedding model is
@@ -315,22 +323,43 @@ not in scope: it derives vectors from the document's own text and writes no cont
 ([ADR-0021](adr/adr-0021-gemini-embeddings-via-openrouter.md) IMP-008). Neither is
 flag-only content screening: it runs after extraction, through the Gateway, and writes a
 flag, never text ([ADR-0028](adr/adr-0028-safety-without-surveillance.md) NEG-001).
+*Test:* `test_ingestion_cannot_reach_a_generative_model` in `backend/tests/architecture/`.
 
 **BND-002 — All model calls go through the Gateway.** No provider SDK is imported outside
 `adapters/llm/`. Provider switching is configuration, not code.
+*Test:* `test_openrouter_is_only_named_under_llm_gateway` and `test_provider_sdks_only_under_llm_gateway`.
 
 **BND-003 — Campaign scoping is enforced server-side.** Every query filters by
 `campaign_id`. The frontend never sees another campaign's data. One shared read scope
 exists, reached only through retrieval: the campaign owner's GM library, filtered to the
 campaign's system ([ADR-0027](adr/adr-0027-layered-knowledge-admin-vault.md)). One GM's
 library never reaches another GM's campaign. The shared vault is wizard-vault, a separate
-read-only service queried during retrieval ([ADR-0029](adr/adr-0029-wizard-vault-service.md)). The admin sees GMs' content only through a flagged item
+read-only service to be queried during retrieval ([ADR-0029](adr/adr-0029-wizard-vault-service.md); not wired yet). The admin sees GMs' content only through a flagged item
 ([ADR-0028](adr/adr-0028-safety-without-surveillance.md)).
+*Test:* per repository and router (the repo contract tests and `tests/entrypoints/*_http.py` check another campaign or owner gets nothing). No single test covers every route.
 
-**BND-006 — No agent framework owns the loop.** The tool loop is plain code in
-`application/assistant/run_turn.py`, bounded to a fixed number of iterations. A framework there would also
+**BND-004 — The design prototype is never imported.** `Referee Workspace.dc.html` and
+`support.js` are references. Values are transcribed into tokens; markup is rebuilt.
+*Not tested:* enforced in review. The prototype files are not in the repository.
+
+**BND-005 — Provider streams are normalised inside the Gateway.** Model-provider event
+shapes never reach the wire; the Gateway converts them to AG-UI events, so switching
+providers cannot change what the frontend sees
+([ADR-0009](adr/adr-0009-ag-ui-protocol.md)).
+*Not tested on its own:* the assistant HTTP tests read the AG-UI events the Gateway emits.
+
+**BND-006 — No agent framework owns the loop.** The turn is plain code in
+`application/assistant/run_turn.py`; when tools arrive, the loop stays there, bounded to a
+fixed number of iterations. A framework there would also
 own prompt assembly, moving the grounding rule out of the single place that enforces it
 ([ADR-0011](adr/adr-0011-assistant-tools.md)).
+*Not yet applicable:* there is no tool loop yet; a turn retrieves, then makes one model call.
+
+**BND-007 — No tool writes to the campaign.** `propose_*` tools return drafts; the GM
+confirms through the ordinary create endpoints. A test is to assert no proposal tool is
+reachable from the ingestion path, keeping [ADR-0002](adr/adr-0002-deterministic-extraction.md)
+structural rather than conventional.
+*Not yet applicable:* no `propose_*` tool exists yet, so there is no test. Add one with the first proposal tool (#166).
 
 **BND-008 — One profile per surface, uncited text shown as an idea, unsaved output never
 indexed.** Quillbert and in-character each have one prompt strategy, built in exactly one
@@ -339,16 +368,4 @@ place. Every paragraph without a valid citation is marked as an idea
 output is **never indexed** unless the GM saves it as a note — otherwise invention
 becomes retrievable as fact, defeating
 [ADR-0002](adr/adr-0002-deterministic-extraction.md) from the other direction.
-
-**BND-007 — No tool writes to the campaign.** `propose_*` tools return drafts; the GM
-confirms through the ordinary create endpoints. A test asserts no proposal tool is
-reachable from the ingestion path, keeping [ADR-0002](adr/adr-0002-deterministic-extraction.md)
-structural rather than conventional.
-
-**BND-005 — Provider streams are normalised inside the Gateway.** Model-provider event
-shapes never reach the wire; the Gateway converts them to AG-UI events, so switching
-providers cannot change what the frontend sees
-([ADR-0009](adr/adr-0009-ag-ui-protocol.md)).
-
-**BND-004 — The design prototype is never imported.** `Referee Workspace.dc.html` and
-`support.js` are references. Values are transcribed into tokens; markup is rebuilt.
+*Partly built:* the panel marks uncited paragraphs as ideas (`paragraphs.ts`); nothing is indexed from a conversation because nothing can be saved yet. In-character is Planned.

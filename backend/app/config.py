@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -44,20 +45,30 @@ class Settings(BaseSettings):
     # real queries, not from the test vectors.
     retrieval_floor: float = 0.5
 
-    # The chat model for Research answers (ADR-0019). Must be served zero-retention by
-    # `chat_provider`; the Gateway refuses a provider outside its allowlist.
-    chat_model: str = "google/gemini-3.5-flash-lite"
+    # The chat model for every turn (ADR-0019, ADR-0026). Must be served zero-retention
+    # by `chat_provider`; the Gateway refuses a provider outside its allowlist. Picked
+    # 2026-12-15 over flash-lite, which was shallow on plot holes.
+    chat_model: str = "openai/gpt-6-luna"
 
-    # OpenRouter endpoint tag for chat. global was the cheapest and fastest of the
-    # zero-retention ones measured; eu serves flash-lite too, at +10% and no better.
-    chat_provider: str = "google-vertex/global"
+    # OpenRouter endpoint tag for chat: Azure's is luna's zero-retention one.
+    chat_provider: str = "azure"
 
     # How hard the model thinks before it answers: "minimal", "low", "medium" or "high".
     # Empty sends nothing. Some endpoints reject "none" ("reasoning is mandatory").
     chat_reasoning_effort: str = "low"
 
-    # Cap on the reply, in tokens. Research answers are short paragraphs.
-    chat_max_tokens: int = 700
+    # Sampling temperature (CHAT_TEMPERATURE). Unset sends none: some models reject it.
+    chat_temperature: float | None = None
+
+    @field_validator("chat_temperature", mode="before")
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        # `CHAT_TEMPERATURE=` in an env file means unset, as for the reasoning effort.
+        return None if isinstance(value, str) and not value.strip() else value
+
+    # Ceiling on the reply, in tokens, reasoning included. It stops a runaway reply;
+    # the prompt sets length. A reply it cuts is flagged (docs/assistant-prompts.md).
+    chat_max_tokens: int = 3000
 
     # Most recent messages replayed to the model, the new question included.
     history_messages: int = 6

@@ -190,6 +190,7 @@ class MessageRow(Base):
     prompt_tokens: Mapped[int | None] = mapped_column(Integer)
     completion_tokens: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[float | None] = mapped_column(Numeric(12, 8, asdecimal=False))
+    finish_reason: Mapped[str | None] = mapped_column(Text)
 
     citations: Mapped[list["CitationRow"]] = relationship(
         order_by="CitationRow.id", cascade="all, delete-orphan"

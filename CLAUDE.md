@@ -41,7 +41,7 @@ and PRs.
 | `PRIN-00n` | Product principle | [docs/product-brief.md](docs/product-brief.md) |
 | `AC-0nn` | Acceptance criterion | [docs/mvp-scope.md](docs/mvp-scope.md) |
 | `DEC-0nn` | Data-modelling decision | [docs/data-model.md](docs/data-model.md) |
-| `BND-00n` | Architectural boundary (test-enforced) | [docs/architecture.md](docs/architecture.md) |
+| `BND-00n` | Architectural boundary (how each is enforced is stated beside it) | [docs/architecture.md](docs/architecture.md) |
 | `CON/POS/NEG/ALT/IMP-0nn` | Context, consequence, alternative, implementation note | inside each ADR |
 
 ## Architectural decisions
@@ -139,8 +139,10 @@ Rules of thumb:
   it to the index in [docs/adr/README.md](docs/adr/README.md), and follow its format.
 - **The design prototype is a reference, never imported** (BND-004). Transcribe values
   into tokens; rebuild markup with project primitives.
-- **Starting new work?** Research → issue with acceptance criteria → project board →
-  branch and PR linked with `Closes #n`. The `task-flow` skill carries the detail.
+- **Every task is an issue.** Research → issue with acceptance criteria → project board →
+  branch and PR linked with `Closes #n` (CI fails without it; `no-issue` label for
+  trivia). When scope changes mid-branch, update the issue yourself, unasked. The
+  `task-flow` skill carries the detail.
 - **Never commit or push unless asked.** Branch first if on `main`.
 - **Stage by explicit path, never `git add <dir>` or `-A`.** Other sessions may share this
   checkout: check `git status` and `git log` for files or commits you didn't make before

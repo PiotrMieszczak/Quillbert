@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import type { Message } from "../../model/types";
 import { ThinkingIndicator } from "../ThinkingIndicator";
+import { paragraphs } from "./paragraphs";
 import { useWordReveal } from "./useWordReveal";
 import styles from "./MessageBubble.module.css";
 
@@ -60,16 +61,21 @@ function Reply({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
         <img className={writing ? styles.bob : undefined} src="/quillbert-mark.svg" alt="" />
         Quillbert
       </div>
-      <p className={styles.body}>
-        {live
-          ? words.slice(0, shown).map((word, index) => (
-              <span key={index} className={styles.ink}>
-                {withCitations(word)}
-              </span>
-            ))
-          : withCitations(message.content)}
-        {writing && <span className={styles.cursor} aria-hidden />}
-      </p>
+      {writing ? (
+        <p className={styles.body}>
+          {words.slice(0, shown).map((word, index) => (
+            <span key={index} className={styles.ink}>
+              {withCitations(word)}
+            </span>
+          ))}
+          <span className={styles.cursor} aria-hidden />
+        </p>
+      ) : (
+        <Paragraphs message={message} />
+      )}
+      {!writing && message.truncated && (
+        <p className={styles.truncated}>Cut off at the length limit. Ask Quillbert to continue, or for a shorter version.</p>
+      )}
       {!writing && message.citations.length > 0 && (
         <ul className={styles.sources} aria-label="Sources">
           {message.citations.map((citation, index) => (
@@ -110,6 +116,34 @@ function Reply({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
       )}
       {!writing && message.id !== "intro" && <CopyButton text={message.content} />}
     </article>
+  );
+}
+
+function Paragraphs({ message }: { message: Message }) {
+  // The intro makes no claim, so there is nothing to mark.
+  if (message.id === "intro") {
+    return <p className={styles.body}>{withCitations(message.content)}</p>;
+  }
+  const resolved = new Set(message.citations.map((citation) => citation.label));
+  return (
+    <div className={styles.paragraphs}>
+      {paragraphs(message.content, resolved).map((block, index) =>
+        // A refusal opens with "not in your material": a statement about the
+        // material, not an idea. What follows it is marked as usual.
+        block.idea && !(message.refused && index === 0) ? (
+          <div key={index} className={styles.idea}>
+            <span className={styles.ideaLabel}>
+              <span aria-hidden>✦ </span>Idea — not from your material
+            </span>
+            <p className={styles.body}>{withCitations(block.text.replace(/^Idea:\s*/i, ""))}</p>
+          </div>
+        ) : (
+          <p key={index} className={styles.body}>
+            {withCitations(block.text)}
+          </p>
+        ),
+      )}
+    </div>
   );
 }
 

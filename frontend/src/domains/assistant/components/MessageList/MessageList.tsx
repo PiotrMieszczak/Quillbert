@@ -19,7 +19,7 @@ const INTRO: Message = {
   id: "intro",
   role: "assistant",
   content:
-    "I'm Quillbert. Ask me about your rulebooks and campaign notes — I answer from what you've uploaded, cite the page, and tell you when something isn't there.",
+    "I'm Quillbert. Ask me about your rulebooks and campaign notes — I answer from what you've uploaded, cite the page, and tell you when something isn't there. Ask for ideas too, like plot fixes, hooks or an NPC: I mark those as ideas, never as your material.",
   citations: [],
 };
 

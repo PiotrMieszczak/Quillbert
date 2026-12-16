@@ -5,6 +5,15 @@ Base path `/api/v1`. JSON throughout, except the assistant stream (SSE) and uplo
 to a campaign and enforce that scope server-side (BND-003); those three are scoped to the
 caller.
 
+## Status at v1.7.0
+
+| Section | Status |
+|---------|--------|
+| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, MCP servers | Built |
+| Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
+| Search (`/search`), Relationships, Quests, Sessions | Planned; retrieval runs inside the assistant turn, not as a route |
+| Settings | Planned (PR #210) |
+
 ## Conventions
 
 - IDs are integers except `campaign.id`, an opaque string (random, not derived from the name)
@@ -323,7 +332,8 @@ Marker titles and descriptions are written to one campaign document per map,
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/campaigns/{cid}/relationships` | All edges, for the graph |
+| `GET` | `/campaigns/{cid}/relationships` | All edges |
+| `GET` | `/campaigns/{cid}/graph` | Nodes and edges ready to render |
 | `POST` | `/campaigns/{cid}/relationships` | Create an edge |
 | `PATCH` | `/campaigns/{cid}/relationships/{id}` | Change kind |
 | `DELETE` | `/campaigns/{cid}/relationships/{id}` | Remove |
@@ -384,6 +394,7 @@ it reads **only the content of the last user message** and ignores client-sent h
 // GET .../messages → MessageOut[]
 { "id": 57, "role": "assistant", "content": "A grapple is … [S1]",
   "createdAt": "…", "toolLabel": "Searched 2 documents · 6 passages", "refused": false,
+  "truncated": false,
   "citations": [{ "label": "S1", "chunkId": 812, "documentId": 1,
                   "filename": "SRD 5.2.pdf", "pageFrom": 177, "heading": "Grappled",
                   "attribution": "SRD 5.2 · CC-BY-4.0" }] }
@@ -393,8 +404,9 @@ it reads **only the content of the last user message** and ignores client-sent h
   // chunkId and documentId are null for an external or earlier-version passage.
   // toolLabel names connections too: "Searched 1 document · 1 connection · 4 passages",
   // with " · {name} not reached" for each connection that failed or was too slow.
-  // refused: the reply is the refusal sentence ("Not in your material."), so the panel
+  // refused: the reply opens with the refusal sentence ("Not in your material."), so the panel
   // offers next steps. English only; translated refusals are not flagged (v2).
+  // truncated: the token ceiling cut the reply (finish_reason "length"); the panel says so.
 ```
 
 `GET /campaigns/{cid}/conversations` lists newest first. The panel opens the newest one, or
@@ -430,9 +442,13 @@ data: {"type":"CUSTOM","name":"dm.citation","value":{"label":"S1","chunkId":812,
 data: {"type":"RUN_FINISHED","threadId":"12","runId":"run-88"}
 ```
 
-**A refusal is flagged.** When the stored reply is the refusal sentence, a
+**A refusal is flagged.** When the stored reply opens with the refusal sentence, a
 `{"type":"CUSTOM","name":"dm.refused","value":{}}` frame comes before `RUN_FINISHED`, and the
 message's history entry carries `"refused": true`.
+
+**A cut-off reply is flagged.** When the provider stopped at the token ceiling
+(`finish_reason: "length"`), a `{"type":"CUSTOM","name":"dm.truncated","value":{}}` frame comes
+before `RUN_FINISHED`, and the message's history entry carries `"truncated": true`.
 
 On failure after `RUN_STARTED` (provider error, timeout, database error) the stream ends
 with `{"type":"RUN_ERROR","message":"…","code":"provider_error"}` and no assistant message
@@ -549,8 +565,7 @@ connection answers `404`.
 
 ```jsonc
 // GET /settings/ai — read-only; the model is admin/env config, not selectable here (ADR-0019)
-{ "model": "google-vertex/gemini-2.5-pro", "label": "Gemini 2.5 Pro (Vertex)",
-  "available": true }
+{ "model": "openai/gpt-6-luna", "provider": "azure", "available": true }
 ```
 
 There is no provider or model picker: the active model is set by admin/env configuration,

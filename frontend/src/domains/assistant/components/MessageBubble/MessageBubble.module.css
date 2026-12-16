@@ -75,6 +75,14 @@
   white-space: nowrap;
 }
 
+/* Under a reply the token ceiling cut: says it is incomplete, quieter than the reply. */
+.truncated {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* Under a refused reply: what was searched and a way forward, quieter than the answer itself. */
 .refusal {
   display: flex;
@@ -211,4 +219,25 @@
 .failed,
 .failed:hover {
   color: var(--rel-enemy);
+}
+
+.paragraphs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* A paragraph with no resolved citation is the assistant's own idea: a border and a
+   label, so it never rests on colour alone (ADR-0026, design/overview.md). */
+.idea {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+}
+
+.ideaLabel {
+  color: var(--text-muted);
+  font: 500 11.5px var(--font-mono);
 }

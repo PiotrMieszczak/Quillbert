@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "../../model/types";
 import { MessageBubble } from "./MessageBubble";
+import { paragraphs } from "./paragraphs";
 
 afterEach(cleanup);
 
@@ -31,11 +32,85 @@ describe("MessageBubble", () => {
     expect(screen.queryByRole("button", { name: "Add documents" })).toBeNull();
   });
 
+  it("says when the length limit cut the reply", () => {
+    render(
+      <MessageBubble message={reply({ content: "Idea: the gate opens onto", truncated: true })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />,
+    );
+
+    expect(screen.getByText(/Cut off at the length limit/)).toBeTruthy();
+  });
+
+  it("says nothing about length under a finished reply", () => {
+    render(<MessageBubble message={reply({ content: "A grapple is… [S1]" })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(screen.queryByText(/Cut off/)).toBeNull();
+  });
+
   it("names a citation marker for screen readers", () => {
     const { container } = render(
       <MessageBubble message={reply({ content: "A grapple is… [S2]" })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />,
     );
 
     expect(container.querySelector("sup")?.textContent).toBe("source 2");
+  });
+
+  it("marks a paragraph with no resolved citation as an idea", () => {
+    const citation = { label: "S1", documentId: "7", filename: "SRD.pdf", page: 177, heading: null, attribution: null };
+    render(
+      <MessageBubble
+        message={reply({
+          content: "Grappling uses Athletics. [S1]\n\nIdea: let the ogre grapple twice.\n\nSee also [S9].",
+          citations: [citation],
+        })}
+        onOpenSource={vi.fn()}
+        onAddDocuments={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText("Idea — not from your material")).toHaveLength(2);
+    expect(screen.getByText("let the ogre grapple twice.")).toBeTruthy();
+  });
+
+  it("does not mark a refusal as an idea, only the ideas after it", () => {
+    render(
+      <MessageBubble
+        message={reply({ refused: true, content: "Not in your material.\n\nIdea: about 400 people." })}
+        onOpenSource={vi.fn()}
+        onAddDocuments={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText("Idea — not from your material")).toHaveLength(1);
+    expect(screen.getByText("Not in your material.")).toBeTruthy();
+  });
+});
+
+describe("paragraphs", () => {
+  it("treats only resolved labels as cited", () => {
+    const blocks = paragraphs("A [S1, S2]\n\nB [S3]\n\n  \n\nC\n\nIdea: D [S2]", new Set(["S2"]));
+
+    expect(blocks).toEqual([
+      { text: "A [S1, S2]", idea: false },
+      { text: "B [S3]", idea: true },
+      { text: "C", idea: true },
+      // The model called it an idea; a citation on it does not make it a fact.
+      { text: "Idea: D [S2]", idea: true },
+    ]);
+  });
+
+  it("splits an idea off the cited line right above it", () => {
+    const blocks = paragraphs("- The gate is sealed. [S1]\nIdea: Vessa left it open.\n\nThe ring opens it. [S1]", new Set(["S1"]));
+
+    expect(blocks).toEqual([
+      { text: "- The gate is sealed. [S1]", idea: false },
+      { text: "Idea: Vessa left it open.", idea: true },
+      { text: "The ring opens it. [S1]", idea: false },
+    ]);
+  });
+
+  it("does not split on idea in the middle of a line", () => {
+    const blocks = paragraphs("Her idea: keep the ring. [S1]", new Set(["S1"]));
+
+    expect(blocks).toEqual([{ text: "Her idea: keep the ring. [S1]", idea: false }]);
   });
 });

@@ -19,7 +19,7 @@ knowing why it was made, it belongs in an ADR.
 | [0009](adr-0009-ag-ui-protocol.md) | AG-UI protocol for assistant streaming | Accepted |
 | [0010](adr-0010-no-agent-framework.md) | No agent framework; own the assistant loop | Superseded |
 | [0011](adr-0011-assistant-tools.md) | Assistant tools, and writes go through a proposal | Accepted |
-| [0012](adr-0012-two-ai-modes.md) | Two AI modes — Research and Creative — plus in-character roleplay | Accepted |
+| [0012](adr-0012-two-ai-modes.md) | Two AI modes — Research and Creative — plus in-character roleplay | Accepted; modes replaced by [0026](adr-0026-one-assistant-claim-provenance.md), in-character stands |
 | [0013](adr-0013-postgres-for-local-and-hosted.md) | PostgreSQL as the single store for local and hosted | Superseded |
 | [0014](adr-0014-hybrid-retrieval.md) | Hybrid keyword + vector retrieval with embedded chunks | Superseded |
 | [0015](adr-0015-frontend-api-contract.md) | Generated API types and a frontend adapter layer | Accepted |
@@ -31,12 +31,12 @@ knowing why it was made, it belongs in an ADR.
 | [0021](adr-0021-gemini-embeddings-via-openrouter.md) | Hybrid retrieval with Gemini Embedding 2, reached through OpenRouter | Accepted |
 | [0022](adr-0022-jev-after-chat-prototype.md) | Jev judges Research answers after the chat prototype; the GM keeps the mode | Superseded |
 | [0023](adr-0023-system-rules-library.md) | Open rules references ship as a shared system library | Superseded |
-| [0024](adr-0024-quillbert-prompt-profiles.md) | Quillbert prompt profiles, stamped by hash, traced on the message | Accepted |
+| [0024](adr-0024-quillbert-prompt-profiles.md) | Quillbert prompt profiles, stamped by hash, traced on the message | Accepted; the profile split replaced by [0026](adr-0026-one-assistant-claim-provenance.md), hash stamping stands |
 | [0025](adr-0025-jev-routes-intent.md) | One composer; Jev routes each message, and every reply shows its mode | Superseded |
 | [0026](adr-0026-one-assistant-claim-provenance.md) | One assistant; provenance per claim; memory is what the GM saves | Accepted |
-| [0027](adr-0027-layered-knowledge-admin-vault.md) | Layered knowledge: an admin vault, a GM library, and the campaign | Accepted |
+| [0027](adr-0027-layered-knowledge-admin-vault.md) | Layered knowledge: an admin vault, a GM library, and the campaign | Accepted; the vault layer replaced by [0029](adr-0029-wizard-vault-service.md) |
 | [0028](adr-0028-safety-without-surveillance.md) | Safety without surveillance | Accepted |
-| [0029](adr-0029-wizard-vault-service.md) | The shared vault is wizard-vault, a separate service read over MCP | Accepted |
+| [0029](adr-0029-wizard-vault-service.md) | The shared vault is wizard-vault, a separate service read over MCP | Accepted; its transport replaced by [0031](adr-0031-gm-connected-sources.md). Not wired yet |
 | [0030](adr-0030-sheet-schemas.md) | Character sheets per system, drafted from the vault's rules and saved by the admin | Accepted |
 | [0031](adr-0031-gm-connected-sources.md) | A GM connects read-only knowledge sources over MCP | Accepted |
 | [0032](adr-0032-gm-reference-atlas.md) | A GM reference atlas; maps narrow the virtual-tabletop non-goal | Accepted |
@@ -72,13 +72,25 @@ Filename convention: `adr-NNNN-[title-slug].md`, sequential four-digit numbering
 Records are immutable once accepted. A changed decision means a **new ADR** that
 supersedes the old one — the history of why is as valuable as the current state.
 
+**Partly replaced** records stay Accepted in their own files, because only part of the
+decision moved. The index names what replaced which part; read both.
+
+**Accepted is not built.** An Accepted ADR binds the code that implements it; it does not
+mean that code exists. Unbuilt at v1.7.0: 0011's tools and proposals, 0012's in-character
+mode, 0017's Google Drive import, 0028's limits, Terms and privacy pages, 0029's vault
+connection. [mvp-scope.md](../mvp-scope.md#status-at-v170) tracks what runs.
+
+**Numbering.** Take the next free number across open branches and PRs, not only `main`:
+`git ls-remote origin` and grep `docs/adr/` on each open branch before naming a file.
+
 ## Decision themes in this set
 
 Two threads run through these records and are worth reading together:
 
 **Where AI is and is not used.** [ADR-0002](adr-0002-deterministic-extraction.md) bars
-models from ingestion; [ADR-0006](adr-0006-llm-gateway.md) confines them to a single
-gateway at query time. Both are enforced by architectural tests rather than convention,
+models from ingestion; [ADR-0019](adr-0019-openrouter-privacy-routing.md) (replacing
+ADR-0006) confines them to a single gateway at query time, routed only to zero-retention
+endpoints. Both are enforced by architectural tests rather than convention,
 because both erode the first time someone adds "just one small call".
 
 **The same question, asked twice, with different facts.**
@@ -115,3 +127,24 @@ stays the store (0018), the Gateway stays the one interface (0019) — and only 
 around it narrows. 0006 ALT-004 named its own revisit ("if the provider count grows
 substantially"); a privacy allowlist across several backends is that growth, met by one
 OpenRouter integration.
+
+**Modes, tried and removed.** [ADR-0012](adr-0012-two-ai-modes.md) split the assistant into
+Research and Creative; [ADR-0022](adr-0022-jev-after-chat-prototype.md) and
+[ADR-0025](adr-0025-jev-routes-intent.md) tried a judge, then a router, to pick the mode.
+[ADR-0026](adr-0026-one-assistant-claim-provenance.md) replaced all three: one assistant,
+and the safety property moves from the reply to the claim (cited fact or marked idea). A
+request for a "critique mode" or a per-task model router reopens that decision, so it
+needs a new ADR, not a setting.
+
+**Where knowledge comes from.** [ADR-0027](adr-0027-layered-knowledge-admin-vault.md)
+layered an admin vault, a GM library and the campaign;
+[ADR-0029](adr-0029-wizard-vault-service.md) moved the vault into a separate service, and
+[ADR-0031](adr-0031-gm-connected-sources.md) generalised its transport so a GM can connect
+their own read-only MCP sources. Each step kept the rule of ADR-0002 and ADR-0026: only what
+a GM saves or uploads becomes a source.
+
+**Maps without a tabletop.** [ADR-0032](adr-0032-gm-reference-atlas.md) narrowed the
+"not a virtual tabletop" non-goal to allow a GM-only atlas;
+[ADR-0033](adr-0033-map-image-and-rendering.md) and
+[ADR-0034](adr-0034-marker-text-as-source.md) settle the image and make saved marker text
+a citable source.
