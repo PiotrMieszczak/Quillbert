@@ -1,14 +1,17 @@
 import type { Campaign } from "../../../domains/campaign";
+import { UserAvatar } from "../../../domains/profile";
 import { ThemeToggle } from "../../../ui/components";
 import styles from "./Header.module.css";
 
 type HeaderProps = {
   campaign: Campaign;
+  email: string | undefined;
   onSwitchCampaign: () => void;
+  onOpenSettings: () => void;
   onSignOut: () => void;
 };
 
-export function Header({ campaign, onSwitchCampaign, onSignOut }: HeaderProps) {
+export function Header({ campaign, email, onSwitchCampaign, onOpenSettings, onSignOut }: HeaderProps) {
   return (
     <header className={styles.header}>
       <button type="button" className={styles.campaign} onClick={onSwitchCampaign} title="Switch campaign">
@@ -20,6 +23,7 @@ export function Header({ campaign, onSwitchCampaign, onSignOut }: HeaderProps) {
         <button type="button" className={styles.signOut} onClick={onSignOut}>
           Sign out
         </button>
+        <UserAvatar email={email} onClick={onOpenSettings} />
       </div>
     </header>
   );

@@ -8,6 +8,7 @@ from app.domain.cast import Character, Faction, Relationship
 from app.domain.connections import Connection
 from app.domain.documents import Chunk, Document, Shelf
 from app.domain.maps import Map, Marker, TargetType
+from app.domain.profiles import Profile
 from app.domain.sheets import Sheet
 
 
@@ -244,4 +245,14 @@ class MapRepo(Protocol):
         self, campaign_id: str, target_type: TargetType, target_id: int
     ) -> None:
         """Unlink every marker pointing at a record that is being deleted."""
+        ...
+
+
+class ProfileRepo(Protocol):
+    """One profile per user id. Every call names the user: there is no listing."""
+
+    def get(self, user_id: str) -> Profile | None: ...
+
+    def save(self, profile: Profile) -> None:
+        """Insert or replace the profile for `profile.user_id`."""
         ...

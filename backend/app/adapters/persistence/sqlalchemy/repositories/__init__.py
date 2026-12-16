@@ -14,6 +14,7 @@ from app.adapters.persistence.sqlalchemy.repositories.conversations import (
 from app.adapters.persistence.sqlalchemy.repositories.documents import SqlDocumentRepo
 from app.adapters.persistence.sqlalchemy.repositories.factions import SqlFactionRepo
 from app.adapters.persistence.sqlalchemy.repositories.maps import SqlMapRepo
+from app.adapters.persistence.sqlalchemy.repositories.profiles import SqlProfileRepo
 from app.adapters.persistence.sqlalchemy.repositories.sheets import SqlSheetRepo
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "SqlDocumentRepo",
     "SqlFactionRepo",
     "SqlMapRepo",
+    "SqlProfileRepo",
     "SqlSheetRepo",
 ]

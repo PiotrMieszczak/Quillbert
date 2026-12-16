@@ -3,7 +3,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from app.domain.connections import MAX_TOOLS
+from app.domain.connections import MAX_DESCRIPTION, MAX_TOOLS
 
 NAME = 80
 URL = 2_000
@@ -18,6 +18,10 @@ class AddConnectionBody(BaseModel):
     token: SecretStr | None = Field(None, max_length=TOKEN)
     # The GM ticked "questions are sent to this server"; saved only when true.
     consent: bool = False
+    # The catalog entry it comes from; omitted for a raw address (Custom).
+    catalog_id: str | None = Field(None, alias="catalogId", max_length=40)
+    # What it holds, in the GM's words; the assistant reads it to pick sources.
+    description: str | None = Field(None, max_length=MAX_DESCRIPTION)
 
 
 class UpdateConnectionBody(BaseModel):
@@ -27,6 +31,7 @@ class UpdateConnectionBody(BaseModel):
     url: str | None = Field(None, max_length=URL)
     token: SecretStr | None = Field(None, max_length=TOKEN)
     tools: list[ToolName] | None = Field(None, max_length=MAX_TOOLS)
+    description: str | None = Field(None, max_length=MAX_DESCRIPTION)
 
 
 class ConnectionOut(BaseModel):
@@ -41,6 +46,8 @@ class ConnectionOut(BaseModel):
     tools: list[str]
     campaign_ids: list[str] = Field(alias="campaignIds")
     consented_at: datetime = Field(alias="consentedAt")
+    catalog_id: str | None = Field(alias="catalogId")
+    description: str | None
 
 
 class ToolOut(BaseModel):
@@ -52,3 +59,17 @@ class ToolOut(BaseModel):
     # The server's claim; false or null cannot be ticked in Settings.
     read_only: bool | None = Field(alias="readOnly")
     query_arg: str | None = Field(alias="queryArg")
+
+
+class CatalogEntryOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    id: str
+    name: str
+    category: str
+    connect: str
+    url: str | None
+    # null: any tool the server marks read-only can be ticked.
+    allowed_tools: list[str] | None = Field(alias="allowedTools")
+    description: str
+    setup_help: str = Field(alias="setupHelp")

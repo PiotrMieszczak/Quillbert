@@ -11,10 +11,14 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     />
-    <!-- Apply the saved theme before first paint so light mode never flashes dark. -->
+    <!-- Apply the saved theme and motion before first paint so no theme flashes.
+         Same keys and rules as src/lib/theme.ts. -->
     <script>
       try {
-        if (localStorage.getItem("rf-theme") === "light") document.documentElement.dataset.theme = "light";
+        var theme = localStorage.getItem("rf-theme");
+        if (theme === "light" || (theme === "system" && matchMedia("(prefers-color-scheme: light)").matches))
+          document.documentElement.dataset.theme = "light";
+        if (localStorage.getItem("rf-motion") === "reduce") document.documentElement.dataset.motion = "reduce";
       } catch {}
     </script>
   </head>
