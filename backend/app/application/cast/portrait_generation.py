@@ -160,6 +160,8 @@ class GeneratePortrait:
         try:
             media_type = image_type(image.data[:SNIFF_BYTES], "portrait")
         except DomainError as exc:
+            # Billed but unusable: the spend counts, the user's slot does not.
+            self._budget.give_back(user_id)
             raise ImageUnavailable(
                 "the image model returned an unknown format"
             ) from exc

@@ -180,10 +180,9 @@ export type PortraitPrompt = { description: string; style: string; styles: strin
 /** A starting description built from the character's saved fields; GM notes are left out. */
 export function usePortraitPrompt(campaignId: string, id: string | null) {
   return useQuery({
-    queryKey: ["cast", "portrait-prompt", campaignId, id],
+    queryKey: [...charactersKey(campaignId), "portrait-prompt", id],
     queryFn: async () => (await apiFetch<PortraitPrompt>(`${characterPath(campaignId, id!)}/portrait/prompt`)).data,
     enabled: id !== null,
-    staleTime: Infinity,
   });
 }
 

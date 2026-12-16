@@ -7,7 +7,7 @@ from app.application.cast import GeneratePortrait, ImageBudget
 from app.application.cast.portrait_generation import describe
 from app.domain.cast import Character, PlayerProfile, Relationship
 from app.domain.shared import RateLimited
-from app.ports.images import GeneratedImage, ImageRefused
+from app.ports.images import GeneratedImage, ImageRefused, ImageUnavailable
 
 
 class Clock:
@@ -100,3 +100,16 @@ def test_describe_uses_saved_fields_and_never_notes() -> None:
     assert text.startswith("Tamsin, Scout. Elf Ranger. Quiet, Archer. Grew up")
     assert "guild" not in text
     assert len(text) < 450
+
+
+class NotAnImage(FakeImages):
+    def portrait(self, *, description: str, style: str) -> GeneratedImage:
+        return GeneratedImage(b"<svg/>", "image/svg+xml", self.model, 0.03)
+
+
+def test_bytes_that_are_not_an_image_do_not_cost_a_slot() -> None:
+    run, _ = _setup(NotAnImage(), per_user=1)
+    with pytest.raises(ImageUnavailable):
+        run()
+    with pytest.raises(ImageUnavailable):
+        run()
