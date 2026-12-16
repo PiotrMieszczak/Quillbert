@@ -61,6 +61,7 @@ class CharacterView:
     bio: str | None
     # Changes whenever the portrait does; None when there is none.
     portrait_version: str | None
+    portrait_generated: bool
     player_profile: PlayerProfile | None
 
 

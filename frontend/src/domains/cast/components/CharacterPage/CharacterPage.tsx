@@ -11,6 +11,7 @@ import {
 import { useSheet } from "../../api/sheets";
 import type { AssistantDraft } from "../../model/assistantDraft";
 import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft, type Sheet } from "../../model/types";
+import { PortraitGenerator } from "../PortraitGenerator";
 import { errorMessage, Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
 import { DraftFields } from "../DraftCard";
 import { StatBlock } from "../StatBlock";
@@ -69,7 +70,8 @@ export function CharacterPage(props: CharacterPageProps) {
   // Tags are typed as one comma-separated line and split on save.
   const [tags, setTags] = useState<string | null>(null);
   // A picked portrait waits for Save like every other change; `preview` is its blob URL.
-  const [picked, setPicked] = useState<{ file: File; preview: string } | null>(null);
+  // `generated`: a kept AI draft, saved with the AI-generated mark (ADR-0036).
+  const [picked, setPicked] = useState<{ file: File; preview: string; generated?: boolean } | null>(null);
   const portrait = usePortrait(character.data?.portraitUrl ?? null).data ?? null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +100,11 @@ export function CharacterPage(props: CharacterPageProps) {
     setPicked({ file, preview: URL.createObjectURL(file) });
   };
 
+  const keepGenerated = (file: File) => {
+    setError(null);
+    setPicked({ file, preview: URL.createObjectURL(file), generated: true });
+  };
+
   const discard = () => {
     setDraft(null);
     setTags(null);
@@ -115,7 +122,7 @@ export function CharacterPage(props: CharacterPageProps) {
       if (isNew) onCreated?.(saved.id);
       if (picked) {
         try {
-          saved = await uploadPortrait(campaignId, saved.id, picked.file);
+          saved = await uploadPortrait(campaignId, saved.id, picked.file, picked.generated);
         } catch (failure) {
           // The fields are saved; say so, and let Save retry just the portrait on a saved character.
           await queryClient.invalidateQueries({ queryKey: charactersKey(campaignId) });
@@ -161,7 +168,12 @@ export function CharacterPage(props: CharacterPageProps) {
       subtitlePlaceholder="Role, e.g. Human Cleric"
       relationship={shown.relationship}
       onRelationship={(value) => set("relationship", value)}
-      portrait={{ src: picked?.preview ?? portrait, accept: PORTRAIT_TYPES, onPick: pickPortrait }}
+      portrait={{
+        src: picked?.preview ?? portrait,
+        accept: PORTRAIT_TYPES,
+        onPick: pickPortrait,
+        generated: picked ? Boolean(picked.generated) : Boolean(character.data?.portraitGenerated),
+      }}
       isNew={isNew}
       dirty={draft !== null || tags !== null || picked !== null}
       unsaved={tags !== null || picked !== null || (draft !== null && (!isNew || JSON.stringify(draft) !== JSON.stringify(opened)))}
@@ -209,6 +221,7 @@ export function CharacterPage(props: CharacterPageProps) {
                 <Prose label="Bio" {...text("bio")} maxLength={20000} placeholder="Where they come from and what they want" />
                 <Prose label="Quote" {...text("quote")} placeholder="A line that sounds like them" />
               </Panel>
+              {!isNew && <PortraitGenerator campaignId={campaignId} characterId={id!} onUse={keepGenerated} />}
               <Panel title="In the campaign">
                 <Fields>
                   {DETAILS.map(([key, label]) => (

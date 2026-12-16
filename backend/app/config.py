@@ -73,6 +73,19 @@ class Settings(BaseSettings):
     # Most recent messages replayed to the model, the new question included.
     history_messages: int = 6
 
+    # The image model for generated portraits (ADR-0036). Must be served zero-retention
+    # by `image_provider`; the Gateway refuses a provider outside its allowlist.
+    image_model: str = "google/gemini-3.1-flash-lite-image"
+
+    # OpenRouter endpoint tag for images. Google's image models are on global only.
+    image_provider: str = "google-vertex/global"
+
+    # Generated images one user may make per UTC day.
+    image_daily_per_user: int = 20
+
+    # Total spend on images per UTC day, in USD; past it, generation pauses for all.
+    image_daily_usd: float = 5.0
+
     # Fernet key that seals MCP connection tokens at rest (ADR-0031); make one with
     # Fernet.generate_key() (docs/setup-guide.md). Unset: connections save without a
     # token. Changing it makes saved tokens unreadable; GMs then enter them again.

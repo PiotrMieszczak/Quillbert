@@ -66,6 +66,7 @@ export function useCharacters(campaignId: string, { isPlayer, relationship = nul
 
 /** The detail adds what a card does not show (docs/api-contract.md → Characters). */
 export type CharacterDetailDto = CharacterDto & {
+  portraitGenerated: boolean;
   disposition: string | null;
   lastSeen: string | null;
   quote: string | null;
@@ -93,6 +94,7 @@ export const toDetail = (dto: CharacterDetailDto): CharacterDetail => ({
   bio: dto.bio ?? "",
   stats: dto.stats,
   portraitUrl: dto.portraitUrl,
+  portraitGenerated: dto.portraitGenerated ?? false,
   profile: profileOf(dto.playerProfile),
 });
 
@@ -148,10 +150,12 @@ export async function deleteCharacter(campaignId: string, id: string) {
   await apiFetch(characterPath(campaignId, id), { method: "DELETE" });
 }
 
-/** Sets the character's portrait, replacing any earlier one. */
-export async function uploadPortrait(campaignId: string, id: string, file: File) {
+/** Sets the character's portrait, replacing any earlier one. `generated` marks an accepted
+ *  generated draft, which the page shows as AI-generated (ADR-0036). */
+export async function uploadPortrait(campaignId: string, id: string, file: File, generated = false) {
   const form = new FormData();
   form.append("file", file);
+  if (generated) form.append("generated", "true");
   const { data } = await apiFetch<CharacterDetailDto>(`${characterPath(campaignId, id)}/portrait`, {
     method: "POST",
     body: form,
@@ -169,4 +173,28 @@ export function usePortrait(portraitUrl: string | null) {
     enabled: portraitUrl !== null,
     staleTime: Infinity,
   });
+}
+
+export type PortraitPrompt = { description: string; style: string; styles: string[] };
+
+/** A starting description built from the character's saved fields; GM notes are left out. */
+export function usePortraitPrompt(campaignId: string, id: string | null) {
+  return useQuery({
+    queryKey: [...charactersKey(campaignId), "portrait-prompt", id],
+    queryFn: async () => (await apiFetch<PortraitPrompt>(`${characterPath(campaignId, id!)}/portrait/prompt`)).data,
+    enabled: id !== null,
+  });
+}
+
+/** One generated draft as a File, ready to upload as the portrait. Nothing is saved on the server
+ *  until the GM keeps it (ADR-0036). */
+export async function generatePortrait(campaignId: string, id: string, description: string, style: string) {
+  const { data } = await apiFetch<{ image: string; mediaType: string }>(`${characterPath(campaignId, id)}/portrait/generate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ description, style }),
+  });
+  const blob = await (await fetch(data.image)).blob();
+  const extension = data.mediaType.split("/")[1] ?? "png";
+  return new File([blob], `portrait.${extension}`, { type: data.mediaType });
 }

@@ -110,6 +110,7 @@ renders them through different views but shares stats, connections, and portrait
 | `notes` | text? | GM-private notes |
 | `bio` | text? | The character's story, in every system; not GM-private |
 | `portrait_path` | text? | |
+| `portrait_generated` | bool | The portrait is an accepted AI draft (ADR-0036); shown with an AI mark. False for uploads |
 | `tags` | json | `["Healer","Faith"]` |
 
 **Player-character extension** (present when `is_player`), stored as a `player_profile`

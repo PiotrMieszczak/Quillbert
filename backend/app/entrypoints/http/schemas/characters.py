@@ -76,6 +76,8 @@ class CharacterListItemOut(BaseModel):
     location: str | None
     tags: list[str]
     portrait_url: str | None = Field(alias="portraitUrl")
+    # Shown with an AI-generated mark (ADR-0036).
+    portrait_generated: bool = Field(alias="portraitGenerated")
     player_profile: PlayerProfileIO | None = Field(alias="playerProfile")
 
 
@@ -93,3 +95,30 @@ class CharacterPageOut(BaseModel):
 
     items: list[CharacterListItemOut]
     next_cursor: str | None = Field(alias="nextCursor")
+
+
+class PortraitPromptOut(BaseModel):
+    """A starting description from the saved fields, for the GM to edit."""
+
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    description: str
+    style: str
+    styles: list[str]
+
+
+class GeneratePortraitBody(BaseModel):
+    # The use case caps it after collapsing whitespace; this bounds the request.
+    description: str = Field(max_length=4_000)
+    style: str = Field(max_length=40)
+
+
+class PortraitDraftOut(BaseModel):
+    """A draft, not saved anywhere. Upload it as the portrait with generated=true to
+    keep it."""
+
+    model_config = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
+
+    image: str = Field(description="data: URL of the image")
+    media_type: str = Field(alias="mediaType")
+    model: str

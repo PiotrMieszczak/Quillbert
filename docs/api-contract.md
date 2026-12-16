@@ -186,6 +186,8 @@ Covers NPCs and player characters; `isPlayer` selects the list.
 | `PATCH` | `/campaigns/{cid}/characters/{id}` | Update |
 | `DELETE` | `/campaigns/{cid}/characters/{id}` | Delete |
 | `POST` | `/campaigns/{cid}/characters/{id}/portrait` | Multipart upload |
+| `GET` | `/campaigns/{cid}/characters/{id}/portrait/prompt` | Suggested description for a generated portrait |
+| `POST` | `/campaigns/{cid}/characters/{id}/portrait/generate` | Generate a draft portrait (not saved) |
 
 ```jsonc
 { "id": 4, "name": "Brother Cael", "role": "Human Cleric", "level": 5,
@@ -196,7 +198,7 @@ Covers NPCs and player characters; `isPlayer` selects the list.
   "quote": "The Light does not ask who deserves it.",
   "notes": "Ties the party to Mother Ansel's temple faction.",
   "bio": "Raised in the temple orphanage at Ashfall…",
-  "portraitUrl": null,
+  "portraitUrl": null, "portraitGenerated": false,
   "playerProfile": { "playerName": "Jordan Kim", "class": "Cleric (Light)",
                      "race": "Human", "background": "Acolyte", "xp": "6,500",
                      "pronouns": "they/them", "bonds": "Sworn to the temple…" },
@@ -226,6 +228,21 @@ The portrait is a PNG, JPEG or WebP of at most 10 MB, checked by its bytes (`415
 otherwise). `POST …/portrait` replaces any earlier one and answers the character; its
 `portraitUrl` carries a version, so a cached image is never stale. `GET …/portrait` serves
 the bytes to the campaign's owner only. Deleting the character deletes the file.
+An optional form field `generated=true` marks the upload as an accepted AI draft, and the
+detail then carries `portraitGenerated: true` so the page can mark it; any later upload
+without it clears the mark.
+
+**Generated portraits** (ADR-0036). `GET …/portrait/prompt` answers
+`{ "description": "Mother Ansel, Abbess. From Saltmarsh. …", "style": "painterly",
+"styles": ["painterly", "ink", "watercolour"] }`: a starting description from the saved
+fields, never from `notes`. `POST …/portrait/generate` takes `{ "description", "style" }`
+and answers `{ "image": "data:image/png;base64,…", "mediaType": "image/png", "model": "…" }`.
+Nothing is stored: the GM keeps a draft by uploading it to `…/portrait` with
+`generated=true`. A blank description, one over 1,000 characters or an unknown style is
+`400`; the model declining the description is `422`; the provider failing is `502`. Each
+user may generate `IMAGE_DAILY_PER_USER` images per UTC day and all users together spend
+at most `IMAGE_DAILY_USD`; past either the answer is `429`. A refused or failed
+generation does not count.
 
 `notes` is GM-private and excluded from assistant context by default (DEC-004).
 

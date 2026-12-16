@@ -26,7 +26,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Documents | Built | Upload (PDF, Markdown, text, DOCX), extraction, OCR, hybrid search, personal library |
 | Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts shown as a card in the chat through an AG-UI tool, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, `propose_memory`, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
-| NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, per-system sheets. Relationship filters are Planned |
+| NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
 | Regions and Adventures | Planned | #215, #219 |
 | Quests | Planned | #215 |
 | Sessions | Planned | #212 |
@@ -142,6 +142,8 @@ separate `Faction` entity. All support create, read, update, delete, plus portra
 - Player list and Add Player form
 - Faction list and detail, with members and inter-faction relationships
 - Character detail: stats, connections, quote, GM notes, disposition
+- Generate a portrait from a description and a style; the draft is kept only when the GM
+  uses it and saves, and shows an AI mark (ADR-0036). Faction emblems follow (#216)
 
 ### Regions and Adventures — Full
 

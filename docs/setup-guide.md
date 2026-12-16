@@ -26,6 +26,8 @@ hiding the publishable key — that's why it's public.
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | **secret** | — | ✓ (backend) | ✗ | Cloudflare → R2 → API tokens. **Unused until the R2 adapter ships**; no code reads them at v1.7.0 |
 | `CHAT_MODEL`, `CHAT_PROVIDER` | config | — | optional | ✗ | Default `openai/gpt-6-luna` @ `azure` in `config.py`. Leave unset in Openship to take the default; a value set there overrides it. The provider must be in `ZDR_PROVIDERS` ([assistant-prompts.md](assistant-prompts.md#model-choice)) |
 | `CHAT_REASONING_EFFORT`, `CHAT_MAX_TOKENS`, `CHAT_TEMPERATURE`, `HISTORY_MESSAGES` | config | — | optional | ✗ | Defaults `low`, `3000`, unset, `6` |
+| `IMAGE_MODEL`, `IMAGE_PROVIDER` | config | — | optional | ✗ | Defaults `google/gemini-3.1-flash-lite-image` @ `google-vertex/global` (ADR-0036). The provider must be in `ZDR_PROVIDERS`. Unset `OPEN_ROUTER_API_KEY` gives a fake image |
+| `IMAGE_DAILY_PER_USER`, `IMAGE_DAILY_USD` | config | — | optional | ✗ | Defaults `20` images per user and `$5` for everyone per UTC day. Counted in the API process, so a restart resets them: also set a spending limit on the OpenRouter key |
 | `EMBEDDING_MODEL`, `EMBEDDING_PROVIDER` | config | — | optional | ✗ | Defaults `google/gemini-embedding-2` @ `google-vertex/eu` (ADR-0021). Changing the model is a re-embed migration, not a setting: startup refuses a mismatch |
 | `FILE_STORE_PATH` | config | — | set by compose (`/data/files`) | ✗ | Where uploads live until the R2 adapter ships; a named volume (`files`) |
 | `MAX_UPLOAD_MB` | config | — | optional (default 200) | ✗ | Upload size limit. Behind Cloudflare Free the real cap is 100 MB |
