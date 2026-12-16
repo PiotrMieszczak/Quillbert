@@ -151,6 +151,7 @@ class CharacterRow(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     bio: Mapped[str | None] = mapped_column(Text)
     portrait_path: Mapped[str | None] = mapped_column(Text)
+    portrait_generated: Mapped[bool] = mapped_column(server_default=text("false"))
     player_profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 

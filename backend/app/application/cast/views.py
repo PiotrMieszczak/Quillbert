@@ -21,5 +21,6 @@ def character_view(character: Character) -> CharacterView:
         portrait_version=None
         if character.portrait_key is None
         else character.portrait_key[:8],
+        portrait_generated=character.portrait_generated,
         player_profile=character.player_profile,
     )

@@ -1,7 +1,9 @@
+import base64
 from pathlib import Path
 
 import pytest
 from app.adapters.files import LocalDiskFileStore
+from app.adapters.llm.fake_images import FakeImages
 from app.adapters.persistence.memory.campaigns import InMemoryCampaignRepo
 from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
@@ -29,6 +31,7 @@ def app(tmp_path: Path):
         characters=InMemoryCharacterRepo(),
         files=LocalDiskFileStore(tmp_path / "files"),
         verifier=TwoUsers(),
+        images=FakeImages(),
     )
     return build_app(use_cases)
 
@@ -84,6 +87,7 @@ def test_create_returns_the_detail_with_text_cleaned(gm: TestClient, url: str) -
         "location": None,
         "tags": ["Healer", "Faith"],
         "portraitUrl": None,
+        "portraitGenerated": False,
         "playerProfile": {
             "playerName": "Jordan Kim",
             "class": "Cleric (Light)",
@@ -394,3 +398,91 @@ def test_another_gm_cannot_set_or_see_a_portrait(
     assert rival.get(f"{one}/portrait").status_code == 404
     assert gm.post(f"{url}/999/portrait", files=files).status_code == 404
     assert len(_files(tmp_path)) == 1
+
+
+def test_a_portrait_prompt_starts_from_the_saved_fields_without_notes(
+    gm: TestClient, url: str
+) -> None:
+    one = _create(
+        gm,
+        url,
+        role="Abbess",
+        location="Saltmarsh",
+        bio="Keeps the lamp.",
+        notes="Secretly a lich.",
+    )
+    prompt = gm.get(f"{url}/{one['id']}/portrait/prompt")
+    assert prompt.status_code == 200, prompt.text
+    body = prompt.json()
+    assert body["description"] == (
+        "Mother Ansel, Abbess. From Saltmarsh. Keeps the lamp."
+    )
+    assert "lich" not in body["description"]
+    assert body["style"] == "painterly"
+    assert body["styles"] == ["painterly", "ink", "watercolour"]
+
+
+def test_a_generated_portrait_is_a_draft_until_uploaded_as_generated(
+    gm: TestClient, url: str, tmp_path: Path
+) -> None:
+    one = f"{url}/{_create(gm, url)['id']}"
+    draft = gm.post(
+        f"{one}/portrait/generate",
+        json={"description": "An old abbess", "style": "ink"},
+    )
+    assert draft.status_code == 200, draft.text
+    body = draft.json()
+    assert body["image"].startswith("data:image/png;base64,")
+    assert body["mediaType"] == "image/png"
+    # A draft changes nothing and stores nothing.
+    assert gm.get(one).json()["portraitUrl"] is None
+    assert _files(tmp_path) == []
+
+    data = base64.b64decode(body["image"].split(",", 1)[1])
+    kept = gm.post(
+        f"{one}/portrait",
+        files={"file": ("portrait.png", data, "image/png")},
+        data={"generated": "true"},
+    )
+    assert kept.status_code == 200, kept.text
+    assert kept.json()["portraitGenerated"] is True
+    assert gm.get(kept.json()["portraitUrl"]).content == data
+
+    # An uploaded replacement is not marked.
+    plain = gm.post(f"{one}/portrait", files={"file": ("a.png", PNG, "image/png")})
+    assert plain.json()["portraitGenerated"] is False
+
+
+def test_a_refused_description_is_422_and_stores_nothing(
+    gm: TestClient, url: str
+) -> None:
+    one = f"{url}/{_create(gm, url)['id']}"
+    refused = gm.post(
+        f"{one}/portrait/generate",
+        json={"description": "REFUSE this", "style": "painterly"},
+    )
+    assert refused.status_code == 422
+    assert "Try different wording" in refused.json()["detail"]
+    assert gm.get(one).json()["portraitUrl"] is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"description": "   ", "style": "painterly"},
+        {"description": "x" * 1001, "style": "painterly"},
+        {"description": "An abbess", "style": "oil"},
+    ],
+)
+def test_a_bad_generate_request_is_400(gm: TestClient, url: str, body: dict) -> None:
+    one = f"{url}/{_create(gm, url)['id']}"
+    assert gm.post(f"{one}/portrait/generate", json=body).status_code == 400
+
+
+def test_another_gm_cannot_generate_for_a_character(
+    gm: TestClient, rival: TestClient, url: str
+) -> None:
+    one = f"{url}/{_create(gm, url)['id']}"
+    body = {"description": "An abbess", "style": "painterly"}
+    assert rival.post(f"{one}/portrait/generate", json=body).status_code == 404
+    assert rival.get(f"{one}/portrait/prompt").status_code == 404

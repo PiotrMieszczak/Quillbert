@@ -100,7 +100,12 @@ export type CharacterDraft = {
   profile: Record<(typeof PROFILE_FIELDS)[number], string>;
 };
 
-export type CharacterDetail = CharacterDraft & { id: string; portraitUrl: string | null };
+export type CharacterDetail = CharacterDraft & {
+  id: string;
+  portraitUrl: string | null;
+  /** The portrait is an accepted AI draft and is marked as such (ADR-0036). */
+  portraitGenerated: boolean;
+};
 
 /** What the API accepts as a portrait (the server checks the bytes too). */
 export const PORTRAIT_TYPES = ["image/png", "image/jpeg", "image/webp"];

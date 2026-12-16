@@ -1,27 +1,43 @@
+import base64
 import dataclasses
 
-from fastapi import APIRouter, Depends, File, Query, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
 
 from app.application.cast import (
     CreateCharacter,
     DeleteCharacter,
+    GeneratePortrait,
     GetCharacter,
     GetCharacterPortrait,
     ListCharacters,
     SetCharacterPortrait,
+    SuggestPortraitPrompt,
     UpdateCharacter,
 )
 from app.application.dto import CharacterView
 from app.domain.cast import PlayerProfile, Relationship
-from app.entrypoints.http.auth import require_campaign
+from app.entrypoints.http.auth import require_campaign, require_identity
 from app.entrypoints.http.schemas.characters import (
     CharacterListItemOut,
     CharacterOut,
     CharacterPageOut,
     CreateCharacterBody,
+    GeneratePortraitBody,
     PlayerProfileIO,
+    PortraitDraftOut,
+    PortraitPromptOut,
     UpdateCharacterBody,
 )
+from app.ports.auth import Identity
 
 PREFIX = "/api/v1/campaigns/{campaign_id}"
 router = APIRouter(prefix=PREFIX, dependencies=[Depends(require_campaign)])
@@ -42,6 +58,7 @@ def _fields(campaign_id: str, view: CharacterView) -> dict:
         "tags": list(view.tags),
         # The version changes with the portrait, so a cached copy is never stale.
         "portrait_url": None if version is None else f"{portrait}?v={version}",
+        "portrait_generated": view.portrait_generated,
         "player_profile": None
         if profile is None
         else PlayerProfileIO(**dataclasses.asdict(profile)),
@@ -157,10 +174,14 @@ def set_character_portrait(
     character_id: int,
     request: Request,
     file: UploadFile = File(),  # noqa: B008 — FastAPI's parameter declaration
+    generated: bool = Form(False),  # noqa: B008
 ) -> CharacterOut:
     set_portrait: SetCharacterPortrait = request.app.state.set_character_portrait
     view = set_portrait.execute(
-        campaign_id=campaign_id, character_id=character_id, content=file.file
+        campaign_id=campaign_id,
+        character_id=character_id,
+        content=file.file,
+        generated=generated,
     )
     return _out(campaign_id, view)
 
@@ -179,4 +200,43 @@ def get_character_portrait(
             # Only the magic bytes were checked: never let a browser sniff it as more.
             "X-Content-Type-Options": "nosniff",
         },
+    )
+
+
+@router.get(
+    "/characters/{character_id}/portrait/prompt", response_model=PortraitPromptOut
+)
+def suggest_portrait_prompt(
+    campaign_id: str, character_id: int, request: Request
+) -> PortraitPromptOut:
+    suggest: SuggestPortraitPrompt = request.app.state.suggest_portrait_prompt
+    prompt = suggest.execute(campaign_id=campaign_id, character_id=character_id)
+    return PortraitPromptOut(
+        description=prompt.description, style=prompt.style, styles=list(prompt.styles)
+    )
+
+
+@router.post(
+    "/characters/{character_id}/portrait/generate", response_model=PortraitDraftOut
+)
+def generate_portrait(
+    campaign_id: str,
+    character_id: int,
+    body: GeneratePortraitBody,
+    request: Request,
+    identity: Identity = Depends(require_identity),
+) -> PortraitDraftOut:
+    generate: GeneratePortrait = request.app.state.generate_portrait
+    draft = generate.execute(
+        user_id=identity.user_id,
+        campaign_id=campaign_id,
+        character_id=character_id,
+        description=body.description,
+        style=body.style,
+    )
+    encoded = base64.b64encode(draft.data).decode()
+    return PortraitDraftOut(
+        image=f"data:{draft.media_type};base64,{encoded}",
+        media_type=draft.media_type,
+        model=draft.model,
     )

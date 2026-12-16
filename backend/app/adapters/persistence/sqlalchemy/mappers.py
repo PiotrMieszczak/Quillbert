@@ -194,6 +194,7 @@ def character_to_row(character: Character) -> CharacterRow:
         notes=character.notes,
         bio=character.bio,
         portrait_path=character.portrait_key,
+        portrait_generated=character.portrait_generated,
         player_profile=None if profile is None else dataclasses.asdict(profile),
     )
 
@@ -217,6 +218,7 @@ def character_from_row(row: CharacterRow) -> Character:
         notes=row.notes,
         bio=row.bio,
         portrait_key=row.portrait_path,
+        portrait_generated=row.portrait_generated,
         player_profile=None if profile is None else PlayerProfile(**profile),
     )
 

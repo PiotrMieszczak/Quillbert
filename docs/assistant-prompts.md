@@ -492,3 +492,14 @@ Promptfoo suite and not a dependency.
   ceiling) and the zero-retention endpoint list. Read 2026-10-21.
   <https://openrouter.ai/docs/guides/routing/provider-selection>,
   <https://openrouter.ai/api/v1/endpoints/zdr>
+
+## Portrait prompt
+
+Generated portraits (ADR-0036) use `adapters/llm/prompts/portrait.py`, id `portrait`,
+version `1`. The GM edits only the description; the adapter wraps it in a fixed frame
+(a fictional tabletop character, head and shoulders, no lettering) and one line per style
+(`painterly`, `ink`, `watercolour`). The model and endpoint are `image_model` and
+`image_provider` (default `google/gemini-3.1-flash-lite-image` @ `google-vertex/global`,
+1K, 3:4, about $0.034 an image on 2026-12-13). Requests pin `provider.only`, `zdr: true`
+and `allow_fallbacks: false`, and ask for `b64_json`; `data_collection: "deny"` is left
+out, as for embeddings, because it also excludes Vertex.
