@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Message } from "../../model/types";
 import { MessageBubble } from "../MessageBubble";
 import styles from "./MessageList.module.css";
@@ -12,6 +12,8 @@ type MessageListProps = {
   onEditQuestion: () => void;
   onOpenSource: (documentId: string) => void;
   onAddDocuments: () => void;
+  /** What the app shows under a stored reply, such as the character a tool call created. */
+  replyExtra?: (message: Message) => ReactNode;
 };
 
 /** A constant, not stored: it makes no model call (docs/design/overview.md → AI panel). */
@@ -23,7 +25,8 @@ const INTRO: Message = {
   citations: [],
 };
 
-export function MessageList({ messages, intro, error, onRetry, onEditQuestion, onOpenSource, onAddDocuments }: MessageListProps) {
+export function MessageList(props: MessageListProps) {
+  const { messages, intro, error, onRetry, onEditQuestion, onOpenSource, onAddDocuments, replyExtra } = props;
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -34,7 +37,13 @@ export function MessageList({ messages, intro, error, onRetry, onEditQuestion, o
     <div className={styles.list}>
       {intro && <MessageBubble message={INTRO} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} />}
       {messages.map((message) => (
-        <MessageBubble key={message.id} message={message} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} />
+        <MessageBubble
+          key={message.id}
+          message={message}
+          onOpenSource={onOpenSource}
+          onAddDocuments={onAddDocuments}
+          extra={message.role === "assistant" && !message.phase ? replyExtra?.(message) : undefined}
+        />
       ))}
       {error && (
         <div className={styles.error} role="alert">

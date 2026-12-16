@@ -39,8 +39,8 @@ Partly replaces [ADR-0009](adr-0009-ag-ui-protocol.md) (its "streaming only" sco
 ## Decision
 
 **The browser offers named UI tools through AG-UI; the model may call them; the browser
-runs them. The first, `open_character_draft`, opens the NPC page with a filled form that
-the GM saves or discards.**
+runs them. The first, `open_character_draft`, opens the NPC page, or the party page for a
+player character, with a filled form that the GM saves or discards.**
 
 1. **Names, not schemas, come from the client.** The server keeps an allowlist of UI tool
    names and their schemas. A tool in the run input whose name is on the list is offered
@@ -53,7 +53,7 @@ the GM saves or discards.**
    (#168); this ADR does not need it.
 4. **One draft per turn.** Only the first `open_character_draft` call in a reply is
    emitted; the rest are dropped and logged.
-5. **The draft opens on the real page.** The NPC page opens in its create state with the
+5. **The draft opens on the real page.** The NPC or party page opens in its create state with the
    fields filled. Nothing is saved until the GM clicks Create, which calls the ordinary
    `POST /characters` (ADR-0011 IMP-005). The proposal rule stands; only where the draft
    is shown changes.
@@ -67,6 +67,9 @@ the GM saves or discards.**
    schema show an error in the chat and open nothing.
 9. **The record of the turn.** The stored reply keeps its text and citations; the chip
    label gains "Drafted <name>". The draft itself is not stored (ADR-0011 IMP-004).
+10. **What was created shows in the chat.** After Create, the reply that drafted the
+    character shows a card read from the saved record: name, role, portrait, the start of
+    the bio, and a link to open it. The link between reply and record is browser state.
 
 ## Consequences
 
@@ -84,7 +87,8 @@ the GM saves or discards.**
   draft opened. A second request may draft the same NPC again.
 - **NEG-002**: The prompt grows by one tool schema and one rule, which changes the
   prompt version and needs the provenance eval rerun.
-- **NEG-003**: The draft lives in browser state only. A reload before Create loses it.
+- **NEG-003**: The draft lives in browser state only. A reload before Create loses it, and
+  after a reload the created-character card no longer shows under its reply.
 
 ## Alternatives Considered
 

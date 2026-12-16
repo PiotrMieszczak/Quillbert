@@ -4,3 +4,4 @@ export { CharacterPage } from "./CharacterPage";
 export { FactionCard } from "./FactionCard";
 export { FactionPage } from "./FactionPage";
 export { RelationshipFilter } from "./RelationshipFilter";
+export { CreatedCard } from "./CreatedCard";

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { offerDraft, parseAssistantDraft, useDraftInbox } from "./assistantDraft";
+import { offerDraft, parseAssistantDraft, recordCreated, showCharacter, useDraftInbox } from "./assistantDraft";
 
 const names: Record<string, string> = { S1: "Paal.pdf, p. 4", S2: "Paal.pdf, p. 5" };
 const sourceName = (label: string) => names[label];
@@ -34,13 +34,15 @@ describe("parseAssistantDraft", () => {
     ["text over the limit", { name: "x".repeat(121) }],
     ["not an object", ["Selma"]],
     ["sources that are not a map", { name: "Selma", sources: ["S1"] }],
+    ["a player field on an NPC", { name: "Selma", class: "Scout" }],
+    ["isPlayer that is not a boolean", { name: "Selma", isPlayer: "yes" }],
   ])("refuses %s", (_, args) => {
     expect(parseAssistantDraft(args, sourceName)).toHaveProperty("error");
   });
 });
 
 describe("offerDraft", () => {
-  beforeEach(() => useDraftInbox.setState({ incoming: null, unsaved: false }));
+  beforeEach(() => useDraftInbox.setState({ incoming: null, unsaved: false, created: {}, show: null }));
   const draft = parseAssistantDraft({ name: "Selma" }, sourceName);
 
   it("hands the draft to the NPC page", () => {
@@ -54,5 +56,22 @@ describe("offerDraft", () => {
     useDraftInbox.getState().setUnsaved(true);
     expect(offerDraft(draft, "c1")).toBe(false);
     expect(useDraftInbox.getState().incoming).toBeNull();
+  });
+});
+
+describe("recordCreated and showCharacter", () => {
+  beforeEach(() => useDraftInbox.setState({ incoming: null, unsaved: false, created: {}, show: null }));
+
+  it("remembers which message drafted a created character", () => {
+    recordCreated("57", "9");
+    expect(useDraftInbox.getState().created).toEqual({ "57": "9" });
+  });
+
+  it("shows a character unless unsaved work is open", () => {
+    expect(showCharacter("9", false)).toBe(true);
+    expect(useDraftInbox.getState().show).toMatchObject({ id: "9", isPlayer: false });
+    useDraftInbox.setState({ show: null, unsaved: true });
+    expect(showCharacter("9", false)).toBe(false);
+    expect(useDraftInbox.getState().show).toBeNull();
   });
 });

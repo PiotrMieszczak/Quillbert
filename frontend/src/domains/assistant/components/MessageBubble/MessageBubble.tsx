@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import type { Message } from "../../model/types";
 import { ThinkingIndicator } from "../ThinkingIndicator";
 import { paragraphs } from "./paragraphs";
@@ -11,6 +11,8 @@ type MessageBubbleProps = {
   onOpenSource: (documentId: string) => void;
   /** A refused reply's "Add documents": shows the upload zone. */
   onAddDocuments: () => void;
+  /** Shown under the reply's text, e.g. the character its draft became. */
+  extra?: ReactNode;
 };
 
 const CITATION = /\[S(\d+)\]/g;
@@ -31,7 +33,7 @@ function withCitations(content: string) {
   );
 }
 
-export function MessageBubble({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
+export function MessageBubble({ message, onOpenSource, onAddDocuments, extra }: MessageBubbleProps) {
   if (message.role === "user") {
     return (
       <article className={[styles.userRow, message.phase && styles.arrive].filter(Boolean).join(" ")}>
@@ -39,10 +41,10 @@ export function MessageBubble({ message, onOpenSource, onAddDocuments }: Message
       </article>
     );
   }
-  return <Reply message={message} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} />;
+  return <Reply message={message} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} extra={extra} />;
 }
 
-function Reply({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
+function Reply({ message, onOpenSource, onAddDocuments, extra }: MessageBubbleProps) {
   const live = message.phase !== undefined;
   const streaming = message.phase === "waiting" || message.phase === "streaming";
   const words = message.content.match(WORDS) ?? [];
@@ -78,6 +80,7 @@ function Reply({ message, onOpenSource, onAddDocuments }: MessageBubbleProps) {
           {message.action.text}
         </p>
       )}
+      {!writing && extra}
       {!writing && message.truncated && (
         <p className={styles.truncated}>Cut off at the length limit. Ask Quillbert to continue, or for a shorter version.</p>
       )}

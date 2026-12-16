@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { AssistantPanel, type RunTool } from "../../../domains/assistant";
+import { AssistantPanel, type Message, type RunTool } from "../../../domains/assistant";
 import type { Campaign } from "../../../domains/campaign";
 import { Header } from "../Header";
 import { NavRail } from "../NavRail";
@@ -17,6 +17,8 @@ type WorkspaceShellProps = {
   onAddDocuments: () => void;
   /** Runs a UI tool Quillbert called (ADR-0037). */
   onTool: RunTool;
+  /** What the panel shows under a stored reply. */
+  replyExtra?: (message: Message) => ReactNode;
   children: ReactNode;
 };
 
@@ -29,6 +31,7 @@ export function WorkspaceShell({
   onOpenSource,
   onAddDocuments,
   onTool,
+  replyExtra,
   children,
 }: WorkspaceShellProps) {
   useLayoutMode();
@@ -89,6 +92,7 @@ export function WorkspaceShell({
               if (mob) closePanel();
               onAddDocuments();
             }}
+            replyExtra={replyExtra}
             onTool={(call, citations) => {
               const result = onTool(call, citations);
               // On a phone the sheet covers the page the draft opened on.

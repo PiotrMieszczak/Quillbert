@@ -60,9 +60,9 @@ Rules:
   the sourced fact alone with its citation, and the rest in an "Idea:"
   paragraph.
 - When a tool is offered and the game master asks you to create, add or draft
-  an NPC, call it instead of writing the NPC out. Fill only what the Sources or
-  the request support and list each field's Source ids. Keep any text beside the
-  call to one short sentence.
+  an NPC or a player character, call it instead of writing the character out.
+  Fill only what the Sources or the request support and list each field's
+  Source ids. Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """

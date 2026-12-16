@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flare } from "../../../../lib/flare";
 import type { Campaign } from "../../../campaign";
 import { useChat } from "../../api/useChat";
-import type { RunTool } from "../../model/types";
+import type { Message, RunTool } from "../../model/types";
 import { Composer } from "../Composer";
 import { MessageList } from "../MessageList";
 import styles from "./AssistantPanel.module.css";
@@ -21,9 +21,11 @@ type AssistantPanelProps = {
   onAddDocuments: () => void;
   /** Runs a UI tool the reply called, such as opening an NPC draft (ADR-0037). */
   onTool: RunTool;
+  /** What to show under a stored reply, such as the character its draft became. */
+  replyExtra?: (message: Message) => ReactNode;
 };
 
-export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, onAddDocuments, onTool }: AssistantPanelProps) {
+export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, onAddDocuments, onTool, replyExtra }: AssistantPanelProps) {
   const chat = useChat(campaign.id, onTool);
   const { abort } = chat;
   const [draft, setDraft] = useState("");
@@ -101,6 +103,7 @@ export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, 
         onEditQuestion={editQuestion}
         onOpenSource={onOpenSource}
         onAddDocuments={onAddDocuments}
+        replyExtra={replyExtra}
       />
       {/* Not while loading: a send before the list arrives would start a second conversation. */}
       <Composer

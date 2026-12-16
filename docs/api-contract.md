@@ -470,14 +470,17 @@ data: {"type":"TOOL_CALL_ARGS","toolCallId":"call_1","delta":"{\"name\":\"Selma 
 data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
 ```
 
-Fields: `name` (required), `role`, `relationship`, `location`, `disposition`, `bio`,
-`quote`. `sources` maps each filled field to the `S` labels it came from; the server
+Fields: `name` (required), `isPlayer`, `role`, `relationship`, `location`, `disposition`,
+`bio`, `quote`, and for a player character `playerName`, `class`, `race`, `background`. `sources` maps each filled field to the `S` labels it came from; the server
 resolves them like labels in text, so they arrive as `dm.citation` events, and a label it
 never showed is dropped. A filled field with no resolved source is the model's idea and the
 page marks it so. One draft per reply. The browser checks the arguments, opens the NPC page
-with the draft unsaved, and refuses while a record page with unsaved edits is open. The GM
+(or the party page for a player character) with the draft unsaved, and refuses while a record page with unsaved edits is open. The GM
 saves through the ordinary `POST /campaigns/{cid}/characters`; there is no assistant write
-path. The stored message's `toolLabel` gains ` · Drafted <name>`.
+path. The stored message's `toolLabel` gains ` · Drafted <name>`. Once the GM creates the
+character, the reply shows a card with the saved name, role, portrait and the start of the
+bio, read from `GET /campaigns/{cid}/characters/{id}`; the link between reply and character
+lives in the browser for the session only.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls
 `propose_memory`; the server streams the call and writes nothing

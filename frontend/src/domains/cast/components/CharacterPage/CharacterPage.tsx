@@ -257,7 +257,7 @@ function DraftSources({ sources }: { sources: AssistantDraft["sources"] }) {
   const fields = Object.entries(sources) as [keyof typeof DRAFT_FIELD_LABELS, string[]][];
   return (
     <Panel title="From Quillbert" note="Not saved yet">
-      <p className={styles.note}>Check each field against its source, edit what is wrong, then create the NPC.</p>
+      <p className={styles.note}>Check each field against its source, edit what is wrong, then create it.</p>
       <dl className={styles.sources}>
         {fields.map(([field, names]) => (
           <div key={field} className={styles.source}>
