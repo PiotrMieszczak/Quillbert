@@ -81,6 +81,11 @@ export async function setDescription(id: number, description: string | null) {
   return (await apiFetch<Connection>(`/mcp-servers/${id}`, json("PATCH", { description }))).data;
 }
 
+/** Replaces the saved token; `null` removes it. The token is never read back. */
+export async function setToken(id: number, token: string | null) {
+  return (await apiFetch<Connection>(`/mcp-servers/${id}`, json("PATCH", { token }))).data;
+}
+
 export async function testConnection(id: number) {
   return (await apiFetch<Tool[]>(`/mcp-servers/${id}/test`, { method: "POST" })).data;
 }

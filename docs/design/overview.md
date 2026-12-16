@@ -366,6 +366,11 @@ needs no campaign. A back button returns to where the GM came from.
   allowlisted read tools. Sign-in and built-in apps say "Coming soon" until #197 and #198.
   No cap on connections (ADR-0035): the header counts them. A row and the side sheet
   both carry "What's in it", the GM's one line the assistant reads to pick sources.
+  Each row shows the last Test's status as icon plus word (Not tested, Connecting,
+  Connected, Not reached); it is not stored, so a fresh visit starts at Not tested. The
+  token is never shown: **Replace token** (or **Add token**) opens a password field
+  with Save token and, when one is saved, Remove token. **Remove** turns into
+  **Remove** / **Keep** before anything is deleted.
 - **Appearance.** Theme as three radio cards with a preview each (Dark, Light, Match
   device), and a Reduce motion switch. Both stay on this device.
 - **Assistant.** One "How I write" card: the style guide in a Newsreader 15/1.6 textarea,

@@ -9,6 +9,7 @@ import {
   connectionsKey,
   removeConnection,
   setDescription,
+  setToken,
   setTools,
   switchConnection,
   testConnection,
@@ -118,12 +119,34 @@ function tickable(tool: Tool, entry: CatalogEntry | undefined) {
   return !entry?.allowedTools || entry.allowedTools.includes(tool.name);
 }
 
+/** What the last Test in this visit found; nothing is stored between visits. */
+type Status = "untested" | "testing" | "connected" | "unreached";
+
+const STATUS: Record<Status, { icon: string; word: string; tone?: string }> = {
+  untested: { icon: "○", word: "Not tested" },
+  testing: { icon: "…", word: "Connecting" },
+  connected: { icon: "✓", word: "Connected", tone: "ok" },
+  unreached: { icon: "!", word: "Not reached", tone: "bad" },
+};
+
+function StatusLabel({ status }: { status: Status }) {
+  const { icon, word, tone } = STATUS[status];
+  return (
+    <span className={[styles.status, tone && styles[tone]].filter(Boolean).join(" ")}>
+      <span aria-hidden>{icon}</span> {word}
+    </span>
+  );
+}
+
 function ConnectionRow({ connection, entry, campaigns }: { connection: Connection; entry: CatalogEntry | undefined; campaigns: CampaignOption[] }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [tools, setToolList] = useState<Tool[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<Status>("untested");
+  const [confirming, setConfirming] = useState(false);
+  const [replacing, setReplacing] = useState(false);
   const refresh = () => queryClient.invalidateQueries({ queryKey: connectionsKey });
 
   const act = async (action: () => Promise<unknown>) => {
@@ -139,7 +162,20 @@ function ConnectionRow({ connection, entry, campaigns }: { connection: Connectio
     }
   };
 
-  const test = () => act(async () => setToolList(await testConnection(connection.id)));
+  const test = async () => {
+    setStatus("testing");
+    setBusy(true);
+    setError(null);
+    try {
+      setToolList(await testConnection(connection.id));
+      setStatus("connected");
+    } catch (caught) {
+      setStatus("unreached");
+      setError(failure(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
   const tick = (name: string, on: boolean) =>
     act(() => setTools(connection.id, on ? [...connection.tools, name] : connection.tools.filter((tool) => tool !== name)));
 
@@ -157,6 +193,7 @@ function ConnectionRow({ connection, entry, campaigns }: { connection: Connectio
             {hostOf(connection.url)} · {connection.tools.length} {connection.tools.length === 1 ? "tool" : "tools"} ticked
           </span>
         </span>
+        <StatusLabel status={status} />
         <span className={styles.kind}>
           On in {switchedOn} of {campaigns.length} campaigns
         </span>
@@ -220,10 +257,38 @@ function ConnectionRow({ connection, entry, campaigns }: { connection: Connectio
             <button type="button" className={form.ghost} disabled={busy} onClick={() => void test()}>
               {tools === null ? "Test" : "Test again"}
             </button>
-            <button type="button" className={[form.danger, styles.push].join(" ")} disabled={busy} onClick={() => void act(() => removeConnection(connection.id))}>
-              Remove
+            <button type="button" className={form.ghost} disabled={busy} onClick={() => setReplacing(!replacing)} aria-expanded={replacing}>
+              {connection.hasToken ? "Replace token" : "Add token"}
             </button>
+            {confirming ? (
+              <span role="group" aria-label={`Remove ${connection.name}?`} className={[form.row, styles.push].join(" ")}>
+                <span className={form.hint}>Remove {connection.name}?</span>
+                <button type="button" className={form.danger} disabled={busy} onClick={() => void act(() => removeConnection(connection.id))}>
+                  Remove
+                </button>
+                <button type="button" className={form.ghost} disabled={busy} onClick={() => setConfirming(false)}>
+                  Keep
+                </button>
+              </span>
+            ) : (
+              <button type="button" className={[form.danger, styles.push].join(" ")} disabled={busy} onClick={() => setConfirming(true)}>
+                Remove
+              </button>
+            )}
           </div>
+          {replacing && (
+            <TokenField
+              hasToken={connection.hasToken}
+              busy={busy}
+              onSave={(token) =>
+                void act(async () => {
+                  await setToken(connection.id, token);
+                  setReplacing(false);
+                  setStatus("untested");
+                })
+              }
+            />
+          )}
           {error && (
             <p role="alert" className={form.error}>
               {error}
@@ -231,6 +296,30 @@ function ConnectionRow({ connection, entry, campaigns }: { connection: Connectio
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** A new token for a saved connection. The saved one is never shown: only replaced or removed. */
+function TokenField({ hasToken, busy, onSave }: { hasToken: boolean; busy: boolean; onSave: (token: string | null) => void }) {
+  const [token, setTokenText] = useState("");
+  return (
+    <div className={[styles.full, form.field].join(" ")}>
+      <label className={form.field}>
+        <span className={form.label}>New token</span>
+        <input className={form.input} type="password" autoComplete="off" value={token} onChange={(e) => setTokenText(e.target.value)} />
+      </label>
+      <div className={form.row}>
+        <span className={form.hint}>Stored encrypted. Quillbert never shows it again.</span>
+        {hasToken && (
+          <button type="button" className={[form.ghost, styles.push].join(" ")} disabled={busy} onClick={() => onSave(null)}>
+            Remove token
+          </button>
+        )}
+        <button type="button" className={[form.secondary, hasToken ? "" : styles.push].join(" ")} disabled={busy || !token.trim()} onClick={() => onSave(token.trim())}>
+          Save token
+        </button>
+      </div>
     </div>
   );
 }
