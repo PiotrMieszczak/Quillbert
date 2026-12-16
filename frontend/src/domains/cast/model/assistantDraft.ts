@@ -63,7 +63,7 @@ export function parseAssistantDraft(
 
 type DraftInbox = {
   /** The draft the NPC page shows until it is created or closed. */
-  incoming: (AssistantDraft & { at: number }) | null;
+  incoming: (AssistantDraft & { at: number; campaignId: string }) | null;
   /** A record page with unsaved work is on screen; nothing may replace it. */
   unsaved: boolean;
   setUnsaved: (unsaved: boolean) => void;
@@ -77,9 +77,14 @@ export const useDraftInbox = create<DraftInbox>((set) => ({
   clear: () => set({ incoming: null }),
 }));
 
-/** Hands a draft to the NPC page. False, and nothing changes, while unsaved work is open. */
-export function offerDraft(draft: AssistantDraft): boolean {
+/** Hands a draft to the campaign's NPC page. False, and nothing changes, while unsaved work is open. */
+export function offerDraft(draft: AssistantDraft, campaignId: string): boolean {
   if (useDraftInbox.getState().unsaved) return false;
-  useDraftInbox.setState({ incoming: { ...draft, at: Date.now() } });
+  useDraftInbox.setState({ incoming: { ...draft, at: Date.now(), campaignId } });
   return true;
+}
+
+/** Drops a waiting draft, e.g. when the GM leaves the campaign it was made in. */
+export function clearDraft() {
+  useDraftInbox.getState().clear();
 }

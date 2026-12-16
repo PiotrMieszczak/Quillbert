@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState, type ComponentType } from "react";
 import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
+import { clearDraft } from "../domains/cast";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -41,13 +42,15 @@ function Screen() {
   // The document a citation chip asked to see; `at` re-triggers the highlight on a repeat click.
   const [focus, setFocus] = useState<DocumentFocus | null>(null);
   const queryClient = useQueryClient();
-  // Stable, so a reply in flight keeps the same runner.
-  const runTool = useMemo(() => assistantTools(() => setView("npcs")), []);
+  // Stable per campaign, so a reply in flight keeps the same runner.
+  const campaignId = campaign?.id ?? null;
+  const runTool = useMemo(() => assistantTools(campaignId, () => setView("npcs")), [campaignId]);
   if (!ready) return null;
   // A reset link signs the user in; keep them on the form until they pick a new password.
   if (!session || recovering) return <Login />;
 
   const leave = () => {
+    clearDraft();
     setCampaign(null);
     setLibrary(false);
     // Some query keys (the GM's library) carry no user id; the next GM must not see them.
@@ -67,7 +70,11 @@ function Screen() {
       campaign={campaign}
       activeView={view}
       onNavigate={(id) => VIEWS[id] && setView(id)}
-      onSwitchCampaign={() => setCampaign(null)}
+      onSwitchCampaign={() => {
+        // A draft belongs to the campaign it was made in.
+        clearDraft();
+        setCampaign(null);
+      }}
       onSignOut={leave}
       onOpenSource={(documentId) => {
         setView("documents");

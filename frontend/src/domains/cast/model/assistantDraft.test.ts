@@ -45,14 +45,14 @@ describe("offerDraft", () => {
 
   it("hands the draft to the NPC page", () => {
     if ("error" in draft) throw new Error(draft.error);
-    expect(offerDraft(draft)).toBe(true);
-    expect(useDraftInbox.getState().incoming?.draft.name).toBe("Selma");
+    expect(offerDraft(draft, "c1")).toBe(true);
+    expect(useDraftInbox.getState().incoming).toMatchObject({ campaignId: "c1", draft: { name: "Selma" } });
   });
 
   it("changes nothing while unsaved work is open", () => {
     if ("error" in draft) throw new Error(draft.error);
     useDraftInbox.getState().setUnsaved(true);
-    expect(offerDraft(draft)).toBe(false);
+    expect(offerDraft(draft, "c1")).toBe(false);
     expect(useDraftInbox.getState().incoming).toBeNull();
   });
 });

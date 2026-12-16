@@ -10,7 +10,7 @@ describe("assistantTools", () => {
 
   it("opens the draft on the NPC page with its sources named", () => {
     const showNpcs = vi.fn();
-    const result = assistantTools(showNpcs)(call('{"name": "Selma", "sources": {"name": ["S1"]}}'), [citation]);
+    const result = assistantTools("c1", showNpcs)(call('{"name": "Selma", "sources": {"name": ["S1"]}}'), [citation]);
     expect(result.failed).toBe(false);
     expect(showNpcs).toHaveBeenCalledOnce();
     expect(useDraftInbox.getState().incoming?.sources).toEqual({ name: ["Paal.pdf, p. 4"] });
@@ -22,7 +22,7 @@ describe("assistantTools", () => {
     ["invalid arguments", call('{"name": "Selma", "hp": 3}')],
   ])("shows an error and opens nothing for %s", (_, bad) => {
     const showNpcs = vi.fn();
-    const result = assistantTools(showNpcs)(bad, []);
+    const result = assistantTools("c1", showNpcs)(bad, []);
     expect(result.failed).toBe(true);
     expect(showNpcs).not.toHaveBeenCalled();
     expect(useDraftInbox.getState().incoming).toBeNull();
@@ -31,8 +31,17 @@ describe("assistantTools", () => {
   it("never replaces unsaved work", () => {
     useDraftInbox.getState().setUnsaved(true);
     const showNpcs = vi.fn();
-    const result = assistantTools(showNpcs)(call('{"name": "Selma"}'), []);
+    const result = assistantTools("c1", showNpcs)(call('{"name": "Selma"}'), []);
     expect(result).toMatchObject({ failed: true });
     expect(showNpcs).not.toHaveBeenCalled();
+  });
+});
+
+describe("assistantTools without a campaign", () => {
+  it("opens nothing", () => {
+    useDraftInbox.setState({ incoming: null, unsaved: false });
+    const showNpcs = vi.fn();
+    expect(assistantTools(null, showNpcs)(call('{"name": "Selma"}'), [])).toMatchObject({ failed: true });
+    expect(useDraftInbox.getState().incoming).toBeNull();
   });
 });

@@ -26,6 +26,8 @@ type CharacterPageProps = {
   /** The list this page was opened from, for the back link. */
   listLabel: string;
   onClose: () => void;
+  /** A new character was saved; the page stays open on it if a portrait upload failed. */
+  onCreated?: (id: string) => void;
   /** A new NPC Quillbert filled in (ADR-0037): it opens unsaved, with each field's source. */
   assistantDraft?: AssistantDraft;
 };
@@ -49,7 +51,7 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
  *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
  *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
-  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, assistantDraft } = props;
+  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft } = props;
   // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const id = characterId ?? createdId;
@@ -61,6 +63,8 @@ export function CharacterPage(props: CharacterPageProps) {
   const [draft, setDraft] = useState<CharacterDraft | null>(
     isNew ? (assistantDraft?.draft ?? emptyDraft(isPlayer)) : null,
   );
+  // What a new page opened with, so an untouched one is not unsaved work.
+  const [opened] = useState(draft);
   // Tags are typed as one comma-separated line and split on save.
   const [tags, setTags] = useState<string | null>(null);
   // A picked portrait waits for Save like every other change; `preview` is its blob URL.
@@ -107,6 +111,7 @@ export function CharacterPage(props: CharacterPageProps) {
       const body = { ...shown, tags: tags === null ? shown.tags : tags.split(",").map((tag) => tag.trim()).filter(Boolean) };
       // A change of portrait alone needs no write of the fields.
       let saved = isNew || draft || tags !== null ? await saveCharacter(campaignId, id, body, shown.stats === character.data?.stats) : character.data!;
+      if (isNew) onCreated?.(saved.id);
       if (picked) {
         try {
           saved = await uploadPortrait(campaignId, saved.id, picked.file);
@@ -158,6 +163,7 @@ export function CharacterPage(props: CharacterPageProps) {
       portrait={{ src: picked?.preview ?? portrait, accept: PORTRAIT_TYPES, onPick: pickPortrait }}
       isNew={isNew}
       dirty={draft !== null || tags !== null || picked !== null}
+      unsaved={tags !== null || picked !== null || (draft !== null && (!isNew || JSON.stringify(draft) !== JSON.stringify(opened)))}
       busy={busy}
       canSave={shown.name.trim() !== ""}
       saveLabel={isNew ? `Create ${kind}` : "Save changes"}

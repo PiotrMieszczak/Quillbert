@@ -107,6 +107,9 @@ type RecordPageProps = {
   isNew: boolean;
   /** Something was typed since the last save. */
   dirty: boolean;
+  /** Work Quillbert's drafts must never replace (ADR-0037): anything typed, even before a name.
+   *  Defaults to `dirty`. */
+  unsaved?: boolean;
   busy: boolean;
   /** Save stays disabled until the record is valid. */
   canSave: boolean;
@@ -126,8 +129,7 @@ export function RecordPage(props: RecordPageProps) {
   const { listLabel, name, relationship, isNew, dirty, busy, canSave, error, tabs } = props;
   const [confirming, setConfirming] = useState(false);
   const [tabKey, setTabKey] = useState(tabs[0].key);
-  // Work the leave prompt would ask about; Quillbert's drafts never replace it (ADR-0037).
-  const unsaved = dirty && (!isNew || name.trim() !== "");
+  const unsaved = props.unsaved ?? dirty;
   const setUnsaved = useDraftInbox((state) => state.setUnsaved);
   useEffect(() => {
     setUnsaved(unsaved);
