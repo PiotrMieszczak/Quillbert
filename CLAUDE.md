@@ -41,7 +41,7 @@ and PRs.
 | `PRIN-00n` | Product principle | [docs/product-brief.md](docs/product-brief.md) |
 | `AC-0nn` | Acceptance criterion | [docs/mvp-scope.md](docs/mvp-scope.md) |
 | `DEC-0nn` | Data-modelling decision | [docs/data-model.md](docs/data-model.md) |
-| `BND-00n` | Architectural boundary (test-enforced) | [docs/architecture.md](docs/architecture.md) |
+| `BND-00n` | Architectural boundary (how each is enforced is stated beside it) | [docs/architecture.md](docs/architecture.md) |
 | `CON/POS/NEG/ALT/IMP-0nn` | Context, consequence, alternative, implementation note | inside each ADR |
 
 ## Architectural decisions

@@ -23,7 +23,10 @@ hiding the publishable key — that's why it's public.
 | `DATABASE_URL` | **secret** | **Secret** (for the migrate Action) | ✓ (backend) | ✗ | Supabase → Settings → Database (see note) |
 | `CONNECTION_TOKEN_KEY` | **secret** | — | ✓ (backend) | ✗ | Generate once: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Seals GMs' MCP tokens at rest (ADR-0031). Unset: connections save without tokens. Changing it makes saved tokens unreadable |
 | `SUPABASE_SERVICE_ROLE_KEY` | **secret** | — | ✓ backend *(optional)* | ✗ | Supabase → Settings → API — only if the backend calls Supabase's Auth-admin or Storage APIs; **not needed** with direct Postgres + JWKS + R2 |
-| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | **secret** | — | ✓ (backend) | ✗ | Cloudflare → R2 → API tokens |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT` | **secret** | — | ✓ (backend) | ✗ | Cloudflare → R2 → API tokens. **Unused until the R2 adapter ships**; no code reads them at v1.7.0 |
+| `CHAT_MODEL`, `CHAT_PROVIDER` | config | — | optional | ✗ | Default `openai/gpt-6-luna` @ `azure` in `config.py`. Leave unset in Openship to take the default; a value set there overrides it. The provider must be in `ZDR_PROVIDERS` ([assistant-prompts.md](assistant-prompts.md#model-choice)) |
+| `CHAT_REASONING_EFFORT`, `CHAT_MAX_TOKENS`, `CHAT_TEMPERATURE`, `HISTORY_MESSAGES` | config | — | optional | ✗ | Defaults `low`, `3000`, unset, `6` |
+| `EMBEDDING_MODEL`, `EMBEDDING_PROVIDER` | config | — | optional | ✗ | Defaults `google/gemini-embedding-2` @ `google-vertex/eu` (ADR-0021). Changing the model is a re-embed migration, not a setting: startup refuses a mismatch |
 | `FILE_STORE_PATH` | config | — | set by compose (`/data/files`) | ✗ | Where uploads live until the R2 adapter ships; a named volume (`files`) |
 | `MAX_UPLOAD_MB` | config | — | optional (default 200) | ✗ | Upload size limit. Behind Cloudflare Free the real cap is 100 MB |
 

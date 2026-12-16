@@ -5,15 +5,19 @@ an assistant grounded in that material on the right.
 
 Upload your rulebooks, modules, and notes; they are extracted and indexed. During a
 session, ask questions in natural language and get answers drawn from **your** books,
-with sources shown. Around that sits the workspace for running a game — NPCs, players,
-factions, a quest log, session records, and a knowledge graph of how everyone connects.
+with sources shown. Around that sits the workspace for running a game: NPCs, players,
+factions and a map atlas today, with quests, sessions and adventures planned
+([docs/mvp-scope.md](docs/mvp-scope.md)).
 
 ## Status
 
 Live at **https://quillbert.app** (hosted on Mikrus behind Cloudflare; see
 [docs/deployment.md](docs/deployment.md)). Sign-in works through Supabase Auth, email and
-password or Google. The frontend workspace shell is in progress. The backend runs a Research
-chat turn against a fake LLM, with conversations stored in PostgreSQL (no provider SDKs yet).
+password or Google. Released as v1.7.0 (see [CHANGELOG.md](CHANGELOG.md)). What runs:
+campaigns, document upload with deterministic extraction and hybrid retrieval, a personal
+library, the Quillbert assistant (OpenRouter, zero-retention endpoints, cited facts and
+marked ideas), GM-connected MCP sources, characters and factions with per-system sheets,
+and a map atlas. What is planned is marked in [docs/mvp-scope.md](docs/mvp-scope.md).
 The API docs (Swagger UI) are served locally only, never on the public site.
 
 Start with [docs/README.md](docs/README.md).
@@ -98,7 +102,7 @@ it.
 
 Most work needs neither containers nor a database: the backend falls back to an in-memory
 store (with a log warning) when `DATABASE_URL` is unset, and the assistant replies from a
-fake LLM until a provider is wired.
+fake LLM when `OPEN_ROUTER_API_KEY` is unset.
 
 **Backend** — Python 3.11+:
 
@@ -169,7 +173,7 @@ See [ADR-0001](docs/adr/adr-0001-react-vite-spa.md) for the stack rationale.
 **▶ [Open the interactive design](https://claude.ai/artifact/Mj2PbfYr7chU4rxyJtrZMh)**
 
 The running prototype, and the source of truth for layout, tokens, and interaction. Click
-through it — login, campaign picker, the workspace views, the graph, and the mobile shell
+through it — login, campaign picker, the workspace views, and the mobile shell
 below 900px. Interaction is most of what this design specifies, so a screenshot would
 convey little of it.
 
@@ -198,14 +202,15 @@ the centre, every arrow pointing inward. Full layout and the enforced import rul
 backend/app/
 ├── domain/          # entities, value objects, invariants. Pure — no I/O, no framework.
 ├── ports/           # interfaces the domain declares: repositories, search, llm,
-│                    #   extraction, files, clock
+│                    #   embeddings, extraction, files, mcp, secrets, auth, clock
 ├── application/     # use cases. Orchestrates domain + ports; never imports an adapter.
 ├── adapters/        # the outside world — the only place SDKs are imported
-│   ├── persistence/ #   sqlalchemy/ + memory/ (the fast test double)
-│   ├── search/      #   hybrid/ + memory/
-│   ├── llm/         #   claude, ollama, fake, prompts per mode
-│   └── extraction/  #   pymupdf, ocr
-├── entrypoints/     # driving adapters: http/, worker/, cli/. Transport only.
+│   ├── persistence/ #   sqlalchemy/ (incl. hybrid chunk search) + memory/ (test double)
+│   ├── llm/         #   openrouter chat + embedder, fake, prompts/ (the quillbert profile)
+│   ├── extraction/  #   pymupdf, text, ocr
+│   ├── mcp/         #   streamable-HTTP client + address guard
+│   └── auth/ files/ secrets/ clock/
+├── entrypoints/     # driving adapters: http/, worker/. Transport only.
 └── composition.py   # the ONLY module wiring ports to adapters
 ```
 
@@ -220,7 +225,7 @@ entrypoints ──→ application ──→ ports ←── adapters
 ```
 frontend/src/
 ├── app/         # router, providers, shell
-├── domains/     # campaign · cast · world · adventure · library · graph · assistant
+├── domains/     # auth · campaign · cast · library · maps · assistant
 │   └── <ctx>/   #   model/ · api/ · components/ · store.ts · index.ts ← public API
 ├── screens/     # routed pages. Compose domains, own no logic.
 ├── ui/          # design-system primitives. Knows no domain.
@@ -240,11 +245,11 @@ contains only text that is genuinely in your documents. That is what makes citat
 trustworthy. Models are used at query time only.
 See [ADR-0002](docs/adr/adr-0002-deterministic-extraction.md).
 
-**Infrastructure is deferred with a trigger — and the trigger can fire.** v1 deferred both
-a server database and a vector store, each with a written revisit condition. When the
-product's target grew to include hosted deployment, ADR-0003's own condition was met and
-both decisions were re-made: one PostgreSQL for local and hosted
-([ADR-0013](docs/adr/adr-0013-postgres-for-local-and-hosted.md)), and hybrid keyword +
-vector retrieval in that same database
-([ADR-0014](docs/adr/adr-0014-hybrid-retrieval.md)). The superseded records are kept —
-the premise changed, not the analysis.
+**Infrastructure is deferred with a trigger — and the trigger can fire.** The first plan
+deferred both a server database and a vector store, each with a written revisit condition
+(ADR-0003, ADR-0005). When the product became hosted, both conditions were met: today one
+Supabase PostgreSQL holds everything
+([ADR-0018](docs/adr/adr-0018-hosted-first-local-v2.md)), with hybrid keyword + vector
+retrieval in that same database
+([ADR-0021](docs/adr/adr-0021-gemini-embeddings-via-openrouter.md)). The superseded
+records are kept — the premise changed, not the analysis.

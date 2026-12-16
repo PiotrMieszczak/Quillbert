@@ -246,14 +246,14 @@ allowed providers, which act as a ceiling on every request.
 
 | Setting | Value |
 |---------|-------|
-| Default | `openai/gpt-6-luna` @ `azure` — ~$0.0005/turn, 8–14 s on plot analysis. `azure/eu` is no longer listed (2026-12-15), so this endpoint is not EU-pinned |
-| Fallback | `z-ai/glm-5.3` @ `fireworks` — ~$0.002/turn, best fixes, 12–19 s (`novita/fp8` left the ZDR list) |
+| Default | `openai/gpt-6-luna` @ `azure` — ~$0.0005/turn, 8–14 s on plot analysis. `azure/eu` is no longer listed (2026-12-15), so this endpoint is not EU-pinned: prompts and retrieved sources may be processed outside the EU (compare ADR-0028 CON-002) |
+| Fallback | `z-ai/glm-5.3` @ `fireworks` — ~$0.002/turn, best fixes, 12–19 s (`novita/fp8` left the ZDR list). **Not in `ZDR_PROVIDERS` yet**: switching to it needs `fireworks` added in `openrouter.py`, not only config |
 | Previous | `google/gemini-3.5-flash-lite` @ `google-vertex/global` — shallow on plot analysis |
 
 **Request settings** (`openrouter.py`): `provider.only = [chat_provider]`, `zdr: true`,
 `data_collection: "deny"`, `allow_fallbacks: false`, **`require_parameters: true`** (a
 parameter the endpoint cannot honour is an error, not a silent strip), `usage.include`,
-`reasoning.effort` from config, `tools` + `tool_choice: "auto"`, `session_id`.
+`reasoning.effort` from config, `session_id`. `tools` + `tool_choice: "auto"` arrive with the first tool (Planned).
 `chat_max_tokens` (3000) is a ceiling that stops a runaway reply, not a style: the prompt
 sets length. It must cover reasoning tokens: GLM-5.3, Haiku 5.5 and Kimi K3 returned
 empty text at 1500 with default reasoning; luna used 150 to 180 at low effort. A reply the
@@ -287,7 +287,9 @@ All eleven passed the cited fact, the unsupported question, the house rule, the 
 call and citation validity, and every model in the multilingual run replied in the
 question's language. **Cited invention** separated them.
 
-**Before the default ships** (ADR-0026 IMP-006): about 30 questions on real material — 10
+**Owed: the eval before the default ships** (ADR-0026 IMP-006). Not run: luna became the
+default in v1.7.0 on the 2026-12-15 plot-hole test (5 sources, 4 planted holes, EN and
+PL) alone. The eval still to run: about 30 questions on real material — 10
 rules or lore, 5 unsupported, 10 plot or drafting, 5 "remember this" — each in English,
 Polish and German, including Polish questions over English documents; luna and GLM-5.3,
 three runs each. Hand-check every citation on invented prose. A cited-invention rate

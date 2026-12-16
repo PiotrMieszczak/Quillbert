@@ -5,6 +5,15 @@ Base path `/api/v1`. JSON throughout, except the assistant stream (SSE) and uplo
 to a campaign and enforce that scope server-side (BND-003); those three are scoped to the
 caller.
 
+## Status at v1.7.0
+
+| Section | Status |
+|---------|--------|
+| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, MCP servers | Built |
+| Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
+| Search (`/search`), Relationships, Quests, Sessions | Planned; retrieval runs inside the assistant turn, not as a route |
+| Settings | Planned (PR #210) |
+
 ## Conventions
 
 - IDs are integers except `campaign.id`, an opaque string (random, not derived from the name)
@@ -323,7 +332,8 @@ Marker titles and descriptions are written to one campaign document per map,
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/campaigns/{cid}/relationships` | All edges, for the graph |
+| `GET` | `/campaigns/{cid}/relationships` | All edges |
+| `GET` | `/campaigns/{cid}/graph` | Nodes and edges ready to render |
 | `POST` | `/campaigns/{cid}/relationships` | Create an edge |
 | `PATCH` | `/campaigns/{cid}/relationships/{id}` | Change kind |
 | `DELETE` | `/campaigns/{cid}/relationships/{id}` | Remove |
@@ -555,8 +565,7 @@ connection answers `404`.
 
 ```jsonc
 // GET /settings/ai — read-only; the model is admin/env config, not selectable here (ADR-0019)
-{ "model": "google-vertex/gemini-2.5-pro", "label": "Gemini 2.5 Pro (Vertex)",
-  "available": true }
+{ "model": "openai/gpt-6-luna", "provider": "azure", "available": true }
 ```
 
 There is no provider or model picker: the active model is set by admin/env configuration,

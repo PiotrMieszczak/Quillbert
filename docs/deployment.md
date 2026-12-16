@@ -21,7 +21,7 @@ service**; files are object storage. Openship is the deploy manager, run **self-
 | App host | **Mikrus `ted106`** (8 GB / 2 vCPU, Ubuntu 24.04, Docker) | Unprivileged LXC, connected to Openship over SSH (IPv4 `37.27.111.248:10106`, key auth). Runs **only the DM app** (FastAPI + ingestion worker + the built frontend). Public ingress is the server's IPv6 (any port, incl. 443) + two TCP ports `20106`/`30106` on the shared IPv4. Quillbert publishes only IPv6 `443`, serving TLS itself (see **Publishing**). |
 | Data + Auth + Storage | **Supabase Cloud** (free tier) — project `DM Assistant` (`zfhluuonhmexjfhjjghf`), region `eu-west-3`; Postgres 17 + **pgvector** + Auth (GoTrue) + Storage | Managed, so **zero load on `ted106`**. pgvector enabled ([ADR-0021](adr/adr-0021-gemini-embeddings-via-openrouter.md)). The box now hosts only the app, which fits 2 vCPU / 8 GB comfortably. |
 | Auth | **Supabase Auth** (GoTrue, hosted) | The backend validates Supabase-issued JWTs. Supersedes hand-built auth — [ADR-0020](adr/adr-0020-supabase-auth.md). |
-| Files | **Cloudflare R2** (S3-compatible, the `FileStore` object-store adapter) | Off-box, zero egress, presigned URLs. Supabase Storage (free 1 GB) is an alternative; R2 keeps files independent. **Today** uploads go through the local-disk `FileStore` onto the `files` Docker volume on `ted106` (`FILE_STORE_PATH`); the R2 adapter replaces it, and until then those files live only on the box. Cloudflare Free caps a proxied upload at 100 MB. |
+| Files | **Local disk today; Cloudflare R2 planned** (S3-compatible, the `FileStore` object-store adapter, not built) | Off-box, zero egress, presigned URLs. Supabase Storage (free 1 GB) is an alternative; R2 keeps files independent. **Today** uploads go through the local-disk `FileStore` onto the `files` Docker volume on `ted106` (`FILE_STORE_PATH`); the R2 adapter replaces it, and until then those files live only on the box. Cloudflare Free caps a proxied upload at 100 MB. |
 | LLM | **OpenRouter**, zero-retention allowlist ([ADR-0019](adr/adr-0019-openrouter-privacy-routing.md)) | Reached with `OPEN_ROUTER_API_KEY`. |
 
 ## How it's wired
@@ -100,7 +100,8 @@ compute is Supabase's problem (Cloud). The limits to watch are on the **Supabase
 tier**:
 
 - ~**500 MB** database — embeddings are what grow it; prune/trim as needed,
-- **1 GB** Storage — moot, files are on R2,
+- **1 GB** Storage — unused; files are on the `files` volume on `ted106` until the R2
+  adapter lands,
 - the project **pauses after ~7 days idle** (one click to resume) — a personal
   weekly-session tool will hit this occasionally.
 
@@ -109,30 +110,32 @@ tier**:
 - **Database:** Supabase Cloud's own backups (free tier is limited — no PITR), plus a
   periodic off-box `pg_dump` as the real safety net; migrations are versioned
   ([ADR-0013](adr/adr-0013-postgres-for-local-and-hosted.md) IMP-002).
-- **Files:** R2 bucket versioning.
+- **Files:** none yet. Uploads, portraits and map images live only on the `files` Docker
+  volume on `ted106`; R2 bucket versioning applies once the R2 `FileStore` adapter replaces
+  local disk. Until then, copy the volume off the box by hand.
 
-## Status (2026-10-14)
+## Status (2026-12-15)
 
-- **Supabase Cloud:** project live, **pgvector enabled** ✅, MCP-managed.
-- **`ted106`:** connected to Openship (self-hosted on the Mac) as an SSH server, **Healthy**
-  (Docker / Git / rsync green). No workloads yet.
-- **App:** not built — the repo is pre-implementation, so **nothing is deployed to `ted106`
-  yet**.
-- **Next:** build the DM app (backend + frontend) against this foundation, then deploy it to
-  `ted106` via Openship and wire its env to Supabase Cloud + R2 + OpenRouter.
+- **Supabase Cloud:** project live, pgvector enabled.
+- **`ted106`:** runs the app through Openship; v1.7.0 is the latest release.
+- **Releases:** release-please tags a version on merge of its PR; the release workflow
+  deploys through Openship ([setup-guide.md](setup-guide.md#releases)).
+- **Files:** local `files` volume; the R2 adapter is not built.
+- **wizard-vault:** not wired (below).
 
 ## wizard-vault (shared vault)
 
 The shared vault is a separate service, deployed from its own repository through
 Openship, and served at `https://wizard-vault.app/mcp` ([ADR-0029](adr/adr-0029-wizard-vault-service.md)).
-Quillbert reads it with its own client token:
+Quillbert will read it with its own client token. **Not wired yet:** no Quillbert code
+reads these variables at v1.7.0, so setting them has no effect.
 
 | Env var | Where | Notes |
 |---------|-------|-------|
 | `WIZARD_VAULT_URL` | Openship secret | `https://wizard-vault.app/mcp` |
 | `WIZARD_VAULT_TOKEN` | Openship secret | a client token made for Quillbert in the vault UI; empty disables the vault |
 
-If the vault is unreachable, Research answers from the campaign and the GM library, with a
+Once wired: if the vault is unreachable, the assistant answers from the campaign and the GM library, with a
 note. Arkon, evaluated before it (#95), was removed from `ted106` on 2026-10-23.
 
 ## Notes / risks
