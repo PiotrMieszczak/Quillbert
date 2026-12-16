@@ -27,8 +27,11 @@ class ImageGenerator(Protocol):
     """The Gateway's image capability (BND-002, ADR-0036). Adapters live in
     app.adapters.llm."""
 
-    def portrait(self, *, description: str, style: str) -> GeneratedImage:
+    def portrait(
+        self, *, description: str, style: str, setting: str | None = None
+    ) -> GeneratedImage:
         """One portrait of a fictional character. The fixed prompt around
-        `description` belongs to the adapter. Raises ImageRefused or
+        `description` belongs to the adapter; `setting` names the game system, so the
+        image follows its genre. Raises ImageRefused or
         ImageUnavailable."""
         ...

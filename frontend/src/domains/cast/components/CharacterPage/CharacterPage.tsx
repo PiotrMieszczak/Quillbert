@@ -83,7 +83,7 @@ export function CharacterPage(props: CharacterPageProps) {
     return <RecordMessage listLabel={listLabel} onClose={onClose} error={character.error && errorMessage(character.error)} />;
 
   const set = <K extends keyof CharacterDraft>(key: K, value: CharacterDraft[K]) => setDraft({ ...shown, [key]: value });
-  const text = (key: "role" | "quote" | "notes" | "bio" | (typeof DETAILS)[number][0]) => ({
+  const text = (key: "role" | "quote" | "notes" | "bio" | "species" | "appearance" | (typeof DETAILS)[number][0]) => ({
     value: shown[key],
     onChange: (value: string) => set(key, value),
   });
@@ -220,6 +220,12 @@ export function CharacterPage(props: CharacterPageProps) {
               <Panel title="Story">
                 <Prose label="Bio" {...text("bio")} maxLength={20000} placeholder="Where they come from and what they want" />
                 <Prose label="Quote" {...text("quote")} placeholder="A line that sounds like them" />
+              </Panel>
+              <Panel title="Look">
+                <Fields>
+                  <Row label="Species" {...text("species")} placeholder="e.g. Aslan" />
+                </Fields>
+                <Prose label="Appearance" {...text("appearance")} maxLength={2000} placeholder="What they look like: body, face, clothes, gear" />
               </Panel>
               {!isNew && <PortraitGenerator campaignId={campaignId} characterId={id!} onUse={keepGenerated} />}
               <Panel title="In the campaign">

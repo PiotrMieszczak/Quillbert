@@ -104,6 +104,8 @@ renders them through different views but shares stats, connections, and portrait
 | `relationship` | enum | `ally` \| `enemy` \| `family` \| `professional` \| `neutral` — drives colour everywhere |
 | `location` | text? | "The Party", "Market Row" |
 | `disposition` | text? | "Steadfast", "Active" |
+| `species` | text? | "Aslan", "Human"; a player's profile `race` stands in when empty (#234) |
+| `appearance` | text? | Physical look only (body, face, clothes, gear); portraits start from it (#234) |
 | `last_seen` | text? | "Session 13" |
 | `stats` | json | `{characteristics:{STR:7,…}, skills:{skills:[…]}}` — keyed by the system's sheet, validated against it when one exists (DEC-002). Combat values (AC, HP, Speed) live here too, since systems differ: Traveller has none of them |
 | `quote` | text? | |

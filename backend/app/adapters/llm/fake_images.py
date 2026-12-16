@@ -16,9 +16,13 @@ class FakeImages:
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, str]] = []
+        self.settings: list[str | None] = []
 
-    def portrait(self, *, description: str, style: str) -> GeneratedImage:
+    def portrait(
+        self, *, description: str, style: str, setting: str | None = None
+    ) -> GeneratedImage:
         self.calls.append((description, style))
+        self.settings.append(setting)
         if "REFUSE" in description:
             raise ImageRefused("the image model declined this description")
         return GeneratedImage(

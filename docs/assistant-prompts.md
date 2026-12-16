@@ -95,8 +95,9 @@ Rules:
   character and have not said what kind, do not call it yet: ask in one short
   message what the character does, where they fit in the campaign, and whether
   to make a portrait, then call it once they answer. Fill every field: name,
-  role, relationship, location, disposition, a bio of three to six sentences, a
-  quote, and stats when the tool takes them. Take what the Sources give and list
+  role, relationship, location, disposition, species, appearance (the body and
+  gear only), a bio of three to six sentences, a quote, and stats when the tool
+  takes them. Take what the Sources give and list
   its Source ids; invent the rest to fit the campaign's notes and the
   character's occupation, and leave invented fields out of `sources`. A new
   character grows from the campaign's own notes, not from general knowledge.
@@ -518,10 +519,20 @@ Promptfoo suite and not a dependency.
 ## Portrait prompt
 
 Generated portraits (ADR-0036) use `adapters/llm/prompts/portrait.py`, id `portrait`,
-version `1`. The GM edits only the description; the adapter wraps it in a fixed frame
-(a fictional tabletop character, head and shoulders, no lettering) and one line per style
-(`painterly`, `ink`, `watercolour`). The model and endpoint are `image_model` and
+version `2`. The GM edits only the description; the adapter wraps it in a fixed frame
+(a fictional tabletop character from the campaign's game, in its setting and genre, head
+and shoulders, no lettering) and one line per style (`painterly`, `ink`, `watercolour`),
+which name no genre. The model and endpoint are `image_model` and
 `image_provider` (default `google/gemini-3.1-flash-lite-image` @ `google-vertex/global`,
 1K, 3:4, about $0.034 an image on 2026-12-13). Requests pin `provider.only`, `zdr: true`
 and `allow_fallbacks: false`, and ask for `b64_json`; `data_collection: "deny"` is left
 out, as for embeddings, because it also excludes Vertex.
+
+## Look prompt
+
+`adapters/llm/prompts/look.py`, id `look`, version = hash of its system text (#234).
+It writes the starting physical description for a portrait: English, 40 to 90 words,
+body and gear only, with the species made unmistakable from the Sources. It reads the
+character's labelled fields (never GM notes) and up to four passages found for
+"<species> appearance". It runs on the chat model and endpoint (BND-002). The GM edits the
+result before any image is made (ADR-0036).

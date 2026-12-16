@@ -4,7 +4,7 @@ from collections.abc import Collection, Generator, Sequence
 
 import httpx
 
-from app.adapters.llm.prompts import profile, quillbert
+from app.adapters.llm.prompts import look, profile, quillbert
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
 from app.domain.sheets import Sheet
@@ -64,6 +64,35 @@ class OpenRouterChat:
 
     def profile(self, mode: Mode) -> Profile:
         return profile(mode)
+
+    def describe_look(
+        self, *, character: str, setting: str | None, hits: Sequence[Hit]
+    ) -> str:
+        # Same pinned zero-retention endpoint as chat (BND-002); one short answer.
+        body: dict = {
+            "model": self.model,
+            "messages": look.compose(character, setting, hits),
+            "max_tokens": self._max_tokens,
+            "provider": self._provider,
+        }
+        if self._reasoning_effort:
+            body["reasoning"] = {"effort": self._reasoning_effort}
+        try:
+            response = self._client.post(URL, json=body, headers=self._headers)
+        except httpx.HTTPError as exc:
+            raise LLMError(f"OpenRouter look: {type(exc).__name__}") from exc
+        if response.status_code != 200:
+            raise LLMError(
+                f"OpenRouter look: HTTP {response.status_code} "
+                f"{_error_message(response.content)}"
+            )
+        try:
+            text = response.json()["choices"][0]["message"]["content"] or ""
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMError("OpenRouter look: malformed reply") from exc
+        if not text.strip():
+            raise LLMError("OpenRouter look: empty reply")
+        return " ".join(text.split())
 
     def stream(
         self,

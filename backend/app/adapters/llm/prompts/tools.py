@@ -16,6 +16,12 @@ _TEXT_FIELDS = {
     "role": ("Who they are in a few words, e.g. 'Port traffic officer'.", 120),
     "location": ("Where they are usually found.", 120),
     "disposition": ("Their temperament or attitude, in a few words.", 120),
+    "species": ("Their species or people, as the Sources name it, e.g. 'Aslan'.", 120),
+    "appearance": (
+        "What they look like, physically only: species features, build, age, "
+        "face, fur, skin or hair, clothes, gear. No story, plans or history.",
+        2000,
+    ),
     "bio": ("Their story: who they are, what they want, what they know.", 4000),
     "quote": ("One line that sounds like them.", 300),
 }

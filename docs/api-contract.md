@@ -192,7 +192,8 @@ Covers NPCs and player characters; `isPlayer` selects the list.
 ```jsonc
 { "id": 4, "name": "Brother Cael", "role": "Human Cleric", "level": 5,
   "isPlayer": true, "relationship": "ally", "location": "The Party",
-  "disposition": "Steadfast", "lastSeen": "Session 13",
+  "disposition": "Steadfast", "species": "Human", "appearance": "Grey-robed, lamp in hand.",
+  "lastSeen": "Session 13",
   "stats": { "abilities": { "STR": 14, "WIS": 17 }, "combat": { "AC": 18, "HP": 47 } },
   "tags": ["Healer", "Faith"],
   "quote": "The Light does not ask who deserves it.",
@@ -233,9 +234,13 @@ detail then carries `portraitGenerated: true` so the page can mark it; any later
 without it clears the mark.
 
 **Generated portraits** (ADR-0036). `GET …/portrait/prompt` answers
-`{ "description": "Mother Ansel, Abbess. From Saltmarsh. …", "style": "painterly",
-"styles": ["painterly", "ink", "watercolour"] }`: a starting description from the saved
-fields, never from `notes`. `POST …/portrait/generate` takes `{ "description", "style" }`
+`{ "description": "An elderly human woman in grey robes …", "style": "painterly",
+"styles": ["painterly", "ink", "watercolour"] }`: a starting physical description in
+English, written by the chat model (prompt `look`) from the character's species,
+appearance, role and story, and up to four passages found for "<species> appearance" in the
+campaign and the GM's library (#234). Never from `notes`. If the model fails, the saved
+`appearance`, else the saved fields, stand in. `POST …/portrait/generate` takes `{ "description", "style" }`; the image prompt also names
+the campaign's game system, so the image follows its genre,
 and answers `{ "image": "data:image/png;base64,…", "mediaType": "image/png", "model": "…" }`.
 Nothing is stored: the GM keeps a draft by uploading it to `…/portrait` with
 `generated=true`. A blank description, one over 1,000 characters or an unknown style is
@@ -488,6 +493,7 @@ data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
 ```
 
 Fields: `name` (required), `isPlayer`, `role`, `relationship`, `location`, `disposition`,
+`species`, `appearance` (physical look only),
 `bio`, `quote`, `portrait` (the GM wants a portrait), `stats`, and for a player character `playerName`, `class`, `race`, `background`. `stats` is offered only when the
 campaign's system has a sheet, with the sheet's sections and fields as its schema; the
 server keeps only the values the sheet accepts, and drops `stats` when there is no sheet.

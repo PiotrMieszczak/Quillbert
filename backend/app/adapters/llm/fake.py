@@ -26,9 +26,18 @@ class FakeLLM:
     def __init__(self) -> None:
         self.calls: list[Call] = []
         self.tool_calls: list[ToolCall] = []
+        self.looks: list[tuple[str, str | None, tuple[str, ...]]] = []
 
     def profile(self, mode: Mode) -> Profile:
         return profile(mode)
+
+    def describe_look(
+        self, *, character: str, setting: str | None, hits: Sequence[Hit]
+    ) -> str:
+        """Echoes what it was given, so a test can see what reached the model."""
+        self.looks.append((character, setting, tuple(hit.content for hit in hits)))
+        seen = " ".join(hit.content for hit in hits)
+        return f"Look of {character.splitlines()[0]}. {seen}".strip()
 
     def stream(
         self,

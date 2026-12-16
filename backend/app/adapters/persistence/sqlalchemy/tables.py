@@ -144,6 +144,8 @@ class CharacterRow(Base):
     level: Mapped[int | None] = mapped_column(Integer)
     location: Mapped[str | None] = mapped_column(Text)
     disposition: Mapped[str | None] = mapped_column(Text)
+    species: Mapped[str | None] = mapped_column(Text)
+    appearance: Mapped[str | None] = mapped_column(Text)
     last_seen: Mapped[str | None] = mapped_column(Text)
     stats: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")

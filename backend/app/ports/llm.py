@@ -57,6 +57,13 @@ class LLMProvider(Protocol):
 
     def profile(self, mode: Mode) -> Profile: ...
 
+    def describe_look(
+        self, *, character: str, setting: str | None, hits: Sequence[Hit]
+    ) -> str:
+        """A physical description of `character` (its saved fields, as text) for a
+        portrait, grounded in `hits` about its species (#234). Raises LLMError."""
+        ...
+
     def stream(
         self,
         *,

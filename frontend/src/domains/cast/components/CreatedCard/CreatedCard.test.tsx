@@ -35,9 +35,9 @@ describe("CreatedCard portrait", () => {
   it("offers a portrait on request when none was asked for", () => {
     useDraftInbox.setState({ created: { "57": "9" }, portraitAsked: { "57": false } });
     show();
-    expect(screen.queryByText("Generate a portrait")).toBeNull();
+    expect(screen.queryByText("Physical description")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Generate portrait" }));
-    expect(screen.getByText("Generate a portrait")).toBeTruthy();
+    expect(screen.getByText("Physical description")).toBeTruthy();
   });
 
   it("opens the generator when asked, and saves only the draft the GM keeps, marked generated", async () => {

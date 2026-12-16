@@ -5,7 +5,7 @@ import { emptyDraft, RELATIONSHIPS, type CharacterDraft, type Relationship, type
 
 /** Fields Quillbert may fill, with the longest value the NPC form takes (ADR-0037). GM notes
  *  are never among them. */
-const TEXT_FIELDS = { name: 120, role: 120, location: 120, disposition: 120, bio: 4000, quote: 300 } as const;
+const TEXT_FIELDS = { name: 120, role: 120, location: 120, disposition: 120, species: 120, appearance: 2000, bio: 4000, quote: 300 } as const;
 /** Player characters only: the profile the Player tab shows. */
 const PROFILE_TEXT = { playerName: 120, class: 120, race: 120, background: 120 } as const;
 export type DraftField = keyof typeof TEXT_FIELDS | keyof typeof PROFILE_TEXT | "relationship" | "stats";
@@ -16,6 +16,8 @@ export const DRAFT_FIELD_LABELS: Record<DraftField, string> = {
   relationship: "Relationship",
   location: "Location",
   disposition: "Disposition",
+  species: "Species",
+  appearance: "Appearance",
   bio: "Bio",
   quote: "Quote",
   playerName: "Player",

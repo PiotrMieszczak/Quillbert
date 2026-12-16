@@ -345,7 +345,9 @@ def build_use_cases(
             store, character_repo, max_bytes=MAX_IMAGE_BYTES
         ),
         get_character_portrait=GetCharacterPortrait(store, character_repo),
-        suggest_portrait_prompt=SuggestPortraitPrompt(character_repo),
+        suggest_portrait_prompt=SuggestPortraitPrompt(
+            character_repo, provider, search, embed
+        ),
         generate_portrait=GeneratePortrait(
             images or _images(settings),
             character_repo,

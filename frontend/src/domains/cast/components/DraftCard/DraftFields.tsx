@@ -4,7 +4,7 @@ import type { Sheet } from "../../model/types";
 import styles from "./DraftCard.module.css";
 
 /** The order fields read in. */
-const ORDER: DraftField[] = ["name", "role", "relationship", "location", "disposition", "bio", "quote", "playerName", "class", "race", "background", "stats"];
+const ORDER: DraftField[] = ["name", "role", "relationship", "species", "location", "disposition", "appearance", "bio", "quote", "playerName", "class", "race", "background", "stats"];
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -35,7 +35,7 @@ export function DraftFields(props: { drafted: AssistantDraft; sheet?: Sheet | nu
               ) : field in draft.profile ? (
                 <p>{draft.profile[field as keyof typeof draft.profile]}</p>
               ) : (
-                <p>{draft[field as "name" | "role" | "location" | "disposition" | "bio"]}</p>
+                <p>{draft[field as "name" | "role" | "species" | "location" | "disposition" | "appearance" | "bio"]}</p>
               )}
               <p className={names.length ? styles.from : styles.idea}>
                 {names.length ? `From ${names.join(" · ")}` : "✦ Idea, not from your material"}

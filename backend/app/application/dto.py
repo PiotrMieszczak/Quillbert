@@ -53,6 +53,8 @@ class CharacterView:
     level: int | None
     location: str | None
     disposition: str | None
+    species: str | None
+    appearance: str | None
     last_seen: str | None
     stats: dict[str, Any]
     tags: tuple[str, ...]
