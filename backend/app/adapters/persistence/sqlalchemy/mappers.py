@@ -37,6 +37,7 @@ def message_to_row(message: Message) -> MessageRow:
         prompt_tokens=trace and trace.prompt_tokens,
         completion_tokens=trace and trace.completion_tokens,
         cost_usd=trace and trace.cost_usd,
+        finish_reason=trace and trace.finish_reason,
         citations=[_citation_to_row(c) for c in message.citations],
     )
 
@@ -67,6 +68,7 @@ def message_from_row(
             prompt_tokens=row.prompt_tokens,
             completion_tokens=row.completion_tokens,
             cost_usd=row.cost_usd,
+            finish_reason=row.finish_reason,
         )
     return Message(
         id=row.id,
@@ -192,6 +194,7 @@ def character_to_row(character: Character) -> CharacterRow:
         notes=character.notes,
         bio=character.bio,
         portrait_path=character.portrait_key,
+        portrait_generated=character.portrait_generated,
         player_profile=None if profile is None else dataclasses.asdict(profile),
     )
 
@@ -215,6 +218,7 @@ def character_from_row(row: CharacterRow) -> Character:
         notes=row.notes,
         bio=row.bio,
         portrait_key=row.portrait_path,
+        portrait_generated=row.portrait_generated,
         player_profile=None if profile is None else PlayerProfile(**profile),
     )
 

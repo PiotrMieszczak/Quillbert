@@ -44,3 +44,4 @@ class MessageOut(BaseModel):
     tool_label: str | None = Field(default=None, alias="toolLabel")
     citations: list[CitationOut] = []
     refused: bool = False
+    truncated: bool = False

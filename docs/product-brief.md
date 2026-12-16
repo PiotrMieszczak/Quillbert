@@ -124,8 +124,11 @@ feature assumes the GM believes the answers.
 - **Not a virtual tabletop.** No tokens, grid, fog of war, initiative tracking, or dice
   rolling. Maps are a GM-only reference atlas of pins and notes, never a play surface
   ([ADR-0032](adr/adr-0032-gm-reference-atlas.md)).
-- **Not player-facing.** No player logins, no shared views, no handouts.
+- **Not player-facing.** No player logins, no shared views, no handouts. A players' view
+  is proposed for the MVP (#213); it needs an ADR that narrows this non-goal first.
 - **Not a rules engine.** It retrieves and explains rules; it does not adjudicate them.
 - **Not a source of truth about your rules.** Quillbert invents when asked; only its cited
   statements should be trusted as coming from your books.
-- **Not multi-tenant.** No hosting, no organisations, no collaboration in v1.
+- **Not a team tool.** Hosted, one GM per account, each GM's data isolated (AC-010); no
+  organisations, shared campaigns or collaboration in v1
+  ([ADR-0018](adr/adr-0018-hosted-first-local-v2.md)).

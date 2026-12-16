@@ -50,6 +50,8 @@ class Character:
     # The character's story; unlike notes, not GM-private.
     bio: str | None = None
     portrait_key: str | None = None
+    # The portrait was made by an image model and accepted by the GM (ADR-0036).
+    portrait_generated: bool = False
     # Present only when is_player.
     player_profile: PlayerProfile | None = None
 

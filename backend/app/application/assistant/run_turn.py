@@ -16,6 +16,7 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
 from app.domain.shared import NotFound, ValidationFailed
@@ -170,29 +171,28 @@ class RunAssistantTurn:
 
         usage: Usage | None = None
         first_token: float | None = None
-        if not hits:
-            reply = profile.refusal
-            yield TurnDelta(message_id=assistant_id, text=reply)
-        else:
-            parts: list[str] = []
-            deltas = self._llm.stream(
-                mode=mode,
-                history=history,
-                hits=hits,
-                style_guide=self._style_guide(owner_id),
-            )
-            with closing(deltas):
-                for item in deltas:
-                    if isinstance(item, Usage):
-                        usage = item
-                        continue
-                    if first_token is None:
-                        first_token = time.monotonic()
-                    parts.append(item)
-                    yield TurnDelta(message_id=assistant_id, text=item)
-            reply = "".join(parts)
-            if not reply.strip():
-                raise LLMError("the model returned no text")
+        # No hits still asks the model: it says the material is silent, and may
+        # offer marked ideas (ADR-0026 decision 1).
+        parts: list[str] = []
+        deltas = self._llm.stream(
+            mode=mode,
+            history=history,
+            hits=hits,
+            style_guide=self._style_guide(owner_id),
+            session_id=f"conversation-{conversation_id}",
+        )
+        with closing(deltas):
+            for item in deltas:
+                if isinstance(item, Usage):
+                    usage = item
+                    continue
+                if first_token is None:
+                    first_token = time.monotonic()
+                parts.append(item)
+                yield TurnDelta(message_id=assistant_id, text=item)
+        reply = "".join(parts)
+        if not reply.strip():
+            raise LLMError("the model returned no text")
 
         citations = self._citations(reply, hits)
         end = time.monotonic()
@@ -215,6 +215,7 @@ class RunAssistantTurn:
                     prompt_tokens=usage and usage.prompt_tokens,
                     completion_tokens=usage and usage.completion_tokens,
                     cost_usd=usage and usage.cost_usd,
+                    finish_reason=usage and usage.finish_reason,
                 ),
             )
         )
@@ -222,6 +223,8 @@ class RunAssistantTurn:
             yield TurnCited(citation)
         if profile.refused(reply):
             yield TurnRefused()
+        if usage is not None and usage.finish_reason == "length":
+            yield TurnTruncated()
         yield TurnFinished(
             conversation_id=conversation_id, run_id=run_id, message_id=assistant_id
         )

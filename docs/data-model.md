@@ -110,6 +110,7 @@ renders them through different views but shares stats, connections, and portrait
 | `notes` | text? | GM-private notes |
 | `bio` | text? | The character's story, in every system; not GM-private |
 | `portrait_path` | text? | |
+| `portrait_generated` | bool | The portrait is an accepted AI draft (ADR-0036); shown with an AI mark. False for uploads |
 | `tags` | json | `["Healer","Faith"]` |
 
 **Player-character extension** (present when `is_player`), stored as a `player_profile`
@@ -531,8 +532,10 @@ was called ([ADR-0024](adr/adr-0024-quillbert-prompt-profiles.md)).
 | `ttft_ms`, `duration_ms` | int? | time to first token, total |
 | `prompt_tokens`, `completion_tokens` | int? | as reported by the provider |
 | `cost_usd` | numeric(12,8)? | as reported by the provider |
+| `finish_reason` | text? | why the provider stopped; `length` = the token ceiling cut the reply, which the panel flags |
 
-Migration 0009 adds the trace columns (`prompt_id` … `cost_usd`).
+Migration 0009 adds the trace columns (`prompt_id` … `cost_usd`); migration 0018 adds
+`finish_reason`.
 
 ### MCP server
 
@@ -547,8 +550,8 @@ Owned by the GM, not a campaign (DEC-015).
 | `url` | text | Plain `https`; the address guard checks the host on every call |
 | `sealed_token` | text? | Fernet ciphertext of the bearer token under `CONNECTION_TOKEN_KEY`; never returned |
 | `tools` | text[] | Tool names the GM ticked |
-| `catalog_id` | text? | The catalog entry it was added from (`obsidian`, …); its allowlist bounds `tools`. Migration 0019 |
-| `description` | text? | What it holds, in the GM's words, at most 200 characters; the router reads it (ADR-0035). Migration 0019 |
+| `catalog_id` | text? | The catalog entry it was added from (`obsidian`, …); its allowlist bounds `tools`. Migration 0021 |
+| `description` | text? | What it holds, in the GM's words, at most 200 characters; the router reads it (ADR-0035). Migration 0021 |
 | `consented_at` | timestamp | When the GM agreed that questions leave Quillbert |
 | `created_at` | timestamp | |
 
@@ -574,7 +577,7 @@ Google identity — live in Supabase's `auth` schema, not here. This record is t
 | `created_at` | timestamp | |
 
 No email, password or email-verification columns here: Supabase Auth owns them, and the
-token carries the email. The table is `profile` (migration 0018); `style_guide` is at most
+token carries the email. The table is `profile` (migration 0020); `style_guide` is at most
 4,000 characters.
 
 **Supporting tables**

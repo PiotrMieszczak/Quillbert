@@ -101,7 +101,7 @@ def test_trace_reads_back_and_a_user_message_has_none(
 ) -> None:
     conversation = _conversation(conversation_repo)
     trace = Trace(
-        "research", "b443b9246d38", "google/m", 310, 2400, 812, 96, 0.00012345
+        "research", "b443b9246d38", "google/m", 310, 2400, 812, 96, 0.00012345, "length"
     )
     reply = Message(
         id=conversation_repo.next_message_id(),

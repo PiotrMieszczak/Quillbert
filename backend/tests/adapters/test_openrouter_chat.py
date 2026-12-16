@@ -79,10 +79,13 @@ def test_request_pins_one_zero_retention_endpoint() -> None:
         "zdr": True,
         "allow_fallbacks": False,
         "data_collection": "deny",
+        "require_parameters": True,
     }
     assert body["stream"] is True
     assert body["usage"] == {"include": True}
-    assert body["temperature"] == 0
+    # Not sent unless configured: some models reject it.
+    assert "temperature" not in body
+    assert "session_id" not in body
     assert body["max_tokens"] == 700
     assert body["reasoning"] == {"effort": "low"}
     assert body["messages"][0]["role"] == "system"
@@ -171,6 +174,55 @@ def test_the_provider_error_text_reaches_the_exception() -> None:
     )
     with pytest.raises(LLMError, match="Reasoning is mandatory"):
         _run(chat)
+
+
+def test_session_id_and_a_configured_temperature_are_sent() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=_sse("[DONE]"))
+
+    chat = OpenRouterChat(
+        api_key="sk-test",
+        model="google/gemini-3.5-flash-lite",
+        provider="google-vertex/eu",
+        max_tokens=700,
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+        temperature=0.3,
+    )
+    list(
+        chat.stream(
+            mode=Mode.RESEARCH, history=HISTORY, hits=HITS, session_id="conversation-4"
+        )
+    )
+
+    body = json.loads(seen[0].content)
+    assert (body["temperature"], body["session_id"]) == (0.3, "conversation-4")
+
+
+def test_a_reply_cut_at_max_tokens_reports_the_finish_reason() -> None:
+    cut = {
+        "model": "openai/gpt-6-luna",
+        "choices": [{"delta": {"content": "and then"}, "finish_reason": "length"}],
+    }
+    body = _sse(_delta("A grapple "), cut, USAGE, "[DONE]")
+    chat = _chat(lambda request: httpx.Response(200, content=body))
+
+    *_, usage = _run(chat)
+
+    assert isinstance(usage, Usage)
+    assert usage.finish_reason == "length"
+
+
+def test_a_finished_reply_reports_stop() -> None:
+    done = {"choices": [{"delta": {}, "finish_reason": "stop"}]}
+    body = _sse(_delta("A grapple."), done, USAGE, "[DONE]")
+    chat = _chat(lambda request: httpx.Response(200, content=body))
+
+    *_, usage = _run(chat)
+
+    assert isinstance(usage, Usage) and usage.finish_reason == "stop"
 
 
 # ADR-0035: the routing call.

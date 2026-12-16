@@ -101,7 +101,7 @@ type RecordPageProps = {
   onRelationship: (value: Relationship) => void;
   /** A record that can carry a picture: what to show, the types to offer, and what to do with a
    *  picked file. Without it the tile shows the name's initial. */
-  portrait?: { src: string | null; accept: string[]; onPick: (file: File) => void };
+  portrait?: { src: string | null; accept: string[]; onPick: (file: File) => void; generated?: boolean };
   /** Not saved yet: there is nothing to delete, and the actions offer Create. */
   isNew: boolean;
   /** Something was typed since the last save. */
@@ -277,6 +277,11 @@ function Portrait({ initial, picture }: PortraitProps) {
       }}
     >
       {picture.src ? <img src={picture.src} alt="" /> : <span aria-hidden>{initial}</span>}
+      {picture.src && picture.generated && (
+        <span className={styles.aiMark} title="Made by an image model">
+          AI
+        </span>
+      )}
       <span className={styles.portraitHint} aria-hidden>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M12 16V5m0 0L8 9m4-4l4 4M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" strokeLinecap="round" strokeLinejoin="round" />

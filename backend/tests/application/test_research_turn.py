@@ -1,6 +1,6 @@
 import pytest
 from app.adapters.llm.fake import FakeLLM
-from app.adapters.llm.prompts import research
+from app.adapters.llm.prompts import quillbert
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.application.assistant import ListMessages, RunAssistantTurn, StartConversation
@@ -12,10 +12,11 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnTruncated,
 )
 from app.domain.assistant import Mode, Role
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.llm import LLMError
+from app.ports.llm import LLMError, Usage
 from tests.conftest import FROZEN, index_document
 
 QUESTION = "How does grappling work?"
@@ -76,7 +77,7 @@ def test_a_grounded_turn_streams_cites_and_stores_the_trace(
     assert user.citations == ()
 
     (call,) = fake_llm.calls
-    assert call.messages[0] == {"role": "system", "content": research.SYSTEM}
+    assert call.messages[0] == {"role": "system", "content": quillbert.SYSTEM}
     assert "Grappling uses an Athletics check." in call.messages[-1]["content"]
 
 
@@ -93,7 +94,7 @@ def test_the_assistant_message_stores_the_trace_and_the_user_message_none(
     user, assistant = repo.get(conversation_id).messages
     assert user.trace is None
     trace = assistant.trace
-    assert (trace.prompt_id, trace.prompt_version) == ("research", research.VERSION)
+    assert (trace.prompt_id, trace.prompt_version) == ("quillbert", quillbert.VERSION)
     assert len(trace.prompt_version) == 12
     assert (trace.model, trace.prompt_tokens, trace.completion_tokens) == (
         "fake",
@@ -104,7 +105,7 @@ def test_the_assistant_message_stores_the_trace_and_the_user_message_none(
     assert trace.ttft_ms is not None and trace.duration_ms is not None
 
 
-def test_no_hits_writes_the_refusal_and_never_calls_the_model(
+def test_no_hits_still_asks_the_model_with_no_sources(
     start: StartConversation,
     run_turn: RunAssistantTurn,
     repo: InMemoryConversationRepo,
@@ -112,26 +113,21 @@ def test_no_hits_writes_the_refusal_and_never_calls_the_model(
 ) -> None:
     conversation_id = _conversation(start)
 
-    events = _ask(run_turn, conversation_id, "Tell me about starships")
+    events = _ask(run_turn, conversation_id, "Invent a starship captain")
 
-    assert fake_llm.calls == []
+    (call,) = fake_llm.calls
+    assert call.messages[-1]["content"].endswith("Sources:\n(none)")
     assert events[1] == TurnSearched(
-        "Tell me about starships", "Searched 0 documents · 0 passages"
+        "Invent a starship captain", "Searched 0 documents · 0 passages"
     )
-    assert [e.text for e in events if isinstance(e, TurnDelta)] == [research.REFUSAL]
+    # The fake cites [S1], which this turn never showed: dropped, so no citation.
     assert not any(isinstance(e, TurnCited) for e in events)
-    assert isinstance(events[-2], TurnRefused)
+    assert not any(isinstance(e, TurnRefused) for e in events)
     assistant = repo.get(conversation_id).messages[-1]
-    assert assistant.content == research.REFUSAL
     assert assistant.citations == ()
     trace = assistant.trace
-    assert (trace.prompt_id, trace.prompt_version) == ("research", research.VERSION)
-    assert (trace.model, trace.ttft_ms) == (None, None)
-    assert (trace.prompt_tokens, trace.completion_tokens, trace.cost_usd) == (
-        None,
-        None,
-        None,
-    )
+    assert (trace.prompt_id, trace.prompt_version) == ("quillbert", quillbert.VERSION)
+    assert trace.model == "fake"
 
 
 def test_only_this_campaigns_documents_are_searched(
@@ -142,7 +138,8 @@ def test_only_this_campaigns_documents_are_searched(
 ) -> None:
     index_document(document_repo, "other", "Secret.pdf", "Grappling secrets")
     _ask(run_turn, _conversation(start))
-    assert fake_llm.calls == []
+    (call,) = fake_llm.calls
+    assert "Grappling secrets" not in call.messages[-1]["content"]
 
 
 def test_a_label_the_model_made_up_is_not_a_citation(
@@ -275,9 +272,18 @@ def test_history_flags_the_refusal_and_only_the_refusal(
     run_turn: RunAssistantTurn,
     list_messages: ListMessages,
     document_repo: InMemoryDocumentRepo,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     conversation_id = _conversation(start)
+    scripted = fake_llm.__class__.stream
+
+    def refuse(self, **_):
+        yield "Not in your material."
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", refuse)
     _ask(run_turn, conversation_id, "Tell me about starships")
+    monkeypatch.setattr(fake_llm.__class__, "stream", scripted)
     index_document(document_repo, "ashfall", "SRD.pdf", "Grappling rules")
     events = _ask(run_turn, conversation_id)
 
@@ -304,6 +310,57 @@ def test_the_model_saying_the_refusal_counts_as_one(
     events = _ask(run_turn, _conversation(start))
 
     assert isinstance(events[-2], TurnRefused)
+
+
+def test_a_refusal_followed_by_ideas_still_counts_as_one(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def refuse_then_idea(self, **_):
+        yield "Not in your material.\n\nIdea: about 400 people live there."
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", refuse_then_idea)
+    events = _ask(run_turn, _conversation(start), "How many people live there?")
+
+    assert isinstance(events[-2], TurnRefused)
+
+
+def test_a_reply_the_ceiling_cut_is_flagged_and_stored(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    list_messages: ListMessages,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def cut(self, **_):
+        yield "Idea: the gate opens onto"
+        yield Usage("fake", 10, 3000, 0.0, finish_reason="length")
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", cut)
+    conversation_id = _conversation(start)
+    events = _ask(run_turn, conversation_id, "Write the whole adventure.")
+
+    assert isinstance(events[-2], TurnTruncated)
+    messages = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert [m.truncated for m in messages] == [False, True]
+    assert messages[1].refused is False
+
+
+def test_a_finished_reply_is_not_flagged(
+    start: StartConversation, run_turn: RunAssistantTurn, list_messages: ListMessages
+) -> None:
+    conversation_id = _conversation(start)
+    events = _ask(run_turn, conversation_id)
+
+    assert not any(isinstance(e, TurnTruncated) for e in events)
+    messages = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert [m.truncated for m in messages] == [False, False]
 
 
 def test_the_owners_style_guide_follows_the_prompt_and_no_one_elses(
@@ -345,10 +402,10 @@ def test_the_owners_style_guide_follows_the_prompt_and_no_one_elses(
     }
     for campaign_id in ("ashfall", "frontier"):
         messages = ask(campaign_id, "gm-a")
-        assert messages[:2] == [{"role": "system", "content": research.SYSTEM}, guide]
+        assert messages[:2] == [{"role": "system", "content": quillbert.SYSTEM}, guide]
 
     others = ask("rival-campaign", "gm-b")
     assert [m for m in others if m["role"] == "system"] == [
-        {"role": "system", "content": research.SYSTEM}
+        {"role": "system", "content": quillbert.SYSTEM}
     ]
     assert all("grim" not in m["content"] for m in others)

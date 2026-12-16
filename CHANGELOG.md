@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.7.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.6.0...v1.7.0) (2026-12-15)
+
+
+### Features
+
+* **assistant:** one quillbert profile with marked ideas ([#217](https://github.com/PiotrMieszczak/Quillbert/issues/217)) ([b8fb96c](https://github.com/PiotrMieszczak/Quillbert/commit/b8fb96cd7434d031c4098f7378e396ed7e5b9fdc))
+* **assistant:** size replies and flag cut-off ones ([#221](https://github.com/PiotrMieszczak/Quillbert/issues/221)) ([8f5d5dd](https://github.com/PiotrMieszczak/Quillbert/commit/8f5d5dda840011c57a0a70a6b8384668fc0785d2))
+* **maps:** add campaign atlas with markers and tags ([#185](https://github.com/PiotrMieszczak/Quillbert/issues/185)) ([403bf83](https://github.com/PiotrMieszczak/Quillbert/commit/403bf830c5f89a03516c70e038183965c75edec6))
+
 ## [1.6.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.5.0...v1.6.0) (2026-12-07)
 
 

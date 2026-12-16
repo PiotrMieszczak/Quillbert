@@ -19,11 +19,11 @@ The same shape as a diagram. Both applications, and the one dependency rule they
 flowchart TB
     subgraph BE["BACKEND — hexagonal (ports & adapters)"]
         direction TB
-        EP["entrypoints/<br/>http · worker · cli<br/><i>transport only</i>"]
+        EP["entrypoints/<br/>http · worker<br/><i>transport only</i>"]
         APP["application/<br/>use cases<br/><i>never imports an adapter</i>"]
         PORTS["ports/<br/>repositories · search · llm<br/>extraction · files · clock"]
         DOM["domain/<br/>entities · value objects · invariants<br/><i>pure — no I/O, no framework</i>"]
-        ADP["adapters/<br/>persistence: sqlalchemy + memory<br/>search: hybrid + memory<br/>llm: openrouter · fake<br/>extraction: pymupdf · ocr<br/>mcp: client + address guard"]
+        ADP["adapters/<br/>persistence: sqlalchemy + memory<br/>llm: openrouter · fake<br/>extraction: pymupdf · text · ocr<br/>mcp: client + address guard"]
         COMP["composition.py<br/><i>the ONLY module wiring<br/>ports to adapters</i>"]
 
         EP --> APP
@@ -40,7 +40,7 @@ flowchart TB
         direction TB
         FAPP["app/<br/>router · providers · shell"]
         SCR["screens/<br/>login · campaigns · workspace<br/><i>compose domains, own no logic</i>"]
-        DOMS["domains/<br/>campaign · cast · world · adventure<br/>library · graph · assistant<br/><b>index.ts = public API</b>"]
+        DOMS["domains/<br/>auth · campaign · cast · maps<br/>library · assistant<br/><b>index.ts = public API</b>"]
         UI["ui/<br/>primitives · components<br/><i>knows no domain</i>"]
         LIB["lib/<br/>http client · SSE reader · utils"]
 
@@ -72,45 +72,43 @@ stay the same drawing rather than two that drift apart.
 
 ## Backend
 
+What exists at v1.7.0. Contexts marked *(planned)* follow the same shape when they land.
+
 ```
 backend/
 ├── app/
 │   ├── domain/                    # The hexagon's interior. Pure. Zero I/O, zero framework.
-│   │   ├── campaign/
-│   │   │   ├── entities.py        # Campaign, User — identity and lifecycle
-│   │   │   ├── values.py          # CampaignId, SystemRef — immutable, self-validating
-│   │   │   └── policies.py        # ownership and scoping rules
-│   │   ├── cast/                  # Character, Faction, Relationship
-│   │   │   ├── entities.py
-│   │   │   ├── values.py          # StatBlock, Disposition, RelationshipKind
-│   │   │   └── graph.py           # relationship traversal, pure
+│   │   ├── campaigns/             # Campaign, System, campaign image rules
+│   │   ├── cast/                  # Character, Faction
+│   │   ├── sheets/                # per-system sheet model (ADR-0030)
 │   │   ├── maps/                  # Map, Marker (ADR-0032)
-│   │   ├── world/                 # Region, Quest, Session
-│   │   ├── adventure/             # the richest context — real invariants live here
-│   │   │   ├── entities.py        # Adventure (root), Scene, Front
-│   │   │   ├── values.py          # Beat, ReadAloud, PrivateNote, Motivation
-│   │   │   ├── clues.py           # Clue, Secret, the three-clue rule
-│   │   │   └── structure.py       # procedural vs story-driven shapes
-│   │   ├── library/               # Document, Chunk, Citation, ExtractionState
-│   │   ├── assistant/             # Conversation, Message, Mode, Proposal
-│   │   └── shared/                # cross-context value objects, domain errors
+│   │   ├── documents/             # Document, Chunk, chunking, file rules
+│   │   ├── assistant/             # Conversation, Message, Citation
+│   │   ├── connections/           # a GM's MCP server (ADR-0031)
+│   │   ├── shared/                # domain errors
+│   │   ├── world/                 # (planned) Region, Quest, Session
+│   │   └── adventure/             # (planned) Adventure, Scene, Front, Clue
 │   │
 │   ├── ports/                     # Interfaces the domain declares. No implementations.
-│   │   ├── repositories.py        # CampaignRepo, CastRepo, AdventureRepo, LibraryRepo…
-│   │   ├── search.py              # SearchIndex — index(), query() → ranked refs
-│   │   ├── llm.py                 # LLMProvider — prompt(), stream() over domain events
-│   │   ├── extraction.py          # TextExtractor — bytes → pages
+│   │   ├── repositories.py        # one protocol per aggregate
+│   │   ├── search.py              # ChunkSearch — hybrid retrieval
+│   │   ├── llm.py                 # the Gateway's chat interface
+│   │   ├── embeddings.py          # the embedder
+│   │   ├── extraction.py          # bytes → pages
 │   │   ├── files.py               # FileStore — put(), get(), delete()
-│   │   ├── clock.py               # Clock — time is an injected dependency
 │   │   ├── mcp.py                 # McpClient — a GM's read-only source (ADR-0031)
-│   │   └── events.py              # EventPublisher — domain events out
+│   │   ├── secrets.py             # sealing GMs' MCP tokens
+│   │   ├── auth.py                # token verification
+│   │   └── clock.py               # time is an injected dependency
 │   │
 │   ├── application/               # Use cases. One class or function per operation.
-│   │   ├── campaign/              # CreateCampaign, SwitchCampaign…
-│   │   ├── library/               # UploadDocument, IngestDocument, RetryExtraction
-│   │   ├── retrieval/             # SearchLibrary, AssembleContext
-│   │   ├── assistant/             # RunAssistantTurn — the loop, orchestration only
-│   │   ├── adventure/             # DraftAdventure, AcceptProposal, ValidateClues
+│   │   ├── campaigns/             # create, get, list, campaign image
+│   │   ├── cast/                  # characters, factions, portraits
+│   │   ├── sheets/
+│   │   ├── maps/                  # atlas.py: maps and markers
+│   │   ├── documents/             # upload, ingest, list, get, delete
+│   │   ├── assistant/             # run_turn.py (the turn), external.py (MCP sources)
+│   │   ├── connections/           # MCP server use cases, test rate limit
 │   │   └── dto.py                 # command/result shapes crossing the boundary
 │   │
 │   ├── adapters/                  # The outside world. Implementations of ports.
@@ -119,21 +117,24 @@ backend/
 │   │   │   │   ├── tables.py      # PostgreSQL schema — mapped to domain, not equal to it
 │   │   │   │   ├── mappers.py     # row ↔ entity translation
 │   │   │   │   ├── repositories/  # one per repository port; chunk_search.py is hybrid retrieval
-│   │   │   │   ├── unit_of_work.py
 │   │   │   │   └── migrations/
 │   │   │   └── memory/            # in-memory repos — the fast test double
-│   │   ├── llm/
-│   │   │   ├── openrouter.py      # the only file importing the OpenRouter client
-│   │   │   ├── prompts/           # one strategy per assistant mode
-│   │   │   └── fake.py            # scripted provider for deterministic tests
+│   │   ├── llm/                   # the Gateway (BND-002)
+│   │   │   ├── openrouter.py      # chat; the only file calling OpenRouter chat
+│   │   │   ├── openrouter_embedder.py
+│   │   │   ├── prompts/quillbert.py  # the one profile (ADR-0026)
+│   │   │   └── fake.py, fake_embedder.py  # used when OPEN_ROUTER_API_KEY is unset
 │   │   ├── extraction/
-│   │   │   ├── pymupdf.py     # PDF pages, headings by font size
-│   │   │   ├── ocr.py         # Tesseract, per-word confidence
-│   │   │   └── text.py        # Markdown, text, DOCX (stdlib)
+│   │   │   ├── pymupdf.py         # PDF pages, headings by font size
+│   │   │   ├── ocr.py             # Tesseract, per-word confidence
+│   │   │   └── text.py            # Markdown, text, DOCX (stdlib)
 │   │   ├── mcp/
 │   │   │   ├── client.py          # streamable HTTP: initialize, tools/list, tools/call
 │   │   │   └── address_guard.py   # HTTPS, public addresses only, pinned to the checked IP
-│   │   └── files/local.py
+│   │   ├── files/local_disk.py    # the only FileStore today (R2 is planned, deployment.md)
+│   │   ├── secrets/fernet.py
+│   │   ├── auth/                  # Supabase JWT; deny-all when unconfigured
+│   │   └── clock/
 │   │
 │   ├── entrypoints/               # Driving adapters. Transport, nothing else.
 │   │   ├── http/
@@ -141,8 +142,7 @@ backend/
 │   │   │   ├── schemas/           # Pydantic — wire shapes, never domain types
 │   │   │   ├── streaming.py       # SSE event emission
 │   │   │   └── errors.py          # domain error → HTTP status
-│   │   ├── worker/                # background ingestion runner
-│   │   └── cli/                   # admin and maintenance commands
+│   │   └── worker/                # background ingestion runner
 │   │
 │   ├── composition.py             # the ONLY module wiring ports to adapters
 │   └── config.py
@@ -255,10 +255,13 @@ frontend/
 │   │   │   │   └── index.ts
 │   │   │   ├── store.ts           # Zustand slice, if needed
 │   │   │   └── index.ts           # PUBLIC API — the only legal import path
+│   │   ├── auth/                  # sign-in, session store
 │   │   ├── cast/
 │   │   ├── maps/                  # the campaign atlas (ADR-0032)
-│   │   ├── world/
-│   │   ├── adventure/
+│   │   ├── library/
+│   │   ├── assistant/
+│   │   ├── world/                 # (planned)
+│   │   ├── adventure/             # (planned)
 │   │   │   ├── model/
 │   │   │   │   ├── types.ts
 │   │   │   │   ├── clue-coverage.ts    # the three-clue check
@@ -267,9 +270,7 @@ frontend/
 │   │   │   ├── api/
 │   │   │   ├── components/
 │   │   │   └── index.ts
-│   │   ├── library/
-│   │   ├── graph/
-│   │   └── assistant/
+│   │   └── graph/                 # (planned)
 │   │
 │   ├── screens/                   # routed pages. Compose domains, own no logic.
 │   ├── ui/                        # design-system primitives. Knows no domain.
@@ -360,7 +361,7 @@ then it is a convention, and this table says which is which.
 | Side | Tool | Enforces | State |
 |------|------|----------|-------|
 | Backend | `import-linter` contracts in `pyproject.toml` | the layer table | **Enforced** in CI |
-| Frontend | `oxlint` `no-restricted-imports` | DTOs only in `api/` ([ADR-0015](adr/adr-0015-frontend-api-contract.md)) | Planned in [#27](https://github.com/PiotrMieszczak/dm_assistant/issues/27) |
+| Frontend | `oxlint` `no-restricted-imports` | DTOs only in `api/` ([ADR-0015](adr/adr-0015-frontend-api-contract.md)) | Planned in [#27](https://github.com/PiotrMieszczak/Quillbert/issues/27) |
 | Frontend | not chosen | the import table, deep-import ban | **Convention only** — no tool yet |
 
 `tests/architecture/` additionally asserts what lint cannot: that no SDK is imported

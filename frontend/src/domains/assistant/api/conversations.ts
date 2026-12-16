@@ -29,6 +29,7 @@ type MessageDto = {
   createdAt: string;
   toolLabel: string | null;
   refused: boolean;
+  truncated: boolean;
   citations: CitationDto[];
 };
 
@@ -49,6 +50,7 @@ const toMessage = (dto: MessageDto): Message => ({
   citations: dto.citations.map(toCitation),
   searched: dto.toolLabel ?? undefined,
   refused: dto.refused,
+  truncated: dto.truncated,
 });
 
 const conversationsPath = (campaignId: string) => `/campaigns/${encodeURIComponent(campaignId)}/conversations`;

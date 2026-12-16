@@ -85,6 +85,20 @@
   outline-offset: 2px;
 }
 
+/* Marks a portrait an image model made (ADR-0036). */
+.aiMark {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  padding: 1px 6px;
+  border-radius: var(--radius-button);
+  background: var(--surface-app);
+  color: var(--text-secondary);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 /* Kept in the tab order and readable by screen readers, but not drawn. */
 .fileInput {
   position: absolute;

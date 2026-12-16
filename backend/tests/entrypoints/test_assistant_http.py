@@ -10,6 +10,7 @@ from ag_ui.core import (
     ToolCallResultEvent,
 )
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+from app.ports.llm import Usage
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
 from tests.conftest import index_document
@@ -129,7 +130,13 @@ def test_history_returns_the_message_with_its_citations(
     assert str(messages[1]["id"]) == events[5].message_id
 
 
-def test_no_hits_streams_the_refusal_as_the_usual_frames(client: TestClient) -> None:
+def test_a_refusal_streams_dm_refused_before_run_finished(
+    client: TestClient, fake_llm, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(self, **_):
+        yield "Not in your material."
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", refuse)
     conversation_id = _start(client)
     events = _frames(_send(client, conversation_id, content="starships").text)
 
@@ -144,6 +151,23 @@ def test_no_hits_streams_the_refusal_as_the_usual_frames(client: TestClient) -> 
     assert events[4].content == "Searched 0 documents · 0 passages"
     messages = client.get(f"{BASE}/{conversation_id}/messages").json()
     assert [m["refused"] for m in messages] == [False, True]
+
+
+def test_a_cut_reply_streams_dm_truncated_and_history_says_so(
+    client: TestClient, fake_llm, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def cut(self, **_):
+        yield "Idea: the gate opens onto"
+        yield Usage("fake", 10, 3000, 0.0, finish_reason="length")
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", cut)
+    conversation_id = _start(client)
+    events = _frames(_send(client, conversation_id, content="Write it all").text)
+
+    assert events[-2].name == "dm.truncated"
+    assert events[-1].type == T.RUN_FINISHED
+    messages = client.get(f"{BASE}/{conversation_id}/messages").json()
+    assert [m["truncated"] for m in messages] == [False, True]
 
 
 def test_a_provider_failure_ends_with_run_error_and_stores_no_reply(

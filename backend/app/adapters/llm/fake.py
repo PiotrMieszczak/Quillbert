@@ -1,7 +1,7 @@
 from collections.abc import Callable, Generator, Sequence
 from dataclasses import dataclass
 
-from app.adapters.llm.prompts import profile, research, route
+from app.adapters.llm.prompts import profile, quillbert, route
 from app.domain.assistant import Message, Mode
 from app.ports.llm import Pick, Profile, SourceCard, Usage
 from app.ports.search import Hit
@@ -38,10 +38,9 @@ class FakeLLM:
         history: Sequence[Message],
         hits: Sequence[Hit],
         style_guide: str | None = None,
+        session_id: str | None = None,
     ) -> Generator[str | Usage, None, None]:
-        if mode is not Mode.RESEARCH:
-            raise ValueError("fake LLM only serves research mode")
-        messages, _ = research.compose(history, hits, style_guide)
+        messages, _ = quillbert.compose(history, hits, style_guide)
         self.calls.append(Call(mode, messages))
         yield "Scripted reply from your sources "
         yield "[S1]."

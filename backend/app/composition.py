@@ -17,8 +17,10 @@ from app.adapters.files import LocalDiskFileStore
 from app.adapters.images import PillowAvatarEncoder
 from app.adapters.llm.fake import FakeLLM
 from app.adapters.llm.fake_embedder import FakeEmbedder
+from app.adapters.llm.fake_images import FakeImages
 from app.adapters.llm.openrouter import OpenRouterChat
 from app.adapters.llm.openrouter_embedder import OpenRouterEmbedder
+from app.adapters.llm.openrouter_images import OpenRouterImages
 from app.adapters.mcp import HttpMcpClient
 from app.adapters.persistence.memory.campaigns import InMemoryCampaignRepo
 from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
@@ -65,12 +67,15 @@ from app.application.cast import (
     CreateFaction,
     DeleteCharacter,
     DeleteFaction,
+    GeneratePortrait,
     GetCharacter,
     GetCharacterPortrait,
     GetFaction,
+    ImageBudget,
     ListCharacters,
     ListFactions,
     SetCharacterPortrait,
+    SuggestPortraitPrompt,
     UpdateCharacter,
     UpdateFaction,
 )
@@ -107,6 +112,7 @@ from app.ports.clock import Clock
 from app.ports.embeddings import Embedder
 from app.ports.extraction import TextExtractor
 from app.ports.files import FileStore
+from app.ports.images import ImageGenerator
 from app.ports.llm import LLMProvider
 from app.ports.mcp import McpClient
 from app.ports.repositories import (
@@ -149,6 +155,8 @@ class UseCases:
     delete_character: DeleteCharacter
     set_character_portrait: SetCharacterPortrait
     get_character_portrait: GetCharacterPortrait
+    suggest_portrait_prompt: SuggestPortraitPrompt
+    generate_portrait: GeneratePortrait
     create_faction: CreateFaction
     list_factions: ListFactions
     get_faction: GetFaction
@@ -227,9 +235,21 @@ def _llm(settings: Settings) -> LLMProvider:
             provider=settings.chat_provider,
             max_tokens=settings.chat_max_tokens,
             reasoning_effort=settings.chat_reasoning_effort or None,
+            temperature=settings.chat_temperature,
         )
     logger.warning("OPEN_ROUTER_API_KEY is not set; the assistant is a fake model.")
     return FakeLLM()
+
+
+def _images(settings: Settings) -> ImageGenerator:
+    if settings.open_router_api_key:
+        return OpenRouterImages(
+            api_key=settings.open_router_api_key,
+            model=settings.image_model,
+            provider=settings.image_provider,
+        )
+    logger.warning("OPEN_ROUTER_API_KEY is not set; portraits are a fake image.")
+    return FakeImages()
 
 
 def _secret_box(settings: Settings) -> SecretBox | None:
@@ -269,6 +289,7 @@ def build_use_cases(
     secrets: SecretBox | None = None,
     maps: MapRepo | None = None,
     profiles: ProfileRepo | None = None,
+    images: ImageGenerator | None = None,
 ) -> UseCases:
     settings = Settings()
     # One engine and pool shared by every SQL repository.
@@ -344,6 +365,16 @@ def build_use_cases(
             store, character_repo, max_bytes=MAX_IMAGE_BYTES
         ),
         get_character_portrait=GetCharacterPortrait(store, character_repo),
+        suggest_portrait_prompt=SuggestPortraitPrompt(character_repo),
+        generate_portrait=GeneratePortrait(
+            images or _images(settings),
+            character_repo,
+            ImageBudget(
+                time,
+                per_user=settings.image_daily_per_user,
+                daily_usd=settings.image_daily_usd,
+            ),
+        ),
         create_faction=CreateFaction(faction_repo),
         list_factions=ListFactions(faction_repo),
         get_faction=GetFaction(faction_repo),
@@ -437,6 +468,8 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.delete_character = cases.delete_character
     app.state.set_character_portrait = cases.set_character_portrait
     app.state.get_character_portrait = cases.get_character_portrait
+    app.state.suggest_portrait_prompt = cases.suggest_portrait_prompt
+    app.state.generate_portrait = cases.generate_portrait
     app.state.create_faction = cases.create_faction
     app.state.list_factions = cases.list_factions
     app.state.get_faction = cases.get_faction

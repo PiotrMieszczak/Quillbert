@@ -18,6 +18,8 @@ class Usage:
     prompt_tokens: int | None
     completion_tokens: int | None
     cost_usd: float | None
+    # Why the provider stopped: "stop", "length" (the token ceiling cut it), or None.
+    finish_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -29,8 +31,9 @@ class Profile:
     refusal: str
 
     def refused(self, reply: str) -> bool:
-        """The reply is the refusal sentence. English only: translations are v2."""
-        return reply.strip().rstrip(".") == self.refusal.rstrip(".")
+        """The reply opens with the refusal sentence; ideas may follow it (ADR-0026).
+        English only: translations are v2."""
+        return reply.strip().lower().startswith(self.refusal.rstrip(".").lower())
 
 
 @dataclass(frozen=True)
@@ -68,11 +71,13 @@ class LLMProvider(Protocol):
         history: Sequence[Message],
         hits: Sequence[Hit],
         style_guide: str | None = None,
+        session_id: str | None = None,
     ) -> Generator[str | Usage, None, None]:
         """Yield text deltas, then one Usage. Prompting and grounding belong to the
-        adapter; `history` ends with the question. `style_guide` is the campaign
-        owner's (ADR-0026), placed after the prompt. Raises LLMError. Closing the
-        generator abandons the upstream call."""
+        adapter; `history` ends with the question and `hits` may be empty.
+        `style_guide` is the campaign owner's (ADR-0026), placed after the prompt.
+        `session_id` groups one conversation's calls at the provider. Raises
+        LLMError. Closing the generator abandons the upstream call."""
         ...
 
     def route(

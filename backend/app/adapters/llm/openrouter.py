@@ -4,7 +4,7 @@ from collections.abc import Generator, Sequence
 
 import httpx
 
-from app.adapters.llm.prompts import profile, research, route
+from app.adapters.llm.prompts import profile, quillbert, route
 from app.domain.assistant import Message, Mode
 from app.ports.llm import LLMError, Pick, Profile, SourceCard, Usage
 from app.ports.search import Hit
@@ -13,16 +13,16 @@ logger = logging.getLogger(__name__)
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
 
-# OpenRouter endpoint tags that serve Gemini with zero data retention (ADR-0019
-# IMP-003), per openrouter.ai/api/v1/endpoints/zdr. Google AI Studio is absent on
-# purpose: it retains prompts.
+# OpenRouter endpoint tags that serve the chat models with zero data retention
+# (ADR-0019 IMP-003), per openrouter.ai/api/v1/endpoints/zdr. Google AI Studio is
+# absent on purpose: it retains prompts. azure serves gpt-6-luna; it has no EU tag.
 ZDR_PROVIDERS = frozenset(
-    {"google-vertex/eu", "google-vertex/us", "google-vertex/global"}
+    {"google-vertex/eu", "google-vertex/us", "google-vertex/global", "azure"}
 )
 
 
 class OpenRouterChat:
-    """Research answers from a chat model through OpenRouter. The only caller of chat
+    """Quillbert's replies from a chat model through OpenRouter. The only caller of chat
     completions (BND-002).
 
     Fails closed (ADR-0019 IMP-003): a provider outside ZDR_PROVIDERS is refused before
@@ -40,17 +40,21 @@ class OpenRouterChat:
         client: httpx.Client | None = None,
         allowed: frozenset[str] = ZDR_PROVIDERS,
         reasoning_effort: str | None = "low",
+        temperature: float | None = None,
     ) -> None:
         if provider not in allowed:
             raise ValueError(f"{provider!r} is not on the zero-retention allowlist")
         self.model = model
         self._max_tokens = max_tokens
         self._reasoning_effort = reasoning_effort
+        self._temperature = temperature
         self._provider = {
             "only": [provider],
             "zdr": True,
             "allow_fallbacks": False,
             "data_collection": "deny",
+            # A parameter the endpoint cannot honour is an error, not a silent strip.
+            "require_parameters": True,
         }
         # Connect and write fast; a long read is a model thinking, not a dead link.
         self._client = client or httpx.Client(timeout=httpx.Timeout(60, connect=10))
@@ -66,25 +70,30 @@ class OpenRouterChat:
         history: Sequence[Message],
         hits: Sequence[Hit],
         style_guide: str | None = None,
+        session_id: str | None = None,
     ) -> Generator[str | Usage, None, None]:
-        if mode is not Mode.RESEARCH:
-            raise ValueError("only research mode has a prompt")
-        messages, _ = research.compose(history, hits, style_guide)
-        body = {
+        messages, _ = quillbert.compose(history, hits, style_guide)
+        body: dict = {
             "model": self.model,
             "messages": messages,
             "stream": True,
-            "temperature": research.TEMPERATURE,
             "max_tokens": self._max_tokens,
             "usage": {"include": True},
             "provider": self._provider,
         }
+        if session_id:
+            # Groups a conversation's calls, so the provider can reuse its cache.
+            body["session_id"] = session_id
+        if self._temperature is not None:
+            # Off by default: some models reject it (docs/assistant-prompts.md).
+            body["temperature"] = self._temperature
         if self._reasoning_effort:
             # Thinking tokens count against max_tokens; some endpoints cannot turn
             # thinking off, so the lowest accepted effort is configuration.
             body["reasoning"] = {"effort": self._reasoning_effort}
         model = self.model
         usage: dict = {}
+        finish_reason: str | None = None
         try:
             with self._client.stream(
                 "POST", URL, json=body, headers=self._headers
@@ -107,17 +116,21 @@ class OpenRouterChat:
                     model = chunk.get("model", model)
                     usage = chunk.get("usage") or usage
                     for choice in chunk.get("choices", []):
+                        finish_reason = choice.get("finish_reason") or finish_reason
                         if text := (choice.get("delta") or {}).get("content"):
                             yield text
         except (httpx.HTTPError, ValueError) as exc:
             # ValueError: a malformed SSE payload.
             raise LLMError(f"OpenRouter chat: {type(exc).__name__}") from exc
         logger.info("chat reply from %s", model)
+        if finish_reason == "length":
+            logger.warning("chat reply cut at max_tokens=%s", self._max_tokens)
         yield Usage(
             model=model,
             prompt_tokens=usage.get("prompt_tokens"),
             completion_tokens=usage.get("completion_tokens"),
             cost_usd=usage.get("cost"),
+            finish_reason=finish_reason,
         )
 
     def route(

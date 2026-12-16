@@ -17,24 +17,30 @@ project *RPG Assistant Design Spec* and the decisions recorded here.
 | 2 | [mvp-scope.md](mvp-scope.md) | What ships in v1 and what explicitly does not |
 | 3 | [data-model.md](data-model.md) | Entities, relationships, and storage |
 | 4 | [architecture.md](architecture.md) | System shape, stack, and boundaries |
-| 4b | [assistant-prompts.md](assistant-prompts.md) | Chat prompt profiles, routing, composition and versioning (ADR-0024/0025) |
 | 4a | [folder-structure.md](folder-structure.md) | Folder layout and dependency rules for both apps |
+| 4b | [assistant-prompts.md](assistant-prompts.md) | The Quillbert prompt, its composition, versioning, and the chat model (ADR-0024/0026) |
 | 5 | [design/overview.md](design/overview.md) | Screens, layout, and interaction behaviour |
 | 6 | [design/reference.md](design/reference.md) | Colors, type, spacing, radii, shadows |
+| 7 | [api-contract.md](api-contract.md) | HTTP surface between frontend and backend |
+| 8 | [roadmap.md](roadmap.md) | Delivery phases and acceptance gates |
+| 9 | [deployment.md](deployment.md) | How v1 is hosted: app host, database, files, network |
+| 10 | [setup-guide.md](setup-guide.md) | Finishing setup; where each environment variable goes |
+| 11 | [adr/](adr/) | Architectural Decision Records |
+
+[hosting-survey.md](hosting-survey.md) is a dated survey of other hosts, not a decision.
 
 **▶ [Open the interactive design](https://claude.ai/artifact/Mj2PbfYr7chU4rxyJtrZMh)** — the running prototype, and
 the source of truth for anything visual. Click through it rather than reading about it.
 
 **▶ [Open the architecture board](https://miro.com/app/board/uXjVHrcVIJQ=/)** — the system shape and both
 data flows on a Miro board, mirroring [architecture.md](architecture.md).
-| 7 | [api-contract.md](api-contract.md) | HTTP surface between frontend and backend |
-| 8 | [roadmap.md](roadmap.md) | Delivery phases and acceptance gates |
-| 9 | [adr/](adr/) | Architectural Decision Records |
 
 ## Status
 
-**Pre-implementation.** No application code exists yet. These documents define the
-work; the repository is scaffolded in a later phase (see [roadmap.md](roadmap.md)).
+**Live at quillbert.app, v1.7.0.** These documents are the spec the code follows. They
+also describe planned work: [mvp-scope.md](mvp-scope.md), [roadmap.md](roadmap.md) and
+[api-contract.md](api-contract.md) mark each area **Built**, **Partial** or **Planned**, so
+a reader can tell what runs today.
 
 ## Source of truth
 
@@ -53,5 +59,5 @@ work; the repository is scaffolded in a later phase (see [roadmap.md](roadmap.md
 - Design tokens are the only source of visual values. No hardcoded hex in components.
 - **No Tailwind.** Styling is CSS Modules over CSS custom properties (see
   [adr/adr-0004-css-modules-over-tailwind.md](adr/adr-0004-css-modules-over-tailwind.md)).
-- Documents state decisions, not aspirations. If something is unbuilt, it is listed
-  under "Out of scope" or in the roadmap — never described in the present tense.
+- Documents state decisions, not aspirations. Something unbuilt is marked **Planned** (or
+  listed under "Out of scope") — never described as if it runs today.

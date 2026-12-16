@@ -27,6 +27,8 @@ class MessageView:
     citations: tuple[Citation, ...] = ()
     # The reply is the refusal: nothing in the material answered it.
     refused: bool = False
+    # The token ceiling cut the reply.
+    truncated: bool = False
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,7 @@ class CharacterView:
     bio: str | None
     # Changes whenever the portrait does; None when there is none.
     portrait_version: str | None
+    portrait_generated: bool
     player_profile: PlayerProfile | None
 
 
@@ -129,6 +132,11 @@ class TurnCited:
 
 
 @dataclass(frozen=True)
+class TurnTruncated:
+    """The token ceiling cut the reply; the panel says so."""
+
+
+@dataclass(frozen=True)
 class TurnRefused:
     """The stored reply is the refusal; the panel shows what to do next."""
 
@@ -147,6 +155,7 @@ TurnEvent = (
     | TurnDelta
     | TurnCited
     | TurnRefused
+    | TurnTruncated
     | TurnFinished
     | TurnFailed
 )

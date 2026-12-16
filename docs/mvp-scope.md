@@ -14,6 +14,34 @@ interface. The distinction is how much *behaviour* sits behind each screen in v1
 | **Read-only** | Built to the design, renders real data, editing deferred |
 | **Deferred** | Not in v1; route exists and states it is coming |
 
+## Status at v1.7.0
+
+The tiers below are the target. This table says what runs today: **Built** (in a
+release), **Partial** (some of the section runs), **Planned** (not started).
+
+| Area | Status | What runs, and what does not |
+|------|--------|------------------------------|
+| Authentication | Built | Supabase email/password, Google, password reset; every route owner-scoped |
+| Shell and navigation | Partial | Login, campaign picker, shell, mobile shell. Settings is Planned (PR #210) |
+| Documents | Built | Upload (PDF, Markdown, text, DOCX), extraction, OCR, hybrid search, personal library |
+| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). Planned: tools and `propose_*` drafts, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
+| Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
+| NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
+| Regions and Adventures | Planned | #215, #219 |
+| Quests | Planned | #215 |
+| Sessions | Planned | #212 |
+| Knowledge Graph | Planned | Not in the MVP focus below |
+
+### MVP focus (2026-12-12)
+
+The product owner narrowed what the MVP milestone delivers next: AI drafting of NPCs,
+factions and the world (#164, #166-#168, #215); a players' view (#213, needs an ADR, see
+[product-brief.md](product-brief.md) non-goals); adventures and session summaries (#212,
+#218, #219); help and guide (#214); custom MCP sources (connections shipped in v1.6.0,
+ADR-0031; #157, #196 continue it). The GitHub
+milestone **MVP** and label `mvp` are the live list. The combat simulator and the MCP apps
+catalog are on hold.
+
 ## In scope
 
 ### Authentication — Full
@@ -35,7 +63,7 @@ auth is configured, not hand-built.
 - Campaign picker with add-campaign modal (image + mandatory system)
 - App shell: 72px header, floating nav rail (60px ↔ 236px), AI panel column
 - Mobile shell ≤900px: bottom tab bar, More sheet, AI slide-over
-- Settings: account fields and AI provider selection
+- Settings: account fields and connections; no model or provider selector (AC-004)
 
 ### Documents — Full
 
@@ -114,6 +142,8 @@ separate `Faction` entity. All support create, read, update, delete, plus portra
 - Player list and Add Player form
 - Faction list and detail, with members and inter-faction relationships
 - Character detail: stats, connections, quote, GM notes, disposition
+- Generate a portrait from a description and a style; the draft is kept only when the GM
+  uses it and saves, and shows an AI mark (ADR-0036). Faction emblems follow (#216)
 
 ### Regions and Adventures — Full
 
@@ -163,8 +193,6 @@ Rendered from real relationship data, not mock data.
 | **AG-UI beyond streaming** | Sub-agent composition, agent steering, generative UI, and shared-state sync are unused. The protocol is adopted for streaming only. | A second agent, or the UI needs to steer a running one |
 | **Local self-hosting** | v1 is hosted-first; proving the product does not require proving a second deployment shape or its setup surface. PostgreSQL stays the single store so this is a deployment recipe, not a rewrite. See [ADR-0018](adr/adr-0018-hosted-first-local-v2.md). | v1 is proven and there is demand to run it fully on a GM's own hardware |
 | **Local model provider (Ollama)** | The offline justification depends on local deployment, which is itself deferred. v1 uses OpenRouter restricted to zero-retention backends. See [ADR-0019](adr/adr-0019-openrouter-privacy-routing.md). | Local deployment is promoted, or a fully-offline path is needed |
-| **Automatic entity extraction from PDFs** | Auto-creating NPCs from a module is attractive and unreliable. Manual entry first; the extraction path stays open. | Extraction accuracy can be measured against a fixture corpus |
-| **Session recap generation** | Depends on a corpus of session logs existing first. | Session logs are in regular use |
 
 ## Acceptance criteria for v1
 

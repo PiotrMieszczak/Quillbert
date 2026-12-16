@@ -151,6 +151,7 @@ class CharacterRow(Base):
     notes: Mapped[str | None] = mapped_column(Text)
     bio: Mapped[str | None] = mapped_column(Text)
     portrait_path: Mapped[str | None] = mapped_column(Text)
+    portrait_generated: Mapped[bool] = mapped_column(server_default=text("false"))
     player_profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
 
@@ -190,6 +191,7 @@ class MessageRow(Base):
     prompt_tokens: Mapped[int | None] = mapped_column(Integer)
     completion_tokens: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[float | None] = mapped_column(Numeric(12, 8, asdecimal=False))
+    finish_reason: Mapped[str | None] = mapped_column(Text)
 
     citations: Mapped[list["CitationRow"]] = relationship(
         order_by="CitationRow.id", cascade="all, delete-orphan"
