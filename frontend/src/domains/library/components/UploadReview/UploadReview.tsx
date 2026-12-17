@@ -11,11 +11,13 @@ type UploadReviewProps = {
   onRemove: (id: string) => void;
   onCancel: () => void;
   onUpload: () => void;
+  /** Library uploads pick a system per file; campaign uploads don't. */
+  pickSystem?: boolean;
 };
 
-/** Library uploads ask, per file, which system it applies to (ADR-0027).
- *  A campaign upload never stops here. */
-export function UploadReview({ files, systems, onChange, onRemove, onCancel, onUpload }: UploadReviewProps) {
+/** Files waiting in the upload popup. Library uploads also ask, per file, which system it
+ *  applies to (ADR-0027). */
+export function UploadReview({ files, systems, onChange, onRemove, onCancel, onUpload, pickSystem = true }: UploadReviewProps) {
   const count = files.length === 1 ? "1 file" : `${files.length} files`;
 
   return (
@@ -23,9 +25,9 @@ export function UploadReview({ files, systems, onChange, onRemove, onCancel, onU
       <header className={styles.header}>
         <span className={styles.heading}>
           <span className={styles.title}>Add {count}</span>
-          <span className={styles.hint}>Each file applies to every system unless you pick one.</span>
+          {pickSystem && <span className={styles.hint}>Each file applies to every system unless you pick one.</span>}
         </span>
-        {files.length > 1 && (
+        {pickSystem && files.length > 1 && (
           <label className={styles.setAll}>
             <span className={styles.eyebrow}>Set all</span>
             <SystemSelect
@@ -43,12 +45,14 @@ export function UploadReview({ files, systems, onChange, onRemove, onCancel, onU
             <span className={styles.name} title={staged.file.name}>
               {staged.file.name}
             </span>
+            {pickSystem && (
             <SystemSelect
               label={`System for ${staged.file.name}`}
               systems={systems}
               value={staged.system}
               onChange={(system) => onChange(staged.id, { system })}
             />
+            )}
             <button
               type="button"
               className={styles.remove}
