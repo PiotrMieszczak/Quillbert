@@ -22,7 +22,7 @@
   font: 600 18px/1.2 var(--font-display);
 }
 
-/* A few numbers: tiles, mono label over a Newsreader value. */
+/* A few numbers: tiles, mono label over a display-serif value. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));

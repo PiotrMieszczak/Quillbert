@@ -69,12 +69,12 @@ Full-viewport, vertically centred card on the login radial gradient.
   `--radius-panel`, `--shadow-card`, padding `26px 24px 24px`
 - Brand lockup above the card: 84×84 tile, `--radius-brand`, gradient fill, the gold Quillbert mark
   (`frontend/public/quillbert-mark.svg`, 60px wide);
-  "Quillbert" 27px/600 Newsreader over "YOUR TTRPG ASSISTANT" 11px, `letter-spacing .14em`, muted
-- "Sign in" heading 20px Newsreader; subtitle "Continue to your table"
+  "Quillbert" 27px/600 Source Serif 4 over "YOUR TTRPG ASSISTANT" 11px, `letter-spacing .14em`, muted
+- "Sign in" heading 20px Source Serif 4; subtitle "Continue to your table"
 - Email and password inputs: 44px, `--radius-button`, `--surface-sunken`,
   `1px --border-default`; focus border `--accent`
 - "Forgot?" link right-aligned above the password field
-- Primary button: 46px, `--accent` background, `#0A0C0F` text, `--shadow-accent`,
+- Primary button: 46px, `--accent` background, `--surface-app` text, `--shadow-accent`,
   hover `brightness(1.06)`
 - OR divider — hairline with centred "OR"
 - Google button: 44px, `--surface-elevated`, `1px --border-emphasis`, four-color G glyph,
@@ -102,7 +102,7 @@ Full-viewport scroll on the landing radial gradient.
 - Responsive grid of campaign cards (`minmax(280px, 1fr)`, one column on a phone): a 150px
   banner (uploaded image, or the campaign's tint washed over the placeholder stripes),
   system badge top-left in the tint ("D&D 2014", "D&D 2024", "Traveller 2e"), title in
-  Newsreader, meta line `Session {n} · {system}`, or `No sessions yet · {system}`
+  Source Serif 4, meta line `Session {n} · {system}`, or `No sessions yet · {system}`
 - A dashed "New campaign" tile, always last, opens the add-campaign modal
 - Selecting a card enters that campaign's workspace. The workspace header shows the
   campaign's name and system; clicking it returns to the picker
@@ -190,7 +190,7 @@ opens it from anywhere and focuses the composer.
 - **Collapsed** (desktop): a 56px rail with a ✦ button, a `⌘K` keycap, and a vertical
   "Ask Quillbert" label; any of them reopens the panel. Escape or the header chevron
   collapses it. Closing stops a reply in flight
-- Header: 34px spark tile, **"Quillbert"** (Newsreader 16px) over "Answers from your
+- Header: 34px spark tile, **"Quillbert"** (Source Serif 4 16px) over "Answers from your
   documents", a "New conversation" ✎ button (`opacity .4` when there is nothing to
   reset), and a collapse chevron (× on mobile). There are no modes, so no mode pill;
   provenance is shown per claim (below,
@@ -205,7 +205,7 @@ opens it from anywhere and focuses the composer.
   It is not stored and makes no model call
 - Message list: `gap 20px`. The user's message is a right-aligned `--surface-elevated`
   bubble (`14px 14px 4px 14px`, max 85%). Quillbert's reply has **no bubble**: a name row
-  (20px quill mark + "Quillbert", Newsreader 13px) over 14px/1.65 text. Messages that
+  (20px quill mark + "Quillbert", Source Serif 4 13px) over 14px/1.65 text. Messages that
   arrive live enter with `rise .25s`; loaded history renders still, so the swap from the
   live reply to the stored one never re-animates
 - **Reading indicator**, from send until the first words: a 40px tile with a scribbling
@@ -287,7 +287,7 @@ anything is deleted; bytes the campaign already has show "already in the library
 ### Detail views
 
 **Character detail** — portrait with upload, name, role, level, disposition, last seen;
-AC / HP / Speed; a stat grid (`--surface-elevated` tiles, mono label over Newsreader
+AC / HP / Speed; a stat grid (`--surface-elevated` tiles, mono label over Source Serif 4
 value); connections list with relationship dots; quote; GM notes. Player characters add a
 block with player name, class, race, background, XP, pronouns, and bonds.
 
@@ -316,7 +316,7 @@ changes asks first.
 
 The Sheet tab is drawn from the campaign system's sheet
 ([ADR-0030](../adr/adr-0030-sheet-schemas.md)), one card per section in the sheet's order.
-Up to twelve `int` fields are tiles (`--surface-elevated`, mono label over a Newsreader
+Up to twelve `int` fields are tiles (`--surface-elevated`, mono label over a Source Serif 4
 value); more, such as every skill, are a ruled list of name and rating, read down in
 columns. A field labelled `Skill (Speciality)` right after `Skill` is its speciality: indented
 under it, named without the skill, and never split from it across columns. `text`
@@ -373,7 +373,7 @@ needs no campaign. A back button returns to where the GM came from.
   **Remove** / **Keep** before anything is deleted.
 - **Appearance.** Theme as three radio cards with a preview each (Dark, Light, Match
   device), and a Reduce motion switch. Both stay on this device.
-- **Assistant.** One "How I write" card: the style guide in a Newsreader 15/1.6 textarea,
+- **Assistant.** One "How I write" card: the style guide in a Source Serif 4 15/1.6 textarea,
   a `n / 4,000` counter, and Discard and Save.
 
 Tabs not described here are specified in their issues under epic #188.
