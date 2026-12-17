@@ -78,7 +78,7 @@
   --radius-card: 14px;
   --radius-brand: 17px;
   --radius-panel: 18px;
-  --radius-rail: 20px;
+  --radius-rail: 18px;
   --radius-bar: 4px;
   --radius-thumb: 7px;
   --radius-tile: 12px;
@@ -94,10 +94,10 @@
 
   /* Layout */
   --header-height: 72px;
-  --rail-width-collapsed: 60px;
-  --rail-width-expanded: 236px;
+  --rail-width-collapsed: 64px;
+  --rail-width-expanded: 232px;
   --rail-column: 76px;
-  --rail-offset-left: 24px;
+  --rail-offset-left: 18px;
   --panel-width: 400px;
   --panel-width-collapsed: 56px;
   --panel-height-mobile: 86vh;
