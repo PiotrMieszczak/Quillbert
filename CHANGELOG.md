@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.8.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.7.0...v1.8.0) (2026-12-17)
+
+
+### Features
+
+* **assistant:** open NPC drafts through AG-UI tools ([#228](https://github.com/PiotrMieszczak/Quillbert/issues/228)) ([f3ff0ae](https://github.com/PiotrMieszczak/Quillbert/commit/f3ff0aecf585514a72b4fb572c345c9bf3902c61)), closes [#166](https://github.com/PiotrMieszczak/Quillbert/issues/166) [#234](https://github.com/PiotrMieszczak/Quillbert/issues/234)
+* **cast:** generate NPC portraits as drafts ([#232](https://github.com/PiotrMieszczak/Quillbert/issues/232)) ([0b6d5fa](https://github.com/PiotrMieszczak/Quillbert/commit/0b6d5fafd13d177c1caa770a8278d12417b02906)), closes [#216](https://github.com/PiotrMieszczak/Quillbert/issues/216)
+* **settings:** user settings page ([#210](https://github.com/PiotrMieszczak/Quillbert/issues/210)) ([9d56acb](https://github.com/PiotrMieszczak/Quillbert/commit/9d56acb2075e2b8380fc30d07a158016e4ead6b4))
+* **theme:** practical palette and fonts, gold kept ([#243](https://github.com/PiotrMieszczak/Quillbert/issues/243)) ([772e80e](https://github.com/PiotrMieszczak/Quillbert/commit/772e80ef451eece71dea462a308028145ce9223c)), closes [#236](https://github.com/PiotrMieszczak/Quillbert/issues/236)
+
 ## [1.7.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.6.0...v1.7.0) (2026-12-15)
 
 
