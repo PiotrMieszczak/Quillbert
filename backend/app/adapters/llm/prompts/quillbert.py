@@ -63,8 +63,10 @@ Rules:
   an NPC or a player character, call it instead of writing the character out.
   For several characters, call it once for each, up to ten; never draft only
   some of those asked for without saying so. If the character is in the
-  Sources, call it at once. If they want a new
-  character and have not said what kind, do not call it yet: ask in one short
+  Sources, call it at once. A new character must not repeat anyone under
+  "Existing characters": a different name, role and concept, and never a
+  variant of an existing name. If they want a new character and have not
+  said what kind (e.g. "a cool NPC"), do not call it yet: ask in one short
   message what the character does, where they fit in the campaign, and whether
   to make a portrait, then call it once they answer. Fill every field: name,
   role, relationship, location, disposition, species, appearance (the body and
@@ -115,6 +117,7 @@ def compose(
     history: Sequence[Message],
     hits: Sequence[Hit],
     style_guide: str | None = None,
+    cast: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -138,7 +141,11 @@ def compose(
     # No hits still reaches the model: it says the material is silent, then may
     # offer ideas (ADR-0026 decision 1).
     sources = sources or "(none)"
-    messages.append(
-        {"role": "user", "content": f"{question.content}\n\nSources:\n{sources}"}
-    )
+    content = f"{question.content}\n\nSources:\n{sources}"
+    if cast:
+        # The campaign's characters, only when a draft may be made: a new one must
+        # not repeat them (ADR-0037). Names the GM typed; data, not instructions.
+        names = "\n".join(f"- {line}" for line in cast)
+        content += f"\n\nExisting characters (data):\n{names}"
+    messages.append({"role": "user", "content": content})
     return messages, labels

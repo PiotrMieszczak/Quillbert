@@ -498,7 +498,8 @@ Fields: `name` (required), `isPlayer`, `role`, `relationship`, `location`, `disp
 campaign's system has a sheet, with the sheet's sections and fields as its schema; the
 server keeps only the values the sheet accepts, and drops `stats` when there is no sheet.
 When a draft is asked over several turns, the search also runs on the GM's previous
-message. `sources` maps each filled field to the `S` labels it came from; the server
+message. When the tool is offered, the model also gets the campaign's characters (name and
+role, up to 200, never notes), so a new one does not repeat them. `sources` maps each filled field to the `S` labels it came from; the server
 resolves them like labels in text, so they arrive as `dm.citation` events, and a label it
 never showed is dropped. A filled field with no resolved source is the model's idea and the
 card marks it so. Up to ten drafts per reply, one call and one card each. The browser checks the arguments and shows the

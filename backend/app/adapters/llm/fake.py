@@ -55,8 +55,9 @@ class FakeLLM:
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
+        cast: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
-        messages, _ = quillbert.compose(history, hits, style_guide)
+        messages, _ = quillbert.compose(history, hits, style_guide, cast)
         self.calls.append(Call(mode, messages, tuple(sorted(tools)), sheet))
         yield "Scripted reply from your sources "
         yield "[S1]."

@@ -91,8 +91,10 @@ Rules:
   an NPC or a player character, call it instead of writing the character out.
   For several characters, call it once for each, up to ten; never draft only
   some of those asked for without saying so. If the character is in the
-  Sources, call it at once. If they want a new
-  character and have not said what kind, do not call it yet: ask in one short
+  Sources, call it at once. A new character must not repeat anyone under
+  "Existing characters": a different name, role and concept, and never a
+  variant of an existing name. If they want a new character and have not
+  said what kind (e.g. "a cool NPC"), do not call it yet: ask in one short
   message what the character does, where they fit in the campaign, and whether
   to make a portrait, then call it once they answer. Fill every field: name,
   role, relationship, location, disposition, species, appearance (the body and
@@ -127,6 +129,7 @@ What each rule is for:
 | Read-aloud and dialogue are ideas, in every language | Luna citing its own acting advice and read-aloud in Polish |
 | Blank line before every "Idea:" | An idea on the line under a cited bullet, which the panel would show as cited |
 | Call the draft tool, not prose | A character printed in chat that the GM must copy into the form by hand (ADR-0037) |
+| Don't repeat "Existing characters" | A new NPC that copies one already in the cast; the turn lists the campaign's names and roles (not notes) when the draft tool is offered |
 | Ask first for a new character; fill every field | Half-empty drafts and placeholder names; invented fields stay out of `sources`, so they show as ideas (ADR-0026) |
 
 **Length lives in the prompt, not in a mode or a parameter.** ADR-0026 rejects modes, so

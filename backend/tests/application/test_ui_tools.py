@@ -13,6 +13,7 @@ from app.application.assistant.tools import (
 from app.application.dto import TurnCited, TurnFinished, TurnToolCall
 from app.composition import UseCases
 from app.domain.assistant import Mode
+from app.domain.cast import Relationship
 from app.domain.sheets import Sheet
 from app.ports.llm import ToolCall
 from tests.conftest import index_document
@@ -217,3 +218,36 @@ def test_a_turn_drafts_at_most_ten_characters(
 
     drafts = [event for event in events if isinstance(event, TurnToolCall)]
     assert [draft.id for draft in drafts] == [f"call-{n}" for n in range(10)]
+
+
+def test_existing_characters_reach_the_model_only_when_it_may_draft(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    use_cases.create_character.execute(
+        campaign_id="ashfall",
+        system_id="dnd-2024",
+        name="Madame Vespera Vale",
+        is_player=False,
+        relationship=Relationship.PROFESSIONAL,
+        role="Mysterious patron",
+        notes="Secretly a vampire.",
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content="I need a cool NPC",
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    offered = ask([DRAFT])
+    assert "- Madame Vespera Vale, Mysterious patron" in offered
+    assert "vampire" not in offered
+    assert "Existing characters" not in ask([])

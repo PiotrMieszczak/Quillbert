@@ -31,7 +31,12 @@ from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
 from app.ports.embeddings import Embedder, EmbeddingUnavailable
 from app.ports.llm import LLMError, LLMProvider, ToolCall, Usage, source_labels
-from app.ports.repositories import ConversationRepo, ProfileRepo, SheetRepo
+from app.ports.repositories import (
+    CharacterRepo,
+    ConversationRepo,
+    ProfileRepo,
+    SheetRepo,
+)
 from app.ports.search import ChunkSearch, Hit
 
 logger = logging.getLogger(__name__)
@@ -40,6 +45,8 @@ logger = logging.getLogger(__name__)
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
 # Characters one reply may draft, one card each (ADR-0037 decision 4).
 MAX_DRAFTS = 10
+# Existing characters named to the model when it may draft one.
+_CAST_LIMIT = 200
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
 _RRF_K = 60
 
@@ -79,6 +86,7 @@ class RunAssistantTurn:
         external: ExternalSources | None = None,
         profiles: ProfileRepo | None = None,
         sheets: SheetRepo | None = None,
+        characters: CharacterRepo | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -90,6 +98,7 @@ class RunAssistantTurn:
         self._external = external
         self._profiles = profiles
         self._sheets = sheets
+        self._characters = characters
 
     def execute(
         self,
@@ -218,6 +227,7 @@ class RunAssistantTurn:
             session_id=f"conversation-{conversation_id}",
             tools=tools,
             sheet=sheet,
+            cast=self._cast(campaign_id) if tools else (),
         )
         with closing(deltas):
             for item in deltas:
@@ -290,6 +300,21 @@ class RunAssistantTurn:
         yield TurnFinished(
             conversation_id=conversation_id, run_id=run_id, message_id=assistant_id
         )
+
+    def _cast(self, campaign_id: str) -> list[str]:
+        """ "Name, role" for the campaign's characters, so a draft does not repeat
+        one. GM notes are never read (DEC-004)."""
+        if self._characters is None:
+            return []
+        cast = self._characters.page(
+            campaign_id,
+            is_player=None,
+            relationship=None,
+            name_contains=None,
+            after=None,
+            limit=_CAST_LIMIT,
+        )
+        return [f"{c.name}, {c.role}"[:200] if c.role else c.name[:200] for c in cast]
 
     @staticmethod
     def _earlier_ask(history: list[Message]) -> str | None:
