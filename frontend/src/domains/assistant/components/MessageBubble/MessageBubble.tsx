@@ -54,7 +54,7 @@ function Reply({ message, onOpenSource, onAddDocuments, extra }: MessageBubblePr
   const writing = streaming || shown < words.length;
 
   if (streaming && words.length === 0) {
-    return <ThinkingIndicator searched={message.searched} />;
+    return <ThinkingIndicator searched={message.searched} drafting={message.drafting} />;
   }
 
   return (
@@ -74,6 +74,11 @@ function Reply({ message, onOpenSource, onAddDocuments, extra }: MessageBubblePr
         </p>
       ) : (
         <Paragraphs message={message} />
+      )}
+      {streaming && message.drafting && message.drafting.length > 0 && (
+        <p className={styles.searched} role="status" aria-live="polite">
+          Drafting {message.drafting[message.drafting.length - 1]}…
+        </p>
       )}
       {!writing && message.action && (
         <p className={message.action.failed ? styles.toolFailed : styles.toolDone} role={message.action.failed ? "alert" : undefined}>

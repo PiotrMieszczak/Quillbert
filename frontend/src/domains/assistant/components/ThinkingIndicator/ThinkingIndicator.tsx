@@ -3,15 +3,14 @@ import styles from "./ThinkingIndicator.module.css";
 type ThinkingIndicatorProps = {
   /** The search step's label once the retrieval event has arrived. */
   searched?: string;
+  /** The drafts being written, once the reply has started a character tool call. */
+  drafting?: string[];
 };
 
 /** Shown until the first words of a reply arrive. Its steps follow the run's real events, never a script. */
-export function ThinkingIndicator({ searched }: ThinkingIndicatorProps) {
+export function ThinkingIndicator({ searched, drafting = [] }: ThinkingIndicatorProps) {
   const steps = searched
-    ? [
-        { label: searched, done: true },
-        { label: "Writing the answer", done: false },
-      ]
+    ? [{ label: searched, done: true }, ...(drafting.length ? draftSteps(drafting) : [{ label: "Writing the answer", done: false }])]
     : [{ label: "Searching your documents", done: false }];
 
   return (
@@ -43,5 +42,12 @@ export function ThinkingIndicator({ searched }: ThinkingIndicatorProps) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** "Drafted Yae", then "Drafting Eihei…": every draft before the last has finished streaming. */
+function draftSteps(drafting: string[]) {
+  return drafting.map((name, index) =>
+    index < drafting.length - 1 ? { label: `Drafted ${name}`, done: true } : { label: `Drafting ${name}…`, done: false },
   );
 }

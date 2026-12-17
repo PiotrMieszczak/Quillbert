@@ -14,6 +14,7 @@ type Run = {
   truncated?: boolean;
   citations: Citation[];
   action?: Message["action"];
+  drafting?: string[];
   error?: string;
 };
 
@@ -81,6 +82,7 @@ export function useChat(campaignId: string, runTool: RunTool) {
           cited.push(citation);
           if (live()) setRun((current) => current && { ...current, citations: [...current.citations, citation] });
         },
+        onDrafting: (drafting) => patch({ status: "streaming", drafting }),
         onRefused: () => patch({ refused: true }),
         onTruncated: () => patch({ truncated: true }),
         onToolCall: (call) => {
@@ -133,6 +135,7 @@ export function useChat(campaignId: string, runTool: RunTool) {
         refused: run.refused,
         truncated: run.truncated,
         action: run.action,
+        drafting: run.drafting,
         phase: run.status,
       });
     }

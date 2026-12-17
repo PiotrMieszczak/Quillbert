@@ -13,10 +13,23 @@ export type RunHandlers = {
   onRefused: () => void;
   /** The token ceiling cut the reply (`dm.truncated`). */
   onTruncated: () => void;
+  /** A draft is being written: one label per tool call so far, e.g. ["Yae", "a character"]. */
+  onDrafting: (names: string[]) => void;
   /** The reply called a UI tool; each call runs, in order, once the run has finished. */
   onToolCall: (call: ToolCall) => void;
   onError: (message: string) => void;
 };
+
+/** The character's name once the streamed arguments have closed it, else a placeholder. */
+export function draftingName(args: string): string {
+  const match = args.match(/"name"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (!match) return "a character";
+  try {
+    return (JSON.parse(`"${match[1]}"`) as string).trim() || "a character";
+  } catch {
+    return "a character";
+  }
+}
 
 /** The server runs this one itself and reports it as a tool call with a result. */
 const SEARCH_TOOL = "search_documents";
@@ -46,11 +59,16 @@ export function sendMessage(campaignId: string, conversationId: number, content:
         { tools: UI_TOOLS },
         {
           onToolCallStartEvent: ({ event }) => {
-            if (event.toolCallName !== SEARCH_TOOL) calls.push({ id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId });
+            if (event.toolCallName === SEARCH_TOOL) return;
+            calls.push({ id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId });
+            if (!aborted) handlers.onDrafting(calls.map((call) => draftingName(call.args)));
           },
           onToolCallArgsEvent: ({ event }) => {
             const call = calls.find((candidate) => candidate.id === event.toolCallId);
-            if (call) call.args += event.delta;
+            if (!call) return;
+            const before = draftingName(call.args);
+            call.args += event.delta;
+            if (!aborted && draftingName(call.args) !== before) handlers.onDrafting(calls.map((each) => draftingName(each.args)));
           },
           onTextMessageContentEvent: ({ event }) => {
             if (aborted) return;

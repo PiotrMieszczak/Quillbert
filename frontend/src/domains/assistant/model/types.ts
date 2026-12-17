@@ -24,6 +24,8 @@ export type Message = {
   truncated?: boolean;
   /** What a tool the reply called did on screen, e.g. "Opened a draft of Selma Varde". */
   action?: { text: string; failed: boolean };
+  /** Set only on the live reply: the drafts being written so far, e.g. ["Yae", "a character"]. */
+  drafting?: string[];
   /** Set only on the live reply: `waiting` (nothing arrived yet), `streaming`, then `done` until the
    *  stored history replaces it. Unset for history, which renders without animation. */
   phase?: "waiting" | "streaming" | "done";

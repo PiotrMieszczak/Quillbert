@@ -213,7 +213,10 @@ opens it from anywhere and focuses the composer.
   a step list. The steps follow the run's real events, never a script: "Searching your
   documents" (spinner) until the AG-UI search result arrives, then that step checks off
   with its real label ("Searched 2 documents · 6 passages") and "Writing the answer"
-  spins until text arrives
+  spins until text arrives. When the reply starts a character draft (ADR-0037), that
+  step becomes "Drafting <name>…" (the name once its streamed argument closes, else
+  "a character"); earlier drafts of the same reply check off as "Drafted <name>". If
+  text came first, the same "Drafting <name>…" line sits under it until the run ends
 - **Word reveal**: the streamed reply inks in word by word, one word per 42ms, each word
   arriving in `--accent` and cooling to ink (`qb-ink .9s`). The pace is steady so a
   bursty stream still flows rather than jumping; only when the reveal is more than 40
