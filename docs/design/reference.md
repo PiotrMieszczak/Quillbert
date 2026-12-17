@@ -78,6 +78,8 @@ A `showRelationshipColors` setting collapses all of these to `--rel-neutral`.
 | `--secret` | `#9B83E8` | `#5B3FB0` | GM-only notes: label and icon |
 | `--secret-wash` | `rgba(155,131,232,.08)` | `rgba(91,63,176,.06)` | GM-only notes box fill |
 | `--secret-border` | `rgba(155,131,232,.4)` | `rgba(91,63,176,.35)` | GM-only notes box border (full border, never one side) |
+| `--preview-dark-bg` / `--preview-light-bg` | `#14161B` / `#F6F4EF` | — | Appearance theme swatches, fixed in every theme |
+| `--preview-dark-line` / `--preview-light-line` / `--preview-system-line` | `#3A404C` / `#D5CDC1` / `#8E96A6` | — | Swatch bars |
 | `--scrollbar-thumb` | `#3A404C` | `#C6BDAF` | Scrollbar (hover `--border-hover`) |
 | `--scrim` | `20 22 27` | `250 248 243` | RGB triplet for translucent layers: `rgb(var(--scrim) / .72)` |
 | `--backdrop` | `rgb(var(--scrim) / .6)` | — | Modal and sheet backdrop, no blur |

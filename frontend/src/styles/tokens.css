@@ -56,6 +56,14 @@
   --backdrop: rgb(var(--scrim) / 0.6);
   --surface-tabbar: rgb(var(--scrim) / 0.94);
 
+  /* Theme preview swatches (Settings → Appearance): fixed, whatever theme is active.
+     Mirror the dark and light --surface-app and border values below. */
+  --preview-dark-bg: #14161b;
+  --preview-dark-line: #3a404c;
+  --preview-light-bg: #f6f4ef;
+  --preview-light-line: #d5cdc1;
+  --preview-system-line: #8e96a6;
+
   /* Typography */
   --font-display: "Source Serif 4", Georgia, serif;
   --font-body: "Inter", system-ui, sans-serif;
