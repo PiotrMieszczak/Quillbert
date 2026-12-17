@@ -1,6 +1,7 @@
 # Design Tokens
 
-Transcribed from the design prototype. These values are **authoritative** — components
+Transcribed from the design prototype, palette and type per the practical theme (#235):
+neutral charcoal, the gold accent kept, Inter for the interface and Source Serif 4 for titles. These values are **authoritative** — components
 reference tokens, never literals. The code is `frontend/src/styles/tokens.css`.
 
 Two themes: dark is the default (`:root`), light applies on `<html data-theme="light">`.
@@ -12,32 +13,32 @@ Where a token has no light value it is the same in both.
 
 | Token | Dark | Light | Used for |
 |-------|------|-------|----------|
-| `--surface-app` | `#0A0C0F` | `#F4F1EB` | Page background, button ink on accent |
-| `--surface-sunken` | `#0D0F14` | `#F8F6F1` | Inputs, AI panel background |
-| `--surface-raised` | `#12141A` | `#FFFFFF` | Cards, nav rail, composer, citation chips |
-| `--surface-elevated` | `#1A1D25` | `#F0ECE5` | Raised buttons, user chat bubble, action hover |
-| `--surface-hover` | `#22262F` | `#DCD5CA` | Hover states, stat tiles |
-| `--surface-subtle` | `#151821` | `#FAF7F2` | Nav rail item hover |
-| `--gradient-stop-b` | `#1A1E28` | `#F0ECE5` | Placeholder stripes |
+| `--surface-app` | `#14161B` | `#F6F4EF` | Page background, button ink on accent |
+| `--surface-sunken` | `#101216` | `#F2EFE9` | Inputs, AI panel background |
+| `--surface-raised` | `#1B1E25` | `#FFFFFF` | Cards, nav rail, composer, citation chips |
+| `--surface-elevated` | `#232731` | `#F1ECE2` | Raised buttons, user chat bubble, action hover |
+| `--surface-hover` | `#2A2F3A` | `#E4DFD5` | Hover states, stat tiles |
+| `--surface-subtle` | `#1F232B` | `#FAF8F4` | Nav rail item hover |
+| `--gradient-stop-b` | `#232731` | `#F1ECE2` | Placeholder stripes |
 
 ### Borders
 
 | Token | Dark | Light | Used for |
 |-------|------|-------|----------|
-| `--border-subtle` | `#1E2027` | `#E3DDD3` | Card and panel dividers |
-| `--border-default` | `#22262F` | `#DCD5CA` | Inputs, chips, composer |
-| `--border-strong` | `#262A33` | `#D5CDC1` | Nav rail, mobile sheets |
-| `--border-emphasis` | `#2E3340` | `#C6BDAF` | Raised buttons, hover and focus borders |
-| `--border-hover` | `#3A404E` | `#B2A899` | Scrollbar thumb hover |
+| `--border-subtle` | `#23272F` | `#E2DDD3` | Card and panel dividers |
+| `--border-default` | `#2C313B` | `#DDD7CC` | Inputs, chips, composer |
+| `--border-strong` | `#313643` | `#D5CDC1` | Nav rail, mobile sheets |
+| `--border-emphasis` | `#3A404C` | `#C6BDAF` | Raised buttons, hover and focus borders |
+| `--border-hover` | `#464D5B` | `#B2A899` | Scrollbar thumb hover |
 | `--border-emphasis-hover` | `#5A6270` | `#7F766A` | Login Google button, hover |
 
 ### Text
 
 | Token | Dark | Light | Used for |
 |-------|------|-------|----------|
-| `--text-primary` | `#F8FAFC` | `#1C1916` | Headings, body |
-| `--text-secondary` | `#CBD5E1` | `#3A342D` | Supporting copy |
-| `--text-muted` | `#8D97A9` | `#665E54` | Labels, meta, placeholders (6.4:1 on `--surface-app`) |
+| `--text-primary` | `#ECEEF2` | `#1D1B18` | Headings, body |
+| `--text-secondary` | `#B5BCC9` | `#4F4A42` | Supporting copy |
+| `--text-muted` | `#8E96A6` | `#6E675C` | Labels, meta, placeholders (6.1:1 dark, 5.1:1 light on `--surface-app`) |
 | `--text-faint` | `#5C6474` | `#958B7D` | Decorative and disabled only, never body copy |
 
 ### Accent and status
@@ -72,8 +73,15 @@ A `showRelationshipColors` setting collapses all of these to `--rel-neutral`.
 | Token | Dark | Light | Used for |
 |-------|------|-------|----------|
 | `--quest-subquest` | `#8B6FC4` | `#6A4FB0` | Subquest tiles |
-| `--scrollbar-thumb` | `#2E3340` | `#C6BDAF` | Scrollbar (hover `--border-hover`) |
-| `--scrim` | `10 12 15` | `250 248 243` | RGB triplet for translucent layers: `rgb(var(--scrim) / .72)` |
+| `--statblock-rule` | `#C2503F` | `#A8321F` | Stat block rules (D&D Beyond style) |
+| `--statblock-label` | `#E6806F` | `#A8321F` | Stat block field labels |
+| `--secret` | `#9B83E8` | `#5B3FB0` | GM-only notes: label and icon |
+| `--secret-wash` | `rgba(155,131,232,.08)` | `rgba(91,63,176,.06)` | GM-only notes box fill |
+| `--secret-border` | `rgba(155,131,232,.4)` | `rgba(91,63,176,.35)` | GM-only notes box border (full border, never one side) |
+| `--preview-dark-bg` / `--preview-light-bg` | `#14161B` / `#F6F4EF` | — | Appearance theme swatches, fixed in every theme |
+| `--preview-dark-line` / `--preview-light-line` / `--preview-system-line` | `#3A404C` / `#D5CDC1` / `#8E96A6` | — | Swatch bars |
+| `--scrollbar-thumb` | `#3A404C` | `#C6BDAF` | Scrollbar (hover `--border-hover`) |
+| `--scrim` | `20 22 27` | `250 248 243` | RGB triplet for translucent layers: `rgb(var(--scrim) / .72)` |
 | `--backdrop` | `rgb(var(--scrim) / .6)` | — | Modal and sheet backdrop, no blur |
 | `--surface-tabbar` | `rgb(var(--scrim) / .94)` | — | Mobile tab bar |
 
@@ -87,12 +95,12 @@ Loaded from Google Fonts in `frontend/index.html`.
 
 | Token | Stack |
 |-------|-------|
-| `--font-display` | `'Newsreader', Georgia, serif` |
-| `--font-body` | `'Hanken Grotesk', system-ui, sans-serif` |
+| `--font-display` | `'Source Serif 4', Georgia, serif` |
+| `--font-body` | `'Inter', system-ui, sans-serif` |
 | `--font-mono` | `'JetBrains Mono', monospace` |
 
-**Newsreader** — brand, page titles, entity names, stat values, Quillbert's name.
-**Hanken Grotesk** — all UI text.
+**Source Serif 4** — brand, page titles, entity names, stat values, Quillbert's name.
+**Inter** — all UI text.
 **JetBrains Mono** — eyebrow labels (uppercase, `letter-spacing: .06em`, ~12px), keycaps,
 citation chips.
 
@@ -100,16 +108,16 @@ citation chips.
 
 | Use | Size / weight |
 |-----|---------------|
-| Brand wordmark (login) | 27px / 600 Newsreader |
-| Page title | 30px Newsreader |
-| Section heading | 20px Newsreader |
-| Rail brand | 17px / 600 Newsreader |
-| Body | 13–14px Hanken Grotesk |
+| Brand wordmark (login) | 27px / 600 Source Serif 4 |
+| Page title | 30px Source Serif 4 |
+| Section heading | 20px Source Serif 4 |
+| Rail brand | 17px / 600 Source Serif 4 |
+| Body | 13–14px Inter |
 | Assistant reply | 14px / 1.65 |
 | Secondary / meta | 11–13px |
 | Citation chip | 11.5px / 500 JetBrains Mono |
 | Tab bar label | 11px / 600 |
-| Stat value | 18px / 600 Newsreader |
+| Stat value | 18px / 600 Source Serif 4 |
 | Stat label | 11px / 500 JetBrains Mono |
 
 No UI text goes below **11px**: badges, type labels and citation markers included.

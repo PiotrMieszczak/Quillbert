@@ -173,7 +173,7 @@ function clockFace(R: number, dpr: number, dark: boolean) {
   const [c, g] = layerFor(R, dpr, dark);
   ring(g, R * 0.84, 1.6, 0.85);
   ring(g, R * 0.82, 0.7, 0.5);
-  g.font = `600 ${Math.round(R * 0.1)}px Newsreader, Georgia, serif`;
+  g.font = `600 ${Math.round(R * 0.1)}px "Source Serif 4", Georgia, serif`;
   lettering(g, ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"], R * 0.71, -Math.PI / 2);
   ring(g, R * 0.6, 1, 0.55);
   ticks(g, R * 0.6, R * 0.57, 60, 0.6, 0.5, 5, R * 0.55);
@@ -201,7 +201,7 @@ function astrolabe(R: number, n: number, dpr: number, dark: boolean) {
   teeth(g, R, n, R * 0.08, 0.95);
   ring(g, R * 0.94, 1.3, 0.8);
   ring(g, R * 0.8, 0.8, 0.5);
-  g.font = `${Math.round(R * 0.09)}px Newsreader, Georgia, serif`;
+  g.font = `${Math.round(R * 0.09)}px "Source Serif 4", Georgia, serif`;
   lettering(g, [..."ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ"], R * 0.87, 0);
   // Star web.
   const pts = Array.from({ length: 9 }, (_, i): Point => {
@@ -580,7 +580,7 @@ export function mountAmbient(canvas: HTMLCanvasElement) {
   const themeObserver = new MutationObserver(onPrefs);
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
   motionQuery.addEventListener("change", onPrefs);
-  // The numerals are drawn in Newsreader; rebuild the layers once the web font is in.
+  // The numerals are drawn in Source Serif 4; rebuild the layers once the web font is in.
   void document.fonts?.ready.then(() => {
     orrery = null;
     redraw();

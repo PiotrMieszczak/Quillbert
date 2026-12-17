@@ -5,26 +5,26 @@
   color-scheme: dark;
 
   /* Surfaces */
-  --surface-app: #0a0c0f;
-  --surface-sunken: #0d0f14;
-  --surface-raised: #12141a;
-  --surface-elevated: #1a1d25;
-  --surface-hover: #22262f;
-  --surface-subtle: #151821;
-  --gradient-stop-b: #1a1e28;
+  --surface-app: #14161b;
+  --surface-sunken: #101216;
+  --surface-raised: #1b1e25;
+  --surface-elevated: #232731;
+  --surface-hover: #2a2f3a;
+  --surface-subtle: #1f232b;
+  --gradient-stop-b: #232731;
 
   /* Borders */
-  --border-subtle: #1e2027;
-  --border-default: #22262f;
-  --border-strong: #262a33;
-  --border-emphasis: #2e3340;
-  --border-hover: #3a404e;
+  --border-subtle: #23272f;
+  --border-default: #2c313b;
+  --border-strong: #313643;
+  --border-emphasis: #3a404c;
+  --border-hover: #464d5b;
   --border-emphasis-hover: #5a6270;
 
   /* Text */
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #8d97a9;
+  --text-primary: #eceef2;
+  --text-secondary: #b5bcc9;
+  --text-muted: #8e96a6;
   --text-faint: #5c6474; /* decorative and disabled only, never body copy */
 
   /* Accent and status */
@@ -44,14 +44,29 @@
 
   /* Other */
   --quest-subquest: #8b6fc4;
-  --scrollbar-thumb: #2e3340;
-  --scrim: 10 12 15; /* RGB triplet: rgb(var(--scrim) / .6) */
+
+  /* Stat block (D&D Beyond style) and GM-only notes */
+  --statblock-rule: #c2503f;
+  --statblock-label: #e6806f;
+  --secret: #9b83e8;
+  --secret-wash: rgba(155, 131, 232, 0.08);
+  --secret-border: rgba(155, 131, 232, 0.4);
+  --scrollbar-thumb: #3a404c;
+  --scrim: 20 22 27; /* RGB triplet: rgb(var(--scrim) / .6) */
   --backdrop: rgb(var(--scrim) / 0.6);
   --surface-tabbar: rgb(var(--scrim) / 0.94);
 
+  /* Theme preview swatches (Settings → Appearance): fixed, whatever theme is active.
+     Mirror the dark and light --surface-app and border values below. */
+  --preview-dark-bg: #14161b;
+  --preview-dark-line: #3a404c;
+  --preview-light-bg: #f6f4ef;
+  --preview-light-line: #d5cdc1;
+  --preview-system-line: #8e96a6;
+
   /* Typography */
-  --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --font-display: "Source Serif 4", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
   /* Radii */
@@ -102,22 +117,22 @@
 /* Light theme: <html data-theme="light">. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --surface-app: #f4f1eb;
-  --surface-sunken: #f8f6f1;
+  --surface-app: #f6f4ef;
+  --surface-sunken: #f2efe9;
   --surface-raised: #ffffff;
-  --surface-elevated: #f0ece5;
-  --surface-hover: #dcd5ca;
-  --surface-subtle: #faf7f2;
-  --gradient-stop-b: #f0ece5;
-  --border-subtle: #e3ddd3;
-  --border-default: #dcd5ca;
+  --surface-elevated: #f1ece2;
+  --surface-hover: #e4dfd5;
+  --surface-subtle: #faf8f4;
+  --gradient-stop-b: #f1ece2;
+  --border-subtle: #e2ddd3;
+  --border-default: #ddd7cc;
   --border-strong: #d5cdc1;
   --border-emphasis: #c6bdaf;
   --border-hover: #b2a899;
   --border-emphasis-hover: #7f766a;
-  --text-primary: #1c1916;
-  --text-secondary: #3a342d;
-  --text-muted: #665e54;
+  --text-primary: #1d1b18;
+  --text-secondary: #4f4a42;
+  --text-muted: #6e675c;
   --text-faint: #958b7d;
   --accent: #94560f;
   --accent-hover: #74400a;
@@ -131,6 +146,11 @@
   --rel-professional: #2d61a4;
   --rel-neutral: #6b645b;
   --quest-subquest: #6a4fb0;
+  --statblock-rule: #a8321f;
+  --statblock-label: #a8321f;
+  --secret: #5b3fb0;
+  --secret-wash: rgba(91, 63, 176, 0.06);
+  --secret-border: rgba(91, 63, 176, 0.35);
   --scrollbar-thumb: #c6bdaf;
   --scrim: 250 248 243;
   --sh: 60 45 25;
