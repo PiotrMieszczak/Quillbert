@@ -44,7 +44,7 @@ knowing why it was made, it belongs in an ADR.
 | [0034](adr-0034-marker-text-as-source.md) | Saved marker text is a campaign source | Accepted |
 | [0035](adr-0035-assistant-picks-sources.md) | The assistant picks which connected sources to ask | Accepted |
 | [0036](adr-0036-generated-images-through-gateway.md) | Generated images go through the Gateway and are drafts | Accepted |
-| [0037](adr-0037-ag-ui-frontend-tools.md) | AG-UI frontend tools; a draft shows as a card in the chat | Proposed |
+| [0037](adr-0037-ag-ui-frontend-tools.md) | AG-UI frontend tools; a draft shows as a card in the chat | Accepted |
 
 ## Format
 

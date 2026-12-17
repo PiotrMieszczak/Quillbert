@@ -1,6 +1,6 @@
 ---
 title: "ADR-0037: AG-UI frontend tools; a draft shows as a card in the chat"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-16"
 authors: "Piotr Mieszczak"
 tags: ["architecture", "decision", "assistant", "tools", "ag-ui", "safety"]
@@ -12,7 +12,7 @@ superseded_by: ""
 
 ## Status
 
-**Proposed** | Accepted | Rejected | Superseded | Deprecated
+Proposed | **Accepted** | Rejected | Superseded | Deprecated
 
 Partly replaces [ADR-0009](adr-0009-ag-ui-protocol.md) (its "streaming only" scope) and
 [ADR-0011](adr-0011-assistant-tools.md) (where a draft is shown). Both stand otherwise.
