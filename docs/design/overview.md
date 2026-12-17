@@ -156,25 +156,26 @@ ambient background shows through; each view enters with `rise .3s`.
 ### Header
 
 Spans all columns. `rgb(var(--scrim) / .72)` over the ambient background, bottom border
-`1px --border-subtle`, `padding: 0 20px 0 100px`. Shows active campaign name and
-`Session {n} · {system}`. Right side: theme toggle, Sign out, and the avatar, which opens
-Settings.
+`1px --border-subtle`, `padding: 0 20px 0 100px`. Left: the **campaign switcher**, a
+`--surface-raised` button with a 28px tint tile, the campaign name (13.5px/600) over
+`{system} · Session {n}` (or `No sessions yet`) and an up-down chevron; it opens the campaign
+picker. Then a `--border-default` divider and the **breadcrumb**: the open view's rail label.
+Divider and breadcrumb hide below 900px. Right side: theme toggle, Sign out, avatar.
 
 ### Floating nav rail
 
-`position: fixed; left: 24px; top: 50%; translateY(-50%)`. Collapsed 60px, icon-only;
-expands to 236px on hover **or** when pinned. `--surface-raised`,
-`1px --border-strong`, `--radius-rail`, shadow swaps with state.
+`position: fixed; left: 18px; top: 50%; translateY(-50%)`. Collapsed 64px, icon-only;
+expands to 232px over the page on hover or keyboard focus. `--surface-raised`,
+`1px --border-strong`, `--radius-rail` (18px), shadow swaps with state.
 
-A brand block heads the rail: the quill mark in a 38px tile, then the **Quillbert** wordmark,
+A brand block heads the rail: the quill mark in a 42px tile, then the **Quillbert** wordmark,
 divided from the items by a `--border-subtle` rule. Items, in order: Overview, NPCs, Players,
-Factions, Quest Log, Documents, Maps, Knowledge Graph, Sessions, each with an 18px stroke icon
-(`frontend/src/app/shell/NavIcon.tsx`). The active item sits on `--surface-elevated` with a
-`--text-primary` label, an amber icon and a 3px inset `--accent` edge; hover fills
-`--surface-subtle`. Labels and wordmark fade in only when expanded.
-On hover an item's icon turns amber and tilts (`scale(1.12) rotate(-4deg)`), its label
-nudges `3px` right, and a 3px amber bar grows at its left edge; all `.25s
---ease-spring`. Pressing scales it to `.97`.
+Factions, Quest Log, Documents, Maps, Knowledge Graph, Sessions, each a 40px row with an 18px
+stroke icon (`frontend/src/app/shell/NavIcon.tsx`). The active item sits on
+`--surface-elevated` with a `--text-primary` 600 label and a gold icon, and carries
+`aria-current="page"`; hover fills `--surface-subtle` and turns the icon gold. No edge bar,
+tilt or nudge. Labels and wordmark fade in only when expanded; collapsed items keep their
+label as the accessible name.
 Until a destination's view is built it is hidden from the rail and the tab bar, never shown
 leading to placeholder content (`built` in `frontend/src/app/shell/navItems.ts`). NPCs,
 Players and Factions read the cast API; the NPC relationship filter is applied by the

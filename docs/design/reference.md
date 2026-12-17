@@ -134,7 +134,7 @@ No UI text goes below **11px**: badges, type labels and citation markers include
 | `--radius-card` | `14px` | Settings cards, chat composer |
 | `--radius-brand` | `17px` | Login brand tile |
 | `--radius-panel` | `18px` | Login card, campaign cards |
-| `--radius-rail` | `20px` | Nav rail, mobile sheet top |
+| `--radius-rail` | `18px` | Nav rail, mobile sheet top |
 | `--radius-bar` | `4px` | Progress bars |
 | `--radius-thumb` | `7px` | Document type tile, citation chips, reply actions |
 | `--radius-tile` | `12px` | Document rows, icon tiles, error card |
@@ -159,10 +159,10 @@ light a warm `60 45 25` / `.22`), so one token reads right in both themes.
 | Token | Value |
 |-------|-------|
 | `--header-height` | `72px` |
-| `--rail-width-collapsed` | `60px` |
-| `--rail-width-expanded` | `236px` |
+| `--rail-width-collapsed` | `64px` |
+| `--rail-width-expanded` | `232px` |
 | `--rail-column` | `76px` (grid column reserving rail space) |
-| `--rail-offset-left` | `24px` |
+| `--rail-offset-left` | `18px` |
 | `--panel-width` | `400px` |
 | `--panel-width-collapsed` | `56px` (the "Ask Quillbert" rail) |
 | `--panel-height-mobile` | `86vh` (AI panel bottom sheet) |

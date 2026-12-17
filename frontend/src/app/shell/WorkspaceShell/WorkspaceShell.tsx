@@ -3,6 +3,7 @@ import { AssistantPanel } from "../../../domains/assistant";
 import type { Campaign } from "../../../domains/campaign";
 import { Header } from "../Header";
 import { NavRail } from "../NavRail";
+import { NAV_ITEMS } from "../navItems";
 import { TabBar } from "../TabBar";
 import { useLayoutMode, useShellStore } from "../store";
 import styles from "./WorkspaceShell.module.css";
@@ -51,6 +52,7 @@ export function WorkspaceShell({
     <div className={[styles.shell, panelOpen && styles.panelOpen].filter(Boolean).join(" ")}>
       <Header
         campaign={campaign}
+        viewLabel={NAV_ITEMS.find((item) => item.id === activeView)?.label}
         email={email}
         onSwitchCampaign={onSwitchCampaign}
         onOpenSettings={onOpenSettings}
