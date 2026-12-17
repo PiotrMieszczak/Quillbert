@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Sheet, Stats } from "../../model/types";
+import { dndModifier } from "./modifier";
 import { ratingGroups } from "./ratingGroups";
 import { StatBlock } from "./StatBlock";
 
@@ -114,5 +115,25 @@ describe("StatBlock rated lists", () => {
     expect(onChange).toHaveBeenCalledWith({ skills: { s3: 2, s4: 0 } });
     fireEvent.click(screen.getByRole("button", { name: "Show all 14" }));
     expect(screen.getByLabelText("Skill 4")).toBeTruthy();
+  });
+});
+
+describe("StatBlock hideEmpty", () => {
+  it("hides empty sections behind an Add button that opens them", () => {
+    render(<StatBlock sheet={SHEET} stats={{ skills: { skills: [{ name: "Pilot", level: 2 }] } }} onChange={() => {}} hideEmpty />);
+
+    expect(screen.queryByLabelText("Strength")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Characteristics" }));
+    expect(screen.getByLabelText("Strength")).toBeTruthy();
+  });
+});
+
+describe("dndModifier", () => {
+  const ability = { key: "STR", label: "Strength", type: "int" as const };
+  it("gives a signed modifier for the six abilities and none for other tiles", () => {
+    expect(dndModifier(ability, 8)).toBe("\u22121");
+    expect(dndModifier(ability, 17)).toBe("+3");
+    expect(dndModifier(ability, undefined)).toBe("\u2014");
+    expect(dndModifier({ key: "ac", label: "Armor Class", type: "int" }, 13)).toBeNull();
   });
 });

@@ -298,20 +298,25 @@ block with player name, class, race, background, XP, pronouns, and bonds.
 Built: a card on NPCs or Party opens the character in place of the list, and **Add NPC** /
 **Add Player** open the same page empty. The page is the record's identity, then tabs:
 
-- **Identity** at the top: portrait, name, role, relationship, **Delete** (which turns into
-  **Remove** / **Keep** first). The portrait tile is a file picker with an upload mark in
+- **Identity** at the top: a 124×156 portrait (`--radius-tile`), the name in Source Serif 4
+  (34px, 700), the one-line role, then pills (`--radius-pill`): the relationship select with
+  its dot, species (and class for a player), and location; blank facts get no pill. A
+  saved record has a **More actions** (⋯) menu at the right holding **Delete**, which turns
+  into **Remove** / **Keep** first. The portrait tile is a file picker with an upload mark in
   its corner: click it or drop a PNG, JPG or WebP on it. Without a picture it shows the
-  name's initial. A picked image previews at once and uploads on **Save changes**. Name
-  (46px) and role (34px) with an 8px gap match the 88px portrait; the relationship select
-  and Delete are 46px, level with the name.
-- **Tab bar** under it, pinned to the top of the view while scrolling: the segmented
-  switch of the Document Library on the left; on the right, once something changes (or
-  on a new record), the status with **Discard** / **Cancel** and **Save changes** /
-  **Create**. An error shows on the line below.
-- **Tabs**, full width: **Sheet** (the system's sheet), **Story** (bio and quote; then
-  location, disposition, last seen, level and tags, side by side), **Player** for a
-  player character (player name, class, race, background, XP, pronouns, bonds), and
-  **GM notes** marked *Private*. Arrow keys move between tabs.
+  name's initial. A picked image previews at once and uploads on **Save changes**. Once
+  filled, the name and role read as a heading: their field shows only on hover and focus.
+- **Tab bar** under it, pinned to the top of the view while scrolling: underlined tabs, the
+  active one with a gold rule, on the left; on the right, once something changes (or on a
+  new record), the status with **Discard** / **Cancel** and **Save changes** / **Create**.
+  An error shows on the line below.
+- **Tabs**: **Sheet** (the system's sheet), **Story** (bio and quote; then location,
+  disposition, last seen, level and tags, side by side), and **Player** for a player
+  character (player name, class, race, background, XP, pronouns, bonds). Arrow keys move
+  between tabs.
+- **Side column** (280px) beside every tab: the **GM secret** box, the GM notes typed over in
+  place on `--secret-wash` with a full `--secret-border` and a lock icon, marked *Only you
+  see this*. Below 900px it stacks under the tab.
 
 There is no separate edit mode. Every value is typed over in place, in a sunken field with a
 faint border, as in the add-campaign modal, so an empty record shows where to type and a hint
@@ -319,9 +324,13 @@ never reads as content. Nothing is saved before **Save changes**, and leaving wi
 changes asks first.
 
 The Sheet tab is drawn from the campaign system's sheet
-([ADR-0030](../adr/adr-0030-sheet-schemas.md)), one card per section in the sheet's order.
-Up to twelve `int` fields are tiles (`--surface-elevated`, mono label over a Source Serif 4
-value); more, such as every skill, are a ruled list of name and rating, read down in
+([ADR-0030](../adr/adr-0030-sheet-schemas.md)) as one stat block card, in the D&D Beyond
+manner: the sheet's sections in order, parted by a 2px `--statblock-rule` that fades to the
+right, with section headings and field labels in `--statblock-label`. On a saved record a
+section with nothing in it is hidden; an *Add to the sheet* line under the block opens it.
+A new record shows every section. Up to twelve `int` fields are tiles (`--surface-app`
+with a border, mono label over a Source Serif 4 value); in a D&D campaign the six ability
+tiles show the modifier large, above the score; more, such as every skill, are a ruled list of name and rating, read down in
 columns. A field labelled `Skill (Speciality)` right after `Skill` is its speciality: indented
 under it, named without the skill, and never split from it across columns. The list
 shows only the fields the character has; an "+ Add…" picker adds one at its minimum, and
@@ -330,13 +339,14 @@ fields sit side by side, label above. A `list` field is a table drawn as a grid 
 `--surface-sunken`: cells are borderless and take an inset accent ring on focus, with add
 row below and remove on hover; an empty one says *None yet*. A system with no saved sheet
 shows a note in place of the block. Cards show the portrait too. Not built yet:
-connections.
+the Connections and Appears in side cards (no data behind them yet), a Sheet PDF action.
 
 **Faction detail** — name, type, influence, reach, motto, goal, members, connections,
 GM notes.
 
 Built: a faction card and **Add faction** open the same edit-in-place page as a character,
-with two tabs: **Overview** (motto, goal, influence, reach) and **GM notes**. No stat block. Only the name is required. Not built yet: members and
+with one tab, **Overview** (motto, goal, influence, reach), pills for influence and reach,
+and the **GM secret** box beside it. No stat block. Only the name is required. Not built yet: members and
 connections, so cards show no member count.
 
 ### Settings

@@ -139,6 +139,7 @@ No UI text goes below **11px**: badges, type labels and citation markers include
 | `--radius-thumb` | `7px` | Document type tile, citation chips, reply actions |
 | `--radius-tile` | `12px` | Document rows, icon tiles, error card |
 | `--radius-zone` | `16px` | Upload drop zone |
+| `--radius-pill` | `999px` | Record-page pills (relationship, short facts) |
 
 User chat bubble: `14px 14px 4px 14px`. Assistant replies have no bubble.
 

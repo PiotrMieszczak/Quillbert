@@ -12,9 +12,9 @@ import { useSheet } from "../../api/sheets";
 import type { AssistantDraft } from "../../model/assistantDraft";
 import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft, type Sheet } from "../../model/types";
 import { PortraitGenerator } from "../PortraitGenerator";
-import { errorMessage, Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
+import { errorMessage, Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row, Secret } from "../RecordPage";
 import { DraftFields } from "../DraftCard";
-import { StatBlock } from "../StatBlock";
+import { dndModifier, StatBlock } from "../StatBlock";
 import styles from "./CharacterPage.module.css";
 
 type CharacterPageProps = {
@@ -199,7 +199,13 @@ export function CharacterPage(props: CharacterPageProps) {
           key: "sheet",
           label: "Sheet",
           content: sheet.data ? (
-            <StatBlock sheet={sheet.data} stats={shown.stats} onChange={(stats) => set("stats", stats)} />
+            <StatBlock
+              sheet={sheet.data}
+              stats={shown.stats}
+              onChange={(stats) => set("stats", stats)}
+              hideEmpty={!isNew}
+              modifier={systemId?.startsWith("dnd-") ? dndModifier : undefined}
+            />
           ) : (
             <Panel title="Sheet">
               <p className={styles.note}>
@@ -258,16 +264,9 @@ export function CharacterPage(props: CharacterPageProps) {
               },
             ]
           : []),
-        {
-          key: "notes",
-          label: "GM notes",
-          content: (
-            <Panel title="GM notes" note="Private">
-              <Prose label="Only you see these" {...text("notes")} maxLength={20000} placeholder="Secrets, plans, what not to reveal yet" />
-            </Panel>
-          ),
-        },
       ]}
+      pills={[[shown.species, shown.profile.class].filter((part) => part.trim()).join(" · "), shown.location]}
+      aside={<Secret {...text("notes")} />}
     />
   );
 }

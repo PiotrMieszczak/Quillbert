@@ -109,6 +109,12 @@ type StatBlockProps = {
   sheet: Sheet;
   stats: Stats;
   onChange: (stats: Stats) => void;
+  /** Hide sections with nothing in them behind an Add button, so the block shows only what the
+   *  record has. Off for a new record, where every section is a place to type. */
+  hideEmpty?: boolean;
+  /** The modifier a tile's score gives, such as a D&D ability's; shown above the score.
+   *  null for a tile that has none. */
+  modifier?: (field: SheetField, score: number | undefined) => string | null;
 };
 
 /** The stat block of a character, laid out by the campaign system's sheet (ADR-0030): one card per
@@ -171,32 +177,52 @@ function Ratings(props: { fields: SheetField[]; values: Stats[string]; onSet: (k
   );
 }
 
-export function StatBlock({ sheet, stats, onChange }: StatBlockProps) {
+export function StatBlock({ sheet, stats, onChange, hideEmpty = false, modifier }: StatBlockProps) {
+  // Empty sections the GM opened to fill in; they stay open until the page closes.
+  const [opened, setOpened] = useState<string[]>([]);
   const set = (section: string, key: string, value: StatValue | undefined) => {
     const { [key]: _dropped, ...rest } = stats[section] ?? {};
     onChange({ ...stats, [section]: value === undefined ? rest : { ...rest, [key]: value } });
   };
+  // Stats saved before the sheet existed can hold any shape here (ADR-0030 NEG-002);
+  // what does not fit is shown as empty, never allowed to break the page.
+  const valuesOf = (key: string) => {
+    const saved: unknown = stats[key];
+    return (saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {}) as Stats[string];
+  };
+  const filled = (key: string) =>
+    Object.values(valuesOf(key)).some((value) => (Array.isArray(value) ? value.length > 0 : has(value)));
+  const shown = sheet.sections.filter((section) => !hideEmpty || filled(section.key) || opened.includes(section.key));
+  const hidden = sheet.sections.filter((section) => !shown.includes(section));
   return (
-    <div className={styles.block}>
-      {sheet.sections.map((section) => {
-        // Stats saved before the sheet existed can hold any shape here (ADR-0030 NEG-002);
-        // what does not fit is shown as empty, never allowed to break the page.
-        const saved: unknown = stats[section.key];
-        const values = (saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {}) as Stats[string];
+    <article className={styles.block} aria-label="Stat block">
+      {shown.length === 0 && <p className={styles.empty}>Nothing on the sheet yet.</p>}
+      {shown.map((section, at) => {
+        const values = valuesOf(section.key);
         const numbers = section.fields.filter((field) => field.type === "int");
         const texts = section.fields.filter((field) => field.type === "text");
         const rated = numbers.length > TILES_MAX;
         return (
           <section key={section.key} className={styles.section} aria-label={section.label}>
+            {at > 0 && <div className={styles.rule} aria-hidden />}
             <h3 className={styles.heading}>{section.label}</h3>
             {numbers.length > 0 && !rated && (
               <div className={styles.tiles}>
-                {numbers.map((field) => (
-                  <label key={field.key} className={styles.tile}>
-                    <span className={styles.key}>{field.label}</span>
-                    <Cell field={field} value={values[field.key] as Scalar} onChange={(value) => set(section.key, field.key, value)} />
-                  </label>
-                ))}
+                {numbers.map((field) => {
+                  const score = values[field.key];
+                  const shift = modifier?.(field, typeof score === "number" ? score : undefined);
+                  return (
+                    <label key={field.key} className={styles.tile}>
+                      <span className={styles.key}>{field.label}</span>
+                      {shift != null && (
+                        <span className={styles.modifier} aria-hidden>
+                          {shift}
+                        </span>
+                      )}
+                      <Cell field={field} value={score as Scalar} onChange={(value) => set(section.key, field.key, value)} />
+                    </label>
+                  );
+                })}
               </div>
             )}
             {rated && <Ratings fields={numbers} values={values} onSet={(key, value) => set(section.key, key, value)} />}
@@ -223,6 +249,19 @@ export function StatBlock({ sheet, stats, onChange }: StatBlockProps) {
           </section>
         );
       })}
-    </div>
+      {hidden.length > 0 && (
+        <div className={styles.addSections}>
+          <span className={styles.addLabel}>Add to the sheet</span>
+          {hidden.map((section) => (
+            <button key={section.key} type="button" className={styles.addRow} onClick={() => setOpened([...opened, section.key])}>
+              <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
+                <path d="M7 2.5v9M2.5 7h9" strokeLinecap="round" />
+              </svg>
+              {section.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </article>
   );
 }
