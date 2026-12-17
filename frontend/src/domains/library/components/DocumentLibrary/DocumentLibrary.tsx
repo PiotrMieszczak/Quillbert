@@ -116,19 +116,24 @@ export function DocumentLibrary({ source, defaultSystem = "", focus }: DocumentL
     <div
       className={[styles.library, dragging && styles.dragging].filter(Boolean).join(" ")}
       onDragOver={(event) => {
-        if (uploadOpen || !event.dataTransfer.types.includes("Files")) return;
+        if (!event.dataTransfer.types.includes("Files")) return;
+        // Always claimed, so a file dropped anywhere, the open popup included, never opens in the tab.
         event.preventDefault();
-        setDragging(true);
+        if (!uploadOpen) setDragging(true);
       }}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
       }}
       onDrop={(event) => {
-        if (uploadOpen) return;
+        // The popup's upload zone already took it.
+        if (event.defaultPrevented) return;
         event.preventDefault();
         setDragging(false);
         const files = Array.from(event.dataTransfer.files).filter(isAccepted);
-        if (files.length) openUpload(files);
+        if (!files.length) return;
+        // Dropped on the open popup outside its zone: added to the files waiting there.
+        if (uploadOpen) stage(files);
+        else openUpload(files);
       }}
     >
       <div className={styles.toolbar}>
