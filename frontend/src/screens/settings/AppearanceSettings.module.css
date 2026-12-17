@@ -42,18 +42,18 @@
 }
 
 .dark {
-  --preview-line: #2e3340;
-  background: #0a0c0f;
+  --preview-line: #3a404c;
+  background: #14161b;
 }
 
 .light {
   --preview-line: #d5cdc1;
-  background: #f4f1eb;
+  background: #f6f4ef;
 }
 
 .system {
-  --preview-line: #8d97a9;
-  background: linear-gradient(90deg, #0a0c0f 50%, #f4f1eb 50%);
+  --preview-line: #8e96a6;
+  background: linear-gradient(90deg, #14161b 50%, #f6f4ef 50%);
 }
 
 .bar {
