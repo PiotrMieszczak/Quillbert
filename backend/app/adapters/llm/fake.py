@@ -1,9 +1,10 @@
-from collections.abc import Callable, Generator, Sequence
+from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass
 
 from app.adapters.llm.prompts import profile, quillbert, route
 from app.domain.assistant import Message, Mode
-from app.ports.llm import Pick, Profile, SourceCard, Usage
+from app.domain.sheets import Sheet
+from app.ports.llm import Pick, Profile, SourceCard, ToolCall, Usage
 from app.ports.search import Hit
 
 
@@ -11,12 +12,15 @@ from app.ports.search import Hit
 class Call:
     mode: Mode
     messages: list[dict[str, str]]
+    tools: tuple[str, ...] = ()
+    sheet: Sheet | None = None
 
 
 class FakeLLM:
     """Deterministic Gateway adapter. No network, no SDK.
 
     Runs the real `compose` and keeps what it built, so a test can read the prompt.
+    A test sets `tool_calls` to script the UI tools the model calls when offered.
     Routing asks every source with the question unless `router` scripts it: given
     the cards, it returns the picks, or raises LLMError.
     """
@@ -25,11 +29,21 @@ class FakeLLM:
         self, router: Callable[[Sequence[SourceCard]], list[Pick]] | None = None
     ) -> None:
         self.calls: list[Call] = []
+        self.tool_calls: list[ToolCall] = []
+        self.looks: list[tuple[str, str | None, tuple[str, ...]]] = []
         self.routes: list[list[dict[str, str]]] = []
         self._router = router
 
     def profile(self, mode: Mode) -> Profile:
         return profile(mode)
+
+    def describe_look(
+        self, *, character: str, setting: str | None, hits: Sequence[Hit]
+    ) -> str:
+        """Echoes what it was given, so a test can see what reached the model."""
+        self.looks.append((character, setting, tuple(hit.content for hit in hits)))
+        seen = " ".join(hit.content for hit in hits)
+        return f"Look of {character.splitlines()[0]}. {seen}".strip()
 
     def stream(
         self,
@@ -39,11 +53,17 @@ class FakeLLM:
         hits: Sequence[Hit],
         style_guide: str | None = None,
         session_id: str | None = None,
-    ) -> Generator[str | Usage, None, None]:
-        messages, _ = quillbert.compose(history, hits, style_guide)
-        self.calls.append(Call(mode, messages))
+        tools: Collection[str] = (),
+        sheet: Sheet | None = None,
+        cast: Sequence[str] = (),
+    ) -> Generator[str | ToolCall | Usage, None, None]:
+        messages, _ = quillbert.compose(history, hits, style_guide, cast)
+        self.calls.append(Call(mode, messages, tuple(sorted(tools)), sheet))
         yield "Scripted reply from your sources "
         yield "[S1]."
+        for call in self.tool_calls:
+            if call.name in tools:
+                yield call
         yield Usage("fake", 10, 5, 0.0)
 
     def route(

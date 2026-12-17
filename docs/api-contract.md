@@ -192,7 +192,8 @@ Covers NPCs and player characters; `isPlayer` selects the list.
 ```jsonc
 { "id": 4, "name": "Brother Cael", "role": "Human Cleric", "level": 5,
   "isPlayer": true, "relationship": "ally", "location": "The Party",
-  "disposition": "Steadfast", "lastSeen": "Session 13",
+  "disposition": "Steadfast", "species": "Human", "appearance": "Grey-robed, lamp in hand.",
+  "lastSeen": "Session 13",
   "stats": { "abilities": { "STR": 14, "WIS": 17 }, "combat": { "AC": 18, "HP": 47 } },
   "tags": ["Healer", "Faith"],
   "quote": "The Light does not ask who deserves it.",
@@ -233,9 +234,13 @@ detail then carries `portraitGenerated: true` so the page can mark it; any later
 without it clears the mark.
 
 **Generated portraits** (ADR-0036). `GET …/portrait/prompt` answers
-`{ "description": "Mother Ansel, Abbess. From Saltmarsh. …", "style": "painterly",
-"styles": ["painterly", "ink", "watercolour"] }`: a starting description from the saved
-fields, never from `notes`. `POST …/portrait/generate` takes `{ "description", "style" }`
+`{ "description": "An elderly human woman in grey robes …", "style": "painterly",
+"styles": ["painterly", "ink", "watercolour"] }`: a starting physical description in
+English, written by the chat model (prompt `look`) from the character's species,
+appearance, role and story, and up to four passages found for "<species> appearance" in the
+campaign and the GM's library (#234). Never from `notes`. If the model fails, the saved
+`appearance`, else the saved fields, stand in. `POST …/portrait/generate` takes `{ "description", "style" }`; the image prompt also names
+the campaign's game system, so the image follows its genre,
 and answers `{ "image": "data:image/png;base64,…", "mediaType": "image/png", "model": "…" }`.
 Nothing is stored: the GM keeps a draft by uploading it to `…/portrait` with
 `generated=true`. A blank description, one over 1,000 characters or an unknown style is
@@ -399,7 +404,10 @@ retrievable alongside documents.
 The send body is AG-UI's `RunAgentInput`, so any AG-UI client can drive the endpoint
 (the panel uses `@ag-ui/client`'s `HttpAgent`). The server owns history and the prompt:
 it reads **only the content of the last user message** and ignores client-sent history,
-`tools`, `context` and `state`. `threadId` must equal the conversation id in the path.
+`context` and `state`. Of `tools` it reads only the names: a name on the server's UI tool
+list (`open_character_draft`) is offered to the model with the server's own description and
+schema; any other is dropped ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). `threadId`
+must equal the conversation id in the path.
 
 ```jsonc
 // POST .../conversations/12/messages   (Accept: text/event-stream)
@@ -471,20 +479,41 @@ On failure after `RUN_STARTED` (provider error, timeout, database error) the str
 with `{"type":"RUN_ERROR","message":"…","code":"provider_error"}` and no assistant message
 is stored. Client disconnect closes the upstream provider stream.
 
-**Proposals arrive as a custom event too.** An extracted entity is not written; it is
-emitted for the GM to confirm ([ADR-0011](adr/adr-0011-assistant-tools.md)):
+**An NPC draft is a UI tool call.** An extracted NPC is not written. When the browser
+offered `open_character_draft` and the model calls it, the call streams after the citations
+and before `RUN_FINISHED`, with no `TOOL_CALL_RESULT`: the browser runs it
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md), keeping [ADR-0011](adr/adr-0011-assistant-tools.md)'s proposal rule):
 
 ```
-data: {"type":"CUSTOM","name":"dm.proposal","value":{
-        "kind":"character",
-        "draft":{"name":"Brother Cael","role":"Human Cleric","level":5},
-        "sources":{"name":[812],"role":[812],"level":[815]}}}
+data: {"type":"TOOL_CALL_START","toolCallId":"call_1","toolCallName":"open_character_draft","parentMessageId":"57"}
+
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"call_1","delta":"{\"name\":\"Selma Varde\",\"role\":\"Port traffic officer\",\"relationship\":\"enemy\",\"sources\":{\"name\":[\"S1\"],\"role\":[\"S1\"]}}"}
+
+data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
 ```
 
-`sources` maps each populated field to the chunks it came from. A field absent from
-`sources` was invented by the model and the form marks it as unsourced. The GM submits the
-result through the ordinary `POST /campaigns/{cid}/characters` — there is no privileged
-assistant write path.
+Fields: `name` (required), `isPlayer`, `role`, `relationship`, `location`, `disposition`,
+`species`, `appearance` (physical look only),
+`bio`, `quote`, `portrait` (the GM wants a portrait), `stats`, and for a player character `playerName`, `class`, `race`, `background`. `stats` is offered only when the
+campaign's system has a sheet, with the sheet's sections and fields as its schema; the
+server keeps only the values the sheet accepts, and drops `stats` when there is no sheet.
+When a draft is asked over several turns, the search also runs on the GM's previous
+message. When the tool is offered, the model also gets the campaign's characters (name and
+role, up to 200, never notes), so a new one does not repeat them. `sources` maps each filled field to the `S` labels it came from; the server
+resolves them like labels in text, so they arrive as `dm.citation` events, and a label it
+never showed is dropped. A filled field with no resolved source is the model's idea and the
+card marks it so. Up to ten drafts per reply, one call and one card each. The browser checks the arguments and shows the
+draft as a card under the reply: every field with its value and its source (file, page,
+heading) or an Idea mark, the stats, and Create, Edit on page and Discard. Edit on page
+opens the NPC page (or the party page for a player character) with the draft unsaved, and
+refuses while a record page with unsaved edits is open. Create, on the card or the page,
+is the ordinary `POST /campaigns/{cid}/characters`; there is no assistant write
+path. The stored message's `toolLabel` gains ` · Drafted <name>`. Once the GM creates the
+character, the reply shows a card with the saved name, role, portrait and the start of the
+bio, read from `GET /campaigns/{cid}/characters/{id}`. Without a portrait the card offers
+generated portraits (open at once when the draft had `portrait: true`) through the
+`…/portrait/prompt`, `…/portrait/generate` and `…/portrait` calls above; the link between reply and character
+lives in the browser for the session only.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls
 `propose_memory`; the server streams the call and writes nothing

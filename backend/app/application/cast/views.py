@@ -12,6 +12,8 @@ def character_view(character: Character) -> CharacterView:
         level=character.level,
         location=character.location,
         disposition=character.disposition,
+        species=character.species,
+        appearance=character.appearance,
         last_seen=character.last_seen,
         stats=character.stats,
         tags=character.tags,

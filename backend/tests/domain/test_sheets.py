@@ -1,5 +1,5 @@
 import pytest
-from app.domain.sheets import Sheet, StatsInvalid, validate_stats
+from app.domain.sheets import Sheet, StatsInvalid, fit_stats, validate_stats
 from pydantic import ValidationError
 
 TRAVELLER = {
@@ -98,3 +98,18 @@ def test_stats_that_fit_the_sheet_pass(sheet: Sheet) -> None:
 def test_stats_that_do_not_fit_are_rejected(sheet: Sheet, stats: dict) -> None:
     with pytest.raises(StatsInvalid):
         validate_stats(sheet, stats)
+
+
+def test_fit_stats_keeps_each_value_that_fits_and_drops_the_rest() -> None:
+    sheet = Sheet.model_validate(TRAVELLER)
+    drafted = {
+        "characteristics": {"STR": 19, "homeworld": "Paal", "DEX": 7},
+        "skills": {"skills": [{"name": "Pilot", "level": 2}, {"level": 9}, "x"]},
+        "psionics": {"PSI": 3},
+    }
+    assert fit_stats(sheet, drafted) == {
+        "characteristics": {"homeworld": "Paal"},
+        "skills": {"skills": [{"name": "Pilot", "level": 2}]},
+    }
+    assert fit_stats(sheet, "lots") == {}
+    validate_stats(sheet, fit_stats(sheet, drafted))

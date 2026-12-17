@@ -90,6 +90,9 @@ export type CharacterDraft = {
   level: number | null;
   location: string;
   disposition: string;
+  species: string;
+  /** What they look like, physically only; portraits start from it (#234). */
+  appearance: string;
   lastSeen: string;
   tags: string[];
   quote: string;
@@ -119,6 +122,8 @@ export const emptyDraft = (isPlayer: boolean): CharacterDraft => ({
   level: null,
   location: "",
   disposition: "",
+  species: "",
+  appearance: "",
   lastSeen: "",
   tags: [],
   quote: "",

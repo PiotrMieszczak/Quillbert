@@ -42,7 +42,7 @@ describe("toBody", () => {
 
 describe("toDetail", () => {
   it("turns nulls into blanks the form can edit", () => {
-    const detail = toDetail({ ...dto, portraitGenerated: false, disposition: null, lastSeen: null, quote: null, notes: null, bio: null, stats: {} });
+    const detail = toDetail({ ...dto, portraitGenerated: false, disposition: null, species: null, appearance: null, lastSeen: null, quote: null, notes: null, bio: null, stats: {} });
     expect(detail).toMatchObject({ id: "4", role: "", notes: "", bio: "", profile: { playerName: "", bonds: "" } });
   });
 });

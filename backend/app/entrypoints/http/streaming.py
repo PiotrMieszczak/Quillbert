@@ -27,6 +27,7 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnToolCall,
     TurnTruncated,
 )
 
@@ -37,6 +38,7 @@ SEARCH_TOOL = "search_documents"
 
 def _events(turn: Iterable[TurnEvent]) -> Iterator[BaseEvent]:
     thread_id = run_id = ""
+    message_id = 0
     open_message: str | None = None
     for event in turn:
         # A text message opens on its first delta and closes before anything else.
@@ -46,6 +48,7 @@ def _events(turn: Iterable[TurnEvent]) -> Iterator[BaseEvent]:
         match event:
             case TurnStarted():
                 thread_id, run_id = str(event.conversation_id), event.run_id
+                message_id = event.message_id
                 yield RunStartedEvent(thread_id=thread_id, run_id=run_id)
             case TurnSearched():
                 # The server, not the model, runs the search; the chip is a tool call.
@@ -59,11 +62,11 @@ def _events(turn: Iterable[TurnEvent]) -> Iterator[BaseEvent]:
                     message_id=f"{call}-result", tool_call_id=call, content=event.result
                 )
             case TurnDelta():
-                message_id = str(event.message_id)
+                text_id = str(event.message_id)
                 if open_message is None:
-                    open_message = message_id
-                    yield TextMessageStartEvent(message_id=message_id, role="assistant")
-                yield TextMessageContentEvent(message_id=message_id, delta=event.text)
+                    open_message = text_id
+                    yield TextMessageStartEvent(message_id=text_id, role="assistant")
+                yield TextMessageContentEvent(message_id=text_id, delta=event.text)
             case TurnCited():
                 c = event.citation
                 yield CustomEvent(
@@ -78,6 +81,15 @@ def _events(turn: Iterable[TurnEvent]) -> Iterator[BaseEvent]:
                         "attribution": c.attribution,
                     },
                 )
+            case TurnToolCall():
+                # A UI tool: no result here, the browser runs it (ADR-0037).
+                yield ToolCallStartEvent(
+                    tool_call_id=event.id,
+                    tool_call_name=event.name,
+                    parent_message_id=str(message_id) if message_id else None,
+                )
+                yield ToolCallArgsEvent(tool_call_id=event.id, delta=event.arguments)
+                yield ToolCallEndEvent(tool_call_id=event.id)
             case TurnRefused():
                 yield CustomEvent(name="dm.refused", value={})
             case TurnTruncated():

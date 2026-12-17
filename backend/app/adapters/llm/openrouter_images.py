@@ -43,10 +43,12 @@ class OpenRouterImages:
         self._client = client or httpx.Client(timeout=httpx.Timeout(90, connect=10))
         self._headers = {"Authorization": f"Bearer {api_key}"}
 
-    def portrait(self, *, description: str, style: str) -> GeneratedImage:
+    def portrait(
+        self, *, description: str, style: str, setting: str | None = None
+    ) -> GeneratedImage:
         body = {
             "model": self.model,
-            "prompt": portrait.compose(description, style),
+            "prompt": portrait.compose(description, style, setting),
             "aspect_ratio": portrait.ASPECT_RATIO,
             "resolution": self._resolution,
             "n": 1,

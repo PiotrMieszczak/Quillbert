@@ -63,6 +63,8 @@ def _fields(campaign_id: str, view: CharacterView) -> dict:
         if profile is None
         else PlayerProfileIO(**dataclasses.asdict(profile)),
         "disposition": view.disposition,
+        "species": view.species,
+        "appearance": view.appearance,
         "last_seen": view.last_seen,
         "stats": view.stats,
         "quote": view.quote,
@@ -96,6 +98,8 @@ def create_character(
         level=body.level,
         location=body.location,
         disposition=body.disposition,
+        species=body.species,
+        appearance=body.appearance,
         last_seen=body.last_seen,
         stats=body.stats,
         tags=body.tags,
@@ -207,10 +211,22 @@ def get_character_portrait(
     "/characters/{character_id}/portrait/prompt", response_model=PortraitPromptOut
 )
 def suggest_portrait_prompt(
-    campaign_id: str, character_id: int, request: Request
+    campaign_id: str,
+    character_id: int,
+    request: Request,
+    identity: Identity = Depends(require_identity),
 ) -> PortraitPromptOut:
     suggest: SuggestPortraitPrompt = request.app.state.suggest_portrait_prompt
-    prompt = suggest.execute(campaign_id=campaign_id, character_id=character_id)
+    campaign = request.app.state.get_campaign.execute(
+        owner_id=identity.user_id, campaign_id=campaign_id
+    )
+    prompt = suggest.execute(
+        campaign_id=campaign_id,
+        character_id=character_id,
+        owner_id=identity.user_id,
+        system_id=campaign.system.id,
+        setting=campaign.system.name,
+    )
     return PortraitPromptOut(
         description=prompt.description, style=prompt.style, styles=list(prompt.styles)
     )
@@ -233,6 +249,9 @@ def generate_portrait(
         character_id=character_id,
         description=body.description,
         style=body.style,
+        setting=request.app.state.get_campaign.execute(
+            owner_id=identity.user_id, campaign_id=campaign_id
+        ).system.name,
     )
     encoded = base64.b64encode(draft.data).decode()
     return PortraitDraftOut(

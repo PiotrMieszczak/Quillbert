@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Sheet, SheetField, StatRow, Stats, StatValue } from "../../model/types";
 import { ratingGroups } from "./ratingGroups";
 import styles from "./StatBlock.module.css";
@@ -113,6 +114,63 @@ type StatBlockProps = {
 /** The stat block of a character, laid out by the campaign system's sheet (ADR-0030): one card per
  *  section in the sheet's order. A few numbers are tiles, many are a rated list, text is a
  *  labelled field and a repeating field is a table. */
+const has = (value: unknown) => value !== undefined && value !== null && value !== "";
+
+/** A long rated list, such as every Traveller skill: only what the character has, an Add picker
+ *  for the rest, and "Show all" for the paper-sheet view. */
+function Ratings(props: { fields: SheetField[]; values: Stats[string]; onSet: (key: string, value: Scalar) => void }) {
+  const { fields, values, onSet } = props;
+  const [all, setAll] = useState(false);
+  const groups = ratingGroups(fields);
+  const shown = all ? groups : groups.filter((group) => group.some(({ field }) => has(values[field.key])));
+  const missing = fields.filter((field) => !has(values[field.key]));
+  return (
+    <>
+      {shown.length > 0 ? (
+        <div className={styles.ratings}>
+          {shown.map((group) => (
+            <div key={group[0].field.key} className={styles.ratingGroup}>
+              {group
+                .filter(({ field }, at) => all || at === 0 || has(values[field.key]))
+                .map(({ field, label }) => (
+                  <label key={field.key} className={field === group[0].field ? styles.rating : styles.speciality}>
+                    <span className={styles.ratingLabel}>{label}</span>
+                    <Cell field={field} value={values[field.key] as Scalar} onChange={(value) => onSet(field.key, value)} />
+                  </label>
+                ))}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className={styles.empty}>None yet</p>
+      )}
+      <div className={styles.ratingTools}>
+        {!all && missing.length > 0 && (
+          <select
+            className={styles.addPick}
+            aria-label="Add"
+            value=""
+            onChange={(event) => {
+              const field = fields.find((candidate) => candidate.key === event.target.value);
+              if (field) onSet(field.key, field.min ?? 0);
+            }}
+          >
+            <option value="">+ Add…</option>
+            {missing.map((field) => (
+              <option key={field.key} value={field.key}>
+                {field.label}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="button" className={styles.addRow} onClick={() => setAll(!all)}>
+          {all ? "Show only theirs" : `Show all ${fields.length}`}
+        </button>
+      </div>
+    </>
+  );
+}
+
 export function StatBlock({ sheet, stats, onChange }: StatBlockProps) {
   const set = (section: string, key: string, value: StatValue | undefined) => {
     const { [key]: _dropped, ...rest } = stats[section] ?? {};
@@ -141,20 +199,7 @@ export function StatBlock({ sheet, stats, onChange }: StatBlockProps) {
                 ))}
               </div>
             )}
-            {rated && (
-              <div className={styles.ratings}>
-                {ratingGroups(numbers).map((group) => (
-                  <div key={group[0].field.key} className={styles.ratingGroup}>
-                    {group.map(({ field, label }, at) => (
-                      <label key={field.key} className={at === 0 ? styles.rating : styles.speciality}>
-                        <span className={styles.ratingLabel}>{label}</span>
-                        <Cell field={field} value={values[field.key] as Scalar} onChange={(value) => set(section.key, field.key, value)} />
-                      </label>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
+            {rated && <Ratings fields={numbers} values={values} onSet={(key, value) => set(section.key, key, value)} />}
             {texts.length > 0 && (
               <div className={styles.facts}>
                 {texts.map((field) => (

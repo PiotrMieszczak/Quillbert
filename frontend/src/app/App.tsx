@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type ComponentType } from "react";
+import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
+import { clearDraft, showCharacter } from "../domains/cast";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -13,6 +14,8 @@ import { Maps } from "../screens/workspace/Maps";
 import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { AmbientCanvas } from "./ambient";
+import { assistantTools } from "./assistantTools";
+import { DraftReply } from "./DraftReply";
 import { WorkspaceShell } from "./shell";
 
 // shortcut: view and campaign live in state, not the URL; React Router replaces this in #7.
@@ -44,6 +47,10 @@ function Screen() {
   // The document a citation chip asked to see; `at` re-triggers the highlight on a repeat click.
   const [focus, setFocus] = useState<DocumentFocus | null>(null);
   const queryClient = useQueryClient();
+  // Stable per campaign, so a reply in flight keeps the same runner.
+  const campaignId = campaign?.id ?? null;
+  const runTool = useMemo(() => assistantTools(campaignId), [campaignId]);
+
   useEffect(() => {
     const onHash = () => {
       // Back from `/#connections` leaves no tab in the hash: close Settings with it.
@@ -57,6 +64,7 @@ function Screen() {
   if (!session || recovering) return <Login />;
 
   const leave = () => {
+    clearDraft();
     setCampaign(null);
     setLibrary(false);
     setSettings(false);
@@ -86,7 +94,11 @@ function Screen() {
       activeView={view}
       onNavigate={(id) => VIEWS[id] && setView(id)}
       email={session.user.email}
-      onSwitchCampaign={() => setCampaign(null)}
+      onSwitchCampaign={() => {
+        // A draft belongs to the campaign it was made in.
+        clearDraft();
+        setCampaign(null);
+      }}
       onOpenSettings={openSettings}
       onSignOut={leave}
       onOpenSource={(documentId) => {
@@ -97,6 +109,22 @@ function Screen() {
         setView("documents");
         setFocus({ at: Date.now() });
       }}
+      onTool={runTool}
+      replyExtra={(message, leave) => (
+        <DraftReply
+          campaign={campaign}
+          messageId={message.id}
+          onShowList={(isPlayer) => {
+            leave();
+            setView(isPlayer ? "players" : "npcs");
+          }}
+          onOpen={(id, isPlayer) => {
+            if (!showCharacter(id, isPlayer)) return;
+            leave();
+            setView(isPlayer ? "players" : "npcs");
+          }}
+        />
+      )}
     >
       <View campaign={campaign} focus={focus} />
     </WorkspaceShell>

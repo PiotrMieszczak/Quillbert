@@ -1,6 +1,6 @@
 import { HttpAgent } from "@ag-ui/client";
 import { accessToken } from "../../../lib/api";
-import type { Citation } from "../model/types";
+import { UI_TOOLS, type Citation, type ToolCall } from "../model/types";
 import { messagesPath, toCitation, type CitationDto } from "./conversations";
 
 export type RunHandlers = {
@@ -13,8 +13,26 @@ export type RunHandlers = {
   onRefused: () => void;
   /** The token ceiling cut the reply (`dm.truncated`). */
   onTruncated: () => void;
+  /** A draft is being written: one label per tool call so far, e.g. ["Yae", "a character"]. */
+  onDrafting: (names: string[]) => void;
+  /** The reply called a UI tool; each call runs, in order, once the run has finished. */
+  onToolCall: (call: ToolCall) => void;
   onError: (message: string) => void;
 };
+
+/** The character's name once the streamed arguments have closed it, else a placeholder. */
+export function draftingName(args: string): string {
+  const match = args.match(/"name"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+  if (!match) return "a character";
+  try {
+    return (JSON.parse(`"${match[1]}"`) as string).trim() || "a character";
+  } catch {
+    return "a character";
+  }
+}
+
+/** The server runs this one itself and reports it as a tool call with a result. */
+const SEARCH_TOOL = "search_documents";
 
 /** Sends `content` as the user's turn and streams the reply (docs/api-contract.md → Assistant).
  *  `done` resolves when the run ends, however it ends; failures go to `onError`. `abort` is usable
@@ -27,6 +45,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
     let text = "";
     let failure: string | undefined;
     let finished = false;
+    const calls: ToolCall[] = [];
     try {
       const token = await accessToken();
       if (aborted) return;
@@ -37,8 +56,20 @@ export function sendMessage(campaignId: string, conversationId: number, content:
         initialMessages: [{ id: crypto.randomUUID(), role: "user", content }],
       });
       await agent.runAgent(
-        {},
+        { tools: UI_TOOLS },
         {
+          onToolCallStartEvent: ({ event }) => {
+            if (event.toolCallName === SEARCH_TOOL) return;
+            calls.push({ id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId });
+            if (!aborted) handlers.onDrafting(calls.map((call) => draftingName(call.args)));
+          },
+          onToolCallArgsEvent: ({ event }) => {
+            const call = calls.find((candidate) => candidate.id === event.toolCallId);
+            if (!call) return;
+            const before = draftingName(call.args);
+            call.args += event.delta;
+            if (!aborted && draftingName(call.args) !== before) handlers.onDrafting(calls.map((each) => draftingName(each.args)));
+          },
           onTextMessageContentEvent: ({ event }) => {
             if (aborted) return;
             text += event.delta;
@@ -63,6 +94,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
       );
       // The client resolves on RUN_ERROR and on a dropped stream; only the network failing rejects.
       if (!aborted && !finished) handlers.onError(failure ?? "The connection dropped before the reply finished.");
+      else if (!aborted) calls.forEach((call) => handlers.onToolCall(call));
     } catch (error) {
       if (!aborted) handlers.onError(failure ?? (error instanceof Error ? error.message : "Something went wrong."));
     }

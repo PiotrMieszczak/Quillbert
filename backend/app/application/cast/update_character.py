@@ -15,6 +15,8 @@ EDITABLE = REQUIRED | {
     "level",
     "location",
     "disposition",
+    "species",
+    "appearance",
     "last_seen",
     "quote",
     "notes",

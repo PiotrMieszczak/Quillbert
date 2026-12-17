@@ -41,15 +41,15 @@ export function PortraitGenerator({ campaignId, characterId, onUse }: PortraitGe
   };
 
   return (
-    <Panel title="Generate a portrait" note="AI">
+    <Panel title="Physical description" note="AI portrait">
       <label className={styles.field}>
-        <span className={styles.label}>Description</span>
+        <span className={styles.label}>What the portrait shows, physically only</span>
         <textarea
           className={styles.input}
           rows={3}
           value={text}
           maxLength={1000}
-          placeholder={prompt.isLoading ? "Loading…" : "Who they are and how they look"}
+          placeholder={prompt.isLoading ? "Quillbert is describing their look…" : "Species, build, face, clothes, gear"}
           onChange={(event) => setDescription(event.target.value)}
         />
       </label>

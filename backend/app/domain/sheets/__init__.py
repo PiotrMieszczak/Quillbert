@@ -4,6 +4,7 @@ from app.domain.sheets.model import (
     SheetSection,
     SheetSource,
     StatsInvalid,
+    fit_stats,
     validate_stats,
 )
 
@@ -13,5 +14,6 @@ __all__ = [
     "SheetSection",
     "SheetSource",
     "StatsInvalid",
+    "fit_stats",
     "validate_stats",
 ]

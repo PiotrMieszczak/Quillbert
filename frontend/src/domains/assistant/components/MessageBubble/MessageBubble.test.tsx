@@ -17,6 +17,24 @@ const reply = (changes: Partial<Message>): Message => ({
 });
 
 describe("MessageBubble", () => {
+  it("names each draft while the reply writes it", () => {
+    const live = reply({ content: "", phase: "streaming", drafting: ["Yae", "a character"] });
+    render(<MessageBubble message={live} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(screen.getByText("Drafted Yae")).toBeTruthy();
+    expect(screen.getByText("Drafting a character…")).toBeTruthy();
+    expect(screen.queryByText("Writing the answer")).toBeNull();
+  });
+
+  it("says which draft is on its way under text already written", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const live = reply({ content: "Here they are.", phase: "streaming", drafting: ["Eihei"] });
+    render(<MessageBubble message={live} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(screen.getByText("Drafting Eihei…")).toBeTruthy();
+    vi.unstubAllGlobals();
+  });
+
   it("offers next steps under a refused reply", () => {
     const onAddDocuments = vi.fn();
     render(<MessageBubble message={reply({ refused: true })} onOpenSource={vi.fn()} onAddDocuments={onAddDocuments} />);

@@ -1,5 +1,6 @@
 """Generated portraits (ADR-0036): a draft the GM accepts, never a write."""
 
+import logging
 import threading
 from dataclasses import dataclass
 from datetime import date
@@ -8,16 +9,23 @@ from app.domain.campaigns import SNIFF_BYTES, image_type
 from app.domain.cast import Character
 from app.domain.shared import DomainError, NotFound, RateLimited, ValidationFailed
 from app.ports.clock import Clock
+from app.ports.embeddings import Embedder, EmbeddingUnavailable
 from app.ports.images import (
     DEFAULT_PORTRAIT_STYLE,
     PORTRAIT_STYLES,
     ImageGenerator,
     ImageUnavailable,
 )
+from app.ports.llm import LLMError, LLMProvider
 from app.ports.repositories import CharacterRepo
+from app.ports.search import ChunkSearch
+
+logger = logging.getLogger(__name__)
 
 MAX_DESCRIPTION = 1000
 _BIO_CHARS = 400
+# Passages about the species the look is written from.
+_LOOK_HITS = 4
 
 
 @dataclass(frozen=True)
@@ -104,18 +112,98 @@ def describe(character: Character) -> str:
 
 
 class SuggestPortraitPrompt:
-    def __init__(self, repo: CharacterRepo) -> None:
-        self._repo = repo
+    """A starting physical description for a portrait (#234). The chat model writes
+    it from the character's look, species and role, grounded in passages about the
+    species from the campaign and the GM's library; the GM edits it before any image
+    is made. Without a model, or when it fails, the saved fields stand in."""
 
-    def execute(self, *, campaign_id: str, character_id: int) -> PortraitPrompt:
+    def __init__(
+        self,
+        repo: CharacterRepo,
+        llm: LLMProvider | None = None,
+        search: ChunkSearch | None = None,
+        embedder: Embedder | None = None,
+    ) -> None:
+        self._repo = repo
+        self._llm = llm
+        self._search = search
+        self._embedder = embedder
+
+    def execute(
+        self,
+        *,
+        campaign_id: str,
+        character_id: int,
+        owner_id: str | None = None,
+        system_id: str | None = None,
+        setting: str | None = None,
+    ) -> PortraitPrompt:
         character = self._repo.get(campaign_id, character_id)
         if character is None:
             raise NotFound("character not found")
         return PortraitPrompt(
-            description=describe(character)[:MAX_DESCRIPTION],
+            description=self._describe(
+                character, (campaign_id, owner_id, system_id), setting
+            )[:MAX_DESCRIPTION],
             style=DEFAULT_PORTRAIT_STYLE,
             styles=PORTRAIT_STYLES,
         )
+
+    def _describe(
+        self,
+        character: Character,
+        reach: tuple[str, str | None, str | None],
+        setting: str | None,
+    ) -> str:
+        fallback = character.appearance or describe(character)
+        if self._llm is None:
+            return fallback
+        species = _species(character)
+        # What the species looks like is in the rules, not in the character's story.
+        query = f"{species} appearance" if species else f"{character.role or ''} look"
+        hits = self._hits(reach, query) if species or character.role else []
+        try:
+            return self._llm.describe_look(
+                character=_look_input(character), setting=setting, hits=hits
+            )
+        except LLMError:
+            logger.warning("look description failed; using the saved fields")
+            return fallback
+
+    def _hits(self, reach: tuple[str, str | None, str | None], query: str) -> list:
+        if self._search is None:
+            return []
+        vector = None
+        if self._embedder is not None:
+            try:
+                vector = self._embedder.embed([query], "query")[0]
+            except EmbeddingUnavailable:
+                vector = None
+        return self._search.search(*reach, query, vector, _LOOK_HITS)
+
+
+def _species(character: Character) -> str | None:
+    profile = character.player_profile
+    return character.species or (profile.race if profile is not None else None)
+
+
+def _look_input(character: Character) -> str:
+    """The fields that bear on the look, labelled. GM notes never (DEC-004)."""
+    profile = character.player_profile
+    fields = [
+        ("Name", character.name),
+        ("Species", _species(character)),
+        ("Appearance (the game master's own words; follow them)", character.appearance),
+        ("Role", character.role),
+        ("Class", profile.character_class if profile else None),
+        ("Location", character.location),
+        ("Disposition", character.disposition),
+        (
+            "Story (for visible details only)",
+            character.bio and character.bio[:_BIO_CHARS],
+        ),
+    ]
+    return "\n".join(f"{label}: {value}" for label, value in fields if value)
 
 
 class GeneratePortrait:
@@ -137,6 +225,7 @@ class GeneratePortrait:
         character_id: int,
         description: str,
         style: str,
+        setting: str | None = None,
     ) -> PortraitDraft:
         if self._repo.get(campaign_id, character_id) is None:
             raise NotFound("character not found")
@@ -151,7 +240,9 @@ class GeneratePortrait:
             raise ValidationFailed(f"style must be one of {', '.join(PORTRAIT_STYLES)}")
         self._budget.take(user_id)
         try:
-            image = self._images.portrait(description=text, style=style)
+            image = self._images.portrait(
+                description=text, style=style, setting=setting
+            )
         except Exception:
             # Refused or failed: not billed, so not counted.
             self._budget.give_back(user_id)

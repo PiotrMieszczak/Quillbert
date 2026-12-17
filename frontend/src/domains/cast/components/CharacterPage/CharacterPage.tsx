@@ -9,9 +9,11 @@ import {
   usePortrait,
 } from "../../api/characters";
 import { useSheet } from "../../api/sheets";
-import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft } from "../../model/types";
+import type { AssistantDraft } from "../../model/assistantDraft";
+import { emptyDraft, PORTRAIT_MAX_BYTES, PORTRAIT_TYPES, type CharacterDraft, type Sheet } from "../../model/types";
 import { PortraitGenerator } from "../PortraitGenerator";
 import { errorMessage, Fields, NumberRow, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
+import { DraftFields } from "../DraftCard";
 import { StatBlock } from "../StatBlock";
 import styles from "./CharacterPage.module.css";
 
@@ -26,6 +28,10 @@ type CharacterPageProps = {
   /** The list this page was opened from, for the back link. */
   listLabel: string;
   onClose: () => void;
+  /** A new character was saved; the page stays open on it if a portrait upload failed. */
+  onCreated?: (id: string) => void;
+  /** A new NPC Quillbert filled in (ADR-0037): it opens unsaved, with each field's source. */
+  assistantDraft?: AssistantDraft;
 };
 
 const DETAILS: ["location" | "disposition" | "lastSeen", string][] = [
@@ -47,7 +53,7 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
  *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
  *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
-  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose } = props;
+  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft } = props;
   // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const id = characterId ?? createdId;
@@ -56,7 +62,11 @@ export function CharacterPage(props: CharacterPageProps) {
   const character = useCharacter(campaignId, id);
   const sheet = useSheet(systemId);
   // What was typed since the last save; null means the page shows what is saved.
-  const [draft, setDraft] = useState<CharacterDraft | null>(isNew ? emptyDraft(isPlayer) : null);
+  const [draft, setDraft] = useState<CharacterDraft | null>(
+    isNew ? (assistantDraft?.draft ?? emptyDraft(isPlayer)) : null,
+  );
+  // What a new page opened with, so an untouched one is not unsaved work.
+  const [opened] = useState(draft);
   // Tags are typed as one comma-separated line and split on save.
   const [tags, setTags] = useState<string | null>(null);
   // A picked portrait waits for Save like every other change; `preview` is its blob URL.
@@ -73,7 +83,7 @@ export function CharacterPage(props: CharacterPageProps) {
     return <RecordMessage listLabel={listLabel} onClose={onClose} error={character.error && errorMessage(character.error)} />;
 
   const set = <K extends keyof CharacterDraft>(key: K, value: CharacterDraft[K]) => setDraft({ ...shown, [key]: value });
-  const text = (key: "role" | "quote" | "notes" | "bio" | (typeof DETAILS)[number][0]) => ({
+  const text = (key: "role" | "quote" | "notes" | "bio" | "species" | "appearance" | (typeof DETAILS)[number][0]) => ({
     value: shown[key],
     onChange: (value: string) => set(key, value),
   });
@@ -109,6 +119,7 @@ export function CharacterPage(props: CharacterPageProps) {
       const body = { ...shown, tags: tags === null ? shown.tags : tags.split(",").map((tag) => tag.trim()).filter(Boolean) };
       // A change of portrait alone needs no write of the fields.
       let saved = isNew || draft || tags !== null ? await saveCharacter(campaignId, id, body, shown.stats === character.data?.stats) : character.data!;
+      if (isNew) onCreated?.(saved.id);
       if (picked) {
         try {
           saved = await uploadPortrait(campaignId, saved.id, picked.file, picked.generated);
@@ -165,6 +176,7 @@ export function CharacterPage(props: CharacterPageProps) {
       }}
       isNew={isNew}
       dirty={draft !== null || tags !== null || picked !== null}
+      unsaved={tags !== null || picked !== null || (draft !== null && (!isNew || JSON.stringify(draft) !== JSON.stringify(opened)))}
       busy={busy}
       canSave={shown.name.trim() !== ""}
       saveLabel={isNew ? `Create ${kind}` : "Save changes"}
@@ -174,6 +186,15 @@ export function CharacterPage(props: CharacterPageProps) {
       onDiscard={discard}
       onRemove={() => void remove()}
       tabs={[
+        ...(assistantDraft && isNew
+          ? [
+              {
+                key: "drafted",
+                label: "From Quillbert",
+                content: <DraftSources drafted={assistantDraft} sheet={sheet.data} />,
+              },
+            ]
+          : []),
         {
           key: "sheet",
           label: "Sheet",
@@ -199,6 +220,12 @@ export function CharacterPage(props: CharacterPageProps) {
               <Panel title="Story">
                 <Prose label="Bio" {...text("bio")} maxLength={20000} placeholder="Where they come from and what they want" />
                 <Prose label="Quote" {...text("quote")} placeholder="A line that sounds like them" />
+              </Panel>
+              <Panel title="Look">
+                <Fields>
+                  <Row label="Species" {...text("species")} placeholder="e.g. Aslan" />
+                </Fields>
+                <Prose label="Appearance" {...text("appearance")} maxLength={2000} placeholder="What they look like: body, face, clothes, gear" />
               </Panel>
               {!isNew && <PortraitGenerator campaignId={campaignId} characterId={id!} onUse={keepGenerated} />}
               <Panel title="In the campaign">
@@ -242,5 +269,15 @@ export function CharacterPage(props: CharacterPageProps) {
         },
       ]}
     />
+  );
+}
+
+/** Where each field Quillbert filled came from, or that it is Quillbert's own idea (AC-014). */
+function DraftSources({ drafted, sheet }: { drafted: AssistantDraft; sheet: Sheet | null | undefined }) {
+  return (
+    <Panel title="From Quillbert" note="Not saved yet">
+      <p className={styles.note}>What Quillbert proposed and where each part came from. Check it, edit what is wrong, then create it.</p>
+      <DraftFields drafted={drafted} sheet={sheet} />
+    </Panel>
   );
 }

@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { useDraftInbox } from "../domains/cast";
+import { assistantTools } from "./assistantTools";
+
+const citation = { label: "S1", documentId: "3", filename: "Paal.pdf", page: 4, heading: "Port Authority", attribution: null };
+const call = (args: string, name = "open_character_draft") => ({ id: "c1", name, args, messageId: "57" });
+
+describe("assistantTools", () => {
+  beforeEach(() => useDraftInbox.setState({ chat: {}, incoming: null, unsaved: false }));
+
+  it("shows the draft as a card under its reply, with each source's page and heading", () => {
+    const result = assistantTools("c1")(call('{"name": "Selma", "portrait": true, "sources": {"name": ["S1"]}}'), [citation]);
+    expect(result).toEqual({ failed: false, text: expect.stringContaining("Drafted Selma") });
+    expect(useDraftInbox.getState().chat["57/c1"]).toMatchObject({
+      campaignId: "c1",
+      portrait: true,
+      sources: { name: ["Paal.pdf, p. 4, “Port Authority”"] },
+    });
+    // Nothing opens on a page until the GM asks for it.
+    expect(useDraftInbox.getState().incoming).toBeNull();
+  });
+
+  it("drafts a player character with stats", () => {
+    const args = '{"name": "Ilsa", "isPlayer": true, "class": "Scout", "stats": {"characteristics": {"STR": 7}}}';
+    expect(assistantTools("c1")(call(args), [])).toMatchObject({ failed: false });
+    expect(useDraftInbox.getState().chat["57/c1"]).toMatchObject({
+      draft: { isPlayer: true, profile: { class: "Scout" }, stats: { characteristics: { STR: 7 } } },
+      sources: { stats: [] },
+    });
+  });
+
+  it.each([
+    ["an unknown tool", call("{}", "delete_campaign")],
+    ["malformed JSON", call('{"name": ')],
+    ["invalid arguments", call('{"name": "Selma", "hp": 3}')],
+    ["stats that are not a stat block", call('{"name": "Selma", "stats": [1]}')],
+  ])("shows an error and drafts nothing for %s", (_, bad) => {
+    expect(assistantTools("c1")(bad, []).failed).toBe(true);
+    expect(useDraftInbox.getState().chat).toEqual({});
+  });
+});
+
+describe("assistantTools without a campaign", () => {
+  it("drafts nothing", () => {
+    useDraftInbox.setState({ chat: {} });
+    expect(assistantTools(null)(call('{"name": "Selma"}'), [])).toMatchObject({ failed: true });
+    expect(useDraftInbox.getState().chat).toEqual({});
+  });
+});
+
+describe("several drafts in one reply", () => {
+  it("gives each call its own card under the reply", () => {
+    useDraftInbox.setState({ chat: {} });
+    const run = assistantTools("c1");
+    run({ id: "a", name: "open_character_draft", args: '{"name": "Yae"}', messageId: "57" }, []);
+    run({ id: "b", name: "open_character_draft", args: '{"name": "Eihei"}', messageId: "57" }, []);
+    expect(Object.keys(useDraftInbox.getState().chat)).toEqual(["57/a", "57/b"]);
+  });
+});

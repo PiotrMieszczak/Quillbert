@@ -68,6 +68,8 @@ export function useCharacters(campaignId: string, { isPlayer, relationship = nul
 export type CharacterDetailDto = CharacterDto & {
   portraitGenerated: boolean;
   disposition: string | null;
+  species: string | null;
+  appearance: string | null;
   lastSeen: string | null;
   quote: string | null;
   notes: string | null;
@@ -87,6 +89,8 @@ export const toDetail = (dto: CharacterDetailDto): CharacterDetail => ({
   level: dto.level,
   location: dto.location ?? "",
   disposition: dto.disposition ?? "",
+  species: dto.species ?? "",
+  appearance: dto.appearance ?? "",
   lastSeen: dto.lastSeen ?? "",
   tags: dto.tags,
   quote: dto.quote ?? "",
@@ -110,6 +114,8 @@ export const toBody = (draft: CharacterDraft) => ({
   level: draft.level,
   location: blankToNull(draft.location),
   disposition: blankToNull(draft.disposition),
+  species: blankToNull(draft.species),
+  appearance: blankToNull(draft.appearance),
   lastSeen: blankToNull(draft.lastSeen),
   tags: draft.tags,
   quote: blankToNull(draft.quote),
@@ -183,6 +189,8 @@ export function usePortraitPrompt(campaignId: string, id: string | null) {
     queryKey: [...charactersKey(campaignId), "portrait-prompt", id],
     queryFn: async () => (await apiFetch<PortraitPrompt>(`${characterPath(campaignId, id!)}/portrait/prompt`)).data,
     enabled: id !== null,
+    // Written by the chat model (#234): fetched once per character, again only after a save.
+    staleTime: Infinity,
   });
 }
 

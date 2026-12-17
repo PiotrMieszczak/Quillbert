@@ -1,0 +1,253 @@
+import json
+
+from app.adapters.llm.fake import FakeLLM
+from app.adapters.llm.prompts.tools import schemas
+from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+from app.application.assistant import ListMessages, RunAssistantTurn, StartConversation
+from app.application.assistant.tools import (
+    draft_name,
+    fit_draft,
+    offered,
+    source_labels_in,
+)
+from app.application.dto import TurnCited, TurnFinished, TurnToolCall
+from app.composition import UseCases
+from app.domain.assistant import Mode
+from app.domain.cast import Relationship
+from app.domain.sheets import Sheet
+from app.ports.llm import ToolCall
+from tests.conftest import index_document
+
+DRAFT = "open_character_draft"
+
+
+def _args(**fields) -> str:
+    return json.dumps(fields)
+
+
+def _ask(run_turn: RunAssistantTurn, start: StartConversation, tools: list[str]):
+    conversation_id = start.execute(campaign_id="ashfall", mode=Mode.RESEARCH).id
+    events = list(
+        run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Create Selma Varde as an NPC",
+            tools=tools,
+        )
+    )
+    return conversation_id, events
+
+
+def test_only_known_tool_names_are_offered() -> None:
+    assert offered(["open_character_draft", "delete_campaign"]) == {DRAFT}
+    assert offered([]) == frozenset()
+
+
+def test_source_labels_are_read_from_the_sources_map_only() -> None:
+    arguments = _args(
+        name="Selma [S9]",
+        sources={"bio": ["S2", "S1"], "role": ["S2", "x", 3], "quote": "S4"},
+    )
+    assert source_labels_in(arguments) == ["S2", "S1"]
+    assert source_labels_in("not json") == []
+    assert source_labels_in("[1, 2]") == []
+    assert draft_name(arguments) == "Selma [S9]"
+    assert draft_name(_args(name="  ")) is None
+
+
+def test_the_browser_offered_draft_reaches_the_model_and_the_browser(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    list_messages: ListMessages,
+    document_repo: InMemoryDocumentRepo,
+    fake_llm: FakeLLM,
+) -> None:
+    index_document(
+        document_repo,
+        "ashfall",
+        "Paal.pdf",
+        "Selma Varde runs port traffic.",
+        "Selma Varde takes bribes.",
+    )
+    arguments = _args(
+        name="Selma Varde", role="Port traffic officer", sources={"role": ["S2", "S7"]}
+    )
+    fake_llm.tool_calls = [
+        ToolCall("call-1", DRAFT, arguments),
+        ToolCall("call-2", DRAFT, _args(name="Tobias Rell")),
+    ]
+
+    conversation_id, events = _ask(run_turn, start, ["open_character_draft", "rm"])
+
+    (call,) = fake_llm.calls
+    assert call.tools == (DRAFT,)
+    # Every draft of the turn, after the citations and before the run ends.
+    drafts = [event for event in events if isinstance(event, TurnToolCall)]
+    assert drafts == [
+        TurnToolCall("call-1", DRAFT, arguments),
+        TurnToolCall("call-2", DRAFT, _args(name="Tobias Rell")),
+    ]
+    assert isinstance(events[events.index(drafts[0]) - 1], TurnCited)
+    assert isinstance(events[-1], TurnFinished)
+    # The text cites S1; the draft adds S2; S7 was never shown and is dropped.
+    labels = [event.citation.label for event in events if isinstance(event, TurnCited)]
+    assert labels == ["S1", "S2"]
+
+    _, assistant = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert assistant.tool_label.endswith(" · Drafted Selma Varde, Tobias Rell")
+    assert [c.label for c in assistant.citations] == ["S1", "S2"]
+
+
+def test_a_tool_the_browser_did_not_offer_is_never_emitted(
+    start: StartConversation, run_turn: RunAssistantTurn, fake_llm: FakeLLM
+) -> None:
+    fake_llm.tool_calls = [ToolCall("call-1", DRAFT, _args(name="Selma"))]
+
+    _, events = _ask(run_turn, start, [])
+
+    (call,) = fake_llm.calls
+    assert call.tools == ()
+    assert not any(isinstance(event, TurnToolCall) for event in events)
+
+
+SHEET = {
+    "sections": [
+        {
+            "key": "characteristics",
+            "label": "Characteristics",
+            "fields": [
+                {"key": "STR", "label": "Strength", "type": "int", "min": 0, "max": 15}
+            ],
+        }
+    ]
+}
+
+
+def test_the_draft_offers_the_systems_sheet_and_keeps_only_stats_that_fit(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    sheet = Sheet.model_validate(SHEET)
+    use_cases.save_sheet.execute(
+        system_id="traveller-2e", sheet=sheet, saved_by="admin"
+    )
+    fake_llm.tool_calls = [
+        ToolCall(
+            "call-1",
+            DRAFT,
+            _args(
+                name="Selma Varde",
+                stats={"characteristics": {"STR": 7}, "luck": {"LCK": 3}},
+            ),
+        )
+    ]
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    events = list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Create Selma Varde as an NPC",
+            system_id="traveller-2e",
+            tools=[DRAFT],
+        )
+    )
+
+    assert fake_llm.calls[0].sheet == sheet
+    (draft,) = [event for event in events if isinstance(event, TurnToolCall)]
+    assert json.loads(draft.arguments)["stats"] == {"characteristics": {"STR": 7}}
+
+
+def test_stats_are_dropped_without_a_sheet() -> None:
+    arguments = _args(name="Selma", stats={"a": {"b": 1}}, sources={"stats": ["S1"]})
+    assert json.loads(fit_draft(arguments, None)) == {"name": "Selma", "sources": {}}
+    assert fit_draft("not json", None) == "not json"
+
+
+def test_the_stats_schema_follows_the_sheet() -> None:
+    (schema,) = schemas(["open_character_draft"], Sheet.model_validate(SHEET))
+    stats = schema["function"]["parameters"]["properties"]["stats"]
+    strength = stats["properties"]["characteristics"]["properties"]["STR"]
+    assert strength == {
+        "type": "integer",
+        "description": "Strength",
+        "minimum": 0,
+        "maximum": 15,
+    }
+    # The shared schema is not changed for the next campaign.
+    (plain,) = schemas(["open_character_draft"], None)
+    assert "stats" not in plain["function"]["parameters"]["properties"]
+
+
+def test_a_draft_asked_over_two_turns_still_searches_the_first_ask(
+    use_cases: UseCases, document_repo: InMemoryDocumentRepo, fake_llm: FakeLLM
+) -> None:
+    index_document(
+        document_repo, "ashfall", "Kessler.pdf", "Kessler station docks at dawn."
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(content: str, tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content=content,
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    ask("A new NPC who works at Kessler station", [DRAFT])
+    assert "Kessler station docks" in ask("Grumpy, and yes to a portrait", [DRAFT])
+    assert "Kessler station docks" not in ask("Grumpy, and yes to a portrait", [])
+
+
+def test_a_turn_drafts_at_most_ten_characters(
+    start: StartConversation, run_turn: RunAssistantTurn, fake_llm: FakeLLM
+) -> None:
+    fake_llm.tool_calls = [
+        ToolCall(f"call-{n}", DRAFT, _args(name=f"NPC {n}")) for n in range(12)
+    ]
+
+    _, events = _ask(run_turn, start, [DRAFT])
+
+    drafts = [event for event in events if isinstance(event, TurnToolCall)]
+    assert [draft.id for draft in drafts] == [f"call-{n}" for n in range(10)]
+
+
+def test_existing_characters_reach_the_model_only_when_it_may_draft(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    use_cases.create_character.execute(
+        campaign_id="ashfall",
+        system_id="dnd-2024",
+        name="Madame Vespera Vale",
+        is_player=False,
+        relationship=Relationship.PROFESSIONAL,
+        role="Mysterious patron",
+        notes="Secretly a vampire.",
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content="I need a cool NPC",
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    offered = ask([DRAFT])
+    assert "- Madame Vespera Vale, Mysterious patron" in offered
+    assert "vampire" not in offered
+    assert "Existing characters" not in ask([])

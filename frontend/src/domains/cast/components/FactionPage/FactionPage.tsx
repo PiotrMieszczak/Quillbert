@@ -62,6 +62,7 @@ export function FactionPage({ campaignId, factionId, onClose }: FactionPageProps
       onRelationship={(value) => set("relationship", value)}
       isNew={isNew}
       dirty={draft !== null}
+      unsaved={draft !== null && (!isNew || JSON.stringify(draft) !== JSON.stringify(emptyFaction()))}
       busy={busy}
       canSave={shown.name.trim() !== ""}
       saveLabel={isNew ? "Create faction" : "Save changes"}

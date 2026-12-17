@@ -43,6 +43,9 @@ export const toCitation = (dto: CitationDto): Citation => ({
   attribution: dto.attribution,
 });
 
+/** The chip label ends " · Drafted <name>" when the reply opened a draft (ADR-0037). */
+const DRAFTED = / · (Drafted .+)$/;
+
 const toMessage = (dto: MessageDto): Message => ({
   id: String(dto.id),
   role: dto.role,
@@ -51,6 +54,7 @@ const toMessage = (dto: MessageDto): Message => ({
   searched: dto.toolLabel ?? undefined,
   refused: dto.refused,
   truncated: dto.truncated,
+  action: dto.toolLabel?.match(DRAFTED) ? { text: dto.toolLabel.match(DRAFTED)![1], failed: false } : undefined,
 });
 
 const conversationsPath = (campaignId: string) => `/campaigns/${encodeURIComponent(campaignId)}/conversations`;

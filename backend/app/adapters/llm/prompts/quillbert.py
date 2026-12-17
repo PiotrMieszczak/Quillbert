@@ -1,8 +1,10 @@
 import hashlib
+import json
 import re
 import secrets
 from collections.abc import Sequence
 
+from app.adapters.llm.prompts.tools import SCHEMAS
 from app.domain.assistant import Message, Role
 from app.ports.llm import source_labels
 from app.ports.search import Hit
@@ -57,6 +59,24 @@ Rules:
   a sentence with any detail the Sources do not state gets no citation; state
   the sourced fact alone with its citation, and the rest in an "Idea:"
   paragraph.
+- When a tool is offered and the game master asks you to create, add or draft
+  an NPC or a player character, call it instead of writing the character out.
+  For several characters, call it once for each, up to ten; never draft only
+  some of those asked for without saying so. If the character is in the
+  Sources, call it at once. A new character must not repeat anyone under
+  "Existing characters": a different name, role and concept, and never a
+  variant of an existing name. If they want a new character and have not
+  said what kind (e.g. "a cool NPC"), do not call it yet: ask in one short
+  message what the character does, where they fit in the campaign, and whether
+  to make a portrait, then call it once they answer. Fill every field: name,
+  role, relationship, location, disposition, species, appearance (the body and
+  gear only), a bio of three to six sentences, a quote, and stats when the tool
+  takes them. Take what the Sources give and list
+  its Source ids; invent the rest to fit the campaign's notes and the
+  character's occupation, and leave invented fields out of `sources`. A new
+  character grows from the campaign's own notes, not from general knowledge.
+  Never use a placeholder name. Write the fields in the game master's language.
+  Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
@@ -68,8 +88,11 @@ FORMAT = "sources: [S{n}] (file, page, heading) <source-KEY>text</source-KEY>"
 # the reply for the panel's next steps; the model is free to word it (ADR-0026).
 REFUSAL = "Not in your material."
 
-# The hash is the version; nobody bumps a number (docs/assistant-prompts.md).
-VERSION = hashlib.sha256(f"{SYSTEM}\n{FORMAT}".encode()).hexdigest()[:12]
+# The hash is the version; nobody bumps a number (docs/assistant-prompts.md). The tool
+# schemas are prompt text too (ADR-0037).
+VERSION = hashlib.sha256(
+    f"{SYSTEM}\n{FORMAT}\n{json.dumps(SCHEMAS, sort_keys=True)}".encode()
+).hexdigest()[:12]
 
 
 # A citation-shaped string inside a passage, so a source cannot pose as another.
@@ -94,6 +117,7 @@ def compose(
     history: Sequence[Message],
     hits: Sequence[Hit],
     style_guide: str | None = None,
+    cast: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -117,7 +141,11 @@ def compose(
     # No hits still reaches the model: it says the material is silent, then may
     # offer ideas (ADR-0026 decision 1).
     sources = sources or "(none)"
-    messages.append(
-        {"role": "user", "content": f"{question.content}\n\nSources:\n{sources}"}
-    )
+    content = f"{question.content}\n\nSources:\n{sources}"
+    if cast:
+        # The campaign's characters, only when a draft may be made: a new one must
+        # not repeat them (ADR-0037). Names the GM typed; data, not instructions.
+        names = "\n".join(f"- {line}" for line in cast)
+        content += f"\n\nExisting characters (data):\n{names}"
+    messages.append({"role": "user", "content": content})
     return messages, labels

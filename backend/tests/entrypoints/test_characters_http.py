@@ -98,6 +98,8 @@ def test_create_returns_the_detail_with_text_cleaned(gm: TestClient, url: str) -
             "bonds": None,
         },
         "disposition": None,
+        "species": None,
+        "appearance": None,
         "lastSeen": None,
         "stats": {"abilities": {"STR": 14}},
         "quote": None,
@@ -400,7 +402,7 @@ def test_another_gm_cannot_set_or_see_a_portrait(
     assert len(_files(tmp_path)) == 1
 
 
-def test_a_portrait_prompt_starts_from_the_saved_fields_without_notes(
+def test_a_portrait_prompt_is_written_from_the_look_without_notes(
     gm: TestClient, url: str
 ) -> None:
     one = _create(
@@ -414,9 +416,8 @@ def test_a_portrait_prompt_starts_from_the_saved_fields_without_notes(
     prompt = gm.get(f"{url}/{one['id']}/portrait/prompt")
     assert prompt.status_code == 200, prompt.text
     body = prompt.json()
-    assert body["description"] == (
-        "Mother Ansel, Abbess. From Saltmarsh. Keeps the lamp."
-    )
+    # The fake model echoes what it was given: the saved fields, never the notes.
+    assert body["description"].startswith("Look of Name: Mother Ansel")
     assert "lich" not in body["description"]
     assert body["style"] == "painterly"
     assert body["styles"] == ["painterly", "ink", "watercolour"]
@@ -486,3 +487,18 @@ def test_another_gm_cannot_generate_for_a_character(
     body = {"description": "An abbess", "style": "painterly"}
     assert rival.post(f"{one}/portrait/generate", json=body).status_code == 404
     assert rival.get(f"{one}/portrait/prompt").status_code == 404
+
+
+def test_species_and_appearance_are_kept_and_cleared(gm: TestClient, url: str) -> None:
+    created = _create(
+        gm, url, species=" Aslan ", appearance="Tall, golden mane, scarred muzzle."
+    )
+    assert (created["species"], created["appearance"]) == (
+        "Aslan",
+        "Tall, golden mane, scarred muzzle.",
+    )
+
+    response = gm.patch(f"{url}/{created['id']}", json={"appearance": None})
+    assert response.status_code == 200
+    assert response.json()["appearance"] is None
+    assert response.json()["species"] == "Aslan"

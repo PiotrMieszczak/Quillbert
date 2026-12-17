@@ -28,7 +28,7 @@ describe("PortraitGenerator", () => {
     const onUse = vi.fn();
     render(<PortraitGenerator campaignId="c1" characterId="7" onUse={onUse} />);
 
-    const description = screen.getByLabelText("Description") as HTMLTextAreaElement;
+    const description = screen.getByLabelText("What the portrait shows, physically only") as HTMLTextAreaElement;
     expect(description.value).toBe("Ansel, Abbess.");
     fireEvent.change(description, { target: { value: "An old abbess with a lamp" } });
     fireEvent.change(screen.getByLabelText("Style"), { target: { value: "ink" } });

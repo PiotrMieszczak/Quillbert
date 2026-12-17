@@ -87,6 +87,24 @@ Rules:
   a sentence with any detail the Sources do not state gets no citation; state
   the sourced fact alone with its citation, and the rest in an "Idea:"
   paragraph.
+- When a tool is offered and the game master asks you to create, add or draft
+  an NPC or a player character, call it instead of writing the character out.
+  For several characters, call it once for each, up to ten; never draft only
+  some of those asked for without saying so. If the character is in the
+  Sources, call it at once. A new character must not repeat anyone under
+  "Existing characters": a different name, role and concept, and never a
+  variant of an existing name. If they want a new character and have not
+  said what kind (e.g. "a cool NPC"), do not call it yet: ask in one short
+  message what the character does, where they fit in the campaign, and whether
+  to make a portrait, then call it once they answer. Fill every field: name,
+  role, relationship, location, disposition, species, appearance (the body and
+  gear only), a bio of three to six sentences, a quote, and stats when the tool
+  takes them. Take what the Sources give and list
+  its Source ids; invent the rest to fit the campaign's notes and the
+  character's occupation, and leave invented fields out of `sources`. A new
+  character grows from the campaign's own notes, not from general knowledge.
+  Never use a placeholder name. Write the fields in the game master's language.
+  Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.
 ```
@@ -110,6 +128,9 @@ What each rule is for:
 | Dark themes are normal | Haiku 5.5 and Flash-Lite refusing the creative ask in the smoke test |
 | Read-aloud and dialogue are ideas, in every language | Luna citing its own acting advice and read-aloud in Polish |
 | Blank line before every "Idea:" | An idea on the line under a cited bullet, which the panel would show as cited |
+| Call the draft tool, not prose | A character printed in chat that the GM must copy into the form by hand (ADR-0037) |
+| Don't repeat "Existing characters" | A new NPC that copies one already in the cast; the turn lists the campaign's names and roles (not notes) when the draft tool is offered |
+| Ask first for a new character; fill every field | Half-empty drafts and placeholder names; invented fields stay out of `sources`, so they show as ideas (ADR-0026) |
 
 **Length lives in the prompt, not in a mode or a parameter.** ADR-0026 rejects modes, so
 there is no terse or caveman mode; the GM steers length with the style guide or by asking
@@ -170,7 +191,12 @@ not a string from the page.
 **Tools** contribute a name, a description, and a JSON schema (ADR-0011). They sit with
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
-the same on every call, so it never breaks the cache. There is one tool:
+the same on every call, so it never breaks the cache, except that the draft tool's `stats`
+property follows the campaign system's sheet (data, not prompt text; not in the version). One tool is built:
+`open_character_draft` (ADR-0037), schema in `prompts/tools.py`. It is a UI tool: the
+browser names it in the run input, the server offers its own schema, and the browser runs
+the call by showing a draft card under the reply. The schema is hashed into the
+prompt version. `propose_memory` is planned with #91:
 
 ```jsonc
 { "type": "function", "function": {
@@ -525,10 +551,20 @@ Promptfoo suite and not a dependency.
 ## Portrait prompt
 
 Generated portraits (ADR-0036) use `adapters/llm/prompts/portrait.py`, id `portrait`,
-version `1`. The GM edits only the description; the adapter wraps it in a fixed frame
-(a fictional tabletop character, head and shoulders, no lettering) and one line per style
-(`painterly`, `ink`, `watercolour`). The model and endpoint are `image_model` and
+version `2`. The GM edits only the description; the adapter wraps it in a fixed frame
+(a fictional tabletop character from the campaign's game, in its setting and genre, head
+and shoulders, no lettering) and one line per style (`painterly`, `ink`, `watercolour`),
+which name no genre. The model and endpoint are `image_model` and
 `image_provider` (default `google/gemini-3.1-flash-lite-image` @ `google-vertex/global`,
 1K, 3:4, about $0.034 an image on 2026-12-13). Requests pin `provider.only`, `zdr: true`
 and `allow_fallbacks: false`, and ask for `b64_json`; `data_collection: "deny"` is left
 out, as for embeddings, because it also excludes Vertex.
+
+## Look prompt
+
+`adapters/llm/prompts/look.py`, id `look`, version = hash of its system text (#234).
+It writes the starting physical description for a portrait: English, 40 to 90 words,
+body and gear only, with the species made unmistakable from the Sources. It reads the
+character's labelled fields (never GM notes) and up to four passages found for
+"<species> appearance". It runs on the chat model and endpoint (BND-002). The GM edits the
+result before any image is made (ADR-0036).

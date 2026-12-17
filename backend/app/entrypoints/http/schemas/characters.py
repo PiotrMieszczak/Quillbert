@@ -32,6 +32,8 @@ class CreateCharacterBody(BaseModel):
     level: int | None = None
     location: str | None = Field(None, max_length=SHORT)
     disposition: str | None = Field(None, max_length=SHORT)
+    species: str | None = Field(None, max_length=SHORT)
+    appearance: str | None = Field(None, max_length=LONG)
     last_seen: str | None = Field(None, alias="lastSeen", max_length=SHORT)
     stats: dict[str, Any] = Field(default_factory=dict)
     tags: list[str] = Field(default_factory=list)
@@ -53,6 +55,8 @@ class UpdateCharacterBody(BaseModel):
     level: int | None = None
     location: str | None = Field(None, max_length=SHORT)
     disposition: str | None = Field(None, max_length=SHORT)
+    species: str | None = Field(None, max_length=SHORT)
+    appearance: str | None = Field(None, max_length=LONG)
     last_seen: str | None = Field(None, alias="lastSeen", max_length=SHORT)
     stats: dict[str, Any] | None = None
     tags: list[str] | None = None
@@ -83,6 +87,8 @@ class CharacterListItemOut(BaseModel):
 
 class CharacterOut(CharacterListItemOut):
     disposition: str | None
+    species: str | None
+    appearance: str | None
     last_seen: str | None = Field(alias="lastSeen")
     stats: dict[str, Any]
     quote: str | None

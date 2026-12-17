@@ -241,3 +241,19 @@
   color: var(--text-muted);
   font: 500 11.5px var(--font-mono);
 }
+
+.toolDone,
+.toolFailed {
+  margin: 0;
+  font: 500 12px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.toolDone::before {
+  content: "✓ ";
+  color: var(--accent);
+}
+
+.toolFailed {
+  color: var(--rel-enemy);
+}

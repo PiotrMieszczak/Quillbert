@@ -7,6 +7,13 @@ from dataclasses import replace
 from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
+from app.application.assistant.tools import (
+    OPEN_CHARACTER_DRAFT,
+    draft_name,
+    fit_draft,
+    offered,
+    source_labels_in,
+)
 from app.application.dto import (
     TurnCited,
     TurnDelta,
@@ -16,20 +23,30 @@ from app.application.dto import (
     TurnRefused,
     TurnSearched,
     TurnStarted,
+    TurnToolCall,
     TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
 from app.ports.embeddings import Embedder, EmbeddingUnavailable
-from app.ports.llm import LLMError, LLMProvider, Usage, source_labels
-from app.ports.repositories import ConversationRepo, ProfileRepo
+from app.ports.llm import LLMError, LLMProvider, ToolCall, Usage, source_labels
+from app.ports.repositories import (
+    CharacterRepo,
+    ConversationRepo,
+    ProfileRepo,
+    SheetRepo,
+)
 from app.ports.search import ChunkSearch, Hit
 
 logger = logging.getLogger(__name__)
 
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
+# Characters one reply may draft, one card each (ADR-0037 decision 4).
+MAX_DRAFTS = 10
+# Existing characters named to the model when it may draft one.
+_CAST_LIMIT = 200
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
 _RRF_K = 60
 
@@ -68,6 +85,8 @@ class RunAssistantTurn:
         history_messages: int = 6,
         external: ExternalSources | None = None,
         profiles: ProfileRepo | None = None,
+        sheets: SheetRepo | None = None,
+        characters: CharacterRepo | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -78,6 +97,8 @@ class RunAssistantTurn:
         self._history_messages = history_messages
         self._external = external
         self._profiles = profiles
+        self._sheets = sheets
+        self._characters = characters
 
     def execute(
         self,
@@ -87,9 +108,11 @@ class RunAssistantTurn:
         content: str,
         owner_id: str | None = None,
         system_id: str | None = None,
+        tools: list[str] | None = None,
     ) -> Generator[TurnEvent, None, None]:
         """`owner_id` and `system_id` are the campaign's: they reach the GM's library
-        documents for that system (ADR-0027)."""
+        documents for that system (ADR-0027). `tools` are the UI tool names the
+        browser offers; only known ones reach the model (ADR-0037)."""
         text = content.strip()
         if not text:
             raise ValidationFailed("content is required")
@@ -124,6 +147,7 @@ class RunAssistantTurn:
                 assistant_id,
                 text,
                 run_id,
+                offered(tools or []),
             )
         except LLMError:
             logger.exception("assistant turn failed at the provider")
@@ -139,6 +163,7 @@ class RunAssistantTurn:
         assistant_id: int,
         text: str,
         run_id: str,
+        tools: frozenset[str],
     ) -> Iterator[TurnEvent]:
         started = time.monotonic()
         conversation = self._repo.get(conversation_id)
@@ -152,9 +177,28 @@ class RunAssistantTurn:
             history = history[1:]
 
         hits = self._search.search(*reach, text, self._query_vector(text), self._top_k)
+        earlier = self._earlier_ask(history)
+        if tools and earlier:
+            # A draft is often asked over turns ("a new NPC" -> "a smuggler on
+            # Paal"): the earlier ask still says what to search for.
+            more = f"{earlier}\n{text}"
+            hits = _fuse(
+                [
+                    hits,
+                    self._search.search(
+                        *reach, more, self._query_vector(more), self._top_k
+                    ),
+                ],
+                self._top_k,
+            )
         documents = len({hit.document_id for hit in hits})
         searched = f"Searched {_plural(documents, 'document')}"
-        campaign_id, owner_id, _ = reach
+        campaign_id, owner_id, system_id = reach
+        sheet = (
+            self._sheets.get(system_id)
+            if tools and self._sheets is not None and system_id is not None
+            else None
+        )
         if self._external is not None and owner_id is not None:
             # Only `text`, the GM's question, is sent (ADR-0031 decision 7).
             asked = self._external.search(owner_id, campaign_id, text)
@@ -174,27 +218,53 @@ class RunAssistantTurn:
         # No hits still asks the model: it says the material is silent, and may
         # offer marked ideas (ADR-0026 decision 1).
         parts: list[str] = []
+        drafts: list[ToolCall] = []
         deltas = self._llm.stream(
             mode=mode,
             history=history,
             hits=hits,
             style_guide=self._style_guide(owner_id),
             session_id=f"conversation-{conversation_id}",
+            tools=tools,
+            sheet=sheet,
+            cast=self._cast(campaign_id) if tools else (),
         )
         with closing(deltas):
             for item in deltas:
                 if isinstance(item, Usage):
                     usage = item
                     continue
+                if isinstance(item, ToolCall):
+                    # Up to MAX_DRAFTS per turn (ADR-0037 decision 4); a tool the
+                    # browser did not offer is dropped, never run.
+                    if item.name not in tools or len(drafts) >= MAX_DRAFTS:
+                        logger.warning("dropped tool call %s", item.name)
+                    else:
+                        drafts.append(
+                            replace(item, arguments=fit_draft(item.arguments, sheet))
+                        )
+                    continue
                 if first_token is None:
                     first_token = time.monotonic()
                 parts.append(item)
                 yield TurnDelta(message_id=assistant_id, text=item)
         reply = "".join(parts)
-        if not reply.strip():
+        if not reply.strip() and not drafts:
             raise LLMError("the model returned no text")
 
-        citations = self._citations(reply, hits)
+        # A draft's field sources resolve like labels in text (ADR-0037 decision 7).
+        cited = reply
+        for draft in drafts:
+            labels = source_labels_in(draft.arguments)
+            cited += "".join(f"[{label}]" for label in labels)
+        names = [
+            draft_name(draft.arguments) or "an NPC"
+            for draft in drafts
+            if draft.name == OPEN_CHARACTER_DRAFT
+        ]
+        if names:
+            searched += f" · Drafted {', '.join(names)}"
+        citations = self._citations(cited, hits)
         end = time.monotonic()
         self._repo.add_message(
             Message(
@@ -221,6 +291,8 @@ class RunAssistantTurn:
         )
         for citation in citations:
             yield TurnCited(citation)
+        for draft in drafts:
+            yield TurnToolCall(draft.id, draft.name, draft.arguments)
         if profile.refused(reply):
             yield TurnRefused()
         if usage is not None and usage.finish_reason == "length":
@@ -228,6 +300,27 @@ class RunAssistantTurn:
         yield TurnFinished(
             conversation_id=conversation_id, run_id=run_id, message_id=assistant_id
         )
+
+    def _cast(self, campaign_id: str) -> list[str]:
+        """ "Name, role" for the campaign's characters, so a draft does not repeat
+        one. GM notes are never read (DEC-004)."""
+        if self._characters is None:
+            return []
+        cast = self._characters.page(
+            campaign_id,
+            is_player=None,
+            relationship=None,
+            name_contains=None,
+            after=None,
+            limit=_CAST_LIMIT,
+        )
+        return [f"{c.name}, {c.role}"[:200] if c.role else c.name[:200] for c in cast]
+
+    @staticmethod
+    def _earlier_ask(history: list[Message]) -> str | None:
+        """The user message before the latest, when the window holds one."""
+        asks = [m.content for m in history if m.role is Role.USER]
+        return asks[-2] if len(asks) > 1 else None
 
     def _style_guide(self, owner_id: str | None) -> str | None:
         """The campaign owner's style guide (ADR-0026); never another GM's."""
