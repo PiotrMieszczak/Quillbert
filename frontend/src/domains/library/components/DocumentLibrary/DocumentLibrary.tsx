@@ -12,8 +12,9 @@ import {
 import { pendingFromFile } from "../../model/queued";
 import type { LibraryDocument } from "../../model/types";
 import { DocumentRow } from "../DocumentRow";
-import { type StagedFile, UploadReview } from "../UploadReview";
-import { UploadZone } from "../UploadZone";
+import { UploadDialog } from "../UploadDialog";
+import type { StagedFile } from "../UploadReview";
+import { isAccepted } from "../UploadZone";
 import styles from "./DocumentLibrary.module.css";
 
 type DocumentLibraryProps = {
@@ -21,16 +22,22 @@ type DocumentLibraryProps = {
   source: DocumentSource;
   /** System id new library uploads start on, e.g. the campaign's; none means every system. */
   defaultSystem?: string;
-  /** Scroll to and flash this document, or with no document focus the upload zone; `at` changes on
-   *  every request, so a repeat flashes again. */
+  /** Scroll to and flash this document, or with no document open the upload popup; `at` changes
+   *  on every request, so a repeat flashes again. */
   focus?: { documentId?: string; at: number } | null;
 };
 
 export function DocumentLibrary({ source, defaultSystem = "", focus }: DocumentLibraryProps) {
   const documents = useDocuments(source);
   const systems = useSystems();
-  // Library files wait here for their system (ADR-0027); campaign files upload at once.
+  // Files wait in the upload popup until the GM adds them; library files also pick a system (ADR-0027).
   const [staged, setStaged] = useState<StagedFile[]>([]);
+  const [openedByButton, setOpenedByButton] = useState(false);
+  // A citation's "Add documents" asks for the upload popup; closing it answers that request.
+  const askedAt = focus && !focus.documentId ? focus.at : undefined;
+  const [answeredAt, setAnsweredAt] = useState<number | undefined>(undefined);
+  const uploadOpen = openedByButton || (askedAt !== undefined && askedAt !== answeredAt);
+  const [dragging, setDragging] = useState(false);
   const shared = typeof source === "string";
   const queryClient = useQueryClient();
   // Files the API has not accepted yet: in flight, or refused with the server's reason.
@@ -48,8 +55,20 @@ export function DocumentLibrary({ source, defaultSystem = "", focus }: DocumentL
   }
 
   function uploadStaged() {
-    staged.forEach(({ file, system }) => void upload(file, { systems: system ? [system] : [] }));
+    staged.forEach(({ file, system }) => void upload(file, shared ? { systems: system ? [system] : [] } : {}));
+    closeUpload();
+  }
+
+  function openUpload(files: File[] = []) {
+    setNotice(null);
+    if (files.length) stage(files);
+    setOpenedByButton(true);
+  }
+
+  function closeUpload() {
     setStaged([]);
+    setOpenedByButton(false);
+    setAnsweredAt(askedAt);
   }
 
   async function upload(file: File, tags: UploadTags = {}) {
@@ -94,25 +113,50 @@ export function DocumentLibrary({ source, defaultSystem = "", focus }: DocumentL
   const rows = documents.data ?? [];
 
   return (
-    <div className={styles.library}>
-      <UploadZone
-        focusAt={focus && !focus.documentId ? focus.at : undefined}
-        onFiles={(files) => {
-          setNotice(null);
-          if (shared) stage(files);
-          else files.forEach((file) => void upload(file));
-        }}
+    <div
+      className={[styles.library, dragging && styles.dragging].filter(Boolean).join(" ")}
+      onDragOver={(event) => {
+        if (!event.dataTransfer.types.includes("Files")) return;
+        // Always claimed, so a file dropped anywhere, the open popup included, never opens in the tab.
+        event.preventDefault();
+        if (!uploadOpen) setDragging(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={(event) => {
+        // The popup's upload zone already took it.
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        setDragging(false);
+        const files = Array.from(event.dataTransfer.files).filter(isAccepted);
+        if (!files.length) return;
+        // Dropped on the open popup outside its zone: added to the files waiting there.
+        if (uploadOpen) stage(files);
+        else openUpload(files);
+      }}
+    >
+      <div className={styles.toolbar}>
+        <p className={styles.dropHint}>Drop files anywhere on this page to upload.</p>
+        <button type="button" className={styles.upload} onClick={() => openUpload()}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+            <path d="M12 20V8M7 13l5-5 5 5M5 4h14" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Upload
+        </button>
+      </div>
+      <UploadDialog
+        open={uploadOpen}
+        target={shared ? "your library" : "this campaign"}
+        staged={staged}
+        systems={systems.data ?? []}
+        pickSystem={shared}
+        onFiles={stage}
+        onChange={(id, patch) => setStaged((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)))}
+        onRemove={(id) => setStaged((rows) => rows.filter((row) => row.id !== id))}
+        onClose={closeUpload}
+        onUpload={uploadStaged}
       />
-      {staged.length > 0 && (
-        <UploadReview
-          files={staged}
-          systems={systems.data ?? []}
-          onChange={(id, patch) => setStaged((rows) => rows.map((row) => (row.id === id ? { ...row, ...patch } : row)))}
-          onRemove={(id) => setStaged((rows) => rows.filter((row) => row.id !== id))}
-          onCancel={() => setStaged([])}
-          onUpload={uploadStaged}
-        />
-      )}
 
       {notice && (
         <p className={styles.notice} role="status">
@@ -138,7 +182,7 @@ export function DocumentLibrary({ source, defaultSystem = "", focus }: DocumentL
         </p>
       )}
       {documents.isSuccess && rows.length === 0 && pending.length === 0 && (
-        <p className={styles.message}>No documents yet. Drop a rulebook, module, or your notes above.</p>
+        <p className={styles.message}>No documents yet. Upload a rulebook, a module or your notes.</p>
       )}
 
       {(rows.length > 0 || pending.length > 0) && (

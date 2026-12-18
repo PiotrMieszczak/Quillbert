@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { ACCEPTED, isAccepted } from "./accepted";
 import styles from "./UploadZone.module.css";
-
-// By extension: browsers report MIME types for .md and .docx inconsistently, often as "".
-const ACCEPTED = [".pdf", ".md", ".txt", ".docx"];
-
-const isAccepted = (file: File) =>
-  ACCEPTED.some((extension) => file.name.toLowerCase().endsWith(extension));
 
 type UploadZoneProps = {
   onFiles: (files: File[]) => void;

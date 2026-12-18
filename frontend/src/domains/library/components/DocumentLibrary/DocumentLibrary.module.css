@@ -4,6 +4,49 @@
   gap: 22px;
 }
 
+/* A file dragged over the page: the whole library shows it will take the drop. */
+.dragging {
+  outline: 1.5px dashed var(--accent);
+  outline-offset: 8px;
+  border-radius: var(--radius-tile);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dropHint {
+  flex: 1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.upload {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 16px;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-input);
+  color: var(--surface-app);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.upload:hover {
+  background: var(--accent-hover);
+}
+
+.upload:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .list {
   display: flex;
   flex-direction: column;
