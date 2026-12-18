@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.9.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.8.0...v1.9.0) (2026-12-18)
+
+
+### Features
+
+* **library:** upload popup and page-wide drop ([#246](https://github.com/PiotrMieszczak/Quillbert/issues/246)) ([e6ef4a1](https://github.com/PiotrMieszczak/Quillbert/commit/e6ef4a1af18389917b6b76b6e414d8a88b96beb5))
+* **shell:** restyle floating rail and header ([#244](https://github.com/PiotrMieszczak/Quillbert/issues/244)) ([d751684](https://github.com/PiotrMieszczak/Quillbert/commit/d751684df11723e353f3e5a8c6b3bb5333780a2c))
+
 ## [1.8.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.7.0...v1.8.0) (2026-12-17)
 
 
