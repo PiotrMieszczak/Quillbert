@@ -80,6 +80,32 @@ export function Panel({ title, note, children }: { title: string; note?: string;
   );
 }
 
+/** GM-only notes: a violet box that reads as private wherever it sits. Typed over in place. */
+export function Secret({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const id = useId();
+  return (
+    <section className={styles.secret} aria-labelledby={id}>
+      <h2 id={id} className={styles.secretTitle}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
+        </svg>
+        GM secret
+        <span className={styles.secretNote}>Only you see this</span>
+      </h2>
+      <textarea
+        className={styles.secretText}
+        rows={3}
+        value={value}
+        maxLength={20000}
+        aria-labelledby={id}
+        placeholder="Secrets, plans, what not to reveal yet"
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </section>
+  );
+}
+
 /** Short fields side by side, as many columns as the width allows. */
 export function Fields({ children }: { children: ReactNode }) {
   return <div className={styles.fields}>{children}</div>;
@@ -121,6 +147,10 @@ type RecordPageProps = {
   onRemove: () => void;
   /** The record's parts, the first shown first. */
   tabs: RecordTab[];
+  /** Short facts shown as pills after the relationship, e.g. "Human · Warlock". Blank ones are left out. */
+  pills?: string[];
+  /** Cards beside every tab, such as the GM secret; they stack under the tab below 900px. */
+  aside?: ReactNode;
 };
 
 /** The frame of a character or faction page: who it is, then tabs. Every value is typed over in
@@ -179,24 +209,33 @@ export function RecordPage(props: RecordPageProps) {
             aria-label={props.subtitlePlaceholder}
             onChange={(event) => props.onSubtitle(event.target.value)}
           />
-        </div>
-        <div className={styles.heroActions}>
-          <label className={styles.relationship}>
-            <span className={styles.dot} aria-hidden />
-            <select
-              value={relationship}
-              aria-label="Relationship to the party"
-              onChange={(event) => props.onRelationship(event.target.value as Relationship)}
-            >
-              {RELATIONSHIPS.map((option) => (
-                <option key={option} value={option}>
-                  {option.charAt(0).toUpperCase() + option.slice(1)}
-                </option>
+          <div className={styles.pills}>
+            <label className={styles.relationship}>
+              <span className={styles.dot} aria-hidden />
+              <select
+                value={relationship}
+                aria-label="Relationship to the party"
+                onChange={(event) => props.onRelationship(event.target.value as Relationship)}
+              >
+                {RELATIONSHIPS.map((option) => (
+                  <option key={option} value={option}>
+                    {option.charAt(0).toUpperCase() + option.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {props.pills
+              ?.filter((pill) => pill.trim() !== "")
+              .map((pill) => (
+                <span key={pill} className={styles.pill}>
+                  {pill}
+                </span>
               ))}
-            </select>
-          </label>
-          {!isNew &&
-            (confirming ? (
+          </div>
+        </div>
+        {!isNew && (
+          <div className={styles.heroActions}>
+            {confirming ? (
               <>
                 <button type="button" className={styles.danger} onClick={props.onRemove} disabled={busy}>
                   Remove
@@ -206,11 +245,10 @@ export function RecordPage(props: RecordPageProps) {
                 </button>
               </>
             ) : (
-              <button type="button" className={styles.ghost} onClick={() => setConfirming(true)}>
-                Delete
-              </button>
-            ))}
-        </div>
+              <MoreMenu onDelete={() => setConfirming(true)} />
+            )}
+          </div>
+        )}
       </header>
 
       <div className={styles.bar}>
@@ -251,10 +289,65 @@ export function RecordPage(props: RecordPageProps) {
         </p>
       )}
 
-      <div id={`${baseId}-panel`} className={styles.tabPanel} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab.key}`}>
-        {tab.content}
+      <div className={props.aside ? styles.body : undefined}>
+        <div id={`${baseId}-panel`} className={styles.tabPanel} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab.key}`}>
+          {tab.content}
+        </div>
+        {props.aside && <aside className={styles.aside}>{props.aside}</aside>}
       </div>
     </form>
+  );
+}
+
+/** The overflow menu of the header: actions used rarely, such as Delete. */
+function MoreMenu({ onDelete }: { onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  return (
+    <div
+      className={styles.more}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.stopPropagation();
+          setOpen(false);
+        }
+      }}
+    >
+      <button
+        type="button"
+        className={styles.iconButton}
+        aria-label="More actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen(!open)}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+          <circle cx="5" cy="12" r="1.6" />
+          <circle cx="12" cy="12" r="1.6" />
+          <circle cx="19" cy="12" r="1.6" />
+        </svg>
+      </button>
+      {open && (
+        <div id={menuId} className={styles.menu} role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            className={styles.menuDanger}
+            autoFocus
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+          >
+            Delete
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

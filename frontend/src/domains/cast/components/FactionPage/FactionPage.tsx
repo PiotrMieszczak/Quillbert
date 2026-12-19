@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { deleteFaction, factionsKey, saveFaction, useFactions } from "../../api/factions";
 import { emptyFaction, type FactionDraft } from "../../model/types";
-import { errorMessage, Fields, Panel, Prose, RecordMessage, RecordPage, Row } from "../RecordPage";
+import { errorMessage, Fields, Panel, Prose, RecordMessage, RecordPage, Row, Secret } from "../RecordPage";
 
 type FactionPageProps = {
   campaignId: string;
@@ -89,16 +89,9 @@ export function FactionPage({ campaignId, factionId, onClose }: FactionPageProps
             </Panel>
           ),
         },
-        {
-          key: "notes",
-          label: "GM notes",
-          content: (
-            <Panel title="GM notes" note="Private">
-              <Prose label="Only you see these" {...text("notes")} maxLength={20000} placeholder="Secrets, plans, what not to reveal yet" />
-            </Panel>
-          ),
-        },
       ]}
+      pills={[shown.influence && `Influence: ${shown.influence}`, shown.reach && `Reach: ${shown.reach}`]}
+      aside={<Secret {...text("notes")} />}
     />
   );
 }

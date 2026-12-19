@@ -83,6 +83,7 @@
   --radius-thumb: 7px;
   --radius-tile: 12px;
   --radius-zone: 16px;
+  --radius-pill: 999px;
 
   /* Shadows: --sh is the shadow colour, --sha scales its strength per theme. No accent glows. */
   --sh: 0 0 0;
