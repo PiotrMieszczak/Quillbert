@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.9.0...v1.10.0) (2026-12-19)
+
+
+### Features
+
+* **cast:** restyle the record page and stat block ([#247](https://github.com/PiotrMieszczak/Quillbert/issues/247)) ([e5766c7](https://github.com/PiotrMieszczak/Quillbert/commit/e5766c7a9219db2422fa17add3608a66b6c24f96))
+
 ## [1.9.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.8.0...v1.9.0) (2026-12-18)
 
 
