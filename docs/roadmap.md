@@ -13,7 +13,7 @@ Phases are not dated. They are sized relative to one another and gated on eviden
 | 1 — Authentication and campaigns | Built | |
 | 2 — Documents and retrieval | Built | BND-001 is test-enforced |
 | 3 — Assistant | Partial | Quillbert profile, citations, ideas, GM MCP sources. Tools, `propose_*`, memory, style guide and in-character are Planned; the ADR-0026 model eval has not run |
-| 4 — Campaign entities | Partial | Characters, factions, sheets and maps Built. Quests, sessions, regions, adventures Planned; the overview still shows fixture data |
+| 4 — Campaign entities | Partial | Characters, factions, sheets, maps and quests Built. Sessions, regions, adventures Planned; the overview still shows fixture data |
 | 5 — Knowledge graph | Planned | Outside the current MVP focus ([mvp-scope.md](mvp-scope.md#mvp-focus-2026-12-12)) |
 | 6 — Hardening | Planned | |
 

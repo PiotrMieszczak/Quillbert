@@ -11,12 +11,14 @@ from app.adapters.persistence.sqlalchemy.tables import (
     FactionRow,
     McpServerRow,
     MessageRow,
+    QuestRow,
 )
 from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
 from app.domain.campaigns import Campaign, System
 from app.domain.cast import Character, Faction, PlayerProfile, Relationship
 from app.domain.connections import Connection
 from app.domain.documents import Document, DocumentKind, DocumentSource, DocumentStatus
+from app.domain.quests import Quest, QuestStatus
 
 
 def message_to_row(message: Message) -> MessageRow:
@@ -244,6 +246,28 @@ def faction_from_row(row: FactionRow) -> Faction:
         motto=row.motto,
         goal=row.goal,
         notes=row.notes,
+    )
+
+
+def quest_to_row(quest: Quest) -> QuestRow:
+    fields = dataclasses.asdict(quest)
+    return QuestRow(**fields | {"status": quest.status.value})
+
+
+def quest_from_row(row: QuestRow) -> Quest:
+    return Quest(
+        id=row.id,
+        campaign_id=row.campaign_id,
+        title=row.title,
+        status=QuestStatus(row.status),
+        parent_quest_id=row.parent_quest_id,
+        summary=row.summary,
+        description=row.description,
+        reward=row.reward,
+        notes=row.notes,
+        steps_done=row.steps_done,
+        steps_total=row.steps_total,
+        giver_character_id=row.giver_character_id,
     )
 
 

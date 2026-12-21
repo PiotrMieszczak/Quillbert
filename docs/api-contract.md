@@ -9,9 +9,9 @@ caller.
 
 | Section | Status |
 |---------|--------|
-| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, MCP servers | Built |
+| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Quests, MCP servers | Built |
 | Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
-| Search (`/search`), Relationships, Quests, Sessions | Planned; retrieval runs inside the assistant turn, not as a route |
+| Search (`/search`), Relationships, Sessions | Planned; retrieval runs inside the assistant turn, not as a route |
 | Settings | Planned (PR #210) |
 
 ## Conventions
@@ -372,13 +372,27 @@ Marker titles and descriptions are written to one campaign document per map,
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/campaigns/{cid}/quests?status=` | List, optionally by status tab |
+| `GET` | `/campaigns/{cid}/quests?status=` | List in creation order, optionally one status tab |
 | `POST` | `/campaigns/{cid}/quests` | Create, optionally with `parentQuestId` |
+| `GET` | `/campaigns/{cid}/quests/{id}` | One quest |
 | `PATCH` | `/campaigns/{cid}/quests/{id}` | Update fields, progress, or status |
-| `DELETE` | `/campaigns/{cid}/quests/{id}` | Delete |
+| `DELETE` | `/campaigns/{cid}/quests/{id}` | Delete; its subquests move up to its parent |
 
-Status transitions — including Reactivate from `failed` or `inactive` back to
-`inprogress` — are ordinary `PATCH` calls on `status`.
+```jsonc
+{ "id": 4, "parentQuestId": 1, "title": "Bribe the archivist", "status": "inprogress",
+  "summary": "Get the key copies.", "description": "The archivist keeps copies of every key.",
+  "reward": "A copy of the vestry key", "notes": "The archivist is the thief.",
+  "stepsDone": 1, "stepsTotal": 3, "giverCharacterId": 7 }
+```
+
+Only `title` is required; `status` defaults to `available`, both counters to `0`.
+`stepsTotal` is 0 to 99 (`422`) and `0` means untracked; `stepsDone` must not exceed it
+(`400`). `parentQuestId` and `giverCharacterId` must exist in the campaign (`400`), and a
+quest cannot sit under itself or its own subquest (`400`). Deleting the giver clears
+`giverCharacterId`. `PATCH` changes only the fields sent and `null` clears one; `title`,
+`status`, `stepsDone` and `stepsTotal` cannot be cleared (`400`). Status transitions,
+including Reactivate from `failed` or `inactive` back to `inprogress`, are ordinary
+`PATCH` calls on `status`, as is +1 step on `stepsDone`. `notes` is GM-private (DEC-004).
 
 ## Sessions
 

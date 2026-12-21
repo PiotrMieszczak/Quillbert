@@ -1,14 +1,17 @@
 from app.domain.maps import TargetType
 from app.domain.shared import NotFound
 from app.ports.files import FileStore
-from app.ports.repositories import CharacterRepo, MapRepo
+from app.ports.repositories import CharacterRepo, MapRepo, QuestRepo
 
 
 class DeleteCharacter:
-    def __init__(self, repo: CharacterRepo, files: FileStore, maps: MapRepo) -> None:
+    def __init__(
+        self, repo: CharacterRepo, files: FileStore, maps: MapRepo, quests: QuestRepo
+    ) -> None:
         self._repo = repo
         self._files = files
         self._maps = maps
+        self._quests = quests
 
     def execute(self, *, campaign_id: str, character_id: int) -> None:
         removed = self._repo.remove(campaign_id, character_id)
@@ -16,6 +19,8 @@ class DeleteCharacter:
             raise NotFound("character not found")
         # A map marker linked to it keeps its pin and loses the link (ADR-0032).
         self._maps.clear_links(campaign_id, TargetType.CHARACTER, character_id)
+        # A quest they gave stays, with no giver.
+        self._quests.clear_giver(campaign_id, character_id)
         # The row is gone first, so a failure here leaves a stray file, never a
         # character pointing at a missing one.
         if removed.portrait_key is not None:

@@ -13,6 +13,7 @@ import { Factions } from "../screens/workspace/Factions";
 import { Maps } from "../screens/workspace/Maps";
 import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
+import { Quests } from "../screens/workspace/Quests";
 import { AmbientCanvas } from "./ambient";
 import { assistantTools } from "./assistantTools";
 import { DraftReply } from "./DraftReply";
@@ -24,6 +25,7 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   npcs: Npcs,
   players: Players,
   factions: Factions,
+  quests: Quests,
   maps: Maps,
   documents: Documents,
 };

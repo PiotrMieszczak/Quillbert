@@ -28,7 +28,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
 | NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
 | Regions and Adventures | Planned | #215, #219 |
-| Quests | Planned | #215 |
+| Quests | Built | #249 (under #215) |
 | Sessions | Planned | #212 |
 | Knowledge Graph | Planned | Not in the MVP focus below |
 

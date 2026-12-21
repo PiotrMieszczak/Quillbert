@@ -40,7 +40,7 @@ flowchart TB
         direction TB
         FAPP["app/<br/>router · providers · shell"]
         SCR["screens/<br/>login · campaigns · workspace<br/><i>compose domains, own no logic</i>"]
-        DOMS["domains/<br/>auth · campaign · cast · maps<br/>library · assistant<br/><b>index.ts = public API</b>"]
+        DOMS["domains/<br/>auth · campaign · cast · maps<br/>quests · library · assistant<br/><b>index.ts = public API</b>"]
         UI["ui/<br/>primitives · components<br/><i>knows no domain</i>"]
         LIB["lib/<br/>http client · SSE reader · utils"]
 
@@ -82,11 +82,12 @@ backend/
 │   │   ├── cast/                  # Character, Faction
 │   │   ├── sheets/                # per-system sheet model (ADR-0030)
 │   │   ├── maps/                  # Map, Marker (ADR-0032)
+│   │   ├── quests/                # Quest (#249)
 │   │   ├── documents/             # Document, Chunk, chunking, file rules
 │   │   ├── assistant/             # Conversation, Message, Citation
 │   │   ├── connections/           # a GM's MCP server (ADR-0031)
 │   │   ├── shared/                # domain errors
-│   │   ├── world/                 # (planned) Region, Quest, Session
+│   │   ├── world/                 # (planned) Region, Session
 │   │   └── adventure/             # (planned) Adventure, Scene, Front, Clue
 │   │
 │   ├── ports/                     # Interfaces the domain declares. No implementations.
@@ -258,6 +259,7 @@ frontend/
 │   │   ├── auth/                  # sign-in, session store
 │   │   ├── cast/
 │   │   ├── maps/                  # the campaign atlas (ADR-0032)
+│   │   ├── quests/                # the quest log (#249)
 │   │   ├── library/
 │   │   ├── assistant/
 │   │   ├── world/                 # (planned)

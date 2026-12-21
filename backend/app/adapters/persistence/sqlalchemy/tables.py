@@ -96,6 +96,42 @@ class FactionRow(Base):
     notes: Mapped[str | None] = mapped_column(Text)
 
 
+class QuestRow(Base):
+    """A quest in a campaign's log. See docs/data-model.md `quest`."""
+
+    __tablename__ = "quest"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('available', 'inprogress', 'completed', 'failed', 'inactive')",
+            name="status",
+        ),
+        CheckConstraint(
+            "steps_total BETWEEN 0 AND 99 AND steps_done BETWEEN 0 AND steps_total",
+            name="steps",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), index=True
+    )
+    # Safety net only: the repo moves subquests up before a delete (DEC-017).
+    parent_quest_id: Mapped[int | None] = mapped_column(
+        ForeignKey("quest.id", ondelete="SET NULL"), index=True
+    )
+    title: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    reward: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    steps_done: Mapped[int] = mapped_column(Integer)
+    steps_total: Mapped[int] = mapped_column(Integer)
+    giver_character_id: Mapped[int | None] = mapped_column(
+        ForeignKey("character.id", ondelete="SET NULL"), index=True
+    )
+
+
 class SheetTemplateRow(Base):
     """A system's one character sheet (ADR-0030); `sheet` is a dumped Sheet model."""
 
