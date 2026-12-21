@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.11.0...v1.12.0) (2026-12-21)
+
+
+### Features
+
+* **regions:** Quillbert drafts places in chat ([#257](https://github.com/PiotrMieszczak/Quillbert/issues/257)) ([8030074](https://github.com/PiotrMieszczak/Quillbert/commit/80300749f5eda3bbc5be3589b9233a52e4eca0b3))
+
 ## [1.11.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.10.0...v1.11.0) (2026-12-21)
 
 
