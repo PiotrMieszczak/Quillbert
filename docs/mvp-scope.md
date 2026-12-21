@@ -24,7 +24,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Authentication | Built | Supabase email/password, Google, password reset; every route owner-scoped |
 | Shell and navigation | Partial | Login, campaign picker, shell, mobile shell. Settings is Planned (PR #210) |
 | Documents | Built | Upload (PDF, Markdown, text, DOCX), extraction, OCR, hybrid search, personal library |
-| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, and quest drafts, shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, `propose_memory`, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
+| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, quest drafts and place drafts, shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, `propose_memory`, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
 | NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
 | Regions | Built | #250 (under #215) |

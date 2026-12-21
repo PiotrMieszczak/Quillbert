@@ -1,6 +1,7 @@
 import { type Campaign, useSystems } from "../domains/campaign";
 import { DraftCard, useCharacters, useReplyDrafts } from "../domains/cast";
 import { QuestDraftCard, useReplyQuestDrafts } from "../domains/quests";
+import { RegionDraftCard, useReplyRegionDrafts } from "../domains/regions";
 
 type DraftReplyProps = {
   campaign: Campaign;
@@ -9,21 +10,27 @@ type DraftReplyProps = {
   onOpen: (id: string, isPlayer: boolean) => void;
   onShowQuests: () => void;
   onOpenQuest: (id: string) => void;
+  onShowRegions: () => void;
+  onOpenRegion: (id: string) => void;
 };
 
-/** What a reply drafted, under the reply: a card per character and per quest, a draft or, once
+/** What a reply drafted, under the reply: a card per character, quest and place, a draft or, once
  *  created, the saved record (ADR-0037). */
-export function DraftReply({ campaign, messageId, onShowQuests, onOpenQuest, ...rest }: DraftReplyProps) {
+export function DraftReply({ campaign, messageId, onShowQuests, onOpenQuest, onShowRegions, onOpenRegion, ...rest }: DraftReplyProps) {
   // The campaign names its system; the sheet is keyed by the system's id.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
   const origins = useReplyDrafts(messageId);
   const questOrigins = useReplyQuestDrafts(messageId);
+  const regionOrigins = useReplyRegionDrafts(messageId);
   return (
     <>
       {origins.map((origin) => (
         <DraftCard key={origin} campaignId={campaign.id} systemId={systemId} origin={origin} {...rest} />
       ))}
       {questOrigins.length > 0 && <QuestDrafts campaignId={campaign.id} origins={questOrigins} onShowLog={onShowQuests} onOpen={onOpenQuest} />}
+      {regionOrigins.map((origin) => (
+        <RegionDraftCard key={origin} campaignId={campaign.id} origin={origin} onShowRegions={onShowRegions} onOpen={onOpenRegion} />
+      ))}
     </>
   );
 }

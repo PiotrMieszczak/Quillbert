@@ -4,6 +4,7 @@ import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
 import { clearDraft, showCharacter } from "../domains/cast";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
+import { clearRegionDrafts, showRegion } from "../domains/regions";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -71,6 +72,7 @@ function Screen() {
   const leave = () => {
     clearDraft();
     clearQuestDrafts();
+    clearRegionDrafts();
     setCampaign(null);
     setLibrary(false);
     setSettings(false);
@@ -104,6 +106,7 @@ function Screen() {
         // A draft belongs to the campaign it was made in.
         clearDraft();
         clearQuestDrafts();
+        clearRegionDrafts();
         setCampaign(null);
       }}
       onOpenSettings={openSettings}
@@ -138,6 +141,15 @@ function Screen() {
             if (!showQuest(id)) return;
             closePanel();
             setView("quests");
+          }}
+          onShowRegions={() => {
+            closePanel();
+            setView("regions");
+          }}
+          onOpenRegion={(id) => {
+            if (!showRegion(id)) return;
+            closePanel();
+            setView("regions");
           }}
         />
       )}

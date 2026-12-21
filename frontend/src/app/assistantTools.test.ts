@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useDraftInbox } from "../domains/cast";
 import { useQuestInbox } from "../domains/quests";
+import { useRegionInbox } from "../domains/regions";
 import { assistantTools } from "./assistantTools";
 
 const citation = { label: "S1", documentId: "3", filename: "Paal.pdf", page: 4, heading: "Port Authority", attribution: null };
@@ -88,5 +89,33 @@ describe("quest drafts", () => {
   ])("shows an error and drafts no quest for %s", (_, args) => {
     expect(assistantTools("c1")(call(args, "open_quest_draft"), []).failed).toBe(true);
     expect(useQuestInbox.getState().chat).toEqual({});
+  });
+});
+
+describe("place drafts", () => {
+  beforeEach(() => {
+    useQuestInbox.setState({ chat: {} });
+    useRegionInbox.setState({ chat: {} });
+  });
+
+  it("shows a place draft as a card under its reply, and keeps the parent it named", () => {
+    const args = '{"name": "The Gilded Flagon", "kind": "building", "isNotable": true, "parentName": "Port Kessel", "sources": {"name": ["S1"]}}';
+    expect(assistantTools("c1")(call(args, "open_region_draft"), [citation])).toEqual({ failed: false, text: "Drafted The Gilded Flagon." });
+    expect(useRegionInbox.getState().chat["57/c1"]).toMatchObject({
+      campaignId: "c1",
+      region: { name: "The Gilded Flagon", kind: "building", isNotable: true },
+      parentName: "Port Kessel",
+      sources: { name: ["Paal.pdf, p. 4, “Port Authority”"], kind: [], isNotable: [], parentName: [] },
+    });
+    expect(useQuestInbox.getState().chat).toEqual({});
+  });
+
+  it.each([
+    ["GM secrets", '{"name": "Flagon", "notes": "secret"}'],
+    ["an unknown kind", '{"name": "Flagon", "kind": "planet"}'],
+    ["no name", '{"summary": "A tavern"}'],
+  ])("shows an error and drafts no place for %s", (_, args) => {
+    expect(assistantTools("c1")(call(args, "open_region_draft"), []).failed).toBe(true);
+    expect(useRegionInbox.getState().chat).toEqual({});
   });
 });

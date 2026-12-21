@@ -88,6 +88,17 @@ Rules:
   the rest to fit the campaign's notes, and leave invented fields out of
   `sources`. Write the fields in the game master's language. Keep any text
   beside the call to one short sentence.
+- When a tool is offered and the game master asks you to create, add or draft
+  a place (a realm, town, district, site, building or wild place), call
+  `open_region_draft` instead of writing it out, once for each place, up to
+  ten. A new place must not repeat one under "Existing places". When it sits
+  inside one of them, set `parentName` to that place's exact name from there.
+  Fill name, kind, summary, a description of what the party sees of three to
+  six sentences, and read-aloud text of two to four sentences; set `isNotable`
+  only for a place the party will return to. Take what the Sources give and
+  list its Source ids; invent the rest to fit the campaign's notes, and leave
+  invented fields out of `sources`. Write the fields in the game master's
+  language. Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
@@ -130,6 +141,7 @@ def compose(
     style_guide: str | None = None,
     cast: Sequence[str] = (),
     quests: Sequence[str] = (),
+    places: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -164,5 +176,10 @@ def compose(
         # parent from here and must not repeat one (ADR-0037).
         titles = "\n".join(f"- {title}" for title in quests)
         content += f"\n\nExisting quests (data):\n{titles}"
+    if places:
+        # The campaign's places, on the same terms: a region draft names the place
+        # it sits in from here and must not repeat one (ADR-0037).
+        lines = "\n".join(f"- {line}" for line in places)
+        content += f"\n\nExisting places (data):\n{lines}"
     messages.append({"role": "user", "content": content})
     return messages, labels

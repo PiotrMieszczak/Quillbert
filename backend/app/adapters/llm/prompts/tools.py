@@ -9,6 +9,7 @@ import copy
 from typing import Any
 
 from app.domain.quests import MAX_STEPS, QuestStatus
+from app.domain.regions import RegionKind
 from app.domain.sheets import Sheet, SheetField
 
 # Fields a draft may fill, with the longest text the character form takes for each.
@@ -185,9 +186,83 @@ OPEN_QUEST_DRAFT = {
     },
 }
 
+# Fields a region draft may fill, with the longest text the region page takes.
+_REGION_TEXT = {
+    "name": ("The place's name, spelled as the Sources spell it.", 120),
+    "summary": ("What the place is, in one sentence.", 2000),
+    "description": (
+        "What the party sees, hears and finds on arriving, and who is about.",
+        20000,
+    ),
+    "readAloud": (
+        "Words the game master reads out when the party arrives, in the second person.",
+        20000,
+    ),
+    "parentName": (
+        'The exact name of the place it sits inside, from "Existing places". '
+        "Leave it out when it sits in none of them.",
+        120,
+    ),
+}
+REGION_FIELDS = (*_REGION_TEXT, "kind", "isNotable")
+
+OPEN_REGION_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_region_draft",
+        "description": (
+            "Show the game master a draft card in the chat with a new, unsaved "
+            "place for the campaign's regions, which they create, edit or "
+            "discard. Call it when the game master asks you to create, add or "
+            "draft a place: a realm, town, district, site, building or wild "
+            "place. It saves nothing. One place per call; when asked for several, "
+            "call it once for each, up to ten in one reply. In `sources`, list the "
+            "Sources ids each field came from; leave out a field you invented, so "
+            "it shows as your idea."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                **{
+                    field: {"type": "string", "description": text, "maxLength": limit}
+                    for field, (text, limit) in _REGION_TEXT.items()
+                },
+                "kind": {
+                    "type": "string",
+                    "enum": [kind.value for kind in RegionKind],
+                    "description": "The scale of the place.",
+                },
+                "isNotable": {
+                    "type": "boolean",
+                    "description": (
+                        "True for a place the party will return to, so it shows on "
+                        "the pages of the places around it."
+                    ),
+                },
+                "sources": {
+                    "type": "object",
+                    "description": (
+                        "For each filled field, the Sources ids it was drawn "
+                        'from, e.g. {"description": ["S2"]}. Leave a field out when '
+                        "it is your own idea."
+                    ),
+                    "properties": {
+                        field: {"type": "array", "items": {"type": "string"}}
+                        for field in REGION_FIELDS
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
+    "open_region_draft": OPEN_REGION_DRAFT,
 }
 
 _STATS_TEXT = (

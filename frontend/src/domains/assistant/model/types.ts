@@ -42,4 +42,5 @@ export type RunTool = (call: ToolCall, citations: Citation[]) => { text: string;
 export const UI_TOOLS = [
   { name: "open_character_draft", description: "", parameters: {} },
   { name: "open_quest_draft", description: "", parameters: {} },
+  { name: "open_region_draft", description: "", parameters: {} },
 ];

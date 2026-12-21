@@ -8,8 +8,9 @@ from app.domain.sheets import Sheet, fit_stats
 
 OPEN_CHARACTER_DRAFT = "open_character_draft"
 OPEN_QUEST_DRAFT = "open_quest_draft"
+OPEN_REGION_DRAFT = "open_region_draft"
 
-UI_TOOLS = frozenset({OPEN_CHARACTER_DRAFT, OPEN_QUEST_DRAFT})
+UI_TOOLS = frozenset({OPEN_CHARACTER_DRAFT, OPEN_QUEST_DRAFT, OPEN_REGION_DRAFT})
 
 _LABEL = re.compile(r"^S\d+$")
 
@@ -37,8 +38,8 @@ def source_labels_in(arguments: str) -> list[str]:
 
 
 def draft_name(arguments: str, key: str = "name") -> str | None:
-    """The drafted NPC's name, or a quest's `title`, for the chip; None when the
-    call is malformed."""
+    """The drafted NPC's or place's name, or a quest's `title`, for the chip;
+    None when the call is malformed."""
     try:
         name = json.loads(arguments).get(key)
     except (ValueError, AttributeError):

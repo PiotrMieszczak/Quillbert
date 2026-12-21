@@ -20,14 +20,21 @@ export type RunHandlers = {
   onError: (message: string) => void;
 };
 
-/** The character's name once the streamed arguments have closed it, else a placeholder. */
-export function draftingName(args: string): string {
-  const match = args.match(/"name"\s*:\s*"((?:[^"\\]|\\.)*)"/);
-  if (!match) return "a character";
+/** The field each draft tool names its record by, and what to say before it has arrived. */
+const DRAFT_NAME: Record<string, [string, string]> = {
+  open_quest_draft: ["title", "a quest"],
+  open_region_draft: ["name", "a place"],
+};
+
+/** The record's name once the streamed arguments have closed it, else a placeholder. */
+export function draftingName(args: string, tool = "open_character_draft"): string {
+  const [field, unnamed] = DRAFT_NAME[tool] ?? ["name", "a character"];
+  const match = args.match(new RegExp(`"${field}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`));
+  if (!match) return unnamed;
   try {
-    return (JSON.parse(`"${match[1]}"`) as string).trim() || "a character";
+    return (JSON.parse(`"${match[1]}"`) as string).trim() || unnamed;
   } catch {
-    return "a character";
+    return unnamed;
   }
 }
 
@@ -61,14 +68,14 @@ export function sendMessage(campaignId: string, conversationId: number, content:
           onToolCallStartEvent: ({ event }) => {
             if (event.toolCallName === SEARCH_TOOL) return;
             calls.push({ id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId });
-            if (!aborted) handlers.onDrafting(calls.map((call) => draftingName(call.args)));
+            if (!aborted) handlers.onDrafting(calls.map((call) => draftingName(call.args, call.name)));
           },
           onToolCallArgsEvent: ({ event }) => {
             const call = calls.find((candidate) => candidate.id === event.toolCallId);
             if (!call) return;
-            const before = draftingName(call.args);
+            const before = draftingName(call.args, call.name);
             call.args += event.delta;
-            if (!aborted && draftingName(call.args) !== before) handlers.onDrafting(calls.map((each) => draftingName(each.args)));
+            if (!aborted && draftingName(call.args, call.name) !== before) handlers.onDrafting(calls.map((each) => draftingName(each.args, each.name)));
           },
           onTextMessageContentEvent: ({ event }) => {
             if (aborted) return;
