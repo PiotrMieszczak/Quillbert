@@ -94,6 +94,7 @@ class LLMProvider(Protocol):
         sheet: Sheet | None = None,
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
+        places: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
         """Yield text deltas, then any tool calls, then one Usage. Prompting and
         grounding belong to the adapter; `history` ends with the question and `hits`
@@ -102,7 +103,8 @@ class LLMProvider(Protocol):
         their schemas and ignores a name it has none for. `sheet` is the campaign
         system's character sheet, which a draft's stats follow. `cast` lists the
         campaign's characters, so a new draft does not repeat one; `quests` lists
-        its quest titles, which a quest draft may name as its parent.
+        its quest titles, which a quest draft may name as its parent; `places`
+        lists its regions, which a region draft may name as the place it sits in.
         `session_id` groups one conversation's calls at the provider. Raises
         LLMError. Closing the generator abandons the upstream call."""
         ...

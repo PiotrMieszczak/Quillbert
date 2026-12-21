@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Campaign } from "../../domains/campaign";
+import { emptyRegion, useRegionInbox } from "../../domains/regions";
 import { Regions } from "./Regions";
 
 const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
@@ -110,5 +111,23 @@ describe("Regions", () => {
       </QueryClientProvider>,
     );
     expect(await screen.findByText(/No places in this campaign yet/)).toBeTruthy();
+  });
+
+  it("opens a chat draft in the create state, and the draft's card shows the saved place", async () => {
+    useRegionInbox.setState({ incoming: { draft: { ...emptyRegion("2", "building"), name: "The Brass Lantern" }, at: 1, campaignId: "c1", origin: "57/a" }, unsaved: false });
+    show();
+    const page = await screen.findByRole("region", { name: "New place" });
+    expect((within(page).getByDisplayValue("The Brass Lantern") as HTMLInputElement).value).toBe("The Brass Lantern");
+    // Writing is open, so Quillbert can't replace it.
+    expect(useRegionInbox.getState().unsaved).toBe(true);
+    fireEvent.click(within(page).getByRole("button", { name: "Create place" }));
+    await waitFor(() => expect(useRegionInbox.getState().created["57/a"]).toBe("7"));
+    expect(useRegionInbox.getState().incoming).toBeNull();
+  });
+
+  it("shows the place a created draft's card asks for", async () => {
+    useRegionInbox.setState({ incoming: null, show: { id: "6", at: 2 }, unsaved: false });
+    show();
+    expect(await screen.findByRole("region", { name: "Temple of Ash" })).toBeTruthy();
   });
 });

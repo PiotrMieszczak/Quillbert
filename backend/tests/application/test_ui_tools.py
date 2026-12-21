@@ -324,3 +324,110 @@ def test_the_quest_schema_follows_the_quest_log() -> None:
     # GM notes are never filled (ADR-0037 decision 7).
     assert "notes" not in properties
     assert set(properties["sources"]["properties"]) == set(properties) - {"sources"}
+
+
+REGION = "open_region_draft"
+
+
+def test_a_region_draft_is_offered_and_named_in_the_chip(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    list_messages: ListMessages,
+    fake_llm: FakeLLM,
+) -> None:
+    fake_llm.tool_calls = [
+        ToolCall("call-1", REGION, _args(name="The Gilded Flagon", kind="building")),
+        ToolCall("call-2", REGION, _args(summary="No name")),
+    ]
+
+    conversation_id, events = _ask(run_turn, start, [REGION])
+
+    assert fake_llm.calls[0].tools == (REGION,)
+    drafts = [event for event in events if isinstance(event, TurnToolCall)]
+    assert [draft.name for draft in drafts] == [REGION, REGION]
+    _, assistant = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert assistant.tool_label.endswith(" · Drafted The Gilded Flagon, a place")
+
+
+def test_existing_places_reach_the_model_with_where_they_sit(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    kessel = use_cases.create_region.execute(
+        campaign_id="ashfall", name="Port Kessel", kind="settlement"
+    )
+    use_cases.create_region.execute(
+        campaign_id="ashfall",
+        name="The Old Quarter",
+        kind="district",
+        parent_region_id=kessel.id,
+        notes="The Pale Court owns it.",
+    )
+    use_cases.create_region.execute(campaign_id="elsewhere", name="Other GM's town")
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content="Add a tavern in the Old Quarter",
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    offered = ask([REGION])
+    assert (
+        "Existing places (data):\n- Port Kessel, settlement\n"
+        "- The Old Quarter, district, in Port Kessel"
+    ) in offered
+    assert "Pale Court" not in offered
+    assert "Other GM" not in offered
+    assert "Existing places" not in ask([])
+
+
+def test_long_place_names_reach_the_model_whole(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    # A draft copies the parent's name exactly, so no line may be cut.
+    realm = use_cases.create_region.execute(
+        campaign_id="ashfall", name="R" * 120, kind="realm"
+    )
+    use_cases.create_region.execute(
+        campaign_id="ashfall", name="S" * 120, kind="site", parent_region_id=realm.id
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Add a place",
+            tools=[REGION],
+        )
+    )
+    assert (
+        f"- {'S' * 120}, site, in {'R' * 120}"
+        in fake_llm.calls[-1].messages[-1]["content"]
+    )
+
+
+def test_the_region_schema_follows_the_region_page() -> None:
+    (schema,) = schemas([REGION], None)
+    properties = schema["function"]["parameters"]["properties"]
+    assert properties["kind"]["enum"] == [
+        "realm",
+        "settlement",
+        "district",
+        "site",
+        "building",
+        "wilderness",
+    ]
+    # GM notes are never filled (ADR-0037 decision 7).
+    assert "notes" not in properties
+    assert set(properties["sources"]["properties"]) == set(properties) - {"sources"}

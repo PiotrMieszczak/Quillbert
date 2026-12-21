@@ -10,6 +10,7 @@ from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.tools import (
     OPEN_CHARACTER_DRAFT,
     OPEN_QUEST_DRAFT,
+    OPEN_REGION_DRAFT,
     draft_name,
     fit_draft,
     offered,
@@ -28,6 +29,7 @@ from app.application.dto import (
     TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
+from app.domain.regions import RegionKind
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
 from app.ports.embeddings import Embedder, EmbeddingUnavailable
@@ -37,6 +39,7 @@ from app.ports.repositories import (
     ConversationRepo,
     ProfileRepo,
     QuestRepo,
+    RegionRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch, Hit
@@ -45,14 +48,16 @@ logger = logging.getLogger(__name__)
 
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
-# Drafts one reply may make, characters and quests, one card each (ADR-0037 dec. 4).
+# Drafts one reply may make, characters, quests and places, one card each
+# (ADR-0037 dec. 4).
 MAX_DRAFTS = 10
-# Existing characters, and quests, named to the model when it may draft one.
+# Existing characters, quests and places, named to the model when it may draft one.
 _CAST_LIMIT = 200
 # What the chip calls a draft whose name or title is unreadable.
 _UNNAMED = {
     OPEN_CHARACTER_DRAFT: ("name", "an NPC"),
     OPEN_QUEST_DRAFT: ("title", "a quest"),
+    OPEN_REGION_DRAFT: ("name", "a place"),
 }
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
 _RRF_K = 60
@@ -95,6 +100,7 @@ class RunAssistantTurn:
         sheets: SheetRepo | None = None,
         characters: CharacterRepo | None = None,
         quests: QuestRepo | None = None,
+        regions: RegionRepo | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -108,6 +114,7 @@ class RunAssistantTurn:
         self._sheets = sheets
         self._characters = characters
         self._quests = quests
+        self._regions = regions
 
     def execute(
         self,
@@ -238,6 +245,7 @@ class RunAssistantTurn:
             sheet=sheet,
             cast=self._cast(campaign_id) if tools else (),
             quests=self._quest_titles(campaign_id) if tools else (),
+            places=self._places(campaign_id) if tools else (),
         )
         with closing(deltas):
             for item in deltas:
@@ -334,6 +342,24 @@ class RunAssistantTurn:
             return []
         quests = self._quests.list(campaign_id)[:_CAST_LIMIT]
         return [quest.title[:200] for quest in quests]
+
+    def _places(self, campaign_id: str) -> list[str]:
+        """The campaign's places as "name, kind, in parent", so a region draft can
+        name the place it sits in and does not repeat one. GM notes are never read
+        (DEC-004)."""
+        if self._regions is None:
+            return []
+        regions = self._regions.list(campaign_id)
+        # Every place names its parent, even one past the list's cap. Names are at
+        # most 120 characters, so a line is never cut: the model copies it exactly.
+        names = {region.id: region.name for region in regions}
+        lines = []
+        for region in regions[:_CAST_LIMIT]:
+            line = f"{region.name}, {RegionKind(region.kind).value}"
+            if region.parent_region_id in names:
+                line += f", in {names[region.parent_region_id]}"
+            lines.append(line)
+        return lines
 
     @staticmethod
     def _earlier_ask(history: list[Message]) -> str | None:

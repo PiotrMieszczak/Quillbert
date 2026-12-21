@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Campaign } from "../../domains/campaign";
 import { questsKey } from "../../domains/quests";
 import {
@@ -10,8 +10,12 @@ import {
   emptyRegion,
   errorMessage,
   kindInside,
+  recordRegionCreated,
   regionsKey,
   saveRegion,
+  setRegionsUnsaved,
+  takeRegionInbox,
+  useRegionInbox,
   useRegions,
   type Region,
   type RegionDraft,
@@ -31,6 +35,10 @@ export function Regions({ campaign }: { campaign: Campaign }) {
   const [treeOpen, setTreeOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // The chat draft the new place came from, so its card shows the place once saved (ADR-0037).
+  const [creatingOrigin, setCreatingOrigin] = useState<string | null>(null);
+  const incoming = useRegionInbox((state) => state.incoming);
+  const show = useRegionInbox((state) => state.show);
 
   const all = regions.data ?? [];
   const current = creating ? null : (all.find((region) => region.id === picked) ?? all.find((region) => region.parentId === null) ?? all[0] ?? null);
@@ -55,6 +63,28 @@ export function Regions({ campaign }: { campaign: Campaign }) {
       setCreating(emptyRegion(parent?.id ?? null, kindInside(parent?.kind)));
       setTreeOpen(false);
     });
+
+  // Quillbert never replaces unsaved writing (ADR-0037 decision 6).
+  useEffect(() => {
+    setRegionsUnsaved(dirty || creating !== null);
+  }, [dirty, creating]);
+  useEffect(() => () => setRegionsUnsaved(false), []);
+  // "Edit on page" on a chat draft opens it here in the create state, and "Open" on a created
+  // place's card shows its page: each once per click, adjusted during render.
+  const [seen, setSeen] = useState<{ draft: number | null; show: number | null }>({ draft: null, show: null });
+  if (incoming && incoming.campaignId === campaign.id && incoming.at !== seen.draft) {
+    setSeen({ ...seen, draft: incoming.at });
+    setCreating(incoming.draft);
+    setCreatingOrigin(incoming.origin);
+    setNotice(null);
+    setTreeOpen(false);
+  }
+  const shown = show && show.at !== seen.show ? all.find((region) => region.id === show.id) : undefined;
+  if (show && shown) {
+    setSeen({ ...seen, show: show.at });
+    setPicked(shown.id);
+    setTreeOpen(false);
+  }
 
   const crumbs = current ? ancestorsOf(all, current.id) : creating?.parentId ? [...ancestorsOf(all, creating.parentId), ...all.filter((region) => region.id === creating.parentId)] : [];
 
@@ -118,6 +148,7 @@ export function Regions({ campaign }: { campaign: Campaign }) {
                 all={all}
                 onSave={async (draft) => {
                   const saved = await saveRegion(campaign.id, creating ? null : current!.id, draft);
+                  if (creating && creatingOrigin) recordRegionCreated(creatingOrigin, saved.id);
                   await refresh();
                   return saved;
                 }}
@@ -132,6 +163,8 @@ export function Regions({ campaign }: { campaign: Campaign }) {
                 }}
                 onDone={(savedId) => {
                   setCreating(null);
+                  setCreatingOrigin(null);
+                  takeRegionInbox();
                   setDirty(false);
                   setNotice(null);
                   if (savedId) setPicked(savedId);
