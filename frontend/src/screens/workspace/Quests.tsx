@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Campaign } from "../../domains/campaign";
 import { useCharacters } from "../../domains/cast";
 import {
@@ -12,7 +12,11 @@ import {
   errorMessage,
   patchQuest,
   questsKey,
+  recordQuestCreated,
   saveQuest,
+  setQuestsUnsaved,
+  takeQuestInbox,
+  useQuestInbox,
   useQuests,
   type Quest,
   type QuestDraft,
@@ -38,6 +42,10 @@ export function Quests({ campaign }: { campaign: Campaign }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
+  // The chat draft the new quest came from, so its card shows the quest once saved (ADR-0037).
+  const [creatingOrigin, setCreatingOrigin] = useState<string | null>(null);
+  const incoming = useQuestInbox((state) => state.incoming);
+  const show = useQuestInbox((state) => state.show);
 
   const all = quests.data ?? [];
   const inTab = all.filter((quest) => quest.status === tab);
@@ -63,6 +71,7 @@ export function Quests({ campaign }: { campaign: Campaign }) {
     });
   const start = (draft: QuestDraft) =>
     guard(() => {
+      setCreatingOrigin(null);
       setCreating(draft);
       setPaneOpen(true);
     });
@@ -83,6 +92,29 @@ export function Quests({ campaign }: { campaign: Campaign }) {
       setBusyId(null);
     }
   };
+
+  // Quillbert never replaces unsaved writing (ADR-0037 decision 6).
+  useEffect(() => {
+    setQuestsUnsaved(dirty || creating !== null);
+  }, [dirty, creating]);
+  useEffect(() => () => setQuestsUnsaved(false), []);
+  // "Edit on page" on a chat draft opens it here in the create state, and "Open" on a created
+  // quest's card shows it in its tab: each once per click, adjusted during render.
+  const [seen, setSeen] = useState<{ draft: number | null; show: number | null }>({ draft: null, show: null });
+  if (incoming && incoming.campaignId === campaign.id && incoming.at !== seen.draft) {
+    setSeen({ ...seen, draft: incoming.at });
+    setCreating(incoming.draft);
+    setCreatingOrigin(incoming.origin);
+    setNotice(null);
+    setPaneOpen(true);
+  }
+  const shown = show && show.at !== seen.show ? all.find((quest) => quest.id === show.id) : undefined;
+  if (show && shown) {
+    setSeen({ ...seen, show: show.at });
+    setTab(shown.status);
+    setPicked(shown.id);
+    setPaneOpen(true);
+  }
 
   const counts = Object.fromEntries(QUEST_STATUSES.map((status) => [status, all.filter((quest) => quest.status === status).length]));
   const newStatus: QuestStatus = tab === "inprogress" ? "inprogress" : "available";
@@ -154,6 +186,7 @@ export function Quests({ campaign }: { campaign: Campaign }) {
                 people={people}
                 onSave={async (draft) => {
                   const saved = await saveQuest(campaign.id, creating ? null : selected!.id, draft);
+                  if (creating && creatingOrigin) recordQuestCreated(creatingOrigin, saved.id);
                   await refresh();
                   return saved;
                 }}
@@ -176,6 +209,8 @@ export function Quests({ campaign }: { campaign: Campaign }) {
                 onDone={(savedId) => {
                   const status = creating?.status;
                   setCreating(null);
+                  setCreatingOrigin(null);
+                  takeQuestInbox();
                   setDirty(false);
                   setNotice(null);
                   if (savedId && status) {
