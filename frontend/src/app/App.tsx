@@ -115,26 +115,26 @@ function Screen() {
         setFocus({ at: Date.now() });
       }}
       onTool={runTool}
-      replyExtra={(message, leave) => (
+      replyExtra={(message, closePanel) => (
         <DraftReply
           campaign={campaign}
           messageId={message.id}
           onShowList={(isPlayer) => {
-            leave();
+            closePanel();
             setView(isPlayer ? "players" : "npcs");
           }}
           onOpen={(id, isPlayer) => {
             if (!showCharacter(id, isPlayer)) return;
-            leave();
+            closePanel();
             setView(isPlayer ? "players" : "npcs");
           }}
           onShowQuests={() => {
-            leave();
+            closePanel();
             setView("quests");
           }}
           onOpenQuest={(id) => {
             if (!showQuest(id)) return;
-            leave();
+            closePanel();
             setView("quests");
           }}
         />
