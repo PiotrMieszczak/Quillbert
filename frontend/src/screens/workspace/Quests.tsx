@@ -22,6 +22,7 @@ import {
   type QuestDraft,
   type QuestStatus,
 } from "../../domains/quests";
+import { useRegions } from "../../domains/regions";
 import { PageTitle } from "../../ui/components";
 import styles from "./Quests.module.css";
 
@@ -32,6 +33,7 @@ export function Quests({ campaign }: { campaign: Campaign }) {
   const quests = useQuests(campaign.id);
   const npcs = useCharacters(campaign.id, { isPlayer: false });
   const party = useCharacters(campaign.id, { isPlayer: true });
+  const regions = useRegions(campaign.id);
   const [tab, setTab] = useState<QuestStatus>("inprogress");
   const [picked, setPicked] = useState<string | null>(null);
   // A new quest being written, in place of the selected one.
@@ -51,6 +53,11 @@ export function Quests({ campaign }: { campaign: Campaign }) {
   const inTab = all.filter((quest) => quest.status === tab);
   const selected = creating ? null : (inTab.find((quest) => quest.id === picked) ?? all.find((quest) => quest.id === picked && paneOpen) ?? inTab[0] ?? null);
   const people = [...(party.data ?? []), ...(npcs.data ?? [])].map(({ id, name }) => ({ id, name }));
+  // A place is named with the one it sits in, so two "Market Square"s stay apart.
+  const places = (regions.data ?? []).map((region, _, all) => {
+    const within = all.find((other) => other.id === region.parentId);
+    return { id: region.id, name: within ? `${region.name} (${within.name})` : region.name };
+  });
   const refresh = () => queryClient.invalidateQueries({ queryKey: questsKey(campaign.id) });
 
   /** Unsaved writing is never thrown away by a click elsewhere. */
@@ -184,6 +191,7 @@ export function Quests({ campaign }: { campaign: Campaign }) {
                 start={creating ?? emptyQuest()}
                 all={all}
                 people={people}
+                places={places}
                 onSave={async (draft) => {
                   const saved = await saveQuest(campaign.id, creating ? null : selected!.id, draft);
                   if (creating && creatingOrigin) recordQuestCreated(creatingOrigin, saved.id);

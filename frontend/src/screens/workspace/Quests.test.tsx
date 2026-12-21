@@ -12,6 +12,9 @@ vi.mock("../../lib/api", () => ({ apiFetch: api.apiFetch, ApiError: class extend
 vi.mock("../../domains/cast", () => ({
   useCharacters: () => ({ data: [{ id: "7", name: "Brother Cael" }] }),
 }));
+vi.mock("../../domains/regions", () => ({
+  useRegions: () => ({ data: [{ id: "4", name: "Temple of Ash", parentId: "3" }, { id: "3", name: "The Old Quarter", parentId: null }] }),
+}));
 
 const dto = (id: number, title: string, status: string, extra: object = {}) => ({
   id,

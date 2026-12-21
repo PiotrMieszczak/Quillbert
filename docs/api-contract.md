@@ -9,7 +9,7 @@ caller.
 
 | Section | Status |
 |---------|--------|
-| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Quests, MCP servers | Built |
+| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Quests, Regions, MCP servers | Built |
 | Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
 | Search (`/search`), Relationships, Sessions | Planned; retrieval runs inside the assistant turn, not as a route |
 | Settings | Planned (PR #210) |
@@ -382,7 +382,7 @@ Marker titles and descriptions are written to one campaign document per map,
 { "id": 4, "parentQuestId": 1, "title": "Bribe the archivist", "status": "inprogress",
   "summary": "Get the key copies.", "description": "The archivist keeps copies of every key.",
   "reward": "A copy of the vestry key", "notes": "The archivist is the thief.",
-  "stepsDone": 1, "stepsTotal": 3, "giverCharacterId": 7 }
+  "stepsDone": 1, "stepsTotal": 3, "giverCharacterId": 7, "regionId": 3 }
 ```
 
 Only `title` is required; `status` defaults to `available`, both counters to `0`.
@@ -390,9 +390,34 @@ Only `title` is required; `status` defaults to `available`, both counters to `0`
 (`400`). `parentQuestId` and `giverCharacterId` must exist in the campaign (`400`), and a
 quest cannot sit under itself or its own subquest (`400`). Deleting the giver clears
 `giverCharacterId`. `PATCH` changes only the fields sent and `null` clears one; `title`,
-`status`, `stepsDone` and `stepsTotal` cannot be cleared (`400`). Status transitions,
+`status`, `stepsDone` and `stepsTotal` cannot be cleared (`400`). `regionId` is where it happens
+(Regions below). Status transitions,
 including Reactivate from `failed` or `inactive` back to `inprogress`, are ordinary
 `PATCH` calls on `status`, as is +1 step on `stepsDone`. `notes` is GM-private (DEC-004).
+
+## Regions
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/campaigns/{cid}/regions` | Every place in creation order; the page builds the tree |
+| `POST` | `/campaigns/{cid}/regions` | Create, optionally with `parentRegionId` |
+| `GET` | `/campaigns/{cid}/regions/{id}` | One place |
+| `PATCH` | `/campaigns/{cid}/regions/{id}` | Update fields |
+| `DELETE` | `/campaigns/{cid}/regions/{id}` | Delete; the places inside move up to its parent |
+
+```jsonc
+{ "id": 3, "parentRegionId": 2, "name": "The Old Quarter", "kind": "district",
+  "isNotable": true, "summary": "Crooked streets around the Temple of Ash.",
+  "description": "Leaning houses of black stone.", "readAloud": "The street narrows…",
+  "notes": "The Pale Court owns half the Quarter.", "tags": ["Urban"] }
+```
+
+Only `name` is required; `kind` defaults to `site` (an unknown kind is `422`), `isNotable`
+to `false`. `parentRegionId` must exist in the campaign, and a place cannot sit inside
+itself or anything under it (`400`). `PATCH` changes only the fields sent and `null`
+clears one; `name`, `kind`, `isNotable` and `tags` cannot be cleared (`400`). Deleting a
+place clears `regionId` on its quests. `notes` is GM-private (DEC-004). A quest's
+`regionId` (Quests above) must be a place in the campaign (`400`).
 
 ## Sessions
 

@@ -44,6 +44,13 @@
 
   /* Other */
   --quest-subquest: #8b6fc4;
+  /* Region kind tiles (#250): one hue per scale of place */
+  --kind-realm: #e8b87a;
+  --kind-settlement: #7ba3d6;
+  --kind-district: #a58ad8;
+  --kind-site: #7fd4a0;
+  --kind-building: #e0a07a;
+  --kind-wilderness: #6fae7f;
 
   /* Stat block (D&D Beyond style) and GM-only notes */
   --statblock-rule: #c2503f;
@@ -147,6 +154,12 @@
   --rel-professional: #2d61a4;
   --rel-neutral: #6b645b;
   --quest-subquest: #6a4fb0;
+  --kind-realm: #94560f;
+  --kind-settlement: #2d61a4;
+  --kind-district: #6a4fb0;
+  --kind-site: #1d7444;
+  --kind-building: #a4532a;
+  --kind-wilderness: #3f7a4c;
   --statblock-rule: #a8321f;
   --statblock-label: #a8321f;
   --secret: #5b3fb0;

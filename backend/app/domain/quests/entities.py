@@ -40,6 +40,8 @@ class Quest:
     # 0 means progress is not tracked.
     steps_total: int = 0
     giver_character_id: int | None = None
+    # Where it takes place (#250).
+    region_id: int | None = None
 
 
 def clean_quest(quest: Quest) -> Quest:

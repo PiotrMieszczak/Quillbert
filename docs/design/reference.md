@@ -73,6 +73,12 @@ A `showRelationshipColors` setting collapses all of these to `--rel-neutral`.
 | Token | Dark | Light | Used for |
 |-------|------|-------|----------|
 | `--quest-subquest` | `#8B6FC4` | `#6A4FB0` | Subquest tiles |
+| `--kind-realm` | `#E8B87A` | `#94560F` | Region tile, realm |
+| `--kind-settlement` | `#7BA3D6` | `#2D61A4` | Region tile, settlement |
+| `--kind-district` | `#A58AD8` | `#6A4FB0` | Region tile, district |
+| `--kind-site` | `#7FD4A0` | `#1D7444` | Region tile, site |
+| `--kind-building` | `#E0A07A` | `#A4532A` | Region tile, building |
+| `--kind-wilderness` | `#6FAE7F` | `#3F7A4C` | Region tile, wilderness |
 | `--statblock-rule` | `#C2503F` | `#A8321F` | Stat block rules (D&D Beyond style) |
 | `--statblock-label` | `#E6806F` | `#A8321F` | Stat block field labels |
 | `--secret` | `#9B83E8` | `#5B3FB0` | GM-only notes: label and icon |

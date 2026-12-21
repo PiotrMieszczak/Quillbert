@@ -16,8 +16,9 @@ describe("quest mapping", () => {
       stepsDone: 1,
       stepsTotal: 3,
       giverCharacterId: null,
+      regionId: 5,
     });
-    expect(quest).toMatchObject({ id: "4", parentId: "1", giverId: null, summary: "", description: "Copies of every key." });
+    expect(quest).toMatchObject({ id: "4", parentId: "1", giverId: null, regionId: "5", summary: "", description: "Copies of every key." });
   });
 
   it("sends blank text as null, trims the title and keeps done within the total", () => {
@@ -29,6 +30,7 @@ describe("quest mapping", () => {
       stepsDone: 3,
       stepsTotal: 3,
       giverCharacterId: 7,
+      regionId: null,
       summary: null,
       description: null,
       reward: null,

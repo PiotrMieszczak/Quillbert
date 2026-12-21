@@ -5,6 +5,8 @@ import { QuestTile, StepMarks } from "./QuestBits";
 import styles from "./Quests.module.css";
 
 export type Person = { id: string; name: string };
+/** A place a quest can happen in (#250), named with where it sits. */
+export type Place = { id: string; name: string };
 
 type QuestPaneProps = {
   /** The saved quest, or null for a new one started from `start`. */
@@ -12,6 +14,7 @@ type QuestPaneProps = {
   start: QuestDraft;
   all: Quest[];
   people: Person[];
+  places: Place[];
   /** Saves the whole page: creates when the quest is new. Resolves to the saved quest. */
   onSave: (draft: QuestDraft) => Promise<Quest>;
   /** One change from the controls row, saved at once (status, +1 or −1 step). */
@@ -30,13 +33,13 @@ type QuestPaneProps = {
 /** One quest, open beside the log and edited in place like the NPC page. Status and steps save
  *  as soon as they change, for use at the table; the writing saves with Save changes. */
 export function QuestPane(props: QuestPaneProps) {
-  const { quest, start, all, people, onSave, onQuick, onDelete, onDone, onOpen, onAddSubquest, onDirty, onBack } = props;
+  const { quest, start, all, people, places, onSave, onQuick, onDelete, onDone, onOpen, onAddSubquest, onDirty, onBack } = props;
   const isNew = quest === null;
   const [draft, setDraftState] = useState<QuestDraft | null>(isNew ? start : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<"closed" | "open" | "confirm">("closed");
-  const ids = { title: useId(), status: useId(), summary: useId(), known: useId(), giver: useId(), parent: useId(), reward: useId(), steps: useId(), notes: useId() };
+  const ids = { title: useId(), status: useId(), summary: useId(), known: useId(), giver: useId(), where: useId(), parent: useId(), reward: useId(), steps: useId(), notes: useId() };
 
   const saved: QuestDraft | null = quest && { ...quest };
   const shown = (draft ?? saved)!;
@@ -199,6 +202,17 @@ export function QuestPane(props: QuestPaneProps) {
               {people.map((person) => (
                 <option key={person.id} value={person.id}>
                   {person.name}
+                </option>
+              ))}
+            </select>
+            <label className={styles.label} htmlFor={ids.where}>
+              Where
+            </label>
+            <select id={ids.where} className={styles.select} value={shown.regionId ?? ""} onChange={(event) => set("regionId", event.target.value || null)}>
+              <option value="">No place</option>
+              {places.map((place) => (
+                <option key={place.id} value={place.id}>
+                  {place.name}
                 </option>
               ))}
             </select>

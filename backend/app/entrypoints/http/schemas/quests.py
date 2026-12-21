@@ -20,6 +20,7 @@ class CreateQuestBody(BaseModel):
     steps_done: int = Field(0, alias="stepsDone", ge=0, le=MAX_STEPS)
     steps_total: int = Field(0, alias="stepsTotal", ge=0, le=MAX_STEPS)
     giver_character_id: int | None = Field(None, alias="giverCharacterId")
+    region_id: int | None = Field(None, alias="regionId")
 
 
 class UpdateQuestBody(BaseModel):
@@ -37,6 +38,7 @@ class UpdateQuestBody(BaseModel):
     steps_done: int | None = Field(None, alias="stepsDone", ge=0, le=MAX_STEPS)
     steps_total: int | None = Field(None, alias="stepsTotal", ge=0, le=MAX_STEPS)
     giver_character_id: int | None = Field(None, alias="giverCharacterId")
+    region_id: int | None = Field(None, alias="regionId")
 
 
 class QuestOut(BaseModel):
@@ -53,3 +55,4 @@ class QuestOut(BaseModel):
     steps_done: int = Field(alias="stepsDone")
     steps_total: int = Field(alias="stepsTotal")
     giver_character_id: int | None = Field(alias="giverCharacterId")
+    region_id: int | None = Field(alias="regionId")
