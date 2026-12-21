@@ -34,7 +34,8 @@ export type AssistantQuestDraft = {
 export function parseQuestDraft(args: unknown, sourceName: (label: string) => string | undefined): AssistantQuestDraft | { error: string } {
   if (typeof args !== "object" || args === null || Array.isArray(args)) return { error: "The draft was not a set of fields." };
   const given = args as Record<string, unknown>;
-  const { stepsDone: _done, giverId: _giver, parentId: _parent, notes: _notes, ...fields } = emptyQuest();
+  // A region is picked on the page; Quillbert drafting places is #254.
+  const { stepsDone: _done, giverId: _giver, parentId: _parent, notes: _notes, regionId: _region, ...fields } = emptyQuest();
   const drafted: AssistantQuestDraft = { quest: fields, parentTitle: "", giverName: "", sources: {} };
   for (const [key, value] of Object.entries(given)) {
     if (key === "sources") continue;
