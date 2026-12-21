@@ -172,19 +172,26 @@ resolve in both directions on read.
 
 ### Quest
 
+Built (#249). The prototype's `color`, `glyph` and `is_person_quest` are not stored:
+the tile is drawn from the status and the title, and the person mark from the giver
+(DEC-017).
+
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | int PK | |
 | `campaign_id` | text FK | |
-| `parent_quest_id` | int? FK | self-reference for subquests |
-| `title` | text | |
-| `subtitle` | text? | rendered as "Subquest of …" |
+| `parent_quest_id` | int? FK | self-reference for subquests; rendered as "Subquest of …" |
+| `title` | text | the only required field |
 | `status` | enum | `available` \| `inprogress` \| `completed` \| `failed` \| `inactive` |
-| `steps_done` | int | `cur` |
-| `steps_total` | int | `max`; `0` means untracked |
-| `color` | text | hex used by the portrait tile |
-| `glyph` | text | single character for the tile |
-| `is_person_quest` | bool | shows the person icon |
+| `summary` | text? | one line for the list |
+| `description` | text? | what the party knows |
+| `reward` | text? | |
+| `notes` | text? | GM-private (DEC-004) |
+| `steps_done` | int | `cur`; 0 to `steps_total` |
+| `steps_total` | int | `max`, 0 to 99; `0` means untracked |
+| `giver_character_id` | int? FK | who gave it; cleared when that character is deleted |
+
+Planned with later stories: `region_id` (#250), `adventure_id` (#219).
 
 ### Region
 
@@ -683,8 +690,16 @@ one-to-one: one system serves many campaigns. A Postgres enum was rejected becau
 system would need a type migration rather than a row.
 
 **DEC-004 — GM notes are private by construction.**
-`notes` on characters and factions hold spoilers ("Do not reveal before Session 15").
+`notes` on characters, factions and quests hold spoilers ("Do not reveal before Session 15").
 They are never included in assistant context unless the GM asks about them explicitly.
+
+**DEC-017 — A quest's tile is derived, and its subquests outlive it.**
+The prototype stored a colour, a glyph and a person flag per quest; nothing a GM types
+should be needed to make a row look right, so the tile takes its colour from the status,
+its letter from the title, and the person mark from `giver_character_id`. Deleting a
+quest moves its subquests up to its own parent in the same transaction, so nothing a GM
+wrote disappears with a parent; the self-FK's `SET NULL` is only a safety net. A quest
+can never sit under its own subquest (`400`).
 
 **DEC-015 — An MCP connection belongs to the GM, switched on per campaign.**
 A GM reads the same rules server in every campaign, so the connection, its URL and its

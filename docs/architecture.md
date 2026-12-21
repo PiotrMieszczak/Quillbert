@@ -88,8 +88,8 @@ Quillbert/
 │   ├── src/
 │   │   ├── app/              # router, providers, shell
 │   │   ├── screens/          # login, campaigns, workspace views
-│   │   ├── domains/          # auth, campaign, cast, maps, library, assistant
-│   │   │                     #   (quests, sessions, graph planned)
+│   │   ├── domains/          # auth, campaign, cast, maps, quests, library, assistant
+│   │   │                     #   (sessions, graph planned)
 │   │   ├── ui/               # Radix wrappers + design-token primitives
 │   │   ├── styles/           # tokens.css, reset, global
 │   │   └── lib/              # api client, hooks, utils

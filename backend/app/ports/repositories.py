@@ -9,6 +9,7 @@ from app.domain.connections import Connection
 from app.domain.documents import Chunk, Document, Shelf
 from app.domain.maps import Map, Marker, TargetType
 from app.domain.profiles import Profile
+from app.domain.quests import Quest, QuestStatus
 from app.domain.sheets import Sheet
 
 
@@ -124,6 +125,33 @@ class FactionRepo(Protocol):
 
     def list(self, campaign_id: str) -> list[Faction]:
         """The campaign's factions ordered by `Faction.sort_key`."""
+        ...
+
+
+class QuestRepo(Protocol):
+    """Every read takes the campaign id, as CharacterRepo does (DEC-005)."""
+
+    def next_quest_id(self) -> int: ...
+
+    def add(self, quest: Quest) -> None: ...
+
+    def get(self, campaign_id: str, quest_id: int) -> Quest | None: ...
+
+    def update(self, quest: Quest) -> None:
+        """Persist every field. Raises NotFound when its campaign has no such id."""
+        ...
+
+    def remove(self, campaign_id: str, quest_id: int) -> Quest | None:
+        """Delete and return the quest, or None when the campaign has none such. Its
+        subquests move up to its own parent in the same transaction (DEC-017)."""
+        ...
+
+    def list(self, campaign_id: str, status: QuestStatus | None = None) -> list[Quest]:
+        """The campaign's quests, optionally one status, in creation order (id)."""
+        ...
+
+    def clear_giver(self, campaign_id: str, character_id: int) -> None:
+        """Unset the giver on every quest a deleted character gave."""
         ...
 
 

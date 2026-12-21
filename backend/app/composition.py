@@ -31,6 +31,7 @@ from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
 from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
+from app.adapters.persistence.memory.quests import InMemoryQuestRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.embedding_space import check_embedding_space
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
@@ -44,6 +45,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlFactionRepo,
     SqlMapRepo,
     SqlProfileRepo,
+    SqlQuestRepo,
     SqlSheetRepo,
 )
 from app.adapters.secrets import FernetBox
@@ -103,6 +105,13 @@ from app.application.profiles import (
     SetAvatar,
     UpdateProfile,
 )
+from app.application.quests import (
+    CreateQuest,
+    DeleteQuest,
+    GetQuest,
+    ListQuests,
+    UpdateQuest,
+)
 from app.application.sheets import GetSheet, SaveSheet
 from app.config import Settings
 from app.entrypoints.http.app import create_http_app
@@ -124,6 +133,7 @@ from app.ports.repositories import (
     FactionRepo,
     MapRepo,
     ProfileRepo,
+    QuestRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch
@@ -162,6 +172,11 @@ class UseCases:
     get_faction: GetFaction
     update_faction: UpdateFaction
     delete_faction: DeleteFaction
+    create_quest: CreateQuest
+    list_quests: ListQuests
+    get_quest: GetQuest
+    update_quest: UpdateQuest
+    delete_quest: DeleteQuest
     atlas: Atlas
     get_sheet: GetSheet
     save_sheet: SaveSheet
@@ -284,6 +299,7 @@ def build_use_cases(
     characters: CharacterRepo | None = None,
     sheets: SheetRepo | None = None,
     factions: FactionRepo | None = None,
+    quests: QuestRepo | None = None,
     connections: ConnectionRepo | None = None,
     mcp: McpClient | None = None,
     secrets: SecretBox | None = None,
@@ -314,6 +330,9 @@ def build_use_cases(
     )
     faction_repo: FactionRepo = factions or (
         InMemoryFactionRepo() if sessions is None else SqlFactionRepo(sessions)
+    )
+    quest_repo: QuestRepo = quests or (
+        InMemoryQuestRepo() if sessions is None else SqlQuestRepo(sessions)
     )
     map_repo: MapRepo = maps or (
         InMemoryMapRepo() if sessions is None else SqlMapRepo(sessions)
@@ -360,7 +379,7 @@ def build_use_cases(
         list_characters=ListCharacters(character_repo),
         get_character=GetCharacter(character_repo),
         update_character=UpdateCharacter(character_repo, sheet_repo),
-        delete_character=DeleteCharacter(character_repo, store, map_repo),
+        delete_character=DeleteCharacter(character_repo, store, map_repo, quest_repo),
         set_character_portrait=SetCharacterPortrait(
             store, character_repo, max_bytes=MAX_IMAGE_BYTES
         ),
@@ -382,6 +401,11 @@ def build_use_cases(
         get_faction=GetFaction(faction_repo),
         update_faction=UpdateFaction(faction_repo),
         delete_faction=DeleteFaction(faction_repo, map_repo),
+        create_quest=CreateQuest(quest_repo, character_repo),
+        list_quests=ListQuests(quest_repo),
+        get_quest=GetQuest(quest_repo),
+        update_quest=UpdateQuest(quest_repo, character_repo),
+        delete_quest=DeleteQuest(quest_repo),
         atlas=Atlas(
             map_repo,
             store,
@@ -479,6 +503,11 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_faction = cases.get_faction
     app.state.update_faction = cases.update_faction
     app.state.delete_faction = cases.delete_faction
+    app.state.create_quest = cases.create_quest
+    app.state.list_quests = cases.list_quests
+    app.state.get_quest = cases.get_quest
+    app.state.update_quest = cases.update_quest
+    app.state.delete_quest = cases.delete_quest
     app.state.get_profile = cases.get_profile
     app.state.update_profile = cases.update_profile
     app.state.set_avatar = cases.set_avatar
