@@ -8,10 +8,11 @@ import { RegionDraftCard } from "./RegionDraftCard";
 
 const saveRegion = vi.fn();
 let regions: Region[] = [];
+let pending = false;
 vi.mock("../../api/regions", () => ({
   regionsKey: (campaignId: string) => ["regions", campaignId],
   saveRegion: (...args: unknown[]) => saveRegion(...args),
-  useRegions: () => ({ data: regions }),
+  useRegions: () => (pending ? { data: undefined, isPending: true } : { data: regions, isPending: false }),
 }));
 
 afterEach(cleanup);
@@ -34,6 +35,27 @@ describe("RegionDraftCard", () => {
     useRegionInbox.setState({ chat: {}, created: {}, incoming: null, show: null, unsaved: false });
     saveRegion.mockReset();
     regions = [kessel];
+    pending = false;
+  });
+
+  it("waits for the places to load before matching the parent or creating", () => {
+    pending = true;
+    show({ name: "The Gilded Flagon", parentName: "Port Kessel" });
+    expect(screen.queryByText(/No place in your campaign/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Create The Gilded Flagon" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("says why Open does nothing while the Regions page has unsaved writing", () => {
+    const onOpen = vi.fn();
+    useRegionInbox.setState({ created: { "57/call_1": "4" }, unsaved: true });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RegionDraftCard campaignId="c1" origin="57/call_1" onShowRegions={() => {}} onOpen={onOpen} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Open Port Kessel" }));
+    expect(screen.getByRole("alert").textContent).toMatch(/Save or discard/);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   it("shows every filled field with its source or an idea mark", () => {

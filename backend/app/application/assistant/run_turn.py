@@ -349,14 +349,16 @@ class RunAssistantTurn:
         (DEC-004)."""
         if self._regions is None:
             return []
-        regions = self._regions.list(campaign_id)[:_CAST_LIMIT]
+        regions = self._regions.list(campaign_id)
+        # Every place names its parent, even one past the list's cap. Names are at
+        # most 120 characters, so a line is never cut: the model copies it exactly.
         names = {region.id: region.name for region in regions}
         lines = []
-        for region in regions:
+        for region in regions[:_CAST_LIMIT]:
             line = f"{region.name}, {RegionKind(region.kind).value}"
             if region.parent_region_id in names:
                 line += f", in {names[region.parent_region_id]}"
-            lines.append(line[:200])
+            lines.append(line)
         return lines
 
     @staticmethod

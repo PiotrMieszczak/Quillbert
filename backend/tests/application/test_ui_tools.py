@@ -390,6 +390,33 @@ def test_existing_places_reach_the_model_with_where_they_sit(
     assert "Existing places" not in ask([])
 
 
+def test_long_place_names_reach_the_model_whole(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    # A draft copies the parent's name exactly, so no line may be cut.
+    realm = use_cases.create_region.execute(
+        campaign_id="ashfall", name="R" * 120, kind="realm"
+    )
+    use_cases.create_region.execute(
+        campaign_id="ashfall", name="S" * 120, kind="site", parent_region_id=realm.id
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Add a place",
+            tools=[REGION],
+        )
+    )
+    assert (
+        f"- {'S' * 120}, site, in {'R' * 120}"
+        in fake_llm.calls[-1].messages[-1]["content"]
+    )
+
+
 def test_the_region_schema_follows_the_region_page() -> None:
     (schema,) = schemas([REGION], None)
     properties = schema["function"]["parameters"]["properties"]

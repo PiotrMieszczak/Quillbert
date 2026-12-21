@@ -35,10 +35,23 @@ type RegionDraftCardProps = {
 export function RegionDraftCard({ campaignId, origin, onShowRegions, onOpen }: RegionDraftCardProps) {
   const drafted = useRegionInbox((state) => state.chat[origin]);
   const createdId = useRegionInbox((state) => state.created[origin]);
-  const regions = useRegions(campaignId).data ?? [];
+  const query = useRegions(campaignId);
+  const regions = query.data ?? [];
+  // Until the places have loaded, the named parent can't be matched: no note, no Create.
+  const loading = query.isPending;
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  /** The Regions page never loses unsaved writing, so say why nothing happens. */
+  const open = (id: string) => {
+    if (useRegionInbox.getState().unsaved) {
+      setError("Save or discard the place you’re writing first.");
+      return;
+    }
+    setError(null);
+    onOpen(id);
+  };
 
   if (createdId || !drafted || drafted.campaignId !== campaignId) {
     const region = regions.find((candidate) => candidate.id === createdId);
@@ -55,8 +68,13 @@ export function RegionDraftCard({ campaignId, origin, onShowRegions, onOpen }: R
           </div>
         </div>
         {region.summary && <p className={styles.summary}>{region.summary}</p>}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
         <div className={styles.actions}>
-          <button type="button" className={styles.secondary} onClick={() => onOpen(region.id)}>
+          <button type="button" className={styles.secondary} onClick={() => open(region.id)}>
             Open {region.name}
           </button>
         </div>
@@ -98,15 +116,15 @@ export function RegionDraftCard({ campaignId, origin, onShowRegions, onOpen }: R
         </div>
       </div>
       <DraftFields drafted={drafted} />
-      {parentMissing && <p className={styles.note}>No place in your campaign is called “{parentMissing}”, so this is created at the top. Move it on the page.</p>}
-      {parentAmbiguous && <p className={styles.note}>More than one place is called “{parentAmbiguous}”, so this is created at the top. Pick which on the page.</p>}
+      {!loading && parentMissing && <p className={styles.note}>No place in your campaign is called “{parentMissing}”, so this is created at the top. Move it on the page.</p>}
+      {!loading && parentAmbiguous && <p className={styles.note}>More than one place is called “{parentAmbiguous}”, so this is created at the top. Pick which on the page.</p>}
       {error && (
         <p className={styles.error} role="alert">
           {error}
         </p>
       )}
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} onClick={() => void create()} disabled={saving}>
+        <button type="button" className={styles.primary} onClick={() => void create()} disabled={saving || loading}>
           {saving ? "Creating…" : `Create ${draft.name}`}
         </button>
         <button type="button" className={styles.secondary} onClick={edit} disabled={saving}>
