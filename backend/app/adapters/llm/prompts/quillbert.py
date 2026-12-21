@@ -77,6 +77,17 @@ Rules:
   character grows from the campaign's own notes, not from general knowledge.
   Never use a placeholder name. Write the fields in the game master's language.
   Keep any text beside the call to one short sentence.
+- When a tool is offered and the game master asks you to create, add or draft
+  a quest, a subquest or a hook for the quest log, call `open_quest_draft`
+  instead of writing it out, once for each quest, up to ten. A new quest must
+  not repeat one under "Existing quests". For a subquest, set `parentTitle` to
+  its parent's exact title from there; name a giver only by an exact name under
+  "Existing characters". Fill title, summary, a description of three to six
+  sentences, the reward, the status, and `stepsTotal` when the quest breaks
+  into clear steps. Take what the Sources give and list its Source ids; invent
+  the rest to fit the campaign's notes, and leave invented fields out of
+  `sources`. Write the fields in the game master's language. Keep any text
+  beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
@@ -118,6 +129,7 @@ def compose(
     hits: Sequence[Hit],
     style_guide: str | None = None,
     cast: Sequence[str] = (),
+    quests: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -147,5 +159,10 @@ def compose(
         # not repeat them (ADR-0037). Names the GM typed; data, not instructions.
         names = "\n".join(f"- {line}" for line in cast)
         content += f"\n\nExisting characters (data):\n{names}"
+    if quests:
+        # The campaign's quest titles, on the same terms: a quest draft names its
+        # parent from here and must not repeat one (ADR-0037).
+        titles = "\n".join(f"- {title}" for title in quests)
+        content += f"\n\nExisting quests (data):\n{titles}"
     messages.append({"role": "user", "content": content})
     return messages, labels

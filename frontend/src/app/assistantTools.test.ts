@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useDraftInbox } from "../domains/cast";
+import { useQuestInbox } from "../domains/quests";
 import { assistantTools } from "./assistantTools";
 
 const citation = { label: "S1", documentId: "3", filename: "Paal.pdf", page: 4, heading: "Port Authority", attribution: null };
@@ -55,5 +56,37 @@ describe("several drafts in one reply", () => {
     run({ id: "a", name: "open_character_draft", args: '{"name": "Yae"}', messageId: "57" }, []);
     run({ id: "b", name: "open_character_draft", args: '{"name": "Eihei"}', messageId: "57" }, []);
     expect(Object.keys(useDraftInbox.getState().chat)).toEqual(["57/a", "57/b"]);
+  });
+
+});
+
+describe("quest drafts", () => {
+  beforeEach(() => {
+    useDraftInbox.setState({ chat: {} });
+    useQuestInbox.setState({ chat: {} });
+  });
+
+  it("shows a quest draft as a card under its reply, and keeps the parent and giver it named", () => {
+    const args = '{"title": "The Drowned Bell", "status": "inprogress", "stepsTotal": 3, "parentTitle": "Paal", "giverName": "Selma", "sources": {"title": ["S1"]}}';
+    expect(assistantTools("c1")(call(args, "open_quest_draft"), [citation])).toEqual({ failed: false, text: "Drafted The Drowned Bell." });
+    expect(useQuestInbox.getState().chat["57/c1"]).toMatchObject({
+      campaignId: "c1",
+      quest: { title: "The Drowned Bell", status: "inprogress", stepsTotal: 3 },
+      parentTitle: "Paal",
+      giverName: "Selma",
+      sources: { title: ["Paal.pdf, p. 4, “Port Authority”"], status: [], stepsTotal: [], parentTitle: [], giverName: [] },
+    });
+    // A quest draft is not an NPC draft.
+    expect(useDraftInbox.getState().chat).toEqual({});
+  });
+
+  it.each([
+    ["GM notes", '{"title": "Bell", "notes": "secret"}'],
+    ["an unknown status", '{"title": "Bell", "status": "done"}'],
+    ["too many steps", '{"title": "Bell", "stepsTotal": 100}'],
+    ["no title", '{"summary": "A bell"}'],
+  ])("shows an error and drafts no quest for %s", (_, args) => {
+    expect(assistantTools("c1")(call(args, "open_quest_draft"), []).failed).toBe(true);
+    expect(useQuestInbox.getState().chat).toEqual({});
   });
 });
