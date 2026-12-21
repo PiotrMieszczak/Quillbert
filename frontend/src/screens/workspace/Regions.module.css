@@ -1,0 +1,201 @@
+.view {
+  max-width: 1180px;
+  animation: global(rise) 0.3s var(--ease);
+}
+
+.hub {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.treeCol {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100vh - var(--header-height) - 40px);
+  padding-right: 12px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border-default);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.treeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.treeEmpty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.pageCol {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.crumbBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 28px;
+}
+
+.allPlaces {
+  display: none;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.crumbs li + li::before {
+  content: "›";
+  margin-right: 6px;
+  color: var(--text-faint);
+}
+
+.crumb {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: underline dotted var(--border-hover);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.crumb:hover {
+  color: var(--text-primary);
+}
+
+.crumbHere {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.add {
+  flex: none;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--accent);
+  color: var(--surface-app);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add:focus-visible,
+.allPlaces:focus-visible,
+.crumb:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.notice {
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px;
+  border: 1px dashed var(--border-emphasis);
+  border-radius: var(--radius-tile);
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.empty p {
+  max-width: 60ch;
+  margin: 0;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.loadError {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--rel-enemy);
+  font-size: 13px;
+}
+
+.retry {
+  padding: 6px 12px;
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+/* A phone shows the page, or the tree, never both. */
+@media (max-width: 900px) {
+  .hub {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .treeCol {
+    display: none;
+    position: static;
+    max-height: none;
+    padding-right: 0;
+    border-right: 0;
+  }
+
+  .treeShown .treeCol {
+    display: flex;
+  }
+
+  .treeShown .pageCol {
+    display: none;
+  }
+
+  .allPlaces {
+    display: inline-flex;
+  }
+}

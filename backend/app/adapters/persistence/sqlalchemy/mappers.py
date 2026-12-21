@@ -12,6 +12,7 @@ from app.adapters.persistence.sqlalchemy.tables import (
     McpServerRow,
     MessageRow,
     QuestRow,
+    RegionRow,
 )
 from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
 from app.domain.campaigns import Campaign, System
@@ -19,6 +20,7 @@ from app.domain.cast import Character, Faction, PlayerProfile, Relationship
 from app.domain.connections import Connection
 from app.domain.documents import Document, DocumentKind, DocumentSource, DocumentStatus
 from app.domain.quests import Quest, QuestStatus
+from app.domain.regions import Region, RegionKind
 
 
 def message_to_row(message: Message) -> MessageRow:
@@ -268,6 +270,28 @@ def quest_from_row(row: QuestRow) -> Quest:
         steps_done=row.steps_done,
         steps_total=row.steps_total,
         giver_character_id=row.giver_character_id,
+        region_id=row.region_id,
+    )
+
+
+def region_to_row(region: Region) -> RegionRow:
+    fields = dataclasses.asdict(region)
+    return RegionRow(**fields | {"kind": region.kind.value, "tags": list(region.tags)})
+
+
+def region_from_row(row: RegionRow) -> Region:
+    return Region(
+        id=row.id,
+        campaign_id=row.campaign_id,
+        name=row.name,
+        kind=RegionKind(row.kind),
+        parent_region_id=row.parent_region_id,
+        is_notable=row.is_notable,
+        summary=row.summary,
+        description=row.description,
+        read_aloud=row.read_aloud,
+        notes=row.notes,
+        tags=tuple(row.tags),
     )
 
 

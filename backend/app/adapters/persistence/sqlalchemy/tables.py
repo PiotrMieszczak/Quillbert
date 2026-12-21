@@ -5,6 +5,7 @@ from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -130,6 +131,39 @@ class QuestRow(Base):
     giver_character_id: Mapped[int | None] = mapped_column(
         ForeignKey("character.id", ondelete="SET NULL"), index=True
     )
+    region_id: Mapped[int | None] = mapped_column(
+        ForeignKey("region.id", ondelete="SET NULL"), index=True
+    )
+
+
+class RegionRow(Base):
+    """A place in a campaign, at any scale. See docs/data-model.md `region`."""
+
+    __tablename__ = "region"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('realm', 'settlement', 'district', 'site', 'building', "
+            "'wilderness')",
+            name="kind",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), index=True
+    )
+    # Safety net only: the repo moves places up before a delete (DEC-006).
+    parent_region_id: Mapped[int | None] = mapped_column(
+        ForeignKey("region.id", ondelete="SET NULL"), index=True
+    )
+    name: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    is_notable: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    summary: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    read_aloud: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
 
 
 class SheetTemplateRow(Base):

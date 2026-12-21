@@ -38,6 +38,7 @@ def test_a_quest_needs_only_a_title(gm: TestClient, url: str) -> None:  # noqa: 
         "stepsDone": 0,
         "stepsTotal": 0,
         "giverCharacterId": None,
+        "regionId": None,
     }
     assert gm.get(f"{url}/{created['id']}").json() == created
 

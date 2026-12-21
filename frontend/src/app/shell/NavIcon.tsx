@@ -36,6 +36,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M7 9l1.6 1.6L12 7" />
     </g>
   ),
+  regions: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 18s-5-4.6-5-9.2a5 5 0 0 1 10 0C15 13.4 10 18 10 18z" />
+      <circle cx={10} cy={8.8} r={1.8} />
+    </g>
+  ),
   documents: (
     <g strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 3h6l4 4v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />

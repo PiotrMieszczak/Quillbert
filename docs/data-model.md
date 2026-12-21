@@ -190,14 +190,15 @@ the tile is drawn from the status and the title, and the person mark from the gi
 | `steps_done` | int | `cur`; 0 to `steps_total` |
 | `steps_total` | int | `max`, 0 to 99; `0` means untracked |
 | `giver_character_id` | int? FK | who gave it; cleared when that character is deleted |
+| `region_id` | int? FK | where it happens (#250); cleared when that region is deleted |
 
-Planned with later stories: `region_id` (#250), `adventure_id` (#219).
+Planned with a later story: `adventure_id` (#219).
 
 ### Region
 
 Places. A region contains other regions, so "the Old Quarter" holds "Market Row" holds
 "The Gilded Flagon" — one entity type at every scale rather than separate Region and
-Location tables.
+Location tables. Built in #250 (migration 0024); `image_path` is deferred.
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -205,23 +206,27 @@ Location tables.
 | `campaign_id` | text FK | |
 | `parent_region_id` | int? FK | self-reference; null for top level |
 | `name` | text | "The Old Quarter", "The Gilded Flagon" |
-| `kind` | enum | `realm` \| `settlement` \| `district` \| `site` \| `building` \| `wilderness` |
+| `kind` | enum | `realm` \| `settlement` \| `district` \| `site` \| `building` \| `wilderness`; default `site` |
 | `is_notable` | bool | **Surfaces it on the parent's page** — see below |
 | `summary` | text? | One line, for lists and hover cards |
 | `description` | text? | What the party sees on arriving |
 | `read_aloud` | text? | Boxed text to read at the table |
 | `notes` | text? | GM-private: secrets, what is really going on |
-| `image_path` | text? | |
+| `image_path` | text? | deferred |
 | `tags` | json | `["Urban","Dangerous"]` |
 
 **`is_notable` is a separate axis from hierarchy, deliberately.** The tavern where the party
 always meets matters more than a street named once, regardless of how deep it nests. A
-region's page shows its notable children as a short list a GM can reach in one click
-mid-session; everything else stays in the tree. Without this, "easy to find" degrades into
+region's page shows the notable places anywhere under it as a short strip a GM can reach
+in one click mid-session, each deeper one labelled with the place it sits in (Piotr,
+2026-12-21); everything else stays in the tree. Without this, "easy to find" degrades into
 "navigable if you remember where you put it".
 
-Regions link to characters (`character.region_id`, replacing the free-text `location`) and
-participate in `relationship` edges, so a faction can control a district and the graph shows
+A region cannot sit inside itself or anything under it. Deleting a region moves the places
+inside it up to its parent, as subquests move up (DEC-017), and clears `quest.region_id`.
+
+Planned: regions link to characters (`character.region_id`, replacing the free-text
+`location`) and participate in `relationship` edges, so a faction can control a district and the graph shows
 it.
 
 ### Map and Map marker

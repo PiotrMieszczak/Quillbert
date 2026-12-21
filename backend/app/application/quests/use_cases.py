@@ -6,7 +6,7 @@ from typing import Any
 
 from app.domain.quests import Quest, QuestStatus, clean_quest
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.repositories import CharacterRepo, QuestRepo
+from app.ports.repositories import CharacterRepo, QuestRepo, RegionRepo
 
 # Fields a quest always has: sending null for one is an error, not a clear.
 REQUIRED = {"title", "status", "steps_done", "steps_total"}
@@ -17,17 +17,29 @@ EDITABLE = REQUIRED | {
     "reward",
     "notes",
     "giver_character_id",
+    "region_id",
 }
 
 
 class _Links:
     """Checks a quest's parent and giver against its own campaign."""
 
-    def __init__(self, quests: QuestRepo, characters: CharacterRepo) -> None:
+    def __init__(
+        self,
+        quests: QuestRepo,
+        characters: CharacterRepo,
+        regions: RegionRepo | None = None,
+    ) -> None:
         self._quests = quests
         self._characters = characters
+        self._regions = regions
 
     def check(self, quest: Quest) -> None:
+        if quest.region_id is not None and (
+            self._regions is None
+            or self._regions.get(quest.campaign_id, quest.region_id) is None
+        ):
+            raise ValidationFailed("the quest's region is not in this campaign")
         if quest.giver_character_id is not None and (
             self._characters.get(quest.campaign_id, quest.giver_character_id) is None
         ):
@@ -48,9 +60,14 @@ class _Links:
 
 
 class CreateQuest:
-    def __init__(self, repo: QuestRepo, characters: CharacterRepo) -> None:
+    def __init__(
+        self,
+        repo: QuestRepo,
+        characters: CharacterRepo,
+        regions: RegionRepo | None = None,
+    ) -> None:
         self._repo = repo
-        self._links = _Links(repo, characters)
+        self._links = _Links(repo, characters, regions)
 
     def execute(self, *, campaign_id: str, title: str, **fields: Any) -> Quest:
         quest = clean_quest(Quest(id=0, campaign_id=campaign_id, title=title, **fields))
@@ -86,9 +103,14 @@ class UpdateQuest:
     """Changes only the fields given; a field given as None is cleared. Status
     transitions, Reactivate included, are ordinary changes of `status`."""
 
-    def __init__(self, repo: QuestRepo, characters: CharacterRepo) -> None:
+    def __init__(
+        self,
+        repo: QuestRepo,
+        characters: CharacterRepo,
+        regions: RegionRepo | None = None,
+    ) -> None:
         self._repo = repo
-        self._links = _Links(repo, characters)
+        self._links = _Links(repo, characters, regions)
 
     def execute(
         self, *, campaign_id: str, quest_id: int, changes: dict[str, Any]

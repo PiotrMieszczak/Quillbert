@@ -35,6 +35,8 @@ export type Quest = {
   /** 0 means progress is not tracked. */
   stepsTotal: number;
   giverId: string | null;
+  /** Where it happens (#250). */
+  regionId: string | null;
 };
 
 export type QuestDraft = Omit<Quest, "id">;
@@ -52,6 +54,7 @@ export const emptyQuest = (status: QuestStatus = "available", parentId: string |
   stepsDone: 0,
   stepsTotal: 0,
   giverId: null,
+  regionId: null,
 });
 
 /** The tile's letter: the title's first, past a leading "The". */

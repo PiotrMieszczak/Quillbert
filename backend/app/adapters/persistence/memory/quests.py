@@ -53,3 +53,8 @@ class InMemoryQuestRepo:
                 and quest.giver_character_id == character_id
             ):
                 quest.giver_character_id = None
+
+    def clear_region(self, campaign_id: str, region_id: int) -> None:
+        for quest in self._quests.values():
+            if quest.campaign_id == campaign_id and quest.region_id == region_id:
+                quest.region_id = None

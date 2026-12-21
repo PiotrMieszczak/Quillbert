@@ -32,6 +32,7 @@ from app.adapters.persistence.memory.factions import InMemoryFactionRepo
 from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
 from app.adapters.persistence.memory.quests import InMemoryQuestRepo
+from app.adapters.persistence.memory.regions import InMemoryRegionRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.embedding_space import check_embedding_space
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
@@ -46,6 +47,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlMapRepo,
     SqlProfileRepo,
     SqlQuestRepo,
+    SqlRegionRepo,
     SqlSheetRepo,
 )
 from app.adapters.secrets import FernetBox
@@ -112,6 +114,13 @@ from app.application.quests import (
     ListQuests,
     UpdateQuest,
 )
+from app.application.regions import (
+    CreateRegion,
+    DeleteRegion,
+    GetRegion,
+    ListRegions,
+    UpdateRegion,
+)
 from app.application.sheets import GetSheet, SaveSheet
 from app.config import Settings
 from app.entrypoints.http.app import create_http_app
@@ -134,6 +143,7 @@ from app.ports.repositories import (
     MapRepo,
     ProfileRepo,
     QuestRepo,
+    RegionRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch
@@ -177,6 +187,11 @@ class UseCases:
     get_quest: GetQuest
     update_quest: UpdateQuest
     delete_quest: DeleteQuest
+    create_region: CreateRegion
+    list_regions: ListRegions
+    get_region: GetRegion
+    update_region: UpdateRegion
+    delete_region: DeleteRegion
     atlas: Atlas
     get_sheet: GetSheet
     save_sheet: SaveSheet
@@ -300,6 +315,7 @@ def build_use_cases(
     sheets: SheetRepo | None = None,
     factions: FactionRepo | None = None,
     quests: QuestRepo | None = None,
+    regions: RegionRepo | None = None,
     connections: ConnectionRepo | None = None,
     mcp: McpClient | None = None,
     secrets: SecretBox | None = None,
@@ -333,6 +349,9 @@ def build_use_cases(
     )
     quest_repo: QuestRepo = quests or (
         InMemoryQuestRepo() if sessions is None else SqlQuestRepo(sessions)
+    )
+    region_repo: RegionRepo = regions or (
+        InMemoryRegionRepo() if sessions is None else SqlRegionRepo(sessions)
     )
     map_repo: MapRepo = maps or (
         InMemoryMapRepo() if sessions is None else SqlMapRepo(sessions)
@@ -401,11 +420,16 @@ def build_use_cases(
         get_faction=GetFaction(faction_repo),
         update_faction=UpdateFaction(faction_repo),
         delete_faction=DeleteFaction(faction_repo, map_repo),
-        create_quest=CreateQuest(quest_repo, character_repo),
+        create_quest=CreateQuest(quest_repo, character_repo, region_repo),
         list_quests=ListQuests(quest_repo),
         get_quest=GetQuest(quest_repo),
-        update_quest=UpdateQuest(quest_repo, character_repo),
+        update_quest=UpdateQuest(quest_repo, character_repo, region_repo),
         delete_quest=DeleteQuest(quest_repo),
+        create_region=CreateRegion(region_repo),
+        list_regions=ListRegions(region_repo),
+        get_region=GetRegion(region_repo),
+        update_region=UpdateRegion(region_repo),
+        delete_region=DeleteRegion(region_repo, quest_repo),
         atlas=Atlas(
             map_repo,
             store,
@@ -508,6 +532,11 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_quest = cases.get_quest
     app.state.update_quest = cases.update_quest
     app.state.delete_quest = cases.delete_quest
+    app.state.create_region = cases.create_region
+    app.state.list_regions = cases.list_regions
+    app.state.get_region = cases.get_region
+    app.state.update_region = cases.update_region
+    app.state.delete_region = cases.delete_region
     app.state.get_profile = cases.get_profile
     app.state.update_profile = cases.update_profile
     app.state.set_avatar = cases.set_avatar

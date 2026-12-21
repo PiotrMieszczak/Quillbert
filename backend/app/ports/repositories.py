@@ -10,6 +10,7 @@ from app.domain.documents import Chunk, Document, Shelf
 from app.domain.maps import Map, Marker, TargetType
 from app.domain.profiles import Profile
 from app.domain.quests import Quest, QuestStatus
+from app.domain.regions import Region
 from app.domain.sheets import Sheet
 
 
@@ -152,6 +153,33 @@ class QuestRepo(Protocol):
 
     def clear_giver(self, campaign_id: str, character_id: int) -> None:
         """Unset the giver on every quest a deleted character gave."""
+        ...
+
+    def clear_region(self, campaign_id: str, region_id: int) -> None:
+        """Unset the region on every quest set in a deleted region."""
+        ...
+
+
+class RegionRepo(Protocol):
+    """Every read takes the campaign id, as CharacterRepo does (DEC-005)."""
+
+    def next_region_id(self) -> int: ...
+
+    def add(self, region: Region) -> None: ...
+
+    def get(self, campaign_id: str, region_id: int) -> Region | None: ...
+
+    def update(self, region: Region) -> None:
+        """Persist every field. Raises NotFound when its campaign has no such id."""
+        ...
+
+    def remove(self, campaign_id: str, region_id: int) -> Region | None:
+        """Delete and return the region, or None when the campaign has none such. Its
+        places move up to its own parent in the same transaction (DEC-006)."""
+        ...
+
+    def list(self, campaign_id: str) -> list[Region]:
+        """The campaign's regions in creation order (id)."""
         ...
 
 

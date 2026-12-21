@@ -73,3 +73,14 @@ class SqlQuestRepo:
                 )
                 .values(giver_character_id=None)
             )
+
+    def clear_region(self, campaign_id: str, region_id: int) -> None:
+        with self._sessions.begin() as session:
+            session.execute(
+                update(QuestRow)
+                .where(
+                    QuestRow.campaign_id == campaign_id,
+                    QuestRow.region_id == region_id,
+                )
+                .values(region_id=None)
+            )

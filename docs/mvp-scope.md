@@ -27,7 +27,8 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts shown as a card in the chat through an AG-UI tool, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, `propose_memory`, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
 | NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
-| Regions and Adventures | Planned | #215, #219 |
+| Regions | Built | #250 (under #215) |
+| Adventures | Planned | #219 |
 | Quests | Built | #249 (under #215) |
 | Sessions | Planned | #212 |
 | Knowledge Graph | Planned | Not in the MVP focus below |
