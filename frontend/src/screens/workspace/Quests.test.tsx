@@ -85,4 +85,26 @@ describe("Quest Log", () => {
     expect(screen.getByRole("status").textContent).toBe("Save or discard the open quest first.");
     expect((within(pane).getByLabelText("Reward") as HTMLInputElement).value).toBe("200 gp");
   });
+
+  it("won't step the open quest from the list over its unsaved writing", async () => {
+    show();
+    const pane = await screen.findByRole("region", { name: "The Ledger of Ash" });
+    fireEvent.change(within(pane).getByLabelText("Reward"), { target: { value: "200 gp" } });
+    fireEvent.click(within(screen.getByRole("list", { name: "Quests" })).getByRole("button", { name: "Add a step to The Ledger of Ash" }));
+    expect(screen.getByRole("status").textContent).toMatch(/Save or discard the open quest first/);
+    expect(api.apiFetch).not.toHaveBeenCalledWith("/campaigns/c1/quests/1", expect.objectContaining({ method: "PATCH" }));
+  });
+
+  it("keeps the steps done while the total is retyped, and trims them on blur", async () => {
+    show();
+    const pane = await screen.findByRole("region", { name: "The Ledger of Ash" });
+    const total = within(pane).getByLabelText("Steps");
+    fireEvent.change(total, { target: { value: "1" } });
+    fireEvent.change(total, { target: { value: "15" } });
+    fireEvent.blur(total);
+    expect(within(pane).getAllByRole("img", { name: "2 of 15 steps" }).length).toBeGreaterThan(0);
+    fireEvent.change(total, { target: { value: "1" } });
+    fireEvent.blur(total);
+    expect(within(pane).getAllByRole("img", { name: "1 of 1 steps" }).length).toBeGreaterThan(0);
+  });
 });

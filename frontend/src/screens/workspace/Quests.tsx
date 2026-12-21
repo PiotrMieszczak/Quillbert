@@ -67,6 +67,11 @@ export function Quests({ campaign }: { campaign: Campaign }) {
       setPaneOpen(true);
     });
   const step = async (quest: Quest) => {
+    // The open quest's unsaved writing would send the old count back on Save.
+    if (dirty && selected?.id === quest.id) {
+      setNotice("Save or discard the open quest first, or use its own +1 step.");
+      return;
+    }
     setBusyId(quest.id);
     setListError(null);
     try {

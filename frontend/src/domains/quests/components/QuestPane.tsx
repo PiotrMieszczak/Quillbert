@@ -230,7 +230,11 @@ export function QuestPane(props: QuestPaneProps) {
               value={shown.stepsTotal}
               onChange={(event) => {
                 const total = Math.max(0, Math.min(MAX_STEPS, Math.trunc(Number(event.target.value) || 0)));
-                setDraft({ ...shown, stepsTotal: total, stepsDone: Math.min(shown.stepsDone, total) });
+                // Clamped on blur, not per keystroke: typing "15" passes through "1".
+                setDraft({ ...shown, stepsTotal: total });
+              }}
+              onBlur={() => {
+                if (shown.stepsDone > shown.stepsTotal) setDraft({ ...shown, stepsDone: shown.stepsTotal });
               }}
             />
           </div>
