@@ -170,7 +170,7 @@ expands to 232px over the page on hover or keyboard focus. `--surface-raised`,
 
 A brand block heads the rail: the quill mark in a 42px tile, then the **Quillbert** wordmark,
 divided from the items by a `--border-subtle` rule. Items, in order: Overview, NPCs, Players,
-Factions, Quest Log, Regions, Documents, Maps, Knowledge Graph, Sessions, each a 40px row with an 18px
+Factions, Regions, Quest Log, Documents, Maps, Knowledge Graph, Sessions, each a 40px row with an 18px
 stroke icon (`frontend/src/app/shell/NavIcon.tsx`). The active item sits on
 `--surface-elevated` with a `--text-primary` 600 label and a gold icon, and carries
 `aria-current="page"`; hover fills `--surface-subtle` and turns the icon gold. No edge bar,
