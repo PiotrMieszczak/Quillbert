@@ -131,6 +131,7 @@ What each rule is for:
 | Call the draft tool, not prose | A character printed in chat that the GM must copy into the form by hand (ADR-0037) |
 | Don't repeat "Existing characters" | A new NPC that copies one already in the cast; the turn lists the campaign's names and roles (not notes) when the draft tool is offered |
 | Ask first for a new character; fill every field | Half-empty drafts and placeholder names; invented fields stay out of `sources`, so they show as ideas (ADR-0026) |
+| Call the quest draft tool; name a parent or giver only from the lists | A quest written out in prose, or a subquest whose parent the browser cannot match; an unmatched name is reported on the card, never guessed |
 
 **Length lives in the prompt, not in a mode or a parameter.** ADR-0026 rejects modes, so
 there is no terse or caveman mode; the GM steers length with the style guide or by asking
@@ -192,11 +193,14 @@ not a string from the page.
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
-property follows the campaign system's sheet (data, not prompt text; not in the version). One tool is built:
-`open_character_draft` (ADR-0037), schema in `prompts/tools.py`. It is a UI tool: the
-browser names it in the run input, the server offers its own schema, and the browser runs
-the call by showing a draft card under the reply. The schema is hashed into the
-prompt version. `propose_memory` is planned with #91:
+property follows the campaign system's sheet (data, not prompt text; not in the version). Two tools are built,
+`open_character_draft` and `open_quest_draft` (ADR-0037), schemas in `prompts/tools.py`.
+They are UI tools: the browser names them in the run input, the server offers its own
+schemas, and the browser runs a call by showing a draft card under the reply. The schemas
+are hashed into the prompt version. When a tool is offered, the last user message also
+lists the campaign's characters ("Existing characters") and quest titles ("Existing
+quests"), never GM notes: a draft must not repeat them, and a quest draft names its parent
+and giver from them by exact name, which the browser matches to a record. `propose_memory` is planned with #91:
 
 ```jsonc
 { "type": "function", "function": {

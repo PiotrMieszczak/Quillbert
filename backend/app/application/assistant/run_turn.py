@@ -9,6 +9,7 @@ from uuid import uuid4
 from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.tools import (
     OPEN_CHARACTER_DRAFT,
+    OPEN_QUEST_DRAFT,
     draft_name,
     fit_draft,
     offered,
@@ -35,6 +36,7 @@ from app.ports.repositories import (
     CharacterRepo,
     ConversationRepo,
     ProfileRepo,
+    QuestRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch, Hit
@@ -43,10 +45,15 @@ logger = logging.getLogger(__name__)
 
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
-# Characters one reply may draft, one card each (ADR-0037 decision 4).
+# Drafts one reply may make, characters and quests, one card each (ADR-0037 dec. 4).
 MAX_DRAFTS = 10
-# Existing characters named to the model when it may draft one.
+# Existing characters, and quests, named to the model when it may draft one.
 _CAST_LIMIT = 200
+# What the chip calls a draft whose name or title is unreadable.
+_UNNAMED = {
+    OPEN_CHARACTER_DRAFT: ("name", "an NPC"),
+    OPEN_QUEST_DRAFT: ("title", "a quest"),
+}
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
 _RRF_K = 60
 
@@ -87,6 +94,7 @@ class RunAssistantTurn:
         profiles: ProfileRepo | None = None,
         sheets: SheetRepo | None = None,
         characters: CharacterRepo | None = None,
+        quests: QuestRepo | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -99,6 +107,7 @@ class RunAssistantTurn:
         self._profiles = profiles
         self._sheets = sheets
         self._characters = characters
+        self._quests = quests
 
     def execute(
         self,
@@ -228,6 +237,7 @@ class RunAssistantTurn:
             tools=tools,
             sheet=sheet,
             cast=self._cast(campaign_id) if tools else (),
+            quests=self._quest_titles(campaign_id) if tools else (),
         )
         with closing(deltas):
             for item in deltas:
@@ -258,9 +268,10 @@ class RunAssistantTurn:
             labels = source_labels_in(draft.arguments)
             cited += "".join(f"[{label}]" for label in labels)
         names = [
-            draft_name(draft.arguments) or "an NPC"
+            draft_name(draft.arguments, _UNNAMED[draft.name][0])
+            or _UNNAMED[draft.name][1]
             for draft in drafts
-            if draft.name == OPEN_CHARACTER_DRAFT
+            if draft.name in _UNNAMED
         ]
         if names:
             searched += f" · Drafted {', '.join(names)}"
@@ -315,6 +326,14 @@ class RunAssistantTurn:
             limit=_CAST_LIMIT,
         )
         return [f"{c.name}, {c.role}"[:200] if c.role else c.name[:200] for c in cast]
+
+    def _quest_titles(self, campaign_id: str) -> list[str]:
+        """The campaign's quest titles, so a quest draft can name its parent and
+        does not repeat one. GM notes are never read (DEC-004)."""
+        if self._quests is None:
+            return []
+        quests = self._quests.list(campaign_id)[:_CAST_LIMIT]
+        return [quest.title[:200] for quest in quests]
 
     @staticmethod
     def _earlier_ask(history: list[Message]) -> str | None:

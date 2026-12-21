@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
 import { clearDraft, showCharacter } from "../domains/cast";
+import { clearQuestDrafts, showQuest } from "../domains/quests";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -69,6 +70,7 @@ function Screen() {
 
   const leave = () => {
     clearDraft();
+    clearQuestDrafts();
     setCampaign(null);
     setLibrary(false);
     setSettings(false);
@@ -101,6 +103,7 @@ function Screen() {
       onSwitchCampaign={() => {
         // A draft belongs to the campaign it was made in.
         clearDraft();
+        clearQuestDrafts();
         setCampaign(null);
       }}
       onOpenSettings={openSettings}
@@ -114,18 +117,27 @@ function Screen() {
         setFocus({ at: Date.now() });
       }}
       onTool={runTool}
-      replyExtra={(message, leave) => (
+      replyExtra={(message, closePanel) => (
         <DraftReply
           campaign={campaign}
           messageId={message.id}
           onShowList={(isPlayer) => {
-            leave();
+            closePanel();
             setView(isPlayer ? "players" : "npcs");
           }}
           onOpen={(id, isPlayer) => {
             if (!showCharacter(id, isPlayer)) return;
-            leave();
+            closePanel();
             setView(isPlayer ? "players" : "npcs");
+          }}
+          onShowQuests={() => {
+            closePanel();
+            setView("quests");
+          }}
+          onOpenQuest={(id) => {
+            if (!showQuest(id)) return;
+            closePanel();
+            setView("quests");
           }}
         />
       )}

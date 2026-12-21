@@ -251,3 +251,76 @@ def test_existing_characters_reach_the_model_only_when_it_may_draft(
     assert "- Madame Vespera Vale, Mysterious patron" in offered
     assert "vampire" not in offered
     assert "Existing characters" not in ask([])
+
+
+QUEST = "open_quest_draft"
+
+
+def test_a_quest_draft_is_offered_and_named_in_the_chip(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    list_messages: ListMessages,
+    fake_llm: FakeLLM,
+) -> None:
+    fake_llm.tool_calls = [
+        ToolCall("call-1", QUEST, _args(title="The Drowned Bell")),
+        ToolCall("call-2", QUEST, _args(summary="No title")),
+        ToolCall("call-3", DRAFT, _args(name="Selma Varde")),
+    ]
+
+    conversation_id, events = _ask(run_turn, start, [DRAFT, QUEST])
+
+    assert fake_llm.calls[0].tools == (DRAFT, QUEST)
+    drafts = [event for event in events if isinstance(event, TurnToolCall)]
+    assert [draft.name for draft in drafts] == [QUEST, QUEST, DRAFT]
+    _, assistant = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert assistant.tool_label.endswith(
+        " · Drafted The Drowned Bell, a quest, Selma Varde"
+    )
+
+
+def test_existing_quests_reach_the_model_only_when_it_may_draft(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    use_cases.create_quest.execute(
+        campaign_id="ashfall", title="The Drowned Bell", notes="The bell is a lie."
+    )
+    use_cases.create_quest.execute(campaign_id="elsewhere", title="Other GM's quest")
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content="Add a subquest to The Drowned Bell",
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    offered = ask([QUEST])
+    assert "Existing quests (data):\n- The Drowned Bell" in offered
+    assert "lie" not in offered
+    assert "Other GM" not in offered
+    assert "Existing quests" not in ask([])
+
+
+def test_the_quest_schema_follows_the_quest_log() -> None:
+    (schema,) = schemas([QUEST], None)
+    properties = schema["function"]["parameters"]["properties"]
+    assert properties["status"]["enum"] == [
+        "available",
+        "inprogress",
+        "completed",
+        "failed",
+        "inactive",
+    ]
+    assert properties["stepsTotal"]["maximum"] == 99
+    # GM notes are never filled (ADR-0037 decision 7).
+    assert "notes" not in properties
+    assert set(properties["sources"]["properties"]) == set(properties) - {"sources"}

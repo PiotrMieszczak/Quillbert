@@ -472,6 +472,7 @@ def build_use_cases(
             profiles=profile_repo,
             sheets=sheet_repo,
             characters=character_repo,
+            quests=quest_repo,
         ),
         list_messages=ListMessages(conversations, provider),
         upload_document=upload_document,

@@ -39,4 +39,7 @@ export type RunTool = (call: ToolCall, citations: Citation[]) => { text: string;
 
 /** The UI tools this browser can run. The server offers the model its own schema for each
  *  name and ignores the rest of this declaration (ADR-0037). */
-export const UI_TOOLS = [{ name: "open_character_draft", description: "", parameters: {} }];
+export const UI_TOOLS = [
+  { name: "open_character_draft", description: "", parameters: {} },
+  { name: "open_quest_draft", description: "", parameters: {} },
+];

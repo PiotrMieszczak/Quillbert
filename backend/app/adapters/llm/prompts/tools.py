@@ -8,6 +8,7 @@ saved, adds a `stats` property (ADR-0030); it is data an admin wrote, not prompt
 import copy
 from typing import Any
 
+from app.domain.quests import MAX_STEPS, QuestStatus
 from app.domain.sheets import Sheet, SheetField
 
 # Fields a draft may fill, with the longest text the character form takes for each.
@@ -103,7 +104,91 @@ OPEN_CHARACTER_DRAFT = {
     },
 }
 
-SCHEMAS = {"open_character_draft": OPEN_CHARACTER_DRAFT}
+# Fields a quest draft may fill, with the longest text the quest form takes.
+_QUEST_TEXT = {
+    "title": ("The quest's title, spelled as the Sources spell it.", 120),
+    "summary": ("What the quest is, in one or two sentences.", 2000),
+    "description": (
+        "The quest in full: the hook, what is at stake, where it leads, who is "
+        "involved.",
+        20000,
+    ),
+    "reward": ("What the party is offered or stands to gain.", 2000),
+    "parentTitle": (
+        "When this is a subquest: the exact title of its parent, from "
+        '"Existing quests". Leave it out otherwise.',
+        120,
+    ),
+    "giverName": (
+        'Who gives the quest: the exact name of someone under "Existing '
+        'characters". Leave it out when the giver is not there.',
+        120,
+    ),
+}
+QUEST_FIELDS = (*_QUEST_TEXT, "status", "stepsTotal")
+
+OPEN_QUEST_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_quest_draft",
+        "description": (
+            "Show the game master a draft card in the chat with a new, unsaved "
+            "quest or subquest for the quest log, which they create, edit or "
+            "discard. Call it when the game master asks you to create, add or "
+            "draft a quest, a subquest or a hook for the quest log. It saves "
+            "nothing. One quest per call; when asked for several, call it once "
+            "for each, up to ten in one reply. In `sources`, list the Sources ids "
+            "each field came from; leave out a field you invented, so it shows "
+            "as your idea."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                **{
+                    field: {"type": "string", "description": text, "maxLength": limit}
+                    for field, (text, limit) in _QUEST_TEXT.items()
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [status.value for status in QuestStatus],
+                    "description": (
+                        "Where it sits in the log: available if the party has not "
+                        "taken it up, inprogress if they have."
+                    ),
+                },
+                "stepsTotal": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": MAX_STEPS,
+                    "description": (
+                        "How many steps the quest takes, when it breaks into "
+                        "clear steps; 0 or absent when it does not."
+                    ),
+                },
+                "sources": {
+                    "type": "object",
+                    "description": (
+                        "For each filled field, the Sources ids it was drawn "
+                        'from, e.g. {"reward": ["S2"]}. Leave a field out when it '
+                        "is your own idea."
+                    ),
+                    "properties": {
+                        field: {"type": "array", "items": {"type": "string"}}
+                        for field in QUEST_FIELDS
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "required": ["title"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+SCHEMAS = {
+    "open_character_draft": OPEN_CHARACTER_DRAFT,
+    "open_quest_draft": OPEN_QUEST_DRAFT,
+}
 
 _STATS_TEXT = (
     "The character's game statistics, on this system's sheet. Take them from the "

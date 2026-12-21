@@ -7,8 +7,9 @@ import re
 from app.domain.sheets import Sheet, fit_stats
 
 OPEN_CHARACTER_DRAFT = "open_character_draft"
+OPEN_QUEST_DRAFT = "open_quest_draft"
 
-UI_TOOLS = frozenset({OPEN_CHARACTER_DRAFT})
+UI_TOOLS = frozenset({OPEN_CHARACTER_DRAFT, OPEN_QUEST_DRAFT})
 
 _LABEL = re.compile(r"^S\d+$")
 
@@ -35,10 +36,11 @@ def source_labels_in(arguments: str) -> list[str]:
     return labels
 
 
-def draft_name(arguments: str) -> str | None:
-    """The drafted NPC's name, for the chip; None when the call is malformed."""
+def draft_name(arguments: str, key: str = "name") -> str | None:
+    """The drafted NPC's name, or a quest's `title`, for the chip; None when the
+    call is malformed."""
     try:
-        name = json.loads(arguments).get("name")
+        name = json.loads(arguments).get(key)
     except (ValueError, AttributeError):
         return None
     return name.strip()[:120] if isinstance(name, str) and name.strip() else None

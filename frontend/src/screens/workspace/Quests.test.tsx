@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Campaign } from "../../domains/campaign";
+import { emptyQuest, useQuestInbox } from "../../domains/quests";
 import { Quests } from "./Quests";
 
 const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
@@ -109,5 +110,20 @@ describe("Quest Log", () => {
     fireEvent.change(total, { target: { value: "1" } });
     fireEvent.blur(total);
     expect(within(pane).getAllByRole("img", { name: "1 of 1 steps" }).length).toBeGreaterThan(0);
+  });
+
+  it("opens a chat draft in the create state, and the draft's card shows the saved quest", async () => {
+    useQuestInbox.setState({ incoming: { draft: { ...emptyQuest("inactive", "1"), title: "Find the clapper" }, at: 1, campaignId: "c1", origin: "57/a" }, unsaved: false });
+    show();
+    const pane = await screen.findByRole("region", { name: "New quest" });
+    expect((within(pane).getByLabelText("Title") as HTMLTextAreaElement).value).toBe("Find the clapper");
+    // Writing is open, so Quillbert can't replace it.
+    expect(useQuestInbox.getState().unsaved).toBe(true);
+    api.apiFetch.mockImplementation(async (_path: string, init?: RequestInit) =>
+      init?.method === "POST" ? { status: 201, data: dto(8, "Find the clapper", "inactive", { parentQuestId: 1 }) } : { status: 200, data: QUESTS },
+    );
+    fireEvent.click(within(pane).getByRole("button", { name: /create|save/i }));
+    await waitFor(() => expect(useQuestInbox.getState().created["57/a"]).toBe("8"));
+    expect(useQuestInbox.getState().incoming).toBeNull();
   });
 });
