@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.10.0...v1.11.0) (2026-12-21)
+
+
+### Features
+
+* **assistant:** draft quests from chat ([#253](https://github.com/PiotrMieszczak/Quillbert/issues/253)) ([0644b4d](https://github.com/PiotrMieszczak/Quillbert/commit/0644b4d736de68d670002ee3ee819d44d8dd37cf))
+* **regions:** region pages with notable places ([#255](https://github.com/PiotrMieszczak/Quillbert/issues/255)) ([874e465](https://github.com/PiotrMieszczak/Quillbert/commit/874e465d86e25f81d9a028634391718877e8fbbb))
+
 ## [1.10.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.9.0...v1.10.0) (2026-12-19)
 
 
