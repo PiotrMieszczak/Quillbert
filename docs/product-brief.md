@@ -122,11 +122,15 @@ feature assumes the GM believes the answers.
 ## Explicit non-goals
 
 - **Not a virtual tabletop.** No tokens, grid, fog of war, initiative tracking, or dice
-  rolling. Maps are a GM-only reference atlas of pins and notes, never a play surface
-  ([ADR-0032](adr/adr-0032-gm-reference-atlas.md)).
+  rolling at the table. Maps are a GM-only reference atlas of pins and notes, never a play
+  surface ([ADR-0032](adr/adr-0032-gm-reference-atlas.md)). Crucible rolls and tracks
+  initiative only inside a GM's prep forecast
+  ([ADR-0038](adr/adr-0038-combat-forecasting-prep-tool.md)).
 - **Not player-facing.** No player logins, no shared views, no handouts. A players' view
   is proposed for the MVP (#213); it needs an ADR that narrows this non-goal first.
 - **Not a rules engine.** It retrieves and explains rules; it does not adjudicate them.
+  Crucible's combat engine forecasts odds before a session and never rules at the table
+  ([ADR-0038](adr/adr-0038-combat-forecasting-prep-tool.md)).
 - **Not a source of truth about your rules.** Quillbert invents when asked; only its cited
   statements should be trusted as coming from your books.
 - **Not a team tool.** Hosted, one GM per account, each GM's data isolated (AC-010); no

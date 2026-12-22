@@ -84,6 +84,7 @@ backend/
 │   │   ├── maps/                  # Map, Marker (ADR-0032)
 │   │   ├── quests/                # Quest (#249)
 │   │   ├── regions/               # Region (#250)
+│   │   ├── combat/                # Crucible's engine: dice, rules packs, fights, forecasts (ADR-0038)
 │   │   ├── documents/             # Document, Chunk, chunking, file rules
 │   │   ├── assistant/             # Conversation, Message, Citation
 │   │   ├── connections/           # a GM's MCP server (ADR-0031)
