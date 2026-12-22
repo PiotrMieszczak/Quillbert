@@ -26,6 +26,8 @@ export function paragraphs(content: string, resolved: ReadonlySet<string>) {
         const bare = text.replace(CRUCIBLE_MARKS, "").replace(CITE_GROUP, "").replace(/[ \t]+$/gm, "");
         return { text: bare.trim(), idea: false, crucible: true };
       }
-      return { text: text.trim(), idea: said || !labels.some((label) => resolved.has(label)), crucible: false };
+      // A stray marker on an idea is dropped, never shown as text.
+      const shown = text.replace(CRUCIBLE_MARKS, "").trim();
+      return { text: shown, idea: said || !labels.some((label) => resolved.has(label)), crucible: false };
     });
 }

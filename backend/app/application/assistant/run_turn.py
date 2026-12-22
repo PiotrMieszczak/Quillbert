@@ -50,7 +50,8 @@ logger = logging.getLogger(__name__)
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
 _CRUCIBLE = re.compile(r"\[Crucible\]", re.IGNORECASE)
-_PARAGRAPH = re.compile(r"\n\s*\n")
+# The panel's blocks (paragraphs.ts): a blank line, or a line that opens "Idea:".
+_PARAGRAPH = re.compile(r"\n\s*\n|\n(?=[ \t]*idea:)", re.IGNORECASE)
 # Drafts one reply may make, characters, quests and places, one card each
 # (ADR-0037 dec. 4).
 MAX_DRAFTS = 10

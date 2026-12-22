@@ -186,6 +186,14 @@ def test_a_crucible_paragraph_cites_no_passage(
     events = _ask(run_turn, _conversation(start))
     assert not [e for e in events if isinstance(e, TurnCited)]
 
+    def idea_below(self, **_):
+        # The panel splits an "Idea:" line off the cited line above; so does the server.
+        yield "Grapples use Athletics. [S1]\nIdea: rest first. [Crucible]"
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", idea_below)
+    events = _ask(run_turn, _conversation(start))
+    assert [e.citation.label for e in events if isinstance(e, TurnCited)] == ["S1"]
+
 
 def test_a_failure_mid_stream_stores_no_assistant_message(
     start: StartConversation,

@@ -144,7 +144,7 @@ describe("paragraphs", () => {
     const blocks = paragraphs("The party wins 592. [S1] [Crucible]\n\nIdea: Rest first. [Crucible]\n\nGrapples use Athletics. [S1]", new Set(["S1"]));
     expect(blocks).toEqual([
       { text: "The party wins 592.", idea: false, crucible: true },
-      { text: "Idea: Rest first. [Crucible]", idea: true, crucible: false },
+      { text: "Idea: Rest first.", idea: true, crucible: false },
       { text: "Grapples use Athletics. [S1]", idea: false, crucible: false },
     ]);
   });
