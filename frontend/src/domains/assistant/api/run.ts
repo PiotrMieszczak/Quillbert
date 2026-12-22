@@ -1,6 +1,6 @@
 import { HttpAgent } from "@ag-ui/client";
 import { accessToken } from "../../../lib/api";
-import { UI_TOOLS, type Citation, type ToolCall } from "../model/types";
+import { UI_TOOLS, screenContext, type Citation, type ToolCall } from "../model/types";
 import { messagesPath, toCitation, type CitationDto } from "./conversations";
 
 export type RunHandlers = {
@@ -16,7 +16,7 @@ export type RunHandlers = {
   /** A draft is being written: one label per tool call so far, e.g. ["Yae", "a character"]. */
   onDrafting: (names: string[]) => void;
   /** The reply called a UI tool; each call runs, in order, once the run has finished. */
-  onToolCall: (call: ToolCall) => void;
+  onToolCall: (call: ToolCall) => void | Promise<void>;
   onError: (message: string) => void;
 };
 
@@ -24,7 +24,11 @@ export type RunHandlers = {
 const DRAFT_NAME: Record<string, [string, string]> = {
   open_quest_draft: ["title", "a quest"],
   open_region_draft: ["name", "a place"],
+  open_encounter_draft: ["name", "an encounter"],
 };
+
+/** Tools that write a draft card; the Crucible ones change the page and show no "Drafting…". */
+const drafts = (calls: ToolCall[]) => calls.filter((call) => call.name in DRAFT_NAME || call.name === "open_character_draft");
 
 /** The record's name once the streamed arguments have closed it, else a placeholder. */
 export function draftingName(args: string, tool = "open_character_draft"): string {
@@ -45,6 +49,8 @@ const SEARCH_TOOL = "search_documents";
  *  `done` resolves when the run ends, however it ends; failures go to `onError`. `abort` is usable
  *  immediately, before the token fetch finishes, and silences the handlers. */
 export function sendMessage(campaignId: string, conversationId: number, content: string, handlers: RunHandlers) {
+  // Read once, as the turn is sent: what the open page shows (ADR-0040).
+  const context = screenContext();
   let agent: HttpAgent | undefined;
   let aborted = false;
 
@@ -63,19 +69,19 @@ export function sendMessage(campaignId: string, conversationId: number, content:
         initialMessages: [{ id: crypto.randomUUID(), role: "user", content }],
       });
       await agent.runAgent(
-        { tools: UI_TOOLS },
+        { tools: UI_TOOLS, context },
         {
           onToolCallStartEvent: ({ event }) => {
             if (event.toolCallName === SEARCH_TOOL) return;
             calls.push({ id: event.toolCallId, name: event.toolCallName, args: "", messageId: event.parentMessageId });
-            if (!aborted) handlers.onDrafting(calls.map((call) => draftingName(call.args, call.name)));
+            if (!aborted && drafts(calls).length) handlers.onDrafting(drafts(calls).map((call) => draftingName(call.args, call.name)));
           },
           onToolCallArgsEvent: ({ event }) => {
             const call = calls.find((candidate) => candidate.id === event.toolCallId);
             if (!call) return;
             const before = draftingName(call.args, call.name);
             call.args += event.delta;
-            if (!aborted && draftingName(call.args, call.name) !== before) handlers.onDrafting(calls.map((each) => draftingName(each.args, each.name)));
+            if (!aborted && draftingName(call.args, call.name) !== before && drafts(calls).includes(call)) handlers.onDrafting(drafts(calls).map((each) => draftingName(each.args, each.name)));
           },
           onTextMessageContentEvent: ({ event }) => {
             if (aborted) return;
@@ -101,7 +107,7 @@ export function sendMessage(campaignId: string, conversationId: number, content:
       );
       // The client resolves on RUN_ERROR and on a dropped stream; only the network failing rejects.
       if (!aborted && !finished) handlers.onError(failure ?? "The connection dropped before the reply finished.");
-      else if (!aborted) calls.forEach((call) => handlers.onToolCall(call));
+      else if (!aborted) for (const call of calls) await handlers.onToolCall(call);
     } catch (error) {
       if (!aborted) handlers.onError(failure ?? (error instanceof Error ? error.message : "Something went wrong."));
     }

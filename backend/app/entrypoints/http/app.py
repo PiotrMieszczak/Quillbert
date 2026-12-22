@@ -9,6 +9,7 @@ from app.entrypoints.http.routers.campaigns import router as campaigns_router
 from app.entrypoints.http.routers.characters import router as characters_router
 from app.entrypoints.http.routers.connections import catalog_router
 from app.entrypoints.http.routers.connections import router as connections_router
+from app.entrypoints.http.routers.crucible import router as crucible_router
 from app.entrypoints.http.routers.documents import library_router
 from app.entrypoints.http.routers.documents import router as documents_router
 from app.entrypoints.http.routers.factions import router as factions_router
@@ -38,6 +39,7 @@ def create_http_app(
     app.include_router(characters_router)
     app.include_router(factions_router)
     app.include_router(quests_router)
+    app.include_router(crucible_router)
     app.include_router(regions_router)
     app.include_router(maps_router)
     app.include_router(sheets_router)

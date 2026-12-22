@@ -8,6 +8,7 @@ from app.adapters.persistence.sqlalchemy.tables import (
     CitationRow,
     ConversationRow,
     DocumentRow,
+    EncounterRow,
     FactionRow,
     McpServerRow,
     MessageRow,
@@ -17,6 +18,7 @@ from app.adapters.persistence.sqlalchemy.tables import (
 from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
 from app.domain.campaigns import Campaign, System
 from app.domain.cast import Character, Faction, PlayerProfile, Relationship
+from app.domain.combat import Encounter, Posture
 from app.domain.connections import Connection
 from app.domain.documents import Document, DocumentKind, DocumentSource, DocumentStatus
 from app.domain.quests import Quest, QuestStatus
@@ -313,4 +315,28 @@ def connection_from_row(row: McpServerRow, campaign_ids: list[str]) -> Connectio
         campaign_ids=campaign_ids,
         catalog_id=row.catalog_id,
         description=row.description,
+    )
+
+
+def encounter_to_row(encounter: Encounter) -> EncounterRow:
+    return EncounterRow(
+        id=encounter.id,
+        campaign_id=encounter.campaign_id,
+        name=encounter.name,
+        posture=encounter.posture.value,
+        base_seed=encounter.base_seed,
+        engine_version=encounter.engine_version,
+        combatants=encounter.combatants,
+    )
+
+
+def encounter_from_row(row: EncounterRow) -> Encounter:
+    return Encounter(
+        id=row.id,
+        campaign_id=row.campaign_id,
+        name=row.name,
+        posture=Posture(row.posture),
+        base_seed=row.base_seed,
+        engine_version=row.engine_version,
+        combatants=list(row.combatants or []),
     )

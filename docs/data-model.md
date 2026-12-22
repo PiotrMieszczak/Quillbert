@@ -20,6 +20,7 @@ erDiagram
     CAMPAIGN ||--o{ MAP : contains
     MAP       ||--o{ MAP_MARKER : holds
     CAMPAIGN ||--o{ QUEST : contains
+    CAMPAIGN ||--o{ ENCOUNTER : contains
     CAMPAIGN ||--o{ SESSION : contains
     CAMPAIGN ||--o{ CONVERSATION : contains
     CAMPAIGN ||--o{ REGION : contains
@@ -193,6 +194,24 @@ the tile is drawn from the status and the title, and the person mark from the gi
 | `region_id` | int? FK | where it happens (#250); cleared when that region is deleted |
 
 Planned with a later story: `adventure_id` (#219).
+
+### Encounter
+
+Built (#259, [ADR-0038](adr/adr-0038-combat-forecasting-prep-tool.md)). Crucible's
+saved fight. No forecast table: the forecast is recomputed from `base_seed` (DEC-018).
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id` | int PK | |
+| `campaign_id` | text FK | cascade on campaign delete |
+| `name` | text | required, up to 200 letters |
+| `posture` | enum | `steady` \| `conserve` \| `blaze`, the party's |
+| `base_seed` | bigint | fight *i* uses `fight_seed(base_seed, i)`; kept on every change |
+| `engine_version` | text | the engine the encounter last ran on |
+| `combatants` | jsonb | both sides as a snapshot: `key, name, side, count, ac, hp, attacks[{name,to_hit,damage}], multiattack, initiative, saves, spell_attack, spell_dc, spell_mod, level, spells, slots, is_pc, features, source, character_id` |
+| `updated_at` | timestamptz | orders the list |
+
+Never indexed (BND-008).
 
 ### Region
 
@@ -705,6 +724,13 @@ its letter from the title, and the person mark from `giver_character_id`. Deleti
 quest moves its subquests up to its own parent in the same transaction, so nothing a GM
 wrote disappears with a parent; the self-FK's `SET NULL` is only a safety net. A quest
 can never sit under its own subquest (`400`).
+
+**DEC-018 — An encounter stores a snapshot and a seed, not a forecast.**
+Combat values differ by system and are often missing from a sheet, so an encounter
+keeps its own copy of each side, prefilled from `character.stats` where it can be and
+filled by the GM where it cannot; saving it never writes to a character (BND-007). The
+engine is deterministic, so `base_seed` plus `engine_version` reproduce every number
+and every replay; storing the counts would only add a copy that can go stale.
 
 **DEC-015 — An MCP connection belongs to the GM, switched on per campaign.**
 A GM reads the same rules server in every campaign, so the connection, its URL and its

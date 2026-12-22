@@ -54,6 +54,12 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M7.5 3.5v11M12.5 5.5v11" />
     </g>
   ),
+  crucible: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6.5 3h7M8 3v4.5L4.3 15a1.6 1.6 0 0 0 1.5 2.3h8.4a1.6 1.6 0 0 0 1.5-2.3L12 7.5V3" />
+      <path d="M6 12.5h8" />
+    </g>
+  ),
   graph: (
     <g strokeLinecap="round">
       <circle cx={5} cy={6} r={2} />

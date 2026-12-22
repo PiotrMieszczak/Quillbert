@@ -85,10 +85,11 @@ export function useChat(campaignId: string, runTool: RunTool) {
         onDrafting: (drafting) => patch({ status: "streaming", drafting }),
         onRefused: () => patch({ refused: true }),
         onTruncated: () => patch({ truncated: true }),
-        onToolCall: (call) => {
+        onToolCall: async (call) => {
           if (!live()) return;
           // Several drafts in one reply read as one line: "Drafted Yae. Drafted Eihei."
-          const ran = runTool(call, cited);
+          const ran = await runTool(call, cited);
+          if (!live()) return;
           action = action ? { text: `${action.text} ${ran.text}`, failed: action.failed || ran.failed } : ran;
           const line = action;
           patch({ action: line });

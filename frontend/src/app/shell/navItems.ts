@@ -18,6 +18,7 @@ const ALL_ITEMS: NavItem[] = [
   { id: "quests", label: "Quest Log", short: "Quests", built: true },
   { id: "documents", label: "Documents", built: true },
   { id: "maps", label: "Maps", built: true },
+  { id: "crucible", label: "Crucible", built: true },
   { id: "graph", label: "Knowledge Graph" },
   { id: "sessions", label: "Sessions" },
 ];

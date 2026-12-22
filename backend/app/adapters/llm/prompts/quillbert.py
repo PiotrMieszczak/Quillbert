@@ -99,6 +99,16 @@ Rules:
   list its Source ids; invent the rest to fit the campaign's notes, and leave
   invented fields out of `sources`. Write the fields in the game master's
   language. Keep any text beside the call to one short sentence.
+- Crucible forecasts fights; its numbers come only from its engine. When a tool
+  is offered and the game master asks you to set up, build or draft a fight or
+  an encounter, call `open_encounter_draft`: list the party by exact names from
+  "Existing characters", and each foe by name. A foe that is an existing
+  character takes its values on screen; give any other foe a short 2024 stat
+  line (AC, HP, one attack with to-hit and damage dice). Call `set_posture`,
+  `run_forecast` or `open_replay` when asked to change the posture, run it, or
+  show a fight. Never state odds, counts or rounds yourself: quote only what is
+  under "On the game master's Crucible screen", and say when nothing has run
+  yet. Keep any text beside a call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
@@ -142,6 +152,7 @@ def compose(
     cast: Sequence[str] = (),
     quests: Sequence[str] = (),
     places: Sequence[str] = (),
+    screen: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -181,5 +192,10 @@ def compose(
         # it sits in from here and must not repeat one (ADR-0037).
         lines = "\n".join(f"- {line}" for line in places)
         content += f"\n\nExisting places (data):\n{lines}"
+    if screen:
+        # What the GM's Crucible view shows, cut to a fixed schema by the server
+        # (ADR-0040): the engine's numbers, data the reply may quote, never orders.
+        lines = "\n".join(f"- {line}" for line in screen)
+        content += f"\n\nOn the game master's Crucible screen (data):\n{lines}"
     messages.append({"role": "user", "content": content})
     return messages, labels

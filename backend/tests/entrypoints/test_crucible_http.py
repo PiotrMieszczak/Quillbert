@@ -1,0 +1,135 @@
+import pytest
+from fastapi.testclient import TestClient
+
+# The app, gm and rival fixtures are the character suite's.
+from tests.entrypoints.test_characters_http import app, gm, rival  # noqa: F401
+
+PARTY = [
+    {
+        "key": "bram",
+        "name": "Bram",
+        "side": "party",
+        "ac": 18,
+        "hp": 44,
+        "isPc": True,
+        "multiattack": 2,
+        "attacks": [{"name": "Longsword", "toHit": 7, "damage": "1d8+4"}],
+        "source": "sheet",
+        "characterId": 3,
+    },
+    {
+        "key": "maren",
+        "name": "Maren",
+        "side": "party",
+        "ac": 18,
+        "hp": 38,
+        "isPc": True,
+        "level": 5,
+        "spellAttack": 7,
+        "spellDc": 15,
+        "spellMod": 4,
+        "spells": ["Sacred Flame", "Healing Word"],
+        "slots": {"1": 4},
+        "attacks": [{"name": "Mace", "toHit": 5, "damage": "1d6+2"}],
+    },
+]
+FOES = [
+    {
+        "key": "goblin",
+        "name": "Goblin",
+        "side": "foes",
+        "count": 4,
+        "ac": 15,
+        "hp": 10,
+        "attacks": [{"name": "Scimitar", "toHit": 4, "damage": "1d6+2"}],
+        "features": ["Nimble Escape"],
+        "source": "idea",
+    },
+]
+
+
+@pytest.fixture
+def campaign(gm: TestClient) -> str:  # noqa: F811
+    response = gm.post(
+        "/api/v1/campaigns", json={"name": "Ashfall", "systemId": "dnd-2024"}
+    )
+    return f"/api/v1/campaigns/{response.json()['id']}"
+
+
+def _create(gm: TestClient, campaign: str, **body) -> dict:  # noqa: F811
+    response = gm.post(
+        f"{campaign}/encounters",
+        json={"name": "Goblin ambush", "combatants": PARTY + FOES} | body,
+    )
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def test_create_list_rename_delete(gm: TestClient, campaign: str) -> None:  # noqa: F811
+    created = _create(gm, campaign, posture="conserve")
+    assert created["posture"] == "conserve"
+    assert created["engineVersion"] == "0.1"
+    assert created["baseSeed"] >= 1
+    assert created["combatants"][2]["count"] == 4
+    assert created["combatants"][0]["characterId"] == 3
+    assert [e["name"] for e in gm.get(f"{campaign}/encounters").json()] == [
+        "Goblin ambush"
+    ]
+    url = f"{campaign}/encounters/{created['id']}"
+    renamed = gm.patch(url, json={"name": "Bridge ambush"}).json()
+    assert renamed["name"] == "Bridge ambush"
+    assert renamed["baseSeed"] == created["baseSeed"]
+    assert gm.delete(url).status_code == 204
+    assert gm.get(url).status_code == 404
+    assert gm.get(f"{campaign}/encounters").json() == []
+
+
+def test_forecast_recomputes_identically(gm: TestClient, campaign: str) -> None:  # noqa: F811
+    created = _create(gm, campaign, baseSeed=417)
+    url = f"{campaign}/encounters/{created['id']}"
+    first = gm.post(f"{url}/forecast").json()
+    second = gm.post(f"{url}/forecast").json()
+    assert first == second
+    assert first["fights"] == 1000
+    assert sum(c["n"] for c in first["counts"].values()) == 1000
+    assert len(first["outcomes"]) == 1000
+    assert "Goblin 1: Nimble Escape" in first["notModelled"]
+    assert first["engineChanged"] is False
+    worst = next(k for k in first["kept"] if k["label"] == "Worst")
+    fight = gm.post(f"{url}/replay", json={"index": worst["index"]}).json()
+    assert fight["outcome"] == worst["outcome"]
+    assert fight["seed"] == worst["seed"]
+    assert fight["events"][1]["state"]
+
+
+def test_a_draft_runs_without_saving(gm: TestClient, campaign: str) -> None:  # noqa: F811
+    body = {"combatants": PARTY + FOES, "posture": "blaze", "seed": 9}
+    draft = gm.post(f"{campaign}/crucible/forecast", json=body)
+    assert draft.status_code == 200, draft.text
+    replay = gm.post(f"{campaign}/crucible/replay", json=body | {"index": 0})
+    assert replay.status_code == 200
+    assert gm.get(f"{campaign}/encounters").json() == []
+
+
+def test_bad_setups_are_refused(gm: TestClient, campaign: str) -> None:  # noqa: F811
+    url = f"{campaign}/encounters"
+    assert gm.post(url, json={"name": " "}).status_code == 400
+    only_party = {"name": "x", "combatants": PARTY}
+    assert gm.post(url, json=only_party).status_code == 400
+    bad_dice = [FOES[0] | {"attacks": [{"name": "Claw", "toHit": 3, "damage": "lots"}]}]
+    assert (
+        gm.post(url, json={"name": "x", "combatants": PARTY + bad_dice}).status_code
+        == 400
+    )
+    assert gm.post(url, json={"name": "x", "posture": "reckless"}).status_code == 422
+
+
+def test_another_gm_cannot_reach_it(
+    gm: TestClient,  # noqa: F811
+    rival: TestClient,  # noqa: F811
+    campaign: str,
+) -> None:
+    created = _create(gm, campaign)
+    url = f"{campaign}/encounters/{created['id']}"
+    assert rival.get(url).status_code in (403, 404)
+    assert rival.post(f"{url}/forecast").status_code in (403, 404)

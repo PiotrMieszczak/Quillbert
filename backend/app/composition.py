@@ -28,6 +28,7 @@ from app.adapters.persistence.memory.chunk_search import InMemoryChunkSearch
 from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+from app.adapters.persistence.memory.encounters import InMemoryEncounterRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
 from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
@@ -43,6 +44,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlConnectionRepo,
     SqlConversationRepo,
     SqlDocumentRepo,
+    SqlEncounterRepo,
     SqlFactionRepo,
     SqlMapRepo,
     SqlProfileRepo,
@@ -92,6 +94,17 @@ from app.application.connections import (
     TestConnection,
     UpdateConnection,
 )
+from app.application.crucible import (
+    CreateEncounter,
+    DeleteEncounter,
+    ForecastDraft,
+    ForecastEncounter,
+    GetEncounter,
+    ListEncounters,
+    ReplayDraftFight,
+    ReplayEncounterFight,
+    UpdateEncounter,
+)
 from app.application.documents import (
     DeleteDocument,
     GetDocument,
@@ -139,6 +152,7 @@ from app.ports.repositories import (
     ConnectionRepo,
     ConversationRepo,
     DocumentRepo,
+    EncounterRepo,
     FactionRepo,
     MapRepo,
     ProfileRepo,
@@ -182,6 +196,15 @@ class UseCases:
     get_faction: GetFaction
     update_faction: UpdateFaction
     delete_faction: DeleteFaction
+    create_encounter: CreateEncounter
+    list_encounters: ListEncounters
+    get_encounter: GetEncounter
+    update_encounter: UpdateEncounter
+    delete_encounter: DeleteEncounter
+    forecast_encounter: ForecastEncounter
+    replay_encounter: ReplayEncounterFight
+    forecast_draft: ForecastDraft
+    replay_draft: ReplayDraftFight
     create_quest: CreateQuest
     list_quests: ListQuests
     get_quest: GetQuest
@@ -315,6 +338,7 @@ def build_use_cases(
     sheets: SheetRepo | None = None,
     factions: FactionRepo | None = None,
     quests: QuestRepo | None = None,
+    encounters: EncounterRepo | None = None,
     regions: RegionRepo | None = None,
     connections: ConnectionRepo | None = None,
     mcp: McpClient | None = None,
@@ -349,6 +373,9 @@ def build_use_cases(
     )
     quest_repo: QuestRepo = quests or (
         InMemoryQuestRepo() if sessions is None else SqlQuestRepo(sessions)
+    )
+    encounter_repo: EncounterRepo = encounters or (
+        InMemoryEncounterRepo() if sessions is None else SqlEncounterRepo(sessions)
     )
     region_repo: RegionRepo = regions or (
         InMemoryRegionRepo() if sessions is None else SqlRegionRepo(sessions)
@@ -420,6 +447,15 @@ def build_use_cases(
         get_faction=GetFaction(faction_repo),
         update_faction=UpdateFaction(faction_repo),
         delete_faction=DeleteFaction(faction_repo, map_repo),
+        create_encounter=CreateEncounter(encounter_repo),
+        list_encounters=ListEncounters(encounter_repo),
+        get_encounter=GetEncounter(encounter_repo),
+        update_encounter=UpdateEncounter(encounter_repo),
+        delete_encounter=DeleteEncounter(encounter_repo),
+        forecast_encounter=ForecastEncounter(encounter_repo),
+        replay_encounter=ReplayEncounterFight(encounter_repo),
+        forecast_draft=ForecastDraft(),
+        replay_draft=ReplayDraftFight(),
         create_quest=CreateQuest(quest_repo, character_repo, region_repo),
         list_quests=ListQuests(quest_repo),
         get_quest=GetQuest(quest_repo),
@@ -529,6 +565,15 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_faction = cases.get_faction
     app.state.update_faction = cases.update_faction
     app.state.delete_faction = cases.delete_faction
+    app.state.create_encounter = cases.create_encounter
+    app.state.list_encounters = cases.list_encounters
+    app.state.get_encounter = cases.get_encounter
+    app.state.update_encounter = cases.update_encounter
+    app.state.delete_encounter = cases.delete_encounter
+    app.state.forecast_encounter = cases.forecast_encounter
+    app.state.replay_encounter = cases.replay_encounter
+    app.state.forecast_draft = cases.forecast_draft
+    app.state.replay_draft = cases.replay_draft
     app.state.create_quest = cases.create_quest
     app.state.list_quests = cases.list_quests
     app.state.get_quest = cases.get_quest

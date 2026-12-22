@@ -56,6 +56,13 @@
   --statblock-rule: #c2503f;
   --statblock-label: #e6806f;
   --secret: #9b83e8;
+  /* Crucible (docs/design/overview.md → Crucible): outcomes and sides, by meaning. */
+  --outcome-clean: var(--success);
+  --outcome-drop: var(--accent);
+  --outcome-death: var(--rel-enemy);
+  --outcome-stalled: var(--rel-neutral);
+  --side-party: var(--rel-professional);
+  --side-foes: var(--rel-enemy);
   --secret-wash: rgba(155, 131, 232, 0.08);
   --secret-border: rgba(155, 131, 232, 0.4);
   --scrollbar-thumb: #3a404c;

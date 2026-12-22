@@ -45,6 +45,9 @@ knowing why it was made, it belongs in an ADR.
 | [0035](adr-0035-assistant-picks-sources.md) | The assistant picks which connected sources to ask | Accepted |
 | [0036](adr-0036-generated-images-through-gateway.md) | Generated images go through the Gateway and are drafts | Accepted |
 | [0037](adr-0037-ag-ui-frontend-tools.md) | AG-UI frontend tools; a draft shows as a card in the chat | Accepted |
+| [0038](adr-0038-combat-forecasting-prep-tool.md) | Combat forecasting is a GM prep tool; it narrows two non-goals | Accepted |
+| [0039](adr-0039-combat-engine-python-server.md) | The combat engine runs in Python on the server | Accepted |
+| [0040](adr-0040-crucible-ag-ui-tools.md) | Quillbert drives Crucible over AG-UI and reads its view as context | Accepted |
 
 ## Format
 

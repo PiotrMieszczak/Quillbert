@@ -259,10 +259,131 @@ OPEN_REGION_DRAFT = {
     },
 }
 
+_FOE = {
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": (
+                'A foe\'s name. An exact name from "Existing characters" takes that '
+                "character's values on screen."
+            ),
+        },
+        "count": {"type": "integer", "minimum": 1, "maximum": 20},
+        "ac": {"type": "integer", "minimum": 5, "maximum": 30},
+        "hp": {"type": "integer", "minimum": 1, "maximum": 700},
+        "attackName": {"type": "string", "maxLength": 60},
+        "toHit": {"type": "integer", "minimum": -2, "maximum": 20},
+        "damage": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Dice such as 1d6+2.",
+        },
+        "multiattack": {"type": "integer", "minimum": 1, "maximum": 6},
+    },
+    "required": ["name"],
+    "additionalProperties": False,
+}
+_POSTURE = {
+    "type": "string",
+    "enum": ["steady", "conserve", "blaze"],
+    "description": (
+        "How the party fights: steady, conserve (saves spell slots unless someone "
+        "is down) or blaze (spends everything)."
+    ),
+}
+
+OPEN_ENCOUNTER_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_encounter_draft",
+        "description": (
+            "Open Crucible's setup with a new, unsaved encounter: the party, the "
+            "foes and the party's posture. It saves and runs nothing; the game "
+            "master checks the values, runs it and saves it. The page refuses "
+            "while the game master has unsaved changes there."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "maxLength": 200},
+                "party": {
+                    "type": "array",
+                    "maxItems": 8,
+                    "items": {"type": "string", "maxLength": 120},
+                    "description": 'Exact names from "Existing characters".',
+                },
+                "foes": {"type": "array", "maxItems": 12, "items": _FOE},
+                "posture": _POSTURE,
+            },
+            "required": ["name", "foes"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+SET_POSTURE = {
+    "type": "function",
+    "function": {
+        "name": "set_posture",
+        "description": "Switch the party's posture on Crucible's open encounter.",
+        "parameters": {
+            "type": "object",
+            "properties": {"posture": _POSTURE},
+            "required": ["posture"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+RUN_FORECAST = {
+    "type": "function",
+    "function": {
+        "name": "run_forecast",
+        "description": (
+            "Press Run on Crucible's open encounter: the engine fights it 1,000 "
+            "times and the odds show on screen. Saves nothing. You will see the "
+            "result on the game master's next message, not in this reply."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": False,
+        },
+    },
+}
+
+OPEN_REPLAY = {
+    "type": "function",
+    "function": {
+        "name": "open_replay",
+        "description": (
+            "Show one fight of the forecast on screen, round by round: a kept "
+            "fight by its label, or a fight by its number."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "kept": {
+                    "type": "string",
+                    "enum": ["Typical", "Worst", "Best", "First death"],
+                },
+                "index": {"type": "integer", "minimum": 0, "maximum": 999},
+            },
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
     "open_region_draft": OPEN_REGION_DRAFT,
+    "open_encounter_draft": OPEN_ENCOUNTER_DRAFT,
+    "set_posture": SET_POSTURE,
+    "run_forecast": RUN_FORECAST,
+    "open_replay": OPEN_REPLAY,
 }
 
 _STATS_TEXT = (

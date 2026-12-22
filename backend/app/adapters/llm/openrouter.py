@@ -107,9 +107,10 @@ class OpenRouterChat:
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
+        screen: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
-            history, hits, style_guide, cast, quests, places
+            history, hits, style_guide, cast, quests, places, screen
         )
         body: dict = {
             "model": self.model,
