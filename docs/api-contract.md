@@ -419,6 +419,66 @@ clears one; `name`, `kind`, `isNotable` and `tags` cannot be cleared (`400`). De
 place clears `regionId` on its quests. `notes` is GM-private (DEC-004). A quest's
 `regionId` (Quests above) must be a place in the campaign (`400`).
 
+## Crucible ([ADR-0038](adr/adr-0038-combat-forecasting-prep-tool.md))
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/campaigns/{cid}/encounters` | Saved encounters, newest change first |
+| `POST` | `/campaigns/{cid}/encounters` | Save one (the GM's click, never a tool's) |
+| `GET` | `/campaigns/{cid}/encounters/{id}` | One encounter |
+| `PATCH` | `/campaigns/{cid}/encounters/{id}` | Change `name`, `posture` or `combatants` |
+| `DELETE` | `/campaigns/{cid}/encounters/{id}` | Delete |
+| `POST` | `/campaigns/{cid}/encounters/{id}/forecast` | Recompute its 1,000 fights from `baseSeed` |
+| `POST` | `/campaigns/{cid}/encounters/{id}/replay` | One fight, `{ "index": 0..999 }` |
+| `POST` | `/campaigns/{cid}/crucible/forecast` | Forecast an unsaved encounter |
+| `POST` | `/campaigns/{cid}/crucible/replay` | Replay one fight of an unsaved encounter |
+
+```jsonc
+// EncounterOut; the draft routes take { combatants, posture, seed } (+ index to replay)
+{ "id": 4, "name": "Goblin ambush at the bridge", "posture": "conserve",
+  "baseSeed": 31415, "engineVersion": "0.1",
+  "combatants": [
+    { "key": "maren", "name": "Maren", "side": "party", "count": 1, "ac": 18, "hp": 38,
+      "attacks": [{ "name": "Mace", "toHit": 5, "damage": "1d6+2" }], "multiattack": 1,
+      "initiative": 0, "saves": { "WIS": 7 }, "spellAttack": 7, "spellDc": 15,
+      "spellMod": 4, "level": 5, "spells": ["Sacred Flame", "Healing Word"],
+      "slots": { "1": 4, "2": 3 }, "isPc": true, "features": [],
+      "source": "sheet", "characterId": 12 },
+    { "key": "goblin", "name": "Goblin", "side": "foes", "count": 4, "ac": 15, "hp": 10,
+      "attacks": [{ "name": "Scimitar", "toHit": 4, "damage": "1d6+2" }],
+      "features": ["Nimble Escape"], "source": "idea" } ] }
+
+// ForecastOut
+{ "baseSeed": 31415, "fights": 1000, "engineVersion": "0.1", "engineChanged": false,
+  "pack": "dnd5e-2024-slim", "wins": 994, "deaths": 38,
+  "counts": { "clean": { "n": 588, "low": 0.557, "high": 0.618 }, "drop": {…},
+              "death": {…}, "tpk": {…}, "stalled": {…} },
+  "outcomes": ["clean", "drop", …],          // one per fight, in fight order
+  "medianRounds": 4, "roundsLow": 3, "roundsHigh": 6,
+  "kept": [{ "label": "Worst", "index": 417, "seed": 8812, "outcome": "death", "rounds": 6 }],
+  "notModelled": ["Grik: Redirect Attack", "opportunity attacks"],
+  "assumptions": ["Area spells hit up to 3 creatures on the other side."],
+  "spent": { "Ilse: Fireball": 1.74 } }      // average uses per fight
+
+// FightOut (replay)
+{ "seed": 8812, "outcome": "death", "rounds": 6,
+  "order": [{ "key": "ilse", "initiative": 21 }],
+  "events": [{ "round": 3, "actor": "Ogre", "kind": "action",
+               "text": "Ogre uses Greatclub and hits Ilse for 13.",
+               "dice": "d20 17 + 6 = 23 vs AC 13 · hit · 2d8+4 = 13",
+               "options": [{ "label": "Greatclub → Ilse", "score": 26.1 }],
+               "state": [{ "key": "ilse", "hp": 14, "status": "ok" }] }] }
+```
+
+`count` (1 to 20) makes identical foes, numbered Goblin 1 to Goblin 4. Up to 24 fighters
+in all. `damage` is a dice expression (`2d8+4`, `1d6-1`, `5`); a bad one is `400`, as is
+a setup with an empty side. `source` (`sheet`, `npc`, `idea`, `manual`) and
+`characterId` only label where the values came from: saving an encounter never writes
+to a character. Changing an encounter keeps `baseSeed` and moves `engineVersion` to the
+current engine; `engineChanged` says a saved encounter last ran on another one. A
+forecast stops after 5 s and reports the fights it ran in `fights` (ADR-0039). Nothing
+here is indexed or cited (BND-008). Kept fights: Typical, Worst, Best, First death.
+
 ## Sessions
 
 | Method | Path | Purpose |

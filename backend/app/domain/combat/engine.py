@@ -37,6 +37,8 @@ class Event:
     dice: str = ""
     options: tuple[Option, ...] = ()
     kind: str = "action"  # action | down | death | fled | save | stable | heal
+    # Every combatant's HP and status right after this event, for the replay's spine.
+    state: tuple[tuple[str, int, str], ...] = ()
 
 
 @dataclass
@@ -60,6 +62,16 @@ class _State:
     def down(self) -> bool:
         return self.hp == 0 and not self.dead and not self.fled
 
+    @property
+    def status(self) -> str:
+        if self.dead:
+            return "dead"
+        if self.fled:
+            return "fled"
+        if self.down:
+            return "stable" if self.stable else "down"
+        return "ok"
+
 
 @dataclass
 class Fight:
@@ -71,6 +83,8 @@ class Fight:
     pc_damage: int
     first_death_round: int | None
     used: dict[str, int] = field(default_factory=dict)
+    # Initiative order: (combatant key, initiative total).
+    order: list[tuple[str, int]] = field(default_factory=list)
 
 
 def _save_bonus(c: Combatant, ability: str | None) -> int:
@@ -121,6 +135,7 @@ class _Fight:
         self.used: dict[str, int] = {}
         # Drops and deaths caused by an action are logged after the action itself.
         self._after: list[Event] | None = None
+        self.order: list[tuple[str, int]] = []
 
     # --- the sides ------------------------------------------------------------
     def side(self, side: Side) -> list[_State]:
@@ -142,7 +157,8 @@ class _Fight:
     def log(
         self, actor: str, text: str, dice: str = "", options=(), kind="action"
     ) -> None:
-        event = Event(self.round, actor, text, dice, tuple(options), kind)
+        state = tuple((k, st.hp, st.status) for k, st in self.s.items())
+        event = Event(self.round, actor, text, dice, tuple(options), kind, state)
         if self._after is not None and kind in ("down", "death"):
             self._after.append(event)
         else:
@@ -155,6 +171,7 @@ class _Fight:
             roll = self.r.d20()
             order.append((roll + c.initiative, c.initiative, c.key, roll))
         order.sort(key=lambda t: (-t[0], -t[1], t[2]))
+        self.order = [(k, total) for total, _, k, _ in order]
         self.round = 0
         self.log(
             "",
@@ -211,6 +228,7 @@ class _Fight:
             self.pc_damage,
             min(deaths) if deaths else None,
             self.used,
+            self.order,
         )
 
     # --- a creature's turn ----------------------------------------------------

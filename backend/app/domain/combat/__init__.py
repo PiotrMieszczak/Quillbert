@@ -1,6 +1,7 @@
 """Crucible's engine: deterministic combat forecasting for GM prep (ADR-0038)."""
 
 from app.domain.combat.dice import Dice, Roller, fight_seed
+from app.domain.combat.encounter import Encounter, clean_encounter, setup_from
 from app.domain.combat.engine import (
     ENGINE_VERSION,
     Event,
@@ -20,6 +21,9 @@ __all__ = [
     "Combatant",
     "Count",
     "Dice",
+    "Encounter",
+    "clean_encounter",
+    "setup_from",
     "Event",
     "Fight",
     "Forecast",

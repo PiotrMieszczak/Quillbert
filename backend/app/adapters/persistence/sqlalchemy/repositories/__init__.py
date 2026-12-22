@@ -12,6 +12,9 @@ from app.adapters.persistence.sqlalchemy.repositories.conversations import (
     SqlConversationRepo,
 )
 from app.adapters.persistence.sqlalchemy.repositories.documents import SqlDocumentRepo
+from app.adapters.persistence.sqlalchemy.repositories.encounters import (
+    SqlEncounterRepo,
+)
 from app.adapters.persistence.sqlalchemy.repositories.factions import SqlFactionRepo
 from app.adapters.persistence.sqlalchemy.repositories.maps import SqlMapRepo
 from app.adapters.persistence.sqlalchemy.repositories.profiles import SqlProfileRepo
@@ -26,6 +29,7 @@ __all__ = [
     "SqlConnectionRepo",
     "SqlConversationRepo",
     "SqlDocumentRepo",
+    "SqlEncounterRepo",
     "SqlFactionRepo",
     "SqlQuestRepo",
     "SqlRegionRepo",

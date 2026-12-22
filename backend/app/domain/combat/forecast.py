@@ -3,6 +3,7 @@ the encounter keeps its seed and the engine version, and the numbers are recompu
 identically (ADR-0038)."""
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.domain.combat.dice import fight_seed
@@ -70,11 +71,20 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, centre - half), min(1.0, centre + half))
 
 
-def run(setup: Setup, base_seed: int, fights: int = FIGHTS) -> Forecast:
+def run(
+    setup: Setup,
+    base_seed: int,
+    fights: int = FIGHTS,
+    stop: Callable[[], bool] | None = None,
+) -> Forecast:
+    """`stop` is asked every 50 fights; when it says yes, the forecast ends early and
+    counts only the fights it ran (ADR-0039's cap)."""
     setup.validate()
-    results: list[Fight] = [
-        simulate(setup, fight_seed(base_seed, i)) for i in range(fights)
-    ]
+    results: list[Fight] = []
+    for i in range(fights):
+        if stop is not None and i and i % 50 == 0 and stop():
+            break
+        results.append(simulate(setup, fight_seed(base_seed, i)))
     return summarise(setup, base_seed, results)
 
 

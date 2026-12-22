@@ -5,6 +5,7 @@ from typing import Any
 
 from pgvector.sqlalchemy import Vector
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -507,4 +508,26 @@ class ProfileRow(Base):
     style_guide: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class EncounterRow(Base):
+    """A Crucible encounter. See docs/data-model.md `encounter` (ADR-0038)."""
+
+    __tablename__ = "encounter"
+    __table_args__ = (
+        CheckConstraint("posture IN ('steady', 'conserve', 'blaze')", name="posture"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), index=True
+    )
+    name: Mapped[str] = mapped_column(Text)
+    posture: Mapped[str] = mapped_column(Text)
+    base_seed: Mapped[int] = mapped_column(BigInteger)
+    engine_version: Mapped[str] = mapped_column(Text)
+    combatants: Mapped[list[Any]] = mapped_column(JSONB, server_default="[]")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

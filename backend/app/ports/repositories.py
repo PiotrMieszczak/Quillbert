@@ -5,6 +5,7 @@ from typing import Protocol, TypeVar
 from app.domain.assistant import Conversation, Message
 from app.domain.campaigns import Campaign, System
 from app.domain.cast import Character, Faction, Relationship
+from app.domain.combat import Encounter
 from app.domain.connections import Connection
 from app.domain.documents import Chunk, Document, Shelf
 from app.domain.maps import Map, Marker, TargetType
@@ -311,4 +312,24 @@ class ProfileRepo(Protocol):
 
     def save(self, profile: Profile) -> None:
         """Insert or replace the profile for `profile.user_id`."""
+        ...
+
+
+class EncounterRepo(Protocol):
+    """Crucible's saved encounters (ADR-0038). Every read takes the campaign id."""
+
+    def next_encounter_id(self) -> int: ...
+
+    def add(self, encounter: Encounter) -> None: ...
+
+    def get(self, campaign_id: str, encounter_id: int) -> Encounter | None: ...
+
+    def update(self, encounter: Encounter) -> None:
+        """Persist every field. Raises NotFound when its campaign has no such id."""
+        ...
+
+    def remove(self, campaign_id: str, encounter_id: int) -> bool: ...
+
+    def list(self, campaign_id: str) -> list[Encounter]:
+        """The campaign's encounters, newest change first."""
         ...
