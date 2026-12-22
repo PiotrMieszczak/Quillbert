@@ -502,10 +502,18 @@ retrievable alongside documents.
 
 The send body is AG-UI's `RunAgentInput`, so any AG-UI client can drive the endpoint
 (the panel uses `@ag-ui/client`'s `HttpAgent`). The server owns history and the prompt:
-it reads **only the content of the last user message** and ignores client-sent history,
-`context` and `state`. Of `tools` it reads only the names: a name on the server's UI tool
-list (`open_character_draft`, `open_quest_draft`, `open_region_draft`) is offered to the model with the server's own description and
-schema; any other is dropped ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). `threadId`
+it reads **only the content of the last user message** and ignores client-sent history
+and `state`. Of `tools` it reads only the names: a name on the server's UI tool list
+(`open_character_draft`, `open_quest_draft`, `open_region_draft`,
+`open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`) is offered to the
+model with the server's own description and schema; any other is dropped
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads one entry,
+`{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while
+Crucible is open: encounter name, saved or not, party and foe names, posture, the
+forecast's fights, outcome counts, median rounds, kept fights and Not modelled, and the
+fight being replayed. Other keys and out-of-range values are dropped, and what is left
+reaches the prompt as data under "On the game master's Crucible screen"
+([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). Every other entry is ignored. `threadId`
 must equal the conversation id in the path.
 
 ```jsonc

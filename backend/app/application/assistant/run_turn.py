@@ -9,6 +9,7 @@ from uuid import uuid4
 from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.tools import (
     OPEN_CHARACTER_DRAFT,
+    OPEN_ENCOUNTER_DRAFT,
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
     draft_name,
@@ -58,6 +59,7 @@ _UNNAMED = {
     OPEN_CHARACTER_DRAFT: ("name", "an NPC"),
     OPEN_QUEST_DRAFT: ("title", "a quest"),
     OPEN_REGION_DRAFT: ("name", "a place"),
+    OPEN_ENCOUNTER_DRAFT: ("name", "an encounter"),
 }
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
 _RRF_K = 60
@@ -125,10 +127,12 @@ class RunAssistantTurn:
         owner_id: str | None = None,
         system_id: str | None = None,
         tools: list[str] | None = None,
+        screen: list[str] | None = None,
     ) -> Generator[TurnEvent, None, None]:
         """`owner_id` and `system_id` are the campaign's: they reach the GM's library
         documents for that system (ADR-0027). `tools` are the UI tool names the
-        browser offers; only known ones reach the model (ADR-0037)."""
+        browser offers; only known ones reach the model (ADR-0037). `screen` is what the
+        GM's Crucible view shows, already cut to its fixed schema (ADR-0040)."""
         text = content.strip()
         if not text:
             raise ValidationFailed("content is required")
@@ -164,6 +168,7 @@ class RunAssistantTurn:
                 text,
                 run_id,
                 offered(tools or []),
+                tuple(screen or ()),
             )
         except LLMError:
             logger.exception("assistant turn failed at the provider")
@@ -180,6 +185,7 @@ class RunAssistantTurn:
         text: str,
         run_id: str,
         tools: frozenset[str],
+        screen: tuple[str, ...] = (),
     ) -> Iterator[TurnEvent]:
         started = time.monotonic()
         conversation = self._repo.get(conversation_id)
@@ -246,6 +252,7 @@ class RunAssistantTurn:
             cast=self._cast(campaign_id) if tools else (),
             quests=self._quest_titles(campaign_id) if tools else (),
             places=self._places(campaign_id) if tools else (),
+            screen=screen,
         )
         with closing(deltas):
             for item in deltas:

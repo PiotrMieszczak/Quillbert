@@ -9,8 +9,23 @@ from app.domain.sheets import Sheet, fit_stats
 OPEN_CHARACTER_DRAFT = "open_character_draft"
 OPEN_QUEST_DRAFT = "open_quest_draft"
 OPEN_REGION_DRAFT = "open_region_draft"
+# Crucible (ADR-0040): each changes only what is on screen.
+OPEN_ENCOUNTER_DRAFT = "open_encounter_draft"
+SET_POSTURE = "set_posture"
+RUN_FORECAST = "run_forecast"
+OPEN_REPLAY = "open_replay"
 
-UI_TOOLS = frozenset({OPEN_CHARACTER_DRAFT, OPEN_QUEST_DRAFT, OPEN_REGION_DRAFT})
+UI_TOOLS = frozenset(
+    {
+        OPEN_CHARACTER_DRAFT,
+        OPEN_QUEST_DRAFT,
+        OPEN_REGION_DRAFT,
+        OPEN_ENCOUNTER_DRAFT,
+        SET_POSTURE,
+        RUN_FORECAST,
+        OPEN_REPLAY,
+    }
+)
 
 _LABEL = re.compile(r"^S\d+$")
 
@@ -65,3 +80,99 @@ def fit_draft(arguments: str, sheet: Sheet | None) -> str:
         if isinstance(draft.get("sources"), dict):
             draft["sources"].pop("stats", None)
     return json.dumps(draft, ensure_ascii=False)
+
+
+CRUCIBLE_VIEW = "crucible_view"
+_OUTCOMES = ("clean", "drop", "death", "tpk", "stalled")
+_POSTURES = ("steady", "conserve", "blaze")
+_KEPT = ("Typical", "Worst", "Best", "First death")
+
+
+def _text(value: object, limit: int = 120) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return " ".join(value.split())[:limit]
+
+
+def _count(value: object, top: int = 1000) -> int | None:
+    ok = isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= top
+    return value if ok else None
+
+
+def _names(value: object) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [n for n in (_text(v) for v in value[:24]) if n]
+
+
+def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
+    """What the GM's Crucible view shows, as lines for the prompt (ADR-0040 dec. 3).
+    `context` is the client's (description, value) pairs. Only the `crucible_view`
+    entry is read, and only the keys below; numbers must be in range and text is
+    cut short. Anything else, or a value that is not a JSON object, gives none."""
+    raw = next((value for name, value in context if name == CRUCIBLE_VIEW), None)
+    if raw is None:
+        return []
+    try:
+        view = json.loads(raw)
+    except ValueError:
+        return []
+    if not isinstance(view, dict):
+        return []
+    lines: list[str] = []
+    name = _text(view.get("encounter"), 200)
+    saved = view.get("saved") is True
+    lines.append(f"Encounter: {name or 'untitled'} ({'saved' if saved else 'unsaved'})")
+    for side in ("party", "foes"):
+        names = _names(view.get(side))
+        if names:
+            lines.append(f"{side.capitalize()}: {', '.join(names)}")
+    posture = view.get("posture")
+    if posture in _POSTURES:
+        lines.append(f"Party posture: {posture}")
+    forecast = view.get("forecast")
+    if isinstance(forecast, dict):
+        fights = _count(forecast.get("fights"))
+        counts = forecast.get("counts")
+        if fights and isinstance(counts, dict):
+            parts = [
+                f"{outcome} {n}"
+                for outcome in _OUTCOMES
+                if (n := _count(counts.get(outcome))) is not None
+            ]
+            lines.append(f"Forecast of {fights} fights: {', '.join(parts)}")
+        median = forecast.get("medianRounds")
+        if isinstance(median, int | float) and 0 <= median <= 20:
+            lines.append(f"Median rounds: {median:g}")
+        kept = forecast.get("kept")
+        for fight in kept[:4] if isinstance(kept, list) else []:
+            if not isinstance(fight, dict) or fight.get("label") not in _KEPT:
+                continue
+            index, rounds = (
+                _count(fight.get("index"), 999),
+                _count(fight.get("rounds"), 20),
+            )
+            outcome = fight.get("outcome")
+            if index is None or rounds is None or outcome not in _OUTCOMES:
+                continue
+            lines.append(
+                f"Kept fight {fight['label']}: #{index}, {outcome} in {rounds} rounds"
+            )
+        missing = _names(forecast.get("notModelled"))
+        if missing:
+            lines.append(f"Not modelled: {', '.join(missing)}")
+    replay = view.get("replay")
+    if isinstance(replay, dict):
+        index, rounds = (
+            _count(replay.get("index"), 999),
+            _count(replay.get("rounds"), 20),
+        )
+        if (
+            index is not None
+            and rounds is not None
+            and replay.get("outcome") in _OUTCOMES
+        ):
+            lines.append(
+                f"Replaying fight #{index}: {replay['outcome']} in {rounds} rounds"
+            )
+    return lines

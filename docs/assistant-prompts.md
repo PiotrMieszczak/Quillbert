@@ -194,8 +194,10 @@ not a string from the page.
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
-property follows the campaign system's sheet (data, not prompt text; not in the version). Three tools are built,
-`open_character_draft`, `open_quest_draft` and `open_region_draft` (ADR-0037), schemas in `prompts/tools.py`.
+property follows the campaign system's sheet (data, not prompt text; not in the version). Seven tools are built,
+`open_character_draft`, `open_quest_draft` and `open_region_draft` (ADR-0037), and
+Crucible's `open_encounter_draft`, `set_posture`, `run_forecast` and `open_replay`
+(ADR-0040), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
 are hashed into the prompt version. When a tool is offered, the last user message also
@@ -204,7 +206,12 @@ quests") and places with their kind and the place they sit in ("Existing places"
 GM notes or secrets: a draft must not repeat them, a quest draft names its parent and giver
 from them by exact name, and a place draft names the place it sits in the same way. The
 browser matches the name to a record; no match, or two places of that name, leaves the
-draft at the top and says so on the card. `propose_memory` is planned with #91:
+draft at the top and says so on the card. The Crucible tools draw nothing as a card: each
+changes the Crucible page, which refuses while the GM has unsaved edits there. While that
+page is open, the panel sends its view as AG-UI `context`; the server cuts it to a fixed
+schema and adds it to the last user message as data, "On the game master's Crucible
+screen", so a reply can quote the engine's numbers and never invents its own (ADR-0040).
+`propose_memory` is planned with #91:
 
 ```jsonc
 { "type": "function", "function": {
