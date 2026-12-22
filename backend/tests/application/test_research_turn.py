@@ -160,6 +160,33 @@ def test_a_label_the_model_made_up_is_not_a_citation(
     assert cited == ["S1"]
 
 
+def test_a_crucible_paragraph_cites_no_passage(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    document_repo: InMemoryDocumentRepo,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The engine's numbers rest on no passage, so a label beside them is dropped
+    # (ADR-0026); a cited paragraph elsewhere in the reply still resolves.
+    index_document(document_repo, "ashfall", "SRD.pdf", "Grappling rules")
+
+    def mixed(self, **_):
+        yield "The party wins 592 of 1,000 fights. [S1] [Crucible]\n\nGrapples use"
+        yield " Athletics. [S1]"
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", mixed)
+    events = _ask(run_turn, _conversation(start))
+    assert [e.citation.label for e in events if isinstance(e, TurnCited)] == ["S1"]
+
+    def engine_only(self, **_):
+        yield "The party wins 592 of 1,000 fights. [S1]\n[Crucible]"
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", engine_only)
+    events = _ask(run_turn, _conversation(start))
+    assert not [e for e in events if isinstance(e, TurnCited)]
+
+
 def test_a_failure_mid_stream_stores_no_assistant_message(
     start: StartConversation,
     run_turn: RunAssistantTurn,

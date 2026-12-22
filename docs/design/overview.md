@@ -231,7 +231,9 @@ opens it from anywhere and focuses the composer.
   citation, since a citation there would be a cited invention. Other cited paragraphs
   render plainly. Paragraphs are blank-line-separated blocks of the reply; a line that
   opens with "Idea:" also starts a new block, so an idea never joins the cited line
-  above it
+  above it. A paragraph Quillbert marked `[Crucible]` quotes the Crucible engine: a
+  2px `--border-emphasis` left border and the same mono label, "From Crucible's
+  forecast", with the marker and any source label left out (ADR-0040)
 - **Cut-off note**: a reply the token ceiling cut ends with "Cut off at the length limit.
   Ask Quillbert to continue, or for a shorter version." in `--text-secondary` 13px, under
   the reply text
