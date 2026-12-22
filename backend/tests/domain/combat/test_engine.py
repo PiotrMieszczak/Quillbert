@@ -126,3 +126,9 @@ def test_setup_validation():
     bad = replace(goblin(1), hp=0)
     with pytest.raises(ValidationFailed):
         Setup(party() + [bad]).validate()
+
+
+def test_a_die_needs_sides_but_a_flat_number_needs_none() -> None:
+    with pytest.raises(ValidationFailed):
+        Dice.parse("1d0")
+    assert Dice.parse("5").average == 5

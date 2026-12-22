@@ -471,12 +471,13 @@ place clears `regionId` on its quests. `notes` is GM-private (DEC-004). A quest'
 ```
 
 `count` (1 to 20) makes identical foes, numbered Goblin 1 to Goblin 4. Up to 24 fighters
-in all. `damage` is a dice expression (`2d8+4`, `1d6-1`, `5`); a bad one is `400`, as is
+in all. `damage` is a dice expression (`2d8+4`, `1d6-1`, `5`); a bad one, or a die with no sides, is `400`, as is
 a setup with an empty side. `source` (`sheet`, `npc`, `idea`, `manual`) and
 `characterId` only label where the values came from: saving an encounter never writes
 to a character. Changing an encounter keeps `baseSeed` and moves `engineVersion` to the
 current engine; `engineChanged` says a saved encounter last ran on another one. A
-forecast stops after 5 s and reports the fights it ran in `fights` (ADR-0039). Nothing
+forecast stops after 5 s and reports the fights it ran in `fights`, and a GM runs one at
+a time: a second while one is running is `429` (ADR-0039). Nothing
 here is indexed or cited (BND-008). Kept fights: Typical, Worst, Best, First death.
 
 ## Sessions

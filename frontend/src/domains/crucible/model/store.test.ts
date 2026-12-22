@@ -69,3 +69,10 @@ describe("prefill", () => {
     expect(fighter).toMatchObject({ ac: 13, hp: 27, saves: { WIS: 4 }, attacks: [{ name: "Dagger", toHit: 5, damage: "1d4+3" }], characterId: 4, source: "sheet" });
   });
 });
+
+describe("damage dice", () => {
+  it("needs sides on a die but takes a flat number", async () => {
+    const { validDamage } = await import("./types");
+    expect([validDamage("1d0"), validDamage("2d0+3"), validDamage("5"), validDamage("1d6+2"), validDamage("1d10")]).toEqual([false, false, true, true, true]);
+  });
+});

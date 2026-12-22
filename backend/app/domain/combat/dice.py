@@ -34,7 +34,8 @@ class Dice:
         count = int(m.group(1) or 0)
         sides = int(m.group(2) or 0)
         bonus = int(m.group(4) or 0) * (-1 if m.group(3) == "-" else 1)
-        if count > 40 or sides > 100:
+        # 1d0 would ask for a roll of 1 to 0; a flat number has no dice at all.
+        if count > 40 or sides > 100 or (count and sides < 1):
             raise ValidationFailed(f"Dice expression too large: {text!r}.")
         return cls(count, sides, bonus)
 

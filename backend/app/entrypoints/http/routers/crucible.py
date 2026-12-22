@@ -34,6 +34,7 @@ from app.entrypoints.http.schemas.crucible import (
     UpdateEncounterBody,
     combatant_out,
 )
+from app.ports.auth import Identity
 
 router = APIRouter(
     prefix="/api/v1/campaigns/{campaign_id}", dependencies=[Depends(require_campaign)]
@@ -161,11 +162,14 @@ def delete_encounter(campaign_id: str, encounter_id: int, request: Request) -> R
 
 @router.post("/encounters/{encounter_id}/forecast", response_model=ForecastOut)
 def forecast_encounter(
-    campaign_id: str, encounter_id: int, request: Request
+    campaign_id: str,
+    encounter_id: int,
+    request: Request,
+    identity: Identity = Depends(require_campaign),
 ) -> ForecastOut:
     forecast: ForecastEncounter = request.app.state.forecast_encounter
     encounter, result = forecast.execute(
-        campaign_id=campaign_id, encounter_id=encounter_id
+        campaign_id=campaign_id, encounter_id=encounter_id, owner_id=identity.user_id
     )
     return _forecast(result, encounter.engine_version)
 
@@ -183,13 +187,19 @@ def replay_encounter(
 
 
 @router.post("/crucible/forecast", response_model=ForecastOut)
-def forecast_draft(campaign_id: str, body: DraftBody, request: Request) -> ForecastOut:
+def forecast_draft(
+    campaign_id: str,
+    body: DraftBody,
+    request: Request,
+    identity: Identity = Depends(require_campaign),
+) -> ForecastOut:
     forecast: ForecastDraft = request.app.state.forecast_draft
     return _forecast(
         forecast.execute(
             combatants=[c.stored() for c in body.combatants],
             posture=body.posture,
             seed=body.seed,
+            owner_id=identity.user_id,
         )
     )
 

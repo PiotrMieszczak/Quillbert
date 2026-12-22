@@ -2,7 +2,10 @@
 forecasts and replays are computed on request and never stored or indexed."""
 
 import random
+import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from app.domain.combat import (
@@ -17,7 +20,7 @@ from app.domain.combat import (
     setup_from,
     simulate,
 )
-from app.domain.shared import NotFound, ValidationFailed
+from app.domain.shared import NotFound, RateLimited, ValidationFailed
 from app.ports.repositories import EncounterRepo
 
 EDITABLE = {"name", "posture", "combatants"}
@@ -30,12 +33,32 @@ def new_seed() -> int:
     return random.SystemRandom().randint(1, MAX_SEED)
 
 
+# ADR-0039 decision 2: one forecast at a time per GM, so a second tab or a chat tool
+# cannot hold a second worker thread. Per process; the app runs as one.
+_running: set[str] = set()
+_guard = threading.Lock()
+
+
+@contextmanager
+def _one_at_a_time(owner_id: str) -> Iterator[None]:
+    with _guard:
+        if owner_id in _running:
+            raise RateLimited("A forecast is already running. Try again when it ends.")
+        _running.add(owner_id)
+    try:
+        yield
+    finally:
+        with _guard:
+            _running.discard(owner_id)
+
+
 def _forecast(
-    combatants: list[dict[str, Any]], posture: Posture, seed: int
+    combatants: list[dict[str, Any]], posture: Posture, seed: int, owner_id: str
 ) -> Forecast:
     setup = setup_from(combatants, posture)
-    deadline = time.monotonic() + TIME_CAP_S
-    return run(setup, seed, stop=lambda: time.monotonic() > deadline)
+    with _one_at_a_time(owner_id):
+        deadline = time.monotonic() + TIME_CAP_S
+        return run(setup, seed, stop=lambda: time.monotonic() > deadline)
 
 
 def _replay(
@@ -133,13 +156,13 @@ class ForecastEncounter:
         self._repo = repo
 
     def execute(
-        self, *, campaign_id: str, encounter_id: int
+        self, *, campaign_id: str, encounter_id: int, owner_id: str
     ) -> tuple[Encounter, Forecast]:
         encounter = GetEncounter(self._repo).execute(
             campaign_id=campaign_id, encounter_id=encounter_id
         )
         return encounter, _forecast(
-            encounter.combatants, encounter.posture, encounter.base_seed
+            encounter.combatants, encounter.posture, encounter.base_seed, owner_id
         )
 
 
@@ -161,9 +184,14 @@ class ForecastDraft:
     stored (BND-007)."""
 
     def execute(
-        self, *, combatants: list[dict[str, Any]], posture: Posture, seed: int
+        self,
+        *,
+        combatants: list[dict[str, Any]],
+        posture: Posture,
+        seed: int,
+        owner_id: str,
     ) -> Forecast:
-        return _forecast(combatants, posture, seed)
+        return _forecast(combatants, posture, seed, owner_id)
 
 
 class ReplayDraftFight:

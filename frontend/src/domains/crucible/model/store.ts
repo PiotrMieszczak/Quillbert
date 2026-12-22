@@ -134,6 +134,8 @@ const message = (failure: unknown) => (failure instanceof Error ? failure.messag
 export async function run(): Promise<string | null> {
   const state = get();
   if (!state.campaignId || !state.draft) return "Open an encounter first.";
+  // One at a time (ADR-0039); the server refuses a second one too.
+  if (state.running) return "A forecast is already running.";
   const blocked = problems(state.draft);
   if (blocked.length) {
     set({ error: blocked.join(" "), tab: "setup" });

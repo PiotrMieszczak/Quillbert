@@ -146,4 +146,5 @@ export function problems(draft: EncounterDraft): string[] {
 
 /** "d20 17 + 6 = 23" and the like; `2d8+4`, `1d6-1` or `5` is a damage expression. */
 export const DICE = /^\s*(\d+d\d+)?\s*([+-]?\s*\d+)?\s*$/i;
-export const validDamage = (text: string) => text.trim() !== "" && DICE.test(text) && !/^\s*\d+d\d+\s*\d+\s*$/i.test(text);
+export const validDamage = (text: string) =>
+  text.trim() !== "" && DICE.test(text) && !/^\s*\d+d\d+\s+\d+\s*$/i.test(text) && !/^\s*[1-9]\d*d0+(?!\d)/i.test(text);
