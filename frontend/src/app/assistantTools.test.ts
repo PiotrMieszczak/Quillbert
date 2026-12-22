@@ -37,7 +37,7 @@ describe("assistantTools", () => {
     ["invalid arguments", call('{"name": "Selma", "hp": 3}')],
     ["stats that are not a stat block", call('{"name": "Selma", "stats": [1]}')],
   ])("shows an error and drafts nothing for %s", (_, bad) => {
-    expect(assistantTools("c1")(bad, []).failed).toBe(true);
+    expect((assistantTools("c1")(bad, []) as { failed: boolean }).failed).toBe(true);
     expect(useDraftInbox.getState().chat).toEqual({});
   });
 });
@@ -87,7 +87,7 @@ describe("quest drafts", () => {
     ["too many steps", '{"title": "Bell", "stepsTotal": 100}'],
     ["no title", '{"summary": "A bell"}'],
   ])("shows an error and drafts no quest for %s", (_, args) => {
-    expect(assistantTools("c1")(call(args, "open_quest_draft"), []).failed).toBe(true);
+    expect((assistantTools("c1")(call(args, "open_quest_draft"), []) as { failed: boolean }).failed).toBe(true);
     expect(useQuestInbox.getState().chat).toEqual({});
   });
 });
@@ -115,7 +115,7 @@ describe("place drafts", () => {
     ["an unknown kind", '{"name": "Flagon", "kind": "planet"}'],
     ["no name", '{"summary": "A tavern"}'],
   ])("shows an error and drafts no place for %s", (_, args) => {
-    expect(assistantTools("c1")(call(args, "open_region_draft"), []).failed).toBe(true);
+    expect((assistantTools("c1")(call(args, "open_region_draft"), []) as { failed: boolean }).failed).toBe(true);
     expect(useRegionInbox.getState().chat).toEqual({});
   });
 });

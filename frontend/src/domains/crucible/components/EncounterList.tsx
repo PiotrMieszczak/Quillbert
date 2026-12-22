@@ -1,0 +1,64 @@
+import { useState } from "react";
+import { POSTURE_LABEL, headcount, type Encounter } from "../model/types";
+import styles from "./Crucible.module.css";
+
+/** Saved encounters. Delete asks once, on the row itself. */
+export function EncounterList({ encounters, onOpen, onDelete }: { encounters: Encounter[]; onOpen: (encounter: Encounter) => void; onDelete: (encounter: Encounter) => Promise<void> }) {
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!encounters.length) return <p className={styles.empty}>No saved encounters yet. Start one with New encounter, or ask Quillbert to set one up.</p>;
+  return (
+    <>
+      <div className={styles.list}>
+        {encounters.map((e) => (
+          <div key={e.id} className={styles.listRow}>
+            <div className={styles.rowText}>
+              <h2 className={styles.listName}>{e.name}</h2>
+              <span className={styles.meta}>
+                {headcount(e.combatants, "party")} in the party vs {headcount(e.combatants, "foes")} foes · {POSTURE_LABEL[e.posture]}
+              </span>
+            </div>
+            {confirming === e.id ? (
+              <div className={styles.actions}>
+                <span className={styles.meta}>Delete {e.name}?</span>
+                <button
+                  type="button"
+                  className={styles.danger}
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    setError(null);
+                    try {
+                      await onDelete(e);
+                      setConfirming(null);
+                    } catch (failure) {
+                      setError(failure instanceof Error ? failure.message : "Couldn’t delete it.");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+                <button type="button" className={styles.button} onClick={() => setConfirming(null)}>
+                  Keep
+                </button>
+              </div>
+            ) : (
+              <div className={styles.actions}>
+                <button type="button" className={styles.button} onClick={() => onOpen(e)}>
+                  Open
+                </button>
+                <button type="button" className={styles.link} onClick={() => setConfirming(e.id)} aria-label={`Delete ${e.name}`}>
+                  Delete
+                </button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p className={styles.error}>{error}</p>}
+    </>
+  );
+}

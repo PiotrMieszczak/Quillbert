@@ -35,7 +35,9 @@ export type Message = {
 export type ToolCall = { id: string; name: string; args: string; messageId?: string };
 
 /** Runs a tool call on screen and says what happened, in a line the chat shows. */
-export type RunTool = (call: ToolCall, citations: Citation[]) => { text: string; failed: boolean };
+/** A draft card opens at once; a Crucible tool waits for the page's request (ADR-0040). */
+export type ToolResult = { text: string; failed: boolean };
+export type RunTool = (call: ToolCall, citations: Citation[]) => ToolResult | Promise<ToolResult>;
 
 /** The UI tools this browser can run. The server offers the model its own schema for each
  *  name and ignores the rest of this declaration (ADR-0037). */
@@ -43,4 +45,18 @@ export const UI_TOOLS = [
   { name: "open_character_draft", description: "", parameters: {} },
   { name: "open_quest_draft", description: "", parameters: {} },
   { name: "open_region_draft", description: "", parameters: {} },
+  // Crucible (ADR-0040): they change the Crucible page only.
+  { name: "open_encounter_draft", description: "", parameters: {} },
+  { name: "set_posture", description: "", parameters: {} },
+  { name: "run_forecast", description: "", parameters: {} },
+  { name: "open_replay", description: "", parameters: {} },
 ];
+
+/** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app
+ *  registers it, so this domain needs no other; the server reads only entries it knows. */
+export type ScreenContext = () => { description: string; value: string }[];
+let screen: ScreenContext = () => [];
+export const setScreenContext = (read: ScreenContext) => {
+  screen = read;
+};
+export const screenContext = () => screen();

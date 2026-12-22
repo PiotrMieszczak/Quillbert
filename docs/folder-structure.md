@@ -40,7 +40,7 @@ flowchart TB
         direction TB
         FAPP["app/<br/>router · providers · shell"]
         SCR["screens/<br/>login · campaigns · workspace<br/><i>compose domains, own no logic</i>"]
-        DOMS["domains/<br/>auth · campaign · cast · maps<br/>quests · regions · library · assistant<br/><b>index.ts = public API</b>"]
+        DOMS["domains/<br/>auth · campaign · cast · maps<br/>quests · regions · crucible · library · assistant<br/><b>index.ts = public API</b>"]
         UI["ui/<br/>primitives · components<br/><i>knows no domain</i>"]
         LIB["lib/<br/>http client · SSE reader · utils"]
 
@@ -109,6 +109,7 @@ backend/
 │   │   ├── cast/                  # characters, factions, portraits
 │   │   ├── sheets/
 │   │   ├── maps/                  # atlas.py: maps and markers
+│   │   ├── crucible/              # encounters, forecasts and replays (#259)
 │   │   ├── documents/             # upload, ingest, list, get, delete
 │   │   ├── assistant/             # run_turn.py (the turn), external.py (MCP sources)
 │   │   ├── connections/           # MCP server use cases, test rate limit
@@ -263,6 +264,7 @@ frontend/
 │   │   ├── maps/                  # the campaign atlas (ADR-0032)
 │   │   ├── quests/                # the quest log (#249)
 │   │   ├── regions/               # places, the tree, Notable here (#250)
+│   │   ├── crucible/              # encounters, the fight field, replays (#259)
 │   │   ├── library/
 │   │   ├── assistant/
 │   │   ├── world/                 # (planned)

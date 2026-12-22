@@ -1,0 +1,261 @@
+import { useState } from "react";
+import { fetchSheet, useCast } from "../api/crucible";
+import { fromCharacter, missing } from "../model/prefill";
+import { edit, setPostureByHand, useCrucible } from "../model/store";
+import {
+  POSTURES,
+  POSTURE_HINT,
+  POSTURE_LABEL,
+  blankFighter,
+  headcount,
+  validDamage,
+  type Combatant,
+  type Side,
+} from "../model/types";
+import styles from "./Crucible.module.css";
+
+const initials = (c: Combatant) => {
+  const letters = c.name
+    .split(/\s+/)
+    .map((word) => word[0] ?? "")
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  return c.count > 1 ? `${letters[0] ?? "?"}×${c.count}` : letters || "?";
+};
+
+const summary = (c: Combatant) => {
+  const attack = c.attacks[0];
+  const attackText = attack ? `${attack.name} ${attack.toHit >= 0 ? "+" : ""}${attack.toHit}, ${attack.damage}` : c.spells.length ? c.spells.slice(0, 2).join(", ") : "attack missing";
+  return [c.isPc && c.level ? `Level ${c.level}` : null, `AC ${c.ac}`, `${c.hp} HP`, attackText].filter(Boolean).join(" · ");
+};
+
+const TAG: Record<Combatant["source"], [string, string]> = {
+  sheet: ["Player", styles.tag],
+  npc: ["Cast NPC", styles.tag],
+  idea: ["Idea", styles.tagIdea],
+  manual: ["Typed", styles.tag],
+};
+
+/** One encounter's two sides and the party's posture (docs/design/overview.md → Crucible). */
+export function Setup({ campaignId }: { campaignId: string }) {
+  const draft = useCrucible((state) => state.draft)!;
+  const fromChat = useCrucible((state) => state.fromChat);
+  const [open, setOpen] = useState<string | null>(null);
+  const change = (key: string, next: Partial<Combatant>) =>
+    edit((d) => ({ ...d, combatants: d.combatants.map((c) => (c.key === key ? { ...c, ...next } : c)) }));
+  const remove = (key: string) => {
+    edit((d) => ({ ...d, combatants: d.combatants.filter((c) => c.key !== key) }));
+    setOpen(null);
+  };
+  const add = (fighter: Combatant) => {
+    edit((d) => ({ ...d, combatants: [...d.combatants, fighter] }));
+    setOpen(fighter.key);
+  };
+
+  return (
+    <>
+      {fromChat && (
+        <p className={styles.banner} role="status">
+          Quillbert filled this from the chat. Nothing is saved until you press <strong>Save encounter</strong>.
+        </p>
+      )}
+      <label className={styles.field}>
+        <span className={styles.label}>Encounter name</span>
+        <input className={styles.input} value={draft.name} maxLength={200} onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))} />
+      </label>
+      <div className={styles.sides}>
+        {(["party", "foes"] as Side[]).map((side) => (
+          <section key={side} className={styles.card} aria-label={side === "party" ? "Party" : "Foes"}>
+            <div className={styles.cardHead}>
+              <h2 className={styles.cardTitle}>{side === "party" ? "Party" : "Foes"}</h2>
+              <span className={styles.meta}>{headcount(draft.combatants, side)} {side === "party" ? "characters" : "creatures"}</span>
+            </div>
+            {draft.combatants
+              .filter((c) => c.side === side)
+              .map((c) =>
+                open === c.key ? (
+                  <Editor key={c.key} fighter={c} onChange={(next) => change(c.key, next)} onRemove={() => remove(c.key)} onClose={() => setOpen(null)} />
+                ) : (
+                  <button key={c.key} type="button" className={styles.row} onClick={() => setOpen(c.key)} aria-label={`Edit ${c.name}`}>
+                    <span className={side === "party" ? styles.ring : `${styles.ring} ${styles.ringFoes}`} aria-hidden="true">
+                      {initials(c)}
+                    </span>
+                    <span className={styles.rowText}>
+                      <span className={styles.rowName}>{c.count > 1 ? `${c.name} ×${c.count}` : c.name}</span>
+                      <span className={styles.rowMeta}>{summary(c)}</span>
+                    </span>
+                    {missing(c) ? <span className={styles.tagWarn}>Fill attack</span> : <span className={TAG[c.source][1]}>{TAG[c.source][0]}</span>}
+                  </button>
+                ),
+              )}
+            <AddFighters campaignId={campaignId} side={side} onAdd={add} />
+            {side === "party" && (
+              <div className={styles.field} style={{ marginTop: 12 }}>
+                <span className={styles.label}>How the party plays</span>
+                <div className={styles.segment} role="radiogroup" aria-label="Party posture">
+                  {POSTURES.map((p) => (
+                    <button key={p} type="button" role="radio" aria-checked={draft.posture === p} className={draft.posture === p ? styles.segOn : styles.seg} onClick={() => setPostureByHand(p)}>
+                      {POSTURE_LABEL[p]}
+                    </button>
+                  ))}
+                </div>
+                <span className={styles.meta}>{POSTURE_HINT[draft.posture]}</span>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function AddFighters({ campaignId, side, onAdd }: { campaignId: string; side: Side; onAdd: (fighter: Combatant) => void }) {
+  const cast = useCast(campaignId);
+  const draft = useCrucible((state) => state.draft)!;
+  const [picking, setPicking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const taken = draft.combatants.map((c) => c.key);
+  const inside = new Set(draft.combatants.map((c) => c.characterId));
+  const choices = (cast.data ?? []).filter((c) => c.isPlayer === (side === "party") && !inside.has(Number(c.id)));
+  const pick = async (id: string) => {
+    setError(null);
+    try {
+      onAdd(fromCharacter(await fetchSheet(campaignId, id), side, taken));
+      setPicking(false);
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Couldn’t load that character.");
+    }
+  };
+  return (
+    <>
+      <div className={styles.actions} style={{ marginTop: 10 }}>
+        <button type="button" className={styles.button} onClick={() => setPicking(!picking)} aria-expanded={picking}>
+          {side === "party" ? "Add from Players" : "Add from NPCs"}
+        </button>
+        <button type="button" className={styles.button} onClick={() => onAdd(blankFighter(side, side === "party" ? "New character" : "New foe", taken))}>
+          Quick stat line
+        </button>
+      </div>
+      {picking && (
+        <div className={styles.chips} role="list">
+          {cast.isPending ? (
+            <span className={styles.meta}>Loading…</span>
+          ) : choices.length ? (
+            choices.map((c) => (
+              <button key={c.id} type="button" role="listitem" className={styles.button} onClick={() => void pick(c.id)}>
+                {c.name}
+              </button>
+            ))
+          ) : (
+            <span className={styles.meta}>{side === "party" ? "Every player character is already here." : "No other NPCs in this campaign."}</span>
+          )}
+        </div>
+      )}
+      {error && <p className={styles.error}>{error}</p>}
+    </>
+  );
+}
+
+const number = (text: string, fallback: number) => {
+  const n = Number.parseInt(text, 10);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+function Editor({ fighter, onChange, onRemove, onClose }: { fighter: Combatant; onChange: (next: Partial<Combatant>) => void; onRemove: () => void; onClose: () => void }) {
+  const attack = fighter.attacks[0] ?? { name: "", toHit: 0, damage: "" };
+  const setAttack = (next: Partial<typeof attack>) => {
+    const merged = { ...attack, ...next };
+    onChange({ attacks: merged.name || merged.damage ? [merged, ...fighter.attacks.slice(1)] : fighter.attacks.slice(1) });
+  };
+  const caster = fighter.spells.length > 0;
+  const badDamage = attack.damage !== "" && !validDamage(attack.damage);
+  return (
+    <div className={styles.editor}>
+      <div className={styles.editorHead}>
+        <input className={styles.input} aria-label="Name" value={fighter.name} maxLength={120} onChange={(e) => onChange({ name: e.target.value })} style={{ fontWeight: 600 }} />
+        {fighter.source === "idea" && <span className={styles.tagIdea}>Idea: not from your notes</span>}
+      </div>
+      <div className={styles.fields}>
+        <Num label="AC" value={fighter.ac} min={0} max={40} onChange={(ac) => onChange({ ac })} />
+        <Num label="HP" value={fighter.hp} min={1} max={2000} onChange={(hp) => onChange({ hp })} />
+        {fighter.side === "foes" ? (
+          <Num label="How many" value={fighter.count} min={1} max={20} onChange={(count) => onChange({ count })} />
+        ) : (
+          <Num label="Level" value={fighter.level} min={1} max={20} onChange={(level) => onChange({ level })} />
+        )}
+        <Num label="Initiative" value={fighter.initiative} min={-5} max={20} onChange={(initiative) => onChange({ initiative })} />
+        <label className={`${styles.field} ${styles.fieldWide}`}>
+          <span className={styles.label}>Attack</span>
+          <input className={styles.input} value={attack.name} maxLength={120} placeholder="Scimitar" onChange={(e) => setAttack({ name: e.target.value })} />
+        </label>
+        <Num label="To hit" value={attack.toHit} min={-5} max={30} onChange={(toHit) => setAttack({ toHit })} />
+        <label className={styles.field}>
+          <span className={styles.label}>Damage</span>
+          <input className={styles.input} value={attack.damage} maxLength={40} placeholder="1d6+2" aria-invalid={badDamage} onChange={(e) => setAttack({ damage: e.target.value })} />
+        </label>
+        <Num label="Attacks a turn" value={fighter.multiattack} min={1} max={6} onChange={(multiattack) => onChange({ multiattack })} />
+        <label className={`${styles.field} ${styles.fieldWide}`} style={{ gridColumn: "span 3" }}>
+          <span className={styles.label}>Spells (SRD names, comma separated)</span>
+          <input
+            className={styles.input}
+            value={fighter.spells.join(", ")}
+            placeholder="Fire Bolt, Fireball"
+            onChange={(e) =>
+              onChange({
+                spells: e.target.value
+                  .split(",")
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  .slice(0, 30),
+              })
+            }
+          />
+        </label>
+        {caster && (
+          <>
+            <Num label="Spell attack" value={fighter.spellAttack} min={-5} max={30} onChange={(spellAttack) => onChange({ spellAttack })} />
+            <Num label="Save DC" value={fighter.spellDc} min={0} max={40} onChange={(spellDc) => onChange({ spellDc })} />
+            <Num label="Spell mod" value={fighter.spellMod} min={-5} max={15} onChange={(spellMod) => onChange({ spellMod })} />
+            {[1, 2, 3].map((level) => (
+              <Num
+                key={level}
+                label={`Level ${level} slots`}
+                value={fighter.slots[String(level)] ?? 0}
+                min={0}
+                max={9}
+                onChange={(n) => onChange({ slots: { ...fighter.slots, [String(level)]: n } })}
+              />
+            ))}
+          </>
+        )}
+      </div>
+      {badDamage && <p className={styles.error}>Damage is dice such as 1d6+2, or a number.</p>}
+      <div className={styles.actions}>
+        <button type="button" className={styles.button} onClick={onClose}>
+          Done
+        </button>
+        <button type="button" className={styles.danger} onClick={onRemove}>
+          Remove {fighter.side === "party" ? "from the party" : "foe"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Num({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+  return (
+    <label className={styles.field}>
+      <span className={styles.label}>{label}</span>
+      <input
+        className={styles.input}
+        type="number"
+        inputMode="numeric"
+        value={value}
+        min={min}
+        max={max}
+        onChange={(e) => onChange(Math.max(min, Math.min(max, number(e.target.value, value))))}
+      />
+    </label>
+  );
+}

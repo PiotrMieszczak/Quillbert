@@ -79,6 +79,11 @@ A `showRelationshipColors` setting collapses all of these to `--rel-neutral`.
 | `--kind-site` | `#7FD4A0` | `#1D7444` | Region tile, site |
 | `--kind-building` | `#E0A07A` | `#A4532A` | Region tile, building |
 | `--kind-wilderness` | `#6FAE7F` | `#3F7A4C` | Region tile, wilderness |
+| `--outcome-clean` | = `--success` | = `--success` | Crucible: a clean win |
+| `--outcome-drop` | = `--accent` | = `--accent` | Crucible: someone drops, all live; HP under half |
+| `--outcome-death` | = `--rel-enemy` | = `--rel-enemy` | Crucible: a PC dies; a TPK is the same colour as an outlined ring |
+| `--outcome-stalled` | = `--rel-neutral` | = `--rel-neutral` | Crucible: no winner in 20 rounds |
+| `--side-party` / `--side-foes` | = `--rel-professional` / `--rel-enemy` | same | Crucible: fighter rings and HP bars |
 | `--statblock-rule` | `#C2503F` | `#A8321F` | Stat block rules (D&D Beyond style) |
 | `--statblock-label` | `#E6806F` | `#A8321F` | Stat block field labels |
 | `--secret` | `#9B83E8` | `#5B3FB0` | GM-only notes: label and icon |

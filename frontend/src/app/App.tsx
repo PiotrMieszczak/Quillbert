@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
 import { clearDraft, showCharacter } from "../domains/cast";
+import { setScreenContext } from "../domains/assistant";
+import { crucibleView, resetCrucible } from "../domains/crucible";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
 import { clearRegionDrafts, showRegion } from "../domains/regions";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
@@ -17,6 +19,7 @@ import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { Quests } from "../screens/workspace/Quests";
 import { Regions } from "../screens/workspace/Regions";
+import { Crucible } from "../screens/workspace/Crucible";
 import { AmbientCanvas } from "./ambient";
 import { assistantTools } from "./assistantTools";
 import { DraftReply } from "./DraftReply";
@@ -31,8 +34,12 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   quests: Quests,
   regions: Regions,
   maps: Maps,
+  crucible: Crucible,
   documents: Documents,
 };
+
+// The open page's own description, sent with each turn; only Crucible has one (ADR-0040).
+setScreenContext(crucibleView);
 
 export function App() {
   return (
@@ -55,7 +62,8 @@ function Screen() {
   const queryClient = useQueryClient();
   // Stable per campaign, so a reply in flight keeps the same runner.
   const campaignId = campaign?.id ?? null;
-  const runTool = useMemo(() => assistantTools(campaignId), [campaignId]);
+  // A Crucible tool shows its page, so the GM sees what Quillbert changed (ADR-0040).
+  const runTool = useMemo(() => assistantTools(campaignId, () => setView("crucible")), [campaignId]);
 
   useEffect(() => {
     const onHash = () => {
@@ -73,6 +81,7 @@ function Screen() {
     clearDraft();
     clearQuestDrafts();
     clearRegionDrafts();
+    resetCrucible();
     setCampaign(null);
     setLibrary(false);
     setSettings(false);
