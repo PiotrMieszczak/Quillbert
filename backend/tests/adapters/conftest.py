@@ -10,6 +10,7 @@ from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
 from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+from app.adapters.persistence.memory.encounters import InMemoryEncounterRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
 from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
@@ -23,6 +24,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlConnectionRepo,
     SqlConversationRepo,
     SqlDocumentRepo,
+    SqlEncounterRepo,
     SqlFactionRepo,
     SqlMapRepo,
     SqlProfileRepo,
@@ -37,6 +39,7 @@ from app.ports.repositories import (
     ConnectionRepo,
     ConversationRepo,
     DocumentRepo,
+    EncounterRepo,
     FactionRepo,
     MapRepo,
     ProfileRepo,
@@ -94,8 +97,8 @@ def sessions(migrated: str) -> Iterator[sessionmaker[Session]]:
         session.execute(
             text(
                 "TRUNCATE citation, chunk, document, message, conversation, character, "
-                "quest, region, faction, map_marker, map, campaign_mcp_server, "
-                "mcp_server, campaign, "
+                "encounter, quest, region, faction, map_marker, map, "
+                "campaign_mcp_server, mcp_server, campaign, "
                 "sheet_template, profile "
                 "RESTART IDENTITY CASCADE"
             )
@@ -187,3 +190,10 @@ def profile_repo(request: pytest.FixtureRequest) -> ProfileRepo:
     if request.param == "memory":
         return InMemoryProfileRepo()
     return SqlProfileRepo(request.getfixturevalue("sessions"))
+
+
+@pytest.fixture(params=["memory", "postgres"])
+def encounter_repo(request: pytest.FixtureRequest) -> EncounterRepo:
+    if request.param == "memory":
+        return InMemoryEncounterRepo()
+    return SqlEncounterRepo(request.getfixturevalue("sessions"))
