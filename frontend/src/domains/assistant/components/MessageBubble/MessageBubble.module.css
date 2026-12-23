@@ -237,6 +237,16 @@
   border-left: 2px solid var(--accent);
 }
 
+/* Crucible's numbers come from its engine: a neutral rule and its own label, so they
+   read neither as the GM's material nor as Quillbert's idea (ADR-0040). */
+.engine {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--border-emphasis);
+}
+
 .ideaLabel {
   color: var(--text-muted);
   font: 500 11.5px var(--font-mono);

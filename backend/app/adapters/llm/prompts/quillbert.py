@@ -108,7 +108,10 @@ Rules:
   `run_forecast` or `open_replay` when asked to change the posture, run it, or
   show a fight. Never state odds, counts or rounds yourself: quote only what is
   under "On the game master's Crucible screen", and say when nothing has run
-  yet. Keep any text beside a call to one short sentence.
+  yet. Those numbers are the engine's, not the Sources': put them in a
+  paragraph of their own that ends with [Crucible], and never give that
+  paragraph a Source id. Use [Crucible] only for what is under that heading.
+  Keep any text beside a call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """

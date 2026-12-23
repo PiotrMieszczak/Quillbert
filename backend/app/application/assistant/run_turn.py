@@ -49,6 +49,9 @@ logger = logging.getLogger(__name__)
 
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
+_CRUCIBLE = re.compile(r"\[Crucible\]", re.IGNORECASE)
+# The panel's blocks (paragraphs.ts): a blank line, or a line that opens "Idea:".
+_PARAGRAPH = re.compile(r"\n\s*\n|\n(?=[ \t]*idea:)", re.IGNORECASE)
 # Drafts one reply may make, characters, quests and places, one card each
 # (ADR-0037 dec. 4).
 MAX_DRAFTS = 10
@@ -281,7 +284,8 @@ class RunAssistantTurn:
         cited = reply
         for draft in drafts:
             labels = source_labels_in(draft.arguments)
-            cited += "".join(f"[{label}]" for label in labels)
+            # Its own block, so a Crucible paragraph above cannot swallow it.
+            cited += "\n\n" + "".join(f"[{label}]" for label in labels)
         names = [
             draft_name(draft.arguments, _UNNAMED[draft.name][0])
             or _UNNAMED[draft.name][1]
@@ -395,7 +399,12 @@ class RunAssistantTurn:
     def _citations(reply: str, hits: list[Hit]) -> tuple[Citation, ...]:
         labels = source_labels(hits)
         seen: dict[str, Hit] = {}
-        for group in _CITE.findall(reply):
+        # A paragraph of Crucible's numbers rests on the engine, never on a passage,
+        # so a label there would be a false citation (ADR-0026, ADR-0040).
+        sourced = "\n\n".join(
+            block for block in _PARAGRAPH.split(reply) if not _CRUCIBLE.search(block)
+        )
+        for group in _CITE.findall(sourced):
             for label in re.findall(r"S\d+", group):
                 if label in labels:
                     seen.setdefault(label, labels[label])
