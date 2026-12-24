@@ -216,8 +216,8 @@ opens it from anywhere and focuses the composer.
   step becomes "Drafting <name>…" (the name or quest title once its streamed argument
   closes, else "a character", "a quest" or "a place"); earlier drafts of the same reply check off as "Drafted <name>". If
   text came first, the same "Drafting <name>…" line sits under it until the run ends
-- **Word reveal**: the streamed reply inks in word by word, one word per 42ms, each word
-  arriving in `--accent` and cooling to ink (`qb-ink .9s`). The pace is steady so a
+- **Word reveal**: the streamed reply appears word by word, one word per 42ms. The pace
+  is steady so a
   bursty stream still flows rather than jumping; only when the reveal is more than 40
   words behind does it show several words per step. The last word waits until it is
   complete. Each word fades in (`qb-fade .25s`, opacity only). A still 7×15px accent block
