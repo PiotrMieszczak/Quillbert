@@ -20,7 +20,9 @@ import { Players } from "../screens/workspace/Players";
 import { Quests } from "../screens/workspace/Quests";
 import { Regions } from "../screens/workspace/Regions";
 import { Crucible } from "../screens/workspace/Crucible";
-import { AmbientCanvas } from "./ambient";
+// Off for now (#227): the moving background distracted. Restore this import and the
+// <AmbientCanvas /> below to bring the scene back; app/ambient/ is kept unchanged.
+// import { AmbientCanvas } from "./ambient";
 import { assistantTools } from "./assistantTools";
 import { DraftReply } from "./DraftReply";
 import { WorkspaceShell } from "./shell";
@@ -44,7 +46,7 @@ setScreenContext(crucibleView);
 export function App() {
   return (
     <>
-      <AmbientCanvas />
+      {/* <AmbientCanvas /> — off for now (#227) */}
       <Screen />
     </>
   );
