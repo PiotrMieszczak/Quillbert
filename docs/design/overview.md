@@ -131,18 +131,16 @@ Prototype: the Campaign Picker and New Campaign modal in the
 
 Desktop grid: columns `76px minmax(0,1fr) <panel>` where panel is `400px` open or a
 `56px` rail collapsed, animating over `--transition-panel`; rows `--header-height` then
-content. `height:100vh; width:100vw`. The shell and main area are transparent, so the
-ambient background shows through; each view enters with `rise .3s`.
+content. `height:100vh; width:100vw`. The shell and main area are transparent over plain
+`--surface-app` (the ambient background is off, see below); each view enters with `rise .3s`.
 
 ### Ambient background and theme
 
-- **Ambient background** — a fixed canvas behind every screen (login, picker, workspace)
-  drawing the "library" scene: a gilded orrery of three meshed gears with a real-time
-  clock face, a pendulum, hanging beads, and dust motes lit by slow window shafts. It
-  follows the cursor slightly, pauses when the tab is hidden, and draws one still frame
-  under `prefers-reduced-motion`. Sending a question **flares** it for 3.4s: the gears
-  spin faster and throw sparks (`flare()` in `frontend/src/lib/flare.ts`). The prototype's
-  "campfire" scene and an off switch are not built
+- **Ambient background** — off for now (#227): it distracted, and it had no pause control
+  (WCAG 2.2.2). Screens show plain `--surface-app`, and no canvas or animation-frame loop
+  runs. The code is kept: `<AmbientCanvas />` in `app/App.tsx` and the send `flare()` call
+  in `AssistantPanel.tsx` are commented out, while `app/ambient/` (the "library" orrery
+  scene) and `lib/flare.ts` are unchanged, so bringing it back is a one-line change
 - **Theme** — dark by default, light on `<html data-theme="light">`. The choice is Dark,
   Light or Match device (`frontend/src/lib/theme.ts`, one store for every toggle), kept
   per device in `localStorage` (`rf-theme`: `dark`, `light` or `system`) and applied
@@ -150,12 +148,11 @@ ambient background shows through; each view enters with `rise .3s`.
   40px sun/moon toggle in the workspace, picker, library and Settings headers flips
   between Dark and Light; Settings → Appearance offers all three
 - **Reduce motion** — Settings → Appearance sets `<html data-motion="reduce">`
-  (`rf-motion`), which applies the same rules as `prefers-reduced-motion` and stills
-  the ambient scene
+  (`rf-motion`), which applies the same rules as `prefers-reduced-motion`
 
 ### Header
 
-Spans all columns. `rgb(var(--scrim) / .72)` over the ambient background, bottom border
+Spans all columns. `rgb(var(--scrim) / .72)` over the page behind it, bottom border
 `1px --border-subtle`, `padding: 0 20px 0 100px`. Left: the **campaign switcher**, a
 `--surface-raised` button with a 28px tint tile, the campaign name (13.5px/600) over
 `{system} · Session {n}` (or `No sessions yet`) and an up-down chevron; it opens the campaign
@@ -209,12 +206,13 @@ opens it from anywhere and focuses the composer.
   (20px quill mark + "Quillbert", Source Serif 4 13px) over 14px/1.65 text. Messages that
   arrive live enter with `rise .25s`; loaded history renders still, so the swap from the
   live reply to the stored one never re-animates
-- **Reading indicator**, from send until the first words: a 40px tile with a scribbling
-  quill and an amber ring pulse, "Quillbert is reading" over an amber scribble line, and
-  a step list. The steps follow the run's real events, never a script: "Searching your
-  documents" (spinner) until the AG-UI search result arrives, then that step checks off
-  with its real label ("Searched 2 documents · 6 passages") and "Writing the answer"
-  spins until text arrives. When the reply starts a character, quest or place draft (ADR-0037), that
+- **Reading indicator**, from send until the first words: one quiet status line (#227).
+  A still 18px Quillbert mark beside the current step's label, which has a slow shimmer
+  (`qb-shimmer 2s`), the only loop on screen; finished steps sit above it in
+  `--text-muted` with a still check. The steps follow the run's real events, never a
+  script: "Searching your documents" until the AG-UI search result arrives, then that
+  step checks off with its real label ("Searched 2 documents · 6 passages") and "Writing
+  the answer" shimmers until text arrives. When the reply starts a character, quest or place draft (ADR-0037), that
   step becomes "Drafting <name>…" (the name or quest title once its streamed argument
   closes, else "a character", "a quest" or "a place"); earlier drafts of the same reply check off as "Drafted <name>". If
   text came first, the same "Drafting <name>…" line sits under it until the run ends
@@ -222,8 +220,9 @@ opens it from anywhere and focuses the composer.
   arriving in `--accent` and cooling to ink (`qb-ink .9s`). The pace is steady so a
   bursty stream still flows rather than jumping; only when the reveal is more than 40
   words behind does it show several words per step. The last word waits until it is
-  complete. A 7×15px accent block with `blink` trails the text and the quill
-  mark bobs while it writes. History and reduced motion show the text at once
+  complete. Each word fades in (`qb-fade .25s`, opacity only). A still 7×15px accent block
+  trails the text and goes when the reply ends; the mark beside the name stays still.
+  History and reduced motion show the text at once
 - **Idea marking** (slice 2) per paragraph — the safety mechanism (PRIN-006), not
   decoration. A paragraph with no resolved citation gets a 2px `--accent` left border and
   a leading mono 11.5px label "✦ Idea — not from your material", so it does not rest on
@@ -238,8 +237,8 @@ opens it from anywhere and focuses the composer.
   Ask Quillbert to continue, or for a shorter version." in `--text-secondary` 13px, under
   the reply text
 - **Citations**: `[Sn]` in the text renders as a small superscript number. Once the reply
-  has finished writing, source **chips** pop in under it (`qb-pop .45s`, staggered
-  `.12s`): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in
+  has finished writing, source **chips** fade in together under it (`qb-fade .25s`, no
+  overshoot): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in
   `--text-muted`. The chip's tooltip adds the heading and an SRD source's attribution
   ("SRD 5.2 · CC-BY-4.0"). A saved note cites as its filename
   (`notes/old-tam-kept-the-signet.md`). A chip is a button: it opens Documents, scrolls
