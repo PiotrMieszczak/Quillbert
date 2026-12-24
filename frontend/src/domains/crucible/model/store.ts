@@ -325,6 +325,8 @@ export function crucibleView(): { description: string; value: string }[] {
     forecast: forecast && {
       fights: forecast.fights,
       counts: Object.fromEntries(Object.entries(forecast.counts).map(([k, c]) => [k, c.n])),
+      // Fights in which a PC died, wipes included: "death" alone counts only wins.
+      deaths: forecast.deaths,
       medianRounds: forecast.medianRounds,
       kept: forecast.kept.map(({ label, index, outcome, rounds }) => ({ label, index, outcome, rounds })),
       notModelled: forecast.notModelled,
