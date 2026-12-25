@@ -26,6 +26,7 @@ export function QuestList({ quests, all, selectedId, onSelect, onStep, busyId }:
               <span className={styles.itemText}>
                 <span className={styles.itemTitle}>{quest.title}</span>
                 {parent && <span className={styles.subquest}>Subquest of {parent}</span>}
+                {quest.summary && <span className={styles.itemSummary}>{quest.summary}</span>}
                 <StepMarks quest={quest} />
               </span>
               <span className={styles.srOnly}>{STATUS_LABEL[quest.status]}</span>

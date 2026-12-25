@@ -49,12 +49,14 @@
 .marks {
   display: inline-flex;
   align-items: center;
+  max-width: 100%;
   gap: 4px;
 }
 
 .mark,
 .done,
 .next {
+  flex: none;
   width: 14px;
   height: 6px;
   border-radius: 3px;
@@ -65,6 +67,30 @@
   background: var(--accent);
 }
 
+/* In a list row, marks narrow rather than push the count onto a line of its own. */
+.itemText .mark,
+.itemText .done,
+.itemText .next {
+  flex: 0 1 14px;
+  width: auto;
+  min-width: 5px;
+}
+
+.track {
+  flex: 0 1 220px;
+  min-width: 60px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--border-emphasis);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
 .next {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--accent);
@@ -72,6 +98,7 @@
 
 .count {
   margin-left: 6px;
+  white-space: nowrap;
   color: var(--text-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
@@ -174,6 +201,11 @@
 .subquest {
   color: var(--quest-subquest);
   font-size: 12.5px;
+}
+
+/* Only a phone, where the list stands alone, has room for the summary. */
+.itemSummary {
+  display: none;
 }
 
 /* The open quest */
@@ -548,9 +580,64 @@
   }
 }
 
+/* A phone shows the list alone (screens/workspace/Quests.module.css), so each quest is a
+   full card, as an NPC is on the NPCs page: no selected state, room for the summary, and
+   touch-sized step buttons. */
 @media (max-width: 900px) {
   .back {
     display: inline-block;
+  }
+
+  .list {
+    gap: 10px;
+  }
+
+  .item,
+  .itemOn {
+    gap: 12px;
+    padding: 14px;
+    background: var(--surface-raised);
+    border-color: var(--border-strong);
+    border-radius: var(--radius-card);
+  }
+
+  .pick {
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .item .tile,
+  .itemOn .tile {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-tile);
+    font-size: 19px;
+  }
+
+  .itemText {
+    gap: 6px;
+  }
+
+  .itemTitle {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .itemSummary {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+
+  .item .step,
+  .itemOn .step {
+    width: 44px;
+    height: 44px;
   }
 }
 
