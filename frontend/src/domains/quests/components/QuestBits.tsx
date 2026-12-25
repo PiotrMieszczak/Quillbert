@@ -20,10 +20,27 @@ export function QuestTile({ quest, size = "small" }: { quest: Pick<Quest, "title
 }
 
 /** Progress as one mark per step: done in gold, the next one outlined while under way. */
+/** The most steps drawn one mark each. */
+const MARKS_SHOWN = 16;
+
 export function StepMarks({ quest }: { quest: Pick<Quest, "status" | "stepsDone" | "stepsTotal"> }) {
   if (quest.stepsTotal === 0) return <span className={styles.untracked}>Not tracked</span>;
+  const label = `${quest.stepsDone} of ${quest.stepsTotal} steps`;
+  // Past MARKS_SHOWN, one mark a step no longer fits a row: the marks become one track.
+  if (quest.stepsTotal > MARKS_SHOWN) {
+    return (
+      <span className={styles.marks} role="img" aria-label={label}>
+        <span className={styles.track}>
+          <span className={styles.fill} style={{ width: `${(100 * quest.stepsDone) / quest.stepsTotal}%` }} />
+        </span>
+        <span className={styles.count} aria-hidden>
+          {quest.stepsDone} / {quest.stepsTotal}
+        </span>
+      </span>
+    );
+  }
   return (
-    <span className={styles.marks} role="img" aria-label={`${quest.stepsDone} of ${quest.stepsTotal} steps`}>
+    <span className={styles.marks} role="img" aria-label={label}>
       {Array.from({ length: quest.stepsTotal }, (_, index) => (
         <span
           key={index}
