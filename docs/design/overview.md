@@ -380,10 +380,13 @@ needs no campaign. A back button returns to where the GM came from.
   Other devices ("Sign out everywhere else").
 - **Connections.** The GM's connections as rows that expand to the tools Quillbert may
   use (ticking needs a Test first) and a switch per campaign, then "Add a source": a
-  catalog grid with filter chips (All, Notes, Boards, Rules). A card shows the catalog's
-  own description. Server apps open a side sheet (name, address, token, a "What leaves
+  catalog grid with filter chips (All, Notes, Boards). A card shows the catalog's
+  own description. Cards and rows carry a 40px icon tile: Notion, Miro and Obsidian
+  show their official marks on their brand colours (fixed in both themes, never
+  recoloured); Custom server, and a connection with no known app, show our server line
+  icon in `--accent`. Only apps with their own MCP server are listed. Server apps open a side sheet (name, address, token, a "What leaves
   Quillbert" strip, a consent tick that gates Test and connect); Test pre-ticks the app's
-  allowlisted read tools. Sign-in and built-in apps say "Coming soon" until #197 and #198.
+  allowlisted read tools. Sign-in apps say "Coming soon" until #197.
   No cap on connections (ADR-0035): the header counts them. A row and the side sheet
   both carry "What's in it", the GM's one line the assistant reads to pick sources.
   Each row shows the last Test's status as icon plus word (Not tested, Connecting,

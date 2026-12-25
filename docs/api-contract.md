@@ -720,10 +720,10 @@ connection answers `404`.
   cannot map a network; a server that is unreachable, slow, too large or malformed is
   `502` with the reason. `description` is for the GM and never reaches the model.
 - **Catalog.** A constant in the code (ADR-0031 decision 2), signed-in only. `connect` is
-  `signin` (Notion, Miro: OAuth, #197), `server` (the GM's address: Obsidian, Custom) or
-  `builtin` (SRD 5.2, #198). `description` is ours, never a server's tool text
-  (ADR-0031 CON-002). Adding with a `catalogId` that is `signin` or `builtin`, or
-  unknown, is `400` until those land. On a connection with a `catalogId`, ticking a tool
+  `signin` (Notion, Miro: OAuth, #197) or `server` (the GM's address: Obsidian, Custom).
+  Only apps with their own MCP server are listed. `description` is ours, never a
+  server's tool text (ADR-0031 CON-002). Adding with a `catalogId` that is `signin`, or
+  unknown, is `400`. On a connection with a `catalogId`, ticking a tool
   outside its `allowedTools` is `422`; `null` means any tool the server marks read-only.
 
 ## Settings

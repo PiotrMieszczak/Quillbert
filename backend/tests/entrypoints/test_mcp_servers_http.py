@@ -311,7 +311,7 @@ def test_the_catalog_lists_vetted_apps_in_our_words(gm: TestClient) -> None:
     response = gm.get("/api/v1/mcp-catalog")
     assert response.status_code == 200
     entries = {entry["id"]: entry for entry in response.json()}
-    assert list(entries) == ["notion", "miro", "obsidian", "srd", "custom"]
+    assert list(entries) == ["notion", "miro", "obsidian", "custom"]
     assert entries["notion"]["connect"] == "signin"
     assert entries["notion"]["url"] == "https://mcp.notion.com/mcp"
     assert entries["obsidian"]["allowedTools"] == [
@@ -345,10 +345,10 @@ def test_a_catalog_connection_ticks_only_its_allowlisted_tools(gm: TestClient) -
     ]
 
 
-def test_sign_in_and_built_in_entries_cannot_be_added_by_address(
+def test_sign_in_and_unknown_entries_cannot_be_added_by_address(
     gm: TestClient,
 ) -> None:
-    for entry in ("notion", "srd", "nope"):
+    for entry in ("notion", "srd", "nope"):  # srd was dropped (#269)
         response = gm.post(
             URL,
             json={
