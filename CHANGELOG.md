@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.13.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.12.0...v1.13.0) (2026-12-25)
+
+
+### Features
+
+* **crucible:** forecast and replay a 5e fight ([#260](https://github.com/PiotrMieszczak/Quillbert/issues/260)) ([cd1133f](https://github.com/PiotrMieszczak/Quillbert/commit/cd1133f0e40c737332be16c7603f1f971e861c81))
+
+
+### Bug Fixes
+
+* **crucible:** no citation on the engine's numbers ([#263](https://github.com/PiotrMieszczak/Quillbert/issues/263)) ([7d92948](https://github.com/PiotrMieszczak/Quillbert/commit/7d9294871dcaec4f6a9ce119171b7471a196baa1))
+* **quests:** show quests as cards on a phone ([#272](https://github.com/PiotrMieszczak/Quillbert/issues/272)) ([6f892b3](https://github.com/PiotrMieszczak/Quillbert/commit/6f892b3105d7d22cf7cea1b61d4a1b14a0c8daf5))
+
 ## [1.12.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.11.0...v1.12.0) (2026-12-21)
 
 
