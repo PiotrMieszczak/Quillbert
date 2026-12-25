@@ -7,7 +7,7 @@ export type CatalogEntry = {
   id: string;
   name: string;
   category: string;
-  connect: "signin" | "server" | "builtin";
+  connect: "signin" | "server";
   url: string | null;
   /** null: any tool the server marks read-only can be ticked. */
   allowedTools: string[] | null;

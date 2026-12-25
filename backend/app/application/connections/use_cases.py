@@ -64,8 +64,6 @@ class AddConnection:
             entry = catalog_entry(catalog_id)
             if entry.connect is Connect.SIGNIN:
                 raise ValidationFailed(f"{entry.name} needs sign-in, not built yet")
-            if entry.connect is Connect.BUILTIN:
-                raise ValidationFailed(f"{entry.name} is built in: nothing to add")
         if consent is not True:
             raise ValidationFailed("consent is required: questions leave Quillbert")
         # No cap on how many (ADR-0035 decision 1): routing picks per question.

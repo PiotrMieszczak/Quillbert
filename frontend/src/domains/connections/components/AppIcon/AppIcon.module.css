@@ -1,0 +1,40 @@
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-tile);
+}
+
+.mark {
+  width: 22px;
+  height: 22px;
+}
+
+/* Brand colours are the apps' own, fixed in both themes (never recoloured). */
+.notion {
+  background: #fff;
+  fill: #000;
+}
+
+.miro {
+  background: #ffd02f;
+  border-color: transparent;
+  fill: #050038;
+}
+
+.obsidian {
+  background: #2b2442;
+  fill: #7c3aed;
+}
+
+:root[data-theme="light"] .obsidian {
+  background: #f1ecfe;
+}
+
+.server {
+  background: var(--surface-elevated);
+  color: var(--accent);
+}
