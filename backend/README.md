@@ -35,7 +35,10 @@ ADR-0026). No hits still calls the model, with an empty Sources block: it says t
 material does not cover the question, then may offer ideas, which the panel marks. With
 `OPEN_ROUTER_API_KEY` the model is `CHAT_MODEL` on `CHAT_PROVIDER`, pinned zero-retention
 (`adapters/llm/openrouter.py`); without it `adapters/llm/fake.py` replies. Conversations live in PostgreSQL when
-`DATABASE_URL` is set, and in memory (with a warning in the log) when it is not. A
+`DATABASE_URL` is set, and in memory (with a warning in the log) when it is not. In
+memory, the app ships copies of the hosted D&D 2024 and Traveller 2e character sheets
+(`adapters/persistence/memory/fixtures/sheets/`, updated by hand), so stat blocks show
+without an admin step. A
 conversation must belong to a campaign the caller owns; create one in the campaign picker
 or with `POST /api/v1/campaigns`.
 The HTTP surface is specified in [docs/api-contract.md](../docs/api-contract.md).

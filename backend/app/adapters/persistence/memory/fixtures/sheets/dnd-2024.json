@@ -1,0 +1,430 @@
+{
+  "sources": [
+    {
+      "document_id": "f89b80b5-7c7c-473d-a769-3503a9c775cb",
+      "heading_path": [
+        "5E (2024) Free Rule Set: base file",
+        "1. Core rules",
+        "The six abilities"
+      ]
+    },
+    {
+      "document_id": "f89b80b5-7c7c-473d-a769-3503a9c775cb",
+      "heading_path": [
+        "5E (2024) Free Rule Set: base file",
+        "1. Core rules",
+        "Skills"
+      ]
+    },
+    {
+      "document_id": "f89b80b5-7c7c-473d-a769-3503a9c775cb",
+      "heading_path": [
+        "5E (2024) Free Rule Set: base file",
+        "4. Spellcasting essentials"
+      ]
+    },
+    {
+      "document_id": "f89b80b5-7c7c-473d-a769-3503a9c775cb",
+      "heading_path": [
+        "5E (2024) Free Rule Set: base file",
+        "5. Character creation",
+        "Step 5: details"
+      ]
+    },
+    {
+      "document_id": "f89b80b5-7c7c-473d-a769-3503a9c775cb",
+      "heading_path": [
+        "5E (2024) Free Rule Set: base file",
+        "7. NPCs and monsters",
+        "Stat block parts"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "abilities",
+      "label": "Ability scores",
+      "fields": [
+        {
+          "key": "STR",
+          "label": "Strength",
+          "type": "int",
+          "min": 1,
+          "max": 30
+        },
+        {
+          "key": "DEX",
+          "label": "Dexterity",
+          "type": "int",
+          "min": 1,
+          "max": 30
+        },
+        {
+          "key": "CON",
+          "label": "Constitution",
+          "type": "int",
+          "min": 1,
+          "max": 30
+        },
+        {
+          "key": "INT",
+          "label": "Intelligence",
+          "type": "int",
+          "min": 1,
+          "max": 30
+        },
+        {
+          "key": "WIS",
+          "label": "Wisdom",
+          "type": "int",
+          "min": 1,
+          "max": 30
+        },
+        {
+          "key": "CHA",
+          "label": "Charisma",
+          "type": "int",
+          "min": 1,
+          "max": 30
+        }
+      ]
+    },
+    {
+      "key": "saves",
+      "label": "Saving throws",
+      "fields": [
+        {
+          "key": "STR",
+          "label": "Strength",
+          "type": "int",
+          "min": -5,
+          "max": 20
+        },
+        {
+          "key": "DEX",
+          "label": "Dexterity",
+          "type": "int",
+          "min": -5,
+          "max": 20
+        },
+        {
+          "key": "CON",
+          "label": "Constitution",
+          "type": "int",
+          "min": -5,
+          "max": 20
+        },
+        {
+          "key": "INT",
+          "label": "Intelligence",
+          "type": "int",
+          "min": -5,
+          "max": 20
+        },
+        {
+          "key": "WIS",
+          "label": "Wisdom",
+          "type": "int",
+          "min": -5,
+          "max": 20
+        },
+        {
+          "key": "CHA",
+          "label": "Charisma",
+          "type": "int",
+          "min": -5,
+          "max": 20
+        }
+      ]
+    },
+    {
+      "key": "combat",
+      "label": "Combat",
+      "fields": [
+        {
+          "key": "ac",
+          "label": "Armor Class",
+          "type": "int",
+          "min": 0,
+          "max": 40
+        },
+        {
+          "key": "initiative",
+          "label": "Initiative",
+          "type": "int",
+          "min": -5,
+          "max": 30
+        },
+        {
+          "key": "speed",
+          "label": "Speed (ft)",
+          "type": "int",
+          "min": 0,
+          "max": 300
+        },
+        {
+          "key": "hp_max",
+          "label": "Hit Points",
+          "type": "int",
+          "min": 0,
+          "max": 2000
+        },
+        {
+          "key": "hp_current",
+          "label": "Current HP",
+          "type": "int",
+          "min": 0,
+          "max": 2000
+        },
+        {
+          "key": "hp_temp",
+          "label": "Temporary HP",
+          "type": "int",
+          "min": 0,
+          "max": 2000
+        },
+        {
+          "key": "hit_dice",
+          "label": "Hit Dice",
+          "type": "text"
+        },
+        {
+          "key": "proficiency_bonus",
+          "label": "Proficiency Bonus",
+          "type": "int",
+          "min": 2,
+          "max": 9
+        },
+        {
+          "key": "passive_perception",
+          "label": "Passive Perception",
+          "type": "int",
+          "min": 0,
+          "max": 40
+        },
+        {
+          "key": "attacks",
+          "label": "Attack",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Attack",
+              "type": "text"
+            },
+            {
+              "key": "bonus",
+              "label": "To hit",
+              "type": "int",
+              "min": -5,
+              "max": 30
+            },
+            {
+              "key": "damage",
+              "label": "Damage",
+              "type": "text"
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "skills",
+      "label": "Skills",
+      "fields": [
+        {
+          "key": "skills",
+          "label": "Skill",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Skill",
+              "type": "text"
+            },
+            {
+              "key": "bonus",
+              "label": "Bonus",
+              "type": "int",
+              "min": -5,
+              "max": 30
+            },
+            {
+              "key": "proficiency",
+              "label": "Proficiency",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "identity",
+      "label": "Identity",
+      "fields": [
+        {
+          "key": "alignment",
+          "label": "Alignment",
+          "type": "text"
+        },
+        {
+          "key": "size",
+          "label": "Size",
+          "type": "text"
+        },
+        {
+          "key": "creature_type",
+          "label": "Creature type",
+          "type": "text"
+        },
+        {
+          "key": "cr",
+          "label": "CR",
+          "type": "text"
+        },
+        {
+          "key": "languages",
+          "label": "Languages",
+          "type": "text"
+        },
+        {
+          "key": "senses",
+          "label": "Senses",
+          "type": "text"
+        },
+        {
+          "key": "defences",
+          "label": "Resistances, vulnerabilities, immunities",
+          "type": "text"
+        }
+      ]
+    },
+    {
+      "key": "features",
+      "label": "Features and traits",
+      "fields": [
+        {
+          "key": "features",
+          "label": "Feature",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Feature",
+              "type": "text"
+            },
+            {
+              "key": "source",
+              "label": "From",
+              "type": "text"
+            },
+            {
+              "key": "description",
+              "label": "What it does",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "spellcasting",
+      "label": "Spellcasting",
+      "fields": [
+        {
+          "key": "ability",
+          "label": "Spellcasting ability",
+          "type": "text"
+        },
+        {
+          "key": "save_dc",
+          "label": "Spell save DC",
+          "type": "int",
+          "min": 0,
+          "max": 40
+        },
+        {
+          "key": "attack_bonus",
+          "label": "Spell attack bonus",
+          "type": "int",
+          "min": -5,
+          "max": 30
+        },
+        {
+          "key": "slots",
+          "label": "Spell slots",
+          "type": "text"
+        },
+        {
+          "key": "spells",
+          "label": "Spell",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Spell",
+              "type": "text"
+            },
+            {
+              "key": "level",
+              "label": "Level",
+              "type": "int",
+              "min": 0,
+              "max": 9
+            },
+            {
+              "key": "prepared",
+              "label": "Prepared",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "equipment",
+      "label": "Equipment",
+      "fields": [
+        {
+          "key": "coins",
+          "label": "Coins",
+          "type": "text"
+        },
+        {
+          "key": "armour_training",
+          "label": "Armour and weapon training",
+          "type": "text"
+        },
+        {
+          "key": "gear",
+          "label": "Item",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Item",
+              "type": "text"
+            },
+            {
+              "key": "quantity",
+              "label": "Qty",
+              "type": "int",
+              "min": 0,
+              "max": 9999
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
