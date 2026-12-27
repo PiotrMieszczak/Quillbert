@@ -13,7 +13,6 @@ from app.domain.shared import DomainError, ValidationFailed
 class Connect(StrEnum):
     SIGNIN = "signin"  # a hosted server reached with OAuth (#197)
     SERVER = "server"  # an address the GM runs and gives us
-    BUILTIN = "builtin"  # served inside Quillbert (#198)
 
 
 class ToolNotAllowed(DomainError):
@@ -24,7 +23,7 @@ class ToolNotAllowed(DomainError):
 class CatalogEntry:
     id: str
     name: str
-    category: str  # rules, notes or boards
+    category: str  # notes, boards or other
     connect: Connect
     description: str
     setup_help: str
@@ -82,15 +81,6 @@ CATALOG: tuple[CatalogEntry, ...] = (
             "Run obsidian-mcp-server with MCP_TRANSPORT_TYPE=http and auth on, "
             "behind HTTPS, then give its /mcp address and token."
         ),
-    ),
-    CatalogEntry(
-        id="srd",
-        name="5e rules reference",
-        category="rules",
-        connect=Connect.BUILTIN,
-        allowed_tools=(),
-        description="SRD 5.2 rules, spells and monsters, cited to the page.",
-        setup_help="Built in: nothing leaves Quillbert.",
     ),
     CatalogEntry(
         id="custom",

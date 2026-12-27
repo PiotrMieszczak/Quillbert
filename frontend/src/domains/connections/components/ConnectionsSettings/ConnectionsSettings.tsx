@@ -19,6 +19,7 @@ import {
   type Connection,
   type Tool,
 } from "../../api/connections";
+import { AppIcon } from "../AppIcon";
 import styles from "./ConnectionsSettings.module.css";
 
 type CampaignOption = { id: string; name: string };
@@ -29,7 +30,6 @@ const FILTERS = [
   { id: "all", label: "All" },
   { id: "notes", label: "Notes" },
   { id: "boards", label: "Boards" },
-  { id: "rules", label: "Rules" },
 ];
 
 /** Settings → Connections (#195, #161): the GM's sources and the catalog to add more. */
@@ -79,9 +79,7 @@ export function ConnectionsSettings({ campaigns }: { campaigns: CampaignOption[]
         {entries.map((entry) => (
           <Card key={entry.id} className={styles.app}>
             <div className={styles.appHead}>
-              <span className={styles.mark} aria-hidden>
-                {entry.name.charAt(0)}
-              </span>
+              <AppIcon catalogId={entry.id} />
               <div>
                 <div className={styles.appName}>{entry.name}</div>
                 <div className={styles.kind}>{KIND[entry.connect]}</div>
@@ -110,7 +108,7 @@ export function ConnectionsSettings({ campaigns }: { campaigns: CampaignOption[]
   );
 }
 
-const KIND = { signin: "Sign in", server: "Your server", builtin: "Built in" } as const;
+const KIND = { signin: "Sign in", server: "Your server" } as const;
 
 /** Read-only tools the GM may tick: the server must say read-only, and a catalog app
  *  must list the tool in its allowlist. */
@@ -183,9 +181,7 @@ function ConnectionRow({ connection, entry, campaigns }: { connection: Connectio
   return (
     <div className={styles.row}>
       <button type="button" className={styles.rowHead} aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className={styles.mark} aria-hidden>
-          {connection.name.charAt(0)}
-        </span>
+        <AppIcon catalogId={connection.catalogId} />
         <span className={styles.rowName}>
           <span className={styles.appName}>{connection.name}</span>
           <span className={styles.kind}>

@@ -197,18 +197,6 @@
   gap: 12px;
 }
 
-.mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border-emphasis);
-  border-radius: var(--radius-tile);
-  color: var(--accent);
-  font: 600 17px var(--font-display);
-}
 
 .appName {
   font-size: 14px;
