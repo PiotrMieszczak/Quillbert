@@ -69,11 +69,12 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
   const nudge = useRef<{ id: number; x: number; y: number; saving: boolean } | null>(null);
 
   // `deleted` names a map just deleted: its markers must not refetch, they would 404.
+  // Otherwise everything does: the map list's own key has no third part, so it must not be compared.
   const run = async <T,>(action: () => Promise<T>, deleted?: number) => {
     try {
       setError(null);
       const result = await action();
-      await queryClient.invalidateQueries({ queryKey: mapsKey(campaignId), predicate: (query) => query.queryKey[2] !== deleted });
+      await queryClient.invalidateQueries({ queryKey: mapsKey(campaignId), predicate: (query) => deleted === undefined || query.queryKey[2] !== deleted });
       // Marker text is a campaign document (ADR-0034); the library list changes with it.
       void queryClient.invalidateQueries({ queryKey: ["documents", campaignId] });
       return result;
