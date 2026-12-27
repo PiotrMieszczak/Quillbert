@@ -117,6 +117,11 @@
   white-space: nowrap;
 }
 
+/* A Traveller line is longer; it wraps rather than hide the weapon. */
+.rowMetaFull {
+  white-space: normal;
+}
+
 .tag,
 .tagIdea,
 .tagWarn {
@@ -174,6 +179,16 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+
+.weapon {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.weaponEnd {
+  grid-column: 1 / -1;
+  justify-content: space-between;
 }
 
 .label {

@@ -1,4 +1,5 @@
 import pytest
+from app.domain.combat import packs
 from fastapi.testclient import TestClient
 
 # The app, gm and rival fixtures are the character suite's.
@@ -135,16 +136,83 @@ def test_another_gm_cannot_reach_it(
     assert rival.post(f"{url}/forecast").status_code in (403, 404)
 
 
-def test_a_system_with_no_rules_pack_is_never_run(gm: TestClient) -> None:  # noqa: F811
+def _campaign(gm: TestClient, system_id: str) -> str:  # noqa: F811
+    made = gm.post("/api/v1/campaigns", json={"name": "Paal", "systemId": system_id})
+    return f"/api/v1/campaigns/{made.json()['id']}"
+
+
+def test_each_system_names_the_rules_it_fights_with(gm: TestClient) -> None:  # noqa: F811
     systems = {s["id"]: s["crucible"] for s in gm.get("/api/v1/systems").json()}
-    assert systems == {"dnd-2014": False, "dnd-2024": True, "traveller-2e": False}
-    made = gm.post(
-        "/api/v1/campaigns", json={"name": "Paal", "systemId": "traveller-2e"}
+    assert systems == {
+        "dnd-2014": "dnd5e",
+        "dnd-2024": "dnd5e",
+        "traveller-2e": "traveller",
+    }
+    ran = gm.post(
+        f"{_campaign(gm, 'dnd-2014')}/crucible/forecast",
+        json={"combatants": PARTY + FOES, "seed": 9},
     )
-    url = f"/api/v1/campaigns/{made.json()['id']}"
-    saved = f"{url}/encounters/{_create(gm, url)['id']}"
+    assert ran.json()["pack"] == "dnd5e-2014-slim"
+
+
+def _traveller(name: str, side: str, **block) -> dict:
+    stats = {"strength": 7, "dexterity": 8, "endurance": 7, "protection": 3} | block
+    return {
+        "key": name.lower(),
+        "name": name,
+        "side": side,
+        "isPc": side == "party",
+        "traveller": stats,
+    }
+
+
+RIFLE = {"name": "Rifle", "skill": 1, "damage": "3D"}
+
+
+def test_a_traveller_encounter_saves_runs_and_replays(gm: TestClient) -> None:  # noqa: F811
+    url = f"{_campaign(gm, 'traveller-2e')}/encounters"
+    lena = _traveller("Lena", "party", weapons=[RIFLE])
+    raider = _traveller("Raider", "foes") | {"count": 2}
+    saved = gm.post(url, json={"name": "Paal", "combatants": [lena, raider]})
+    assert saved.status_code == 201, saved.text
+    first = saved.json()["combatants"][0]
+    assert first["ac"] is None
+    assert first["traveller"]["weapons"] == [RIFLE | {"melee": False}]
+    one = f"{url}/{saved.json()['id']}"
+    forecast = gm.post(f"{one}/forecast").json()
+    assert forecast["pack"] == "traveller-2e-slim"
+    assert forecast["fights"] == 1000
+    fight = gm.post(f"{one}/replay", json={"index": 0}).json()
+    assert any("2D " in event["dice"] for event in fight["events"])
+
+
+def test_another_systems_values_never_run_in_traveller(gm: TestClient) -> None:  # noqa: F811
+    url = _campaign(gm, "traveller-2e")
     draft = {"combatants": PARTY + FOES, "seed": 9}
     for path, body in (
+        ("/encounters", {"name": "x", "combatants": PARTY + FOES}),
+        ("/crucible/forecast", draft),
+        ("/crucible/replay", draft | {"index": 0}),
+    ):
+        refused = gm.post(url + path, json=body)
+        assert refused.status_code == 400, path
+        assert "Bram has no STR, DEX, END." in refused.text
+    bare = _traveller("Lena", "party", weapons=[RIFLE | {"damage": ""}])
+    body = {"combatants": [bare, _traveller("Raider", "foes")], "seed": 9}
+    refused = gm.post(f"{url}/crucible/forecast", json=body)
+    assert "Rifle has no damage" in refused.text
+
+
+def test_a_system_with_no_rules_pack_is_never_run(
+    gm: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    url = _campaign(gm, "dnd-2014")
+    saved = f"{url}/encounters/{_create(gm, url)['id']}"
+    monkeypatch.delitem(packs.PACKS, "dnd-2014")
+    draft = {"combatants": PARTY + FOES, "seed": 9}
+    for path, body in (
+        (f"{url}/encounters", {"name": "x"}),
         (f"{url}/crucible/forecast", draft),
         (f"{url}/crucible/replay", draft | {"index": 0}),
         (f"{saved}/forecast", {}),
@@ -152,5 +220,5 @@ def test_a_system_with_no_rules_pack_is_never_run(gm: TestClient) -> None:  # no
     ):
         refused = gm.post(path, json=body)
         assert refused.status_code == 400, path
-        assert "Traveller 2e" in refused.text
+        assert "D&D 2014" in refused.text
     assert gm.delete(saved).status_code == 204

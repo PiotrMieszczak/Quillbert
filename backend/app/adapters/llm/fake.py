@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 from app.adapters.llm.prompts import profile, quillbert, route
 from app.domain.assistant import Message, Mode
+from app.domain.combat import Rules
 from app.domain.sheets import Sheet
 from app.ports.llm import Pick, Profile, SourceCard, ToolCall, Usage
 from app.ports.search import Hit
@@ -14,6 +15,7 @@ class Call:
     messages: list[dict[str, str]]
     tools: tuple[str, ...] = ()
     sheet: Sheet | None = None
+    fight_rules: Rules | None = None
 
 
 class FakeLLM:
@@ -55,6 +57,7 @@ class FakeLLM:
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
+        fight_rules: Rules | None = None,
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
@@ -63,7 +66,9 @@ class FakeLLM:
         messages, _ = quillbert.compose(
             history, hits, style_guide, cast, quests, places, screen
         )
-        self.calls.append(Call(mode, messages, tuple(sorted(tools)), sheet))
+        self.calls.append(
+            Call(mode, messages, tuple(sorted(tools)), sheet, fight_rules)
+        )
         yield "Scripted reply from your sources "
         yield "[S1]."
         for call in self.tool_calls:

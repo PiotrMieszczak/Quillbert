@@ -1,15 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fromCharacter, type SheetStats } from "./prefill";
-import { problems } from "./types";
-import { crucibleView, edit, openNew, parseEncounterDraft, resetCrucible, setMounted, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
+import { blankFighter, fullHp, missingStats, problems, validDamage } from "./types";
+import { crucibleView, edit, enterCampaign, isUnsaved, markSaved, openNew, openSaved, parseEncounterDraft, resetCrucible, setMounted, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
 
 vi.mock("../api/crucible", () => ({
   fetchCast: async () => [
     { id: "3", name: "Bram", isPlayer: true, level: 5, role: "" },
     { id: "9", name: "Grik", isPlayer: false, level: null, role: "Goblin boss" },
+    { id: "8", name: "Lena", isPlayer: true, level: null, role: "" },
+    { id: "12", name: "Voss", isPlayer: false, level: null, role: "" },
   ],
   fetchSheet: async (_: string, id: string) =>
-    id === "3"
+    id === "8"
+      ? { id, name: "Lena", isPlayer: true, level: null, stats: { characteristics: { STR: 7, DEX: 10, END: 8, INT: 9 }, skills: { gun_combat_slug: 1 } } }
+      : id === "12"
+      ? { id, name: "Voss", isPlayer: false, level: null, stats: { characteristics: { STR: 9 } } }
+      : id === "3"
       ? { id, name: "Bram", isPlayer: true, level: 5, stats: { combat: { ac: 18, hp_max: 44 } } }
       : { id, name: "Grik", isPlayer: false, level: null, stats: { combat: { armor_class: 17, hit_points: "21" } } },
   runForecast: vi.fn(),
@@ -101,5 +107,77 @@ describe("damage dice", () => {
   it("needs sides on a die but takes a flat number", async () => {
     const { validDamage } = await import("./types");
     expect([validDamage("1d0"), validDamage("2d0+3"), validDamage("5"), validDamage("1d6+2"), validDamage("1d10")]).toEqual([false, false, true, true, true]);
+  });
+});
+
+describe("Traveller", () => {
+  beforeEach(() => resetCrucible());
+  const from = (stats: SheetStats) => fromCharacter({ id: "8", name: "Lena", level: null, isPlayer: true, stats }, "party", [], "traveller");
+  const weapon = (name: string, range?: string, damage = "3D") => ({ name, damage, ...(range && { range }) });
+
+  it("reads characteristics, Protection and each weapon's skill from the shipped sheet", () => {
+    const lena = from({
+      characteristics: { STR: 7, DEX: 10, END: 8, INT: 9 },
+      skills: { gun_combat_slug: 1, recon: 2 },
+      combat: { armour: "Cloth", protection: 8, weapons: [weapon("Rifle", "250m"), weapon("Laser pistol", "20m", "3D + 3"), weapon("Blade", "Melee", "2D"), weapon("Launcher", "Shoulder", "special")] },
+    });
+    expect(lena).toMatchObject({ ac: null, hp: null, attacks: [], source: "sheet", characterId: 8 });
+    expect(lena.traveller).toEqual({
+      strength: 7, dexterity: 10, endurance: 8, intellect: 9, protection: 8, unarmed: -3,
+      weapons: [
+        { name: "Rifle", melee: false, skill: 1, damage: "3D" },
+        // One gun speciality trained: the others are at 0. No melee skill at all is untrained.
+        { name: "Laser pistol", melee: false, skill: 0, damage: "3D+3" },
+        { name: "Blade", melee: true, skill: -3, damage: "2D" },
+        { name: "Launcher", melee: false, skill: -3, damage: "" },
+      ],
+    });
+    expect(missingStats(lena)).toEqual(["damage for Launcher"]);
+    expect(fullHp(lena)).toBe(25);
+  });
+
+  it("fights bare-handed without a weapon, but never without characteristics", () => {
+    const draft = (c: ReturnType<typeof from>) => ({ name: "x", posture: "steady" as const, baseSeed: 1, combatants: [c, blankFighter("foes", "Raider", [], "traveller")] });
+    expect(problems(draft(from({ characteristics: { STR: 7, DEX: 8, END: 8 } })))).toEqual([]);
+    expect(problems(draft(from({ characteristics: { STR: 7 } })))).toEqual(["Lena has no DEX, END."]);
+  });
+
+  it("knows Traveller dice from D&D's", () => {
+    expect(["3D-3", "2D", "D3", "2d6+2", "5"].every((d) => validDamage(d, "traveller"))).toBe(true);
+    expect(["", "2DD", "0D", "2D 3", "1d8"].some((d) => validDamage(d, "traveller"))).toBe(false);
+  });
+
+  it("opens Quillbert's encounter in the system's own stat block", async () => {
+    const args = { name: "Paal", posture: "blaze", party: ["Lena"], foes: [{ name: "Voss", dexterity: 8, endurance: 6, weaponName: "Autopistol", damage: "3D-3" }, { name: "Raider", count: 3, strength: 8, protection: 5, ac: 15, toHit: 4, damage: "1d8" }] };
+    expect((await openEncounterDraft("c1", args, "traveller")).failed).toBe(false);
+    const { combatants } = useCrucible.getState().draft!;
+    expect(combatants.map((c) => [c.name, c.source, c.ac, c.attacks.length])).toEqual([["Lena", "sheet", null, 0], ["Voss", "idea", null, 0], ["Raider", "idea", null, 0]]);
+    expect(combatants[1].traveller).toMatchObject({ strength: 9, dexterity: 8, endurance: 6, weapons: [{ name: "Autopistol", skill: 0, damage: "3D-3" }] });
+    // D&D dice are not Traveller's: setup asks for that weapon's damage.
+    expect(missingStats(combatants[2])).toEqual(["damage for Weapon"]);
+    expect(setPostureFromChat({ posture: "blaze" }).failed).toBe(true);
+    setMounted(true);
+    expect(JSON.parse(crucibleView()[0].value).posture).toBeNull();
+  });
+
+  it("counts a saved encounter as saved whatever order its fields come back in", () => {
+    enterCampaign("c1", "traveller");
+    openNew();
+    edit((draft) => ({ ...draft, combatants: [from({ characteristics: { STR: 7, DEX: 8, END: 8 }, combat: { weapons: [weapon("Rifle")] } })] }));
+    const flip = (value: unknown): unknown =>
+      Array.isArray(value) ? value.map(flip) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).reverse().map(([k, v]) => [k, flip(v)])) : value;
+    const { draft } = useCrucible.getState();
+    markSaved({ ...(flip(draft) as typeof draft)!, id: "1", engineVersion: "0.1" });
+    expect(isUnsaved(useCrucible.getState())).toBe(false);
+  });
+
+  it("replaces D&D stand-ins in an older saved encounter with the sheet's values", async () => {
+    enterCampaign("c1", "traveller");
+    const old = { ...blankFighter("party", "Lena", []), characterId: 8 };
+    const foe = blankFighter("foes", "Raider", []);
+    openSaved({ id: "1", name: "Paal", posture: "steady", baseSeed: 1, engineVersion: "0.1", combatants: [old, foe] });
+    expect(useCrucible.getState().draft!.combatants[0]).toMatchObject({ ac: null, hp: null, traveller: { strength: null } });
+    await vi.waitFor(() => expect(useCrucible.getState().draft!.combatants[0].traveller).toMatchObject({ strength: 7, dexterity: 10 }));
+    expect(missingStats(useCrucible.getState().draft!.combatants[1])).toEqual(["STR", "DEX", "END"]);
   });
 });

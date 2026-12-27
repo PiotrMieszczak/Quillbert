@@ -10,7 +10,7 @@ from app.application.campaigns import (
 )
 from app.application.dto import CampaignView
 from app.domain.campaigns import System
-from app.domain.combat import can_fight
+from app.domain.combat import pack_for
 from app.entrypoints.http.auth import require_identity
 from app.entrypoints.http.schemas.campaigns import (
     CampaignOut,
@@ -24,7 +24,10 @@ router = APIRouter(prefix=PREFIX)
 
 
 def _system(system: System) -> SystemOut:
-    return SystemOut(id=system.id, name=system.name, crucible=can_fight(system.id))
+    pack = pack_for(system.id)
+    return SystemOut(
+        id=system.id, name=system.name, crucible=pack.rules if pack else None
+    )
 
 
 def _out(view: CampaignView) -> CampaignOut:

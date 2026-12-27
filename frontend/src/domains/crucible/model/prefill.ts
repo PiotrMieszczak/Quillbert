@@ -1,4 +1,4 @@
-import { blankFighter, keyFor, type Attack, type Combatant, type Side } from "./types";
+import { NO_STATS, UNTRAINED, blankFighter, keyFor, type Attack, type Combatant, type Rules, type Side, type TravellerStats, type Weapon } from "./types";
 
 type StatValue = number | string | unknown[];
 export type SheetStats = Record<string, Record<string, StatValue>>;
@@ -87,17 +87,83 @@ function attacks(stats: SheetStats): Attack[] {
   return [];
 }
 
+// ——— Traveller ———
+
+const HAND = /\b(blade|sword|knife|dagger|cutlass|axe|spear|club|baton|staff|cudgel|claws?|bite|teeth|horns?)\b|miecz|nóż|sztylet|szabl|topór|pałk|pazur/i;
+// The first pattern a weapon's name matches gives its skill; a gun is a slug thrower, a hand weapon a blade.
+const GUN_SKILLS: [RegExp, string, string][] = [
+  [/grenade|granat/i, "athletics", "dexterity"],
+  [/launcher|rocket|missile|wyrzutni|rakiet/i, "heavy_weapons", "portable"],
+  [/laser|plasma|fusion|energy|energet|plazm/i, "gun_combat", "energy"],
+  [/bow\b|musket|łuk|kusz/i, "gun_combat", "archaic"],
+  [/./, "gun_combat", "slug"],
+];
+const HAND_SKILLS: [RegExp, string, string][] = [
+  [/claw|bite|teeth|horn|pazur/i, "melee", "natural"],
+  [/club|baton|staff|cudgel|pałk/i, "melee", "bludgeon"],
+  [/./, "melee", "blade"],
+];
+
+/** Level in a skill's speciality. One speciality trained gives the others 0; none is untrained,
+ *  which Jack of all Trades makes up for. */
+function skillLevel(skills: Record<string, StatValue>, group: string, speciality: string): number {
+  const own = skills[`${group}_${speciality}`] ?? skills[group];
+  if (typeof own === "number") return own;
+  if (Object.entries(skills).some(([key, value]) => key.startsWith(`${group}_`) && typeof value === "number")) return 0;
+  const jack = skills.jack_of_all_trades;
+  return Math.min(0, UNTRAINED + (typeof jack === "number" ? jack : 0));
+}
+
+/** "3D-3", "2d6 + 2" or "3k6" as Traveller writes it; empty when it is not dice, so setup asks. */
+function travellerDice(damage: unknown): string {
+  const match = typeof damage === "string" ? damage.match(/^\s*(\d*)\s*[dk]([36]?)(?![dk\d])(?:\s*([+-])\s*(\d+))?/i) : null;
+  return match ? `${match[1] || 1}D${match[2] === "3" ? 3 : ""}${match[3] ? match[3] + match[4] : ""}` : "";
+}
+
+function weapons(stats: SheetStats): Weapon[] {
+  const rows = Array.isArray(stats.combat?.weapons) ? stats.combat.weapons : [];
+  return rows.slice(0, 6).flatMap((row) => {
+    const { name, range, damage } = (typeof row === "object" && row !== null ? row : {}) as Record<string, unknown>;
+    if (typeof name !== "string" || !name.trim()) return [];
+    const melee = typeof range === "string" && range.trim() ? /melee|close|wręcz|zwarci/i.test(range) : HAND.test(name);
+    const [, group, speciality] = (melee ? HAND_SKILLS : GUN_SKILLS).find(([pattern]) => pattern.test(name))!;
+    return [{ name: name.trim().slice(0, 120), melee, skill: skillLevel(stats.skills ?? {}, group, speciality), damage: travellerDice(damage) }];
+  });
+}
+
+function travellerStats(stats: SheetStats): TravellerStats {
+  const score = (key: string) => (typeof stats.characteristics?.[key] === "number" ? (stats.characteristics[key] as number) : null);
+  const protection = stats.combat?.protection;
+  return {
+    ...NO_STATS,
+    strength: score("STR"),
+    dexterity: score("DEX"),
+    endurance: score("END"),
+    intellect: score("INT"),
+    protection: typeof protection === "number" ? protection : 0,
+    unarmed: skillLevel(stats.skills ?? {}, "melee", "unarmed"),
+    weapons: weapons(stats),
+  };
+}
+
 /** A cast character as a fighter: what its sheet has. A missing AC or HP stays missing for the GM
  *  to fill, never a stand-in number (ADR-0038 decision 6). The character itself is never changed. */
 export function fromCharacter(
   character: { id: string; name: string; level: number | null; isPlayer: boolean; stats: SheetStats },
   side: Side,
   taken: string[],
+  rules: Rules = "dnd5e",
 ): Combatant {
-  const fighter = blankFighter(side, character.name, taken);
+  const fighter: Combatant = {
+    ...blankFighter(side, character.name, taken, rules),
+    key: keyFor(character.name, taken),
+    isPc: character.isPlayer,
+    source: character.isPlayer ? "sheet" : "npc",
+    characterId: Number(character.id),
+  };
+  if (rules === "traveller") return { ...fighter, traveller: travellerStats(character.stats) };
   return {
     ...fighter,
-    key: keyFor(character.name, taken),
     ac: find(character.stats, AC),
     hp: find(character.stats, HP),
     level: character.level ?? 0,
@@ -105,11 +171,8 @@ export function fromCharacter(
     ...spellcasting(character.stats),
     saves: saves(character.stats),
     attacks: attacks(character.stats),
-    isPc: character.isPlayer,
-    source: character.isPlayer ? "sheet" : "npc",
-    characterId: Number(character.id),
   };
 }
 
-/** Which values the sheet gave, for the row's tag: a fighter with no attack needs one filled. */
-export const missing = (c: Combatant) => (!c.attacks.length && !c.spells.length ? "attack" : null);
+/** Which values the sheet gave, for the row's tag: a D&D fighter with no attack needs one filled. */
+export const missing = (c: Combatant) => (!c.traveller && !c.attacks.length && !c.spells.length ? "attack" : null);

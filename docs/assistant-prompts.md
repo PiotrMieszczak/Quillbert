@@ -197,7 +197,9 @@ not a string from the page.
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
-property follows the campaign system's sheet (data, not prompt text; not in the version). Seven tools are built,
+property follows the campaign system's sheet (data, not prompt text; not in the version),
+and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
+Protection and a weapon, with no posture (ADR-0041; both versions are in the hash). Seven tools are built,
 `open_character_draft`, `open_quest_draft` and `open_region_draft` (ADR-0037), and
 Crucible's `open_encounter_draft`, `set_posture`, `run_forecast` and `open_replay`
 (ADR-0040), schemas in `prompts/tools.py`.
@@ -212,7 +214,7 @@ browser matches the name to a record; no match, or two places of that name, leav
 draft at the top and says so on the card. The Crucible tools draw nothing as a card: each
 changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
 campaign's system has no rules pack, the server withholds these four and tells the model so
-in place of the view (#283). While that
+in place of the view (#283); `set_posture` alone is withheld where the pack has no posture. While that
 page is open, the panel sends its view as AG-UI `context`; the server cuts it to a fixed
 schema and adds it to the last user message as data, "On the game master's Crucible
 screen", so a reply can quote the engine's numbers and never invents its own (ADR-0040).

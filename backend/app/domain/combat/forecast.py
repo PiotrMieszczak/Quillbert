@@ -7,15 +7,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from app.domain.combat.dice import fight_seed
-from app.domain.combat.engine import (
-    ENGINE_VERSION,
-    Fight,
-    Outcome,
-    not_modelled,
-    simulate,
-)
+from app.domain.combat.loop import ENGINE_VERSION, Fight, Outcome
 from app.domain.combat.model import Setup
-from app.domain.combat.rules5e import ASSUMPTIONS, PACK_ID
+from app.domain.combat.packs import DND_2024, Pack
 
 FIGHTS = 1000
 _SEVERITY = {
@@ -76,6 +70,7 @@ def run(
     base_seed: int,
     fights: int = FIGHTS,
     stop: Callable[[], bool] | None = None,
+    pack: Pack = DND_2024,
 ) -> Forecast:
     """`stop` is asked every 50 fights; when it says yes, the forecast ends early and
     counts only the fights it ran (ADR-0039's cap)."""
@@ -84,11 +79,13 @@ def run(
     for i in range(fights):
         if stop is not None and i and i % 50 == 0 and stop():
             break
-        results.append(simulate(setup, fight_seed(base_seed, i)))
-    return summarise(setup, base_seed, results)
+        results.append(pack.simulate(setup, fight_seed(base_seed, i)))
+    return summarise(setup, base_seed, results, pack)
 
 
-def summarise(setup: Setup, base_seed: int, results: list[Fight]) -> Forecast:
+def summarise(
+    setup: Setup, base_seed: int, results: list[Fight], pack: Pack = DND_2024
+) -> Forecast:
     n = len(results)
     counts = {}
     for o in Outcome:
@@ -107,7 +104,7 @@ def summarise(setup: Setup, base_seed: int, results: list[Fight]) -> Forecast:
         base_seed=base_seed,
         fights=n,
         engine_version=ENGINE_VERSION,
-        pack=PACK_ID,
+        pack=pack.id,
         counts=counts,
         wins=wins,
         deaths=deaths,
@@ -116,8 +113,8 @@ def summarise(setup: Setup, base_seed: int, results: list[Fight]) -> Forecast:
         rounds_low=rounds[int(n * 0.1)],
         rounds_high=rounds[min(n - 1, int(n * 0.9))],
         kept=_kept(results),
-        not_modelled=not_modelled(setup),
-        assumptions=list(ASSUMPTIONS),
+        not_modelled=pack.not_modelled(setup),
+        assumptions=list(pack.assumptions),
         spent={k: round(v / n, 2) for k, v in sorted(spent.items())},
     )
 

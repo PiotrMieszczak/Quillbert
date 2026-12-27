@@ -4,6 +4,7 @@ import pytest
 from app.application.crucible import use_cases
 from app.application.crucible.use_cases import ForecastDraft
 from app.domain.combat import Posture
+from app.domain.combat.packs import DND_2024
 from app.domain.shared import RateLimited
 
 PARTY = {
@@ -35,7 +36,12 @@ def test_one_forecast_at_a_time_per_gm(monkeypatch: pytest.MonkeyPatch) -> None:
         return real_run(*args, **kwargs)
 
     monkeypatch.setattr(use_cases, "run", slow_run)
-    draft = {"combatants": [PARTY, FOE], "posture": Posture.STEADY, "seed": 7}
+    draft = {
+        "combatants": [PARTY, FOE],
+        "posture": Posture.STEADY,
+        "seed": 7,
+        "pack": DND_2024,
+    }
     first = threading.Thread(
         target=lambda: ForecastDraft().execute(**draft, owner_id="gm")
     )

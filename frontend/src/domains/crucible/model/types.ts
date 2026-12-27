@@ -5,6 +5,10 @@ export type Outcome = "clean" | "drop" | "death" | "tpk" | "stalled";
 /** Where a fighter's values came from. Shown on its row, never trusted for anything else. */
 export type Source = "sheet" | "npc" | "idea" | "manual";
 
+/** The stat block the campaign's system fights with (ADR-0041). It picks setup's fields, their
+ *  examples, and how damage is written. */
+export type Rules = "dnd5e" | "traveller";
+
 export const POSTURES: Posture[] = ["steady", "conserve", "blaze"];
 export const POSTURE_LABEL: Record<Posture, string> = { steady: "Steady", conserve: "Conserve", blaze: "Blaze of Glory" };
 export const POSTURE_HINT: Record<Posture, string> = {
@@ -27,13 +31,27 @@ export const MAX_FIGHTERS = 24;
 
 export type Attack = { name: string; toHit: number; damage: string };
 
+/** `skill` is the wielder's level with it; -3 is untrained. */
+export type Weapon = { name: string; skill: number; melee: boolean; damage: string };
+
+export const STATS = [["strength", "STR"], ["dexterity", "DEX"], ["endurance", "END"]] as const;
+
+/** A Traveller fighter's values: null where the sheet has none, as with AC and HP below. */
+export type TravellerStats = Record<(typeof STATS)[number][0] | "intellect", number | null> & {
+  protection: number;
+  unarmed: number;
+  weapons: Weapon[];
+};
+export const UNTRAINED = -3;
+export const NO_STATS: TravellerStats = { strength: null, dexterity: null, endurance: null, intellect: null, protection: 0, unarmed: UNTRAINED, weapons: [] };
+
 export type Combatant = {
   key: string;
   name: string;
   side: Side;
   /** Identical foes, numbered Goblin 1 to Goblin 4 by the engine. */
   count: number;
-  /** null when the sheet it came from has none: setup asks for it, never fills in a guess. */
+  /** D&D only, both null in Traveller; null too when the sheet it came from has none: setup asks for it, never fills in a guess. */
   ac: number | null;
   hp: number | null;
   attacks: Attack[];
@@ -48,6 +66,8 @@ export type Combatant = {
   slots: Record<string, number>;
   isPc: boolean;
   features: string[];
+  /** Traveller only; null in any other campaign. */
+  traveller: TravellerStats | null;
   source: Source;
   characterId: number | null;
 };
@@ -100,14 +120,16 @@ export function keyFor(name: string, taken: string[]): string {
   return key;
 }
 
-export function blankFighter(side: Side, name: string, taken: string[]): Combatant {
+/** A typed-in fighter starts as an average one of its system. */
+export function blankFighter(side: Side, name: string, taken: string[], rules: Rules = "dnd5e"): Combatant {
+  const traveller = rules === "traveller";
   return {
     key: keyFor(name, taken),
     name,
     side,
     count: 1,
-    ac: side === "party" ? 15 : 12,
-    hp: side === "party" ? 30 : 11,
+    ac: traveller ? null : side === "party" ? 15 : 12,
+    hp: traveller ? null : side === "party" ? 30 : 11,
     attacks: [],
     multiattack: 1,
     initiative: 0,
@@ -115,11 +137,12 @@ export function blankFighter(side: Side, name: string, taken: string[]): Combata
     spellAttack: 0,
     spellDc: 10,
     spellMod: 0,
-    level: side === "party" ? 1 : 0,
+    level: side === "party" && !traveller ? 1 : 0,
     spells: [],
     slots: {},
     isPc: side === "party",
     features: [],
+    traveller: traveller ? { ...NO_STATS, strength: 7, dexterity: 7, endurance: 7, unarmed: 0 } : null,
     source: "manual",
     characterId: null,
   };
@@ -133,8 +156,20 @@ export const emptyEncounter = (): EncounterDraft => ({ name: "New encounter", po
 export const headcount = (combatants: Combatant[], side: Side) =>
   combatants.filter((c) => c.side === side).reduce((sum, c) => sum + c.count, 0);
 
-/** AC and HP the fighter still lacks; it cannot be saved or run without them. */
-export const missingStats = (c: Combatant) => [c.ac === null && "AC", c.hp === null && "HP"].filter((label): label is string => !!label);
+/** What the fighter still lacks; it cannot be saved or run without them. A Traveller weapon needs
+ *  damage; a fighter with no weapon uses bare hands. */
+export function missingStats(c: Combatant): string[] {
+  if (!c.traveller) return [c.ac === null && "AC", c.hp === null && "HP"].filter((label): label is string => !!label);
+  const { weapons, ...stats } = c.traveller;
+  return [
+    ...STATS.filter(([key]) => stats[key] === null).map(([, label]) => label),
+    ...weapons.filter((w) => !validDamage(w.damage, "traveller")).map((w) => `damage for ${w.name || "a weapon"}`),
+  ];
+}
+
+/** HP at the start of a fight: in Traveller, the three characteristics damage comes off. */
+export const fullHp = (c: Combatant) =>
+  c.traveller ? STATS.reduce((sum, [key]) => sum + (c.traveller![key] ?? 0), 0) || 1 : (c.hp ?? 1);
 
 /** What setup still lacks before a run, in the GM's words; empty when it can run. */
 export function problems(draft: EncounterDraft): string[] {
@@ -144,13 +179,15 @@ export function problems(draft: EncounterDraft): string[] {
   if (draft.combatants.reduce((sum, c) => sum + c.count, 0) > MAX_FIGHTERS) found.push(`At most ${MAX_FIGHTERS} fighters.`);
   for (const c of draft.combatants) {
     const absent = missingStats(c);
-    if (absent.length) found.push(`${c.name} has no ${absent.join(" or ")}.`);
-    if (!c.attacks.length && !c.spells.length) found.push(`${c.name} has no attack.`);
+    if (absent.length) found.push(`${c.name} has no ${absent.join(", ")}.`);
+    if (!c.traveller && !c.attacks.length && !c.spells.length) found.push(`${c.name} has no attack.`);
   }
   return found;
 }
 
 /** "d20 17 + 6 = 23" and the like; `2d8+4`, `1d6-1` or `5` is a damage expression. */
 export const DICE = /^\s*(\d+d\d+)?\s*([+-]?\s*\d+)?\s*$/i;
-export const validDamage = (text: string) =>
-  text.trim() !== "" && DICE.test(text) && !/^\s*\d+d\d+\s+\d+\s*$/i.test(text) && !/^\s*[1-9]\d*d0+(?!\d)/i.test(text);
+/** Traveller writes its dice 3D-3: six-sided, or D3. */
+const TRAVELLER_DICE = /^\s*(([1-9]\d?)?D[36]?(\s*[+-]\s*\d+)?|\d+)\s*$/i;
+export const validDamage = (text: string, rules: Rules = "dnd5e") =>
+  rules === "traveller" ? TRAVELLER_DICE.test(text) : text.trim() !== "" && DICE.test(text) && !/^\s*\d+d\d+\s+\d+\s*$/i.test(text) && !/^\s*[1-9]\d*d0+(?!\d)/i.test(text);

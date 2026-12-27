@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { edit, openNew, resetCrucible } from "../model/store";
+import { edit, enterCampaign, openNew, resetCrucible, useCrucible } from "../model/store";
 import { blankFighter } from "../model/types";
 import { EncounterList } from "./EncounterList";
 import { Setup } from "./Setup";
@@ -38,6 +38,32 @@ describe("Setup", () => {
     expect((screen.getByLabelText("HP") as HTMLInputElement).value).toBe("");
     fireEvent.change(screen.getByLabelText("HP"), { target: { value: "22" } });
     expect((screen.getByLabelText("HP") as HTMLInputElement).value).toBe("22");
+  });
+});
+
+describe("Setup in a Traveller campaign", () => {
+  beforeEach(() => {
+    resetCrucible();
+    enterCampaign("c1", "traveller");
+    openNew();
+    edit((draft) => ({ ...draft, combatants: [blankFighter("party", "Lena Orlov", [], "traveller")] }));
+    render(<QueryClientProvider client={new QueryClient()}><Setup campaignId="c1" /></QueryClientProvider>);
+  });
+  afterEach(cleanup);
+
+  it("asks for Traveller's values with Traveller's examples, and no D&D ones", () => {
+    const row = screen.getByLabelText("Edit Lena Orlov");
+    expect(row.textContent).toContain("STR 7 · DEX 7 · END 7 · bare hands, 1D");
+    expect(row.textContent).toContain("No weapon");
+    expect(screen.queryByText("How the party plays")).toBeNull();
+    fireEvent.click(row);
+    for (const label of ["AC", "HP", "To hit", "Level", "Spells (SRD names, comma separated)"]) expect(screen.queryByLabelText(label)).toBeNull();
+    fireEvent.click(screen.getByText("Add weapon"));
+    expect(screen.getByPlaceholderText("Autopistol")).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("3D-3"), { target: { value: "3D-3" } });
+    fireEvent.click(screen.getByText("Melee"));
+    expect(screen.getByPlaceholderText("Blade")).toBeTruthy();
+    expect(useCrucible.getState().draft!.combatants[0].traveller!.weapons).toEqual([{ name: "", skill: 0, melee: true, damage: "3D-3" }]);
   });
 });
 
