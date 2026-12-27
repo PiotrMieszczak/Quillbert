@@ -24,9 +24,11 @@ type AssistantPanelProps = {
   onTool: RunTool;
   /** What to show under a stored reply, such as the character its draft became. */
   replyExtra?: (message: Message) => ReactNode;
+  /** Asked before a new conversation replaces this one; false keeps it. */
+  onLeaveChat?: () => boolean;
 };
 
-export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, onAddDocuments, onTool, replyExtra }: AssistantPanelProps) {
+export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, onAddDocuments, onTool, replyExtra, onLeaveChat }: AssistantPanelProps) {
   const chat = useChat(campaign.id, onTool);
   const { abort } = chat;
   const [draft, setDraft] = useState("");
@@ -84,7 +86,9 @@ export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, 
           aria-label="New conversation"
           title="New conversation"
           disabled={!chat.canReset}
-          onClick={chat.newConversation}
+          onClick={() => {
+            if (onLeaveChat?.() ?? true) chat.newConversation();
+          }}
         >
           ✎
         </button>

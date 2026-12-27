@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assistantTools } from "../../app/assistantTools";
 import type { Campaign } from "../../domains/campaign";
-import { SessionCard, anyUnsaved, resetSessions, useReplySessions, useSessionStore } from "../../domains/sessions";
+import { SessionCard, anyUnsaved, dropChatDrafts, hasChatDraft, resetSessions, useReplySessions, useSessionStore } from "../../domains/sessions";
 import { Sessions } from "./Sessions";
 
 const api = vi.hoisted(() => ({ apiFetch: vi.fn(), apiBlob: vi.fn() }));
@@ -215,6 +215,23 @@ describe("Sessions from the chat (ADR-0037, BND-007)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit on page" }));
     expect(screen.getByRole("alert").textContent).toMatch(/Save or discard/);
     expect(field(page, "Log").value).toBe("Mine");
+  });
+
+  it("counts a draft card in the chat as unsaved until it is created, discarded or dropped", async () => {
+    show();
+    await screen.findByRole("region", { name: "The Vaults Below" });
+    await tool("open_session_draft", { title: "Next", log: "x" });
+    expect([anyUnsaved(), hasChatDraft("c1"), hasChatDraft("c2")]).toEqual([true, true, false]);
+    dropChatDrafts("c2");
+    fireEvent.click(await screen.findByRole("button", { name: "Edit on page" }));
+    // On the page it outlives the conversation it came from.
+    expect(hasChatDraft("c1")).toBe(false);
+    dropChatDrafts("c1");
+    expect(field(screen.getByRole("region", { name: "New session" }), "Log").value).toBe("x");
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(hasChatDraft("c1")).toBe(true));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    expect(anyUnsaved()).toBe(false);
   });
 
   it("won't undo over what the GM added since", async () => {

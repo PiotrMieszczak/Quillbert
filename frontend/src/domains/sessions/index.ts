@@ -5,8 +5,9 @@ export { errorMessage } from "./model/errorMessage";
 export { draftSessionFromChat, editSessionFromChat, openSessionFromChat } from "./model/fromChat";
 export {
   anyUnsaved,
-  clearSessionCards,
   discardWriting,
+  dropChatDrafts,
+  hasChatDraft,
   openSession,
   resetSessions,
   startSession,

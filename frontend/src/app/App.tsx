@@ -7,7 +7,7 @@ import { setScreenContext } from "../domains/assistant";
 import { crucibleView, resetCrucible } from "../domains/crucible";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
 import { clearRegionDrafts, showRegion } from "../domains/regions";
-import { anyUnsaved, clearSessionCards, localDay, openSession, resetSessions } from "../domains/sessions";
+import { anyUnsaved, dropChatDrafts, hasChatDraft, localDay, openSession, resetSessions } from "../domains/sessions";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -92,7 +92,7 @@ function Screen() {
   if (!session || recovering) return <Login />;
 
   const leave = () => {
-    if (anyUnsaved() && !window.confirm("Sign out without saving the session you’re writing?")) return;
+    if (anyUnsaved() && !window.confirm("Sign out without saving your session writing?")) return;
     clearDraft();
     clearQuestDrafts();
     clearRegionDrafts();
@@ -132,8 +132,7 @@ function Screen() {
         clearDraft();
         clearQuestDrafts();
         clearRegionDrafts();
-        // Unsaved writing stays, for when they come back to this campaign.
-        clearSessionCards();
+        // Session writing and draft cards stay, for when they come back to this campaign.
         setCampaign(null);
       }}
       onOpenSettings={openSettings}
@@ -147,6 +146,12 @@ function Screen() {
         setFocus({ at: Date.now() });
       }}
       onTool={runTool}
+      onLeaveChat={() => {
+        if (!hasChatDraft(campaign.id)) return true;
+        if (!window.confirm("Start a new conversation and drop the session draft in this one?")) return false;
+        dropChatDrafts(campaign.id);
+        return true;
+      }}
       replyExtra={(message, closePanel) => (
         <DraftReply
           campaign={campaign}

@@ -47,7 +47,8 @@ export const useDesk = (campaignId: string): Desk => useSessionStore((state) => 
 const setDesk = (campaignId: string, desk: Partial<Desk>) => set((state) => ({ desks: { ...state.desks, [campaignId]: { ...(state.desks[campaignId] ?? EMPTY), ...desk } } }));
 
 export const hasUnsaved = (campaignId: string) => deskOf(campaignId).draft !== null;
-export const anyUnsaved = () => Object.values(get().desks).some((desk) => desk.draft !== null);
+/** Writing that closing the tab or signing out would lose, a draft card in the chat included. */
+export const anyUnsaved = () => Object.keys(get().chat).length > 0 || Object.values(get().desks).some((desk) => desk.draft !== null);
 
 /** Shows a session. False, and nothing changes, while there is unsaved writing. */
 export function openSession(campaignId: string, id: string | null): boolean {
@@ -140,8 +141,14 @@ export const useReplySessions = (messageId: string): string[] =>
     }),
   );
 
-/** Drops the chat's cards, e.g. when the GM leaves the campaign. Unsaved writing stays. */
-export const clearSessionCards = () => set({ chat: {}, created: {}, edits: {} });
+/** The campaign's draft cards still waiting in the chat; one opened on the page is safe there. */
+const waiting = (campaignId: string) =>
+  Object.keys(get().chat).filter((origin) => get().chat[origin].campaignId === campaignId && deskOf(campaignId).origin !== origin);
+
+export const hasChatDraft = (campaignId: string) => waiting(campaignId).length > 0;
+
+/** Drops those cards, when the GM starts a new conversation, after asking. */
+export const dropChatDrafts = (campaignId: string) => waiting(campaignId).forEach(dropSessionFromChat);
 
 /** Drops everything, unsaved writing too: only for sign-out, after asking. */
 export const resetSessions = () => set({ desks: {}, chat: {}, created: {}, edits: {} });
