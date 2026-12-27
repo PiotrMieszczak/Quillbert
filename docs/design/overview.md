@@ -241,7 +241,9 @@ opens it from anywhere and focuses the composer.
   opens with "Idea:" also starts a new block, so an idea never joins the cited line
   above it. A title line right above a cited paragraph makes no claim, so it renders as a
   plain heading (Source Serif 4 15px/600) with no label: a Markdown heading, or one line
-  under eight words with no sentence end, and never a list item or an "Idea:" line (#226).
+  under eight words with no sentence end whose every word is a label ("NPC", "page") or
+  appears in the reply's cited text, and never a list item or an "Idea:" line (#226). Any
+  other short line may be a claim, so it keeps the label.
   A paragraph Quillbert marked `[Crucible]` quotes the Crucible engine: a
   2px `--border-emphasis` left border and the same mono label, "From Crucible's
   forecast", with the marker and any source label left out (ADR-0040)

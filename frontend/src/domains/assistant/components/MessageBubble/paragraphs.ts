@@ -11,11 +11,21 @@ const CRUCIBLE_MARKS = /\s*\[crucible\]/gi;
 const HEADING_MARKS = /^#{1,6}\s+/;
 const TITLE_WORDS = 8;
 
+// Words that only say what kind of thing follows or join a name together.
+const LABEL_WORDS = new Set(
+  "npc npcs pc pcs character characters player players faction factions place places region regions quest quests map maps item items page sheet profile stats summary overview notes details background s a an and at for from in of on the".split(" "),
+);
+const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
 /** One line that only names what follows: a Markdown heading, or under eight words with no
- *  sentence end. A list item is a claim of its own, so never a title. */
-function isTitle(text: string) {
+ *  sentence end, all of them label words or words of the reply's cited text. Any other word
+ *  may be a claim ("Selma secretly works for the Vales"), so it stays an idea (BND-008).
+ *  A list item is a claim of its own, so never a title. */
+function isTitle(text: string, cited: ReadonlySet<string>) {
   if (text.includes("\n") || IDEA.test(text) || /^([-*•]|\d+[.)])\s/.test(text)) return false;
-  return HEADING_MARKS.test(text) || (text.split(/\s+/).length < TITLE_WORDS && !/[.!?…]["”’)]*$/.test(text));
+  if (HEADING_MARKS.test(text)) return true;
+  if (text.split(/\s+/).length >= TITLE_WORDS || /[.!?…]["”’)]*$/.test(text)) return false;
+  return wordsOf(text).every((word) => LABEL_WORDS.has(word) || cited.has(word));
 }
 
 type Block = { text: string; idea: boolean; crucible: boolean; title?: boolean };
@@ -43,9 +53,10 @@ export function paragraphs(content: string, resolved: ReadonlySet<string>): Bloc
       const shown = text.replace(CRUCIBLE_MARKS, "").trim();
       return { text: shown, idea: said || !labels.some((label) => resolved.has(label)), crucible: false };
     });
+  const cited = new Set(blocks.filter((block) => !block.idea && !block.crucible).flatMap((block) => wordsOf(block.text)));
   return blocks.map((block, index) => {
     const next = blocks[index + 1];
-    const titles = block.idea && next && !next.idea && !next.crucible && isTitle(block.text);
+    const titles = block.idea && next && !next.idea && !next.crucible && isTitle(block.text, cited);
     return titles ? { text: block.text.replace(HEADING_MARKS, ""), idea: false, crucible: false, title: true } : block;
   });
 }
