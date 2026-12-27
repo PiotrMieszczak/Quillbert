@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { errorMessage } from "../model/errorMessage";
 import type { SummaryDraft as Drafted } from "../model/store";
+import { findLine, type LogLine } from "../model/summary";
 import { isDay, LIMITS, type SessionDraft } from "../model/types";
 import { DateTile } from "./DateTile";
 import { SummaryDraft } from "./SummaryDraft";
@@ -64,14 +65,14 @@ export function SessionPage({ isNew, shown, dirty, onWrite, onSave, onDiscard, o
   };
 
   /** Selects a line in the log, so the GM can check the summary against it. */
-  const showLine = (text: string) => {
-    const at = shown.log.indexOf(text);
-    if (at < 0 || !log.current) return false;
+  const showLine = (line: LogLine) => {
+    const at = findLine(shown.log, line);
+    if (!at || !log.current) return false;
     // In a narrow pane the log is hidden behind the summary: show it before focusing.
     flushSync(() => setSide("log"));
-    log.current.setSelectionRange(at, at + text.length);
+    log.current.setSelectionRange(at.start, at.end);
     log.current.focus({ preventScroll: true });
-    scrollToText(log.current, at);
+    scrollToText(log.current, at.start);
     return true;
   };
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { errorMessage } from "../model/errorMessage";
-import { summaryText, type SummaryPart } from "../model/summary";
+import { summaryText, type LogLine, type SummaryPart } from "../model/summary";
 import styles from "./Sessions.module.css";
 
 type SummaryDraftProps = {
@@ -15,7 +15,7 @@ type SummaryDraftProps = {
   onAgain: () => void;
   onDiscard: () => void;
   /** Shows a line of the log. False when the log no longer has it. */
-  onShowLine: (text: string) => boolean;
+  onShowLine: (line: LogLine) => boolean;
 };
 
 /** Quillbert's summary of the log, before the GM saves it: each paragraph with the log lines it
@@ -34,8 +34,8 @@ export function SummaryDraft({ parts, replaces, dirty, onSave, onEdit, onAgain, 
       setBusy(false);
     }
   };
-  const cite = (line: SummaryPart["sources"][number]) => (
-    <button key={line.number} type="button" className={styles.cite} aria-label={`Show line ${line.number} in the log`} title={line.text} onClick={() => setNote(onShowLine(line.text) ? null : "That line of the log has changed since.")}>
+  const cite = (line: LogLine) => (
+    <button key={line.number} type="button" className={styles.cite} aria-label={`Show line ${line.number} in the log`} title={line.text} onClick={() => setNote(onShowLine(line) ? null : "That line of the log has changed since.")}>
       {line.number}
     </button>
   );
