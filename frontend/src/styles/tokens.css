@@ -192,29 +192,24 @@
   }
 }
 
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
+/* A streamed word or a citation chip fades in. */
+@keyframes qb-fade {
+  from {
     opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
-/* A streamed word arrives in amber and cools to ink. */
-@keyframes qb-ink {
-  0% {
-    opacity: 0;
-    color: var(--accent);
+/* The reading step's label: a soft light sweeps across it, the only loop while Quillbert reads.
+   Ends on plain text, so reduced motion shows the label still. */
+@keyframes qb-shimmer {
+  from {
+    background-position: 100% 0;
   }
-  35% {
-    opacity: 1;
-    color: var(--accent);
-  }
-  100% {
-    opacity: 1;
-    color: inherit;
+  to {
+    background-position: 0 0;
   }
 }
 
@@ -233,64 +228,6 @@
   }
 }
 
-@keyframes qb-ring {
-  0% {
-    opacity: 0.7;
-    transform: scale(0.6);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.2);
-  }
-}
-
-@keyframes qb-scribble {
-  0%,
-  100% {
-    transform: rotate(-7deg) translate(0, 0);
-  }
-  25% {
-    transform: rotate(4deg) translate(2px, -1px);
-  }
-  50% {
-    transform: rotate(-3deg) translate(4px, 1px);
-  }
-  75% {
-    transform: rotate(6deg) translate(1px, -2px);
-  }
-}
-
-@keyframes qb-bob {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-2deg);
-  }
-  50% {
-    transform: translateY(-2px) rotate(2deg);
-  }
-}
-
-@keyframes qb-draw {
-  0% {
-    stroke-dashoffset: 64;
-  }
-  55% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: -64;
-  }
-}
-
-@keyframes qb-check {
-  from {
-    stroke-dashoffset: 14;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
 /* A highlighted row: an amber wash and outline that fade out. */
 @keyframes qb-flash {
   0% {
@@ -300,12 +237,6 @@
   100% {
     background: transparent;
     opacity: 0;
-  }
-}
-
-@keyframes qb-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 

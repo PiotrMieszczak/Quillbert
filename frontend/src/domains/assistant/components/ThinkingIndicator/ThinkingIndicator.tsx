@@ -13,34 +13,31 @@ export function ThinkingIndicator({ searched, drafting = [] }: ThinkingIndicator
     ? [{ label: searched, done: true }, ...(drafting.length ? draftSteps(drafting) : [{ label: "Writing the answer", done: false }])]
     : [{ label: "Searching your documents", done: false }];
 
+  const done = steps.filter((step) => step.done);
+  const current = steps.find((step) => !step.done);
+
+  // One quiet status line (#227): finished steps above in muted text with a still check, then a
+  // still mark beside the current step. The label's shimmer is the only thing that loops.
   return (
     <div className={styles.thinking} role="status" aria-live="polite">
-      <div className={styles.head}>
-        <div className={styles.tile} aria-hidden>
-          <span className={styles.ring} />
-          <img className={styles.quill} src="/quillbert-mark.svg" alt="" />
-        </div>
-        <div>
-          <div className={styles.title}>Quillbert is reading</div>
-          <svg className={styles.scribble} width="120" height="8" viewBox="0 0 120 8" aria-hidden>
-            <path d="M2 5 C 14 1, 22 8, 34 4 S 56 1, 68 5 S 92 7, 104 3 L 118 4" />
-          </svg>
-        </div>
-      </div>
-      <ul className={styles.steps}>
-        {steps.map((step) => (
-          <li key={step.label} className={step.done ? styles.done : styles.active}>
-            {step.done ? (
+      {done.length > 0 && (
+        <ul className={styles.steps}>
+          {done.map((step) => (
+            <li key={step.label} className={styles.done}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden>
                 <path className={styles.check} d="M2.5 7.2l3 3L11.5 4" />
               </svg>
-            ) : (
-              <span className={styles.spinner} aria-hidden />
-            )}
-            {step.label}
-          </li>
-        ))}
-      </ul>
+              {step.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      {current && (
+        <div className={styles.current}>
+          <img className={styles.mark} src="/quillbert-mark.svg" alt="" />
+          <span className={styles.label}>{current.label}</span>
+        </div>
+      )}
     </div>
   );
 }

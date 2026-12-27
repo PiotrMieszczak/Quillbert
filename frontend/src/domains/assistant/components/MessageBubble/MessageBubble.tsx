@@ -60,7 +60,7 @@ function Reply({ message, onOpenSource, onAddDocuments, extra }: MessageBubblePr
   return (
     <article className={[styles.reply, (live || message.id === "intro") && styles.arrive].filter(Boolean).join(" ")}>
       <div className={styles.name}>
-        <img className={writing ? styles.bob : undefined} src="/quillbert-mark.svg" alt="" />
+        <img src="/quillbert-mark.svg" alt="" />
         Quillbert
       </div>
       {writing ? (

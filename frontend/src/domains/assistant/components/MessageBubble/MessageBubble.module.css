@@ -40,10 +40,6 @@
   height: auto;
 }
 
-.bob {
-  animation: global(qb-bob) 0.9s ease-in-out infinite;
-}
-
 .body {
   margin: 0;
   font-size: 14px;
@@ -53,9 +49,9 @@
   text-wrap: pretty;
 }
 
-/* Each streamed word arrives in amber and cools to ink. */
+/* Each streamed word fades in, nothing more. */
 .ink {
-  animation: global(qb-ink) 0.9s ease both;
+  animation: global(qb-fade) 0.25s ease both;
 }
 
 .cite {
@@ -136,7 +132,7 @@
   margin-left: 2px;
   background: var(--accent);
   vertical-align: text-bottom;
-  animation: global(blink) 1s step-end infinite;
+  /* Still: it marks where the words arrive and goes when the reply ends. */
 }
 
 .sources {
@@ -162,7 +158,8 @@
   transition:
     border-color 0.15s,
     color 0.15s;
-  animation: global(qb-pop) 0.45s var(--ease-spring) both;
+  /* All chips fade in together, no overshoot. */
+  animation: global(qb-fade) 0.25s ease both;
 }
 
 .source[aria-disabled="true"] {

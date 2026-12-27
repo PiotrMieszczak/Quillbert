@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { flare } from "../../../../lib/flare";
+// The send flare spun up the background, which is off for now (#227); lib/flare.ts is kept.
+// import { flare } from "../../../../lib/flare";
 import type { Campaign } from "../../../campaign";
 import { useChat } from "../../api/useChat";
 import type { Message, RunTool } from "../../model/types";
@@ -8,7 +9,7 @@ import { MessageList } from "../MessageList";
 import styles from "./AssistantPanel.module.css";
 
 /** How long the ambient background stays stoked after a question is sent. */
-const SEND_FLARE_MS = 3400;
+// const SEND_FLARE_MS = 3400;
 
 type AssistantPanelProps = {
   campaign: Campaign;
@@ -57,7 +58,7 @@ export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, 
   }, [onOpen]);
 
   const send = (content: string) => {
-    flare(SEND_FLARE_MS);
+    // flare(SEND_FLARE_MS); — off with the background (#227)
     void chat.send(content);
   };
 

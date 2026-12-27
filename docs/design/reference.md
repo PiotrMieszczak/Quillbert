@@ -202,19 +202,13 @@ Keyframes (all in `tokens.css`):
 | Name | Does | Used for |
 |------|------|----------|
 | `rise` | fade in from `translateY(8px)` | Views (.3s), live messages (.25s), sheets, error card |
-| `blink` | opacity 1 → 0 → 1, `step-end` | Streaming cursor, 7×15px accent block |
-| `qb-ink` | opacity 0 in `--accent` → visible → cools to ink | Each streamed word, .9s |
-| `qb-pop` | rise with overshoot (`scale .92 → 1.03 → 1`) | Citation chips (.45s, staggered .12s), campaign cards (.6s) |
-| `qb-ring` | ring scales `.6 → 2.2` while fading | Reading indicator pulse, 1.8s |
-| `qb-scribble` | small rotate/translate wobble | Reading-indicator quill, 1.2s |
-| `qb-draw` | `stroke-dashoffset 64 → 0 → -64` | Reading-indicator scribble line, 1.6s |
-| `qb-check` | `stroke-dashoffset 14 → 0` | Completed reading step, .4s |
+| `qb-fade` | opacity 0 → 1 | Each streamed word and the citation chips, .25s |
+| `qb-shimmer` | a lighter band sweeps across text (`background-position`), plain at both ends | Current reading step's label, 2s linear, the only loop while Quillbert reads |
+| `qb-pop` | rise with overshoot (`scale .92 → 1.03 → 1`) | Campaign cards (.6s), cast and draft cards (.5s) |
 | `qb-flash` | `--accent` wash and outline fading out | Document row a citation chip opened, 2s |
-| `qb-spin` | full rotation | Active reading step spinner, .8s linear |
-| `qb-bob` | 2px bob with ±2° tilt | Quill mark beside a reply that is still writing, .9s |
 
 Under `prefers-reduced-motion: reduce` every animation and transition runs for `.01ms`
-once, the word reveal shows text at once, and the ambient background draws a still frame.
+once, so the reading label shows as plain text, and the word reveal shows text at once.
 
 ## Breakpoints
 
@@ -228,9 +222,9 @@ behaviour (panel defaults closed on mobile), not just styling.
 
 ## Backgrounds
 
-Screens have no gradient of their own: the ambient canvas (see
-[overview.md](overview.md#ambient-background-and-theme)) draws behind them on
-`--surface-app`.
+Screens have no gradient of their own and sit on plain `--surface-app`. The ambient canvas
+is off for now, with its code kept (see
+[overview.md](overview.md#ambient-background-and-theme), #227).
 
 Placeholder imagery (campaign banners, portraits) uses diagonal stripe gradients between
 two surface colors until a user image is uploaded.
