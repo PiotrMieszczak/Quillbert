@@ -8,6 +8,8 @@ from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.tools import (
+    CRUCIBLE_TOOLS,
+    NO_PACK,
     OPEN_CHARACTER_DRAFT,
     OPEN_ENCOUNTER_DRAFT,
     OPEN_QUEST_DRAFT,
@@ -30,6 +32,7 @@ from app.application.dto import (
     TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
+from app.domain.combat import can_fight
 from app.domain.regions import RegionKind
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
@@ -219,6 +222,9 @@ class RunAssistantTurn:
         documents = len({hit.document_id for hit in hits})
         searched = f"Searched {_plural(documents, 'document')}"
         campaign_id, owner_id, system_id = reach
+        if tools & CRUCIBLE_TOOLS and system_id and not can_fight(system_id):
+            tools -= CRUCIBLE_TOOLS
+            screen = (NO_PACK,)
         sheet = (
             self._sheets.get(system_id)
             if tools and self._sheets is not None and system_id is not None

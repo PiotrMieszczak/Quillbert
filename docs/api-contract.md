@@ -90,9 +90,13 @@ fetches it and shows it from a blob URL rather than pointing an `<img>` at it.
 
 ```jsonc
 // GET /systems
-[{ "id": "dnd-2014", "name": "D&D 2014" }, { "id": "dnd-2024", "name": "D&D 2024" },
- { "id": "traveller-2e", "name": "Traveller 2e" }]
+[{ "id": "dnd-2014", "name": "D&D 2014", "crucible": false },
+ { "id": "dnd-2024", "name": "D&D 2024", "crucible": true },
+ { "id": "traveller-2e", "name": "Traveller 2e", "crucible": false }]
 ```
+
+`crucible` says Crucible has a rules pack for the system (ADR-0038 decision 5); a
+campaign's `system` carries it too.
 
 ## Documents
 
@@ -432,6 +436,10 @@ place clears `regionId` on its quests. `notes` is GM-private (DEC-004). A quest'
 | `POST` | `/campaigns/{cid}/encounters/{id}/replay` | One fight, `{ "index": 0..999 }` |
 | `POST` | `/campaigns/{cid}/crucible/forecast` | Forecast an unsaved encounter |
 | `POST` | `/campaigns/{cid}/crucible/replay` | Replay one fight of an unsaved encounter |
+
+The four forecast and replay routes answer `400` in a campaign whose system has no rules
+pack (only `dnd-2024` has one; Traveller is #284). Its saved encounters can still be listed
+and deleted.
 
 ```jsonc
 // EncounterOut; the draft routes take { combatants, posture, seed } (+ index to replay)

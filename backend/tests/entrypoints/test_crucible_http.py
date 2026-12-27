@@ -133,3 +133,24 @@ def test_another_gm_cannot_reach_it(
     url = f"{campaign}/encounters/{created['id']}"
     assert rival.get(url).status_code in (403, 404)
     assert rival.post(f"{url}/forecast").status_code in (403, 404)
+
+
+def test_a_system_with_no_rules_pack_is_never_run(gm: TestClient) -> None:  # noqa: F811
+    systems = {s["id"]: s["crucible"] for s in gm.get("/api/v1/systems").json()}
+    assert systems == {"dnd-2014": False, "dnd-2024": True, "traveller-2e": False}
+    made = gm.post(
+        "/api/v1/campaigns", json={"name": "Paal", "systemId": "traveller-2e"}
+    )
+    url = f"/api/v1/campaigns/{made.json()['id']}"
+    saved = f"{url}/encounters/{_create(gm, url)['id']}"
+    draft = {"combatants": PARTY + FOES, "seed": 9}
+    for path, body in (
+        (f"{url}/crucible/forecast", draft),
+        (f"{url}/crucible/replay", draft | {"index": 0}),
+        (f"{saved}/forecast", {}),
+        (f"{saved}/replay", {"index": 0}),
+    ):
+        refused = gm.post(path, json=body)
+        assert refused.status_code == 400, path
+        assert "Traveller 2e" in refused.text
+    assert gm.delete(saved).status_code == 204

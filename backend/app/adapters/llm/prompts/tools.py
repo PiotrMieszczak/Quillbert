@@ -389,7 +389,9 @@ SCHEMAS = {
 _STATS_TEXT = (
     "The character's game statistics, on this system's sheet. Take them from the "
     "Sources when they give them; otherwise suggest values that fit the "
-    "character's occupation and experience, and leave `stats` out of `sources`."
+    "character's occupation and experience, and leave `stats` out of `sources`. "
+    "Every weapon or attack goes in the sheet's own weapon or attack list with its "
+    "damage, and armour in its own fields; an equipment list holds only the rest."
 )
 
 

@@ -252,7 +252,11 @@ export async function openEncounterDraft(campaignId: string, args: unknown): Pro
     if (match) {
       try {
         const fighter = fromCharacter(await fetchSheet(campaignId, match.id), "foes", taken());
-        combatants.push({ ...fighter, count: foe.count, attacks: fighter.attacks.length ? fighter.attacks : foe.attack ? [foe.attack] : [] });
+        const attacks = fighter.attacks.length ? fighter.attacks : foe.attack ? [foe.attack] : [];
+        const filled = { ...fighter, count: foe.count, attacks, ac: fighter.ac ?? foe.ac, hp: fighter.hp ?? foe.hp };
+        // A value the sheet lacked is Quillbert's, so the row says so (BND-008).
+        const idea = attacks.length !== fighter.attacks.length || filled.ac !== fighter.ac || filled.hp !== fighter.hp;
+        combatants.push(idea ? { ...filled, source: "idea" } : filled);
         continue;
       } catch {
         // Falls through to Quillbert's stat line.

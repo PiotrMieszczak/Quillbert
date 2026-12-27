@@ -515,3 +515,30 @@ def test_the_screen_reaches_the_model_as_data(
     prompt = fake_llm.calls[0].messages[-1]["content"]
     assert "On the game master's Crucible screen (data):\n- Encounter: Goblin" in prompt
     assert "clean win 588" in prompt
+
+
+@pytest.mark.parametrize(
+    ("system_id", "fights"), [("traveller-2e", False), ("dnd-2024", True)]
+)
+def test_crucible_tools_need_a_rules_pack(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    fake_llm: FakeLLM,
+    system_id: str,
+    fights: bool,
+) -> None:
+    conversation_id = start.execute(campaign_id="ashfall", mode=Mode.RESEARCH).id
+    list(
+        run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Set up a fight",
+            system_id=system_id,
+            tools=["open_encounter_draft", "run_forecast", "open_character_draft"],
+        )
+    )
+    call = fake_llm.calls[0]
+    assert ("open_encounter_draft" in call.tools) is fights
+    assert "open_character_draft" in call.tools
+    said = "Crucible has no rules for this campaign's game system"
+    assert (said in call.messages[-1]["content"]) is not fights

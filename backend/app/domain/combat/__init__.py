@@ -13,6 +13,7 @@ from app.domain.combat.engine import (
 )
 from app.domain.combat.forecast import FIGHTS, Count, Forecast, Kept, run
 from app.domain.combat.model import Attack, Combatant, Posture, Setup, Side
+from app.domain.combat.packs import can_fight, require_pack
 
 __all__ = [
     "ENGINE_VERSION",
@@ -22,6 +23,7 @@ __all__ = [
     "Count",
     "Dice",
     "Encounter",
+    "can_fight",
     "clean_encounter",
     "setup_from",
     "Event",
@@ -36,6 +38,7 @@ __all__ = [
     "Side",
     "fight_seed",
     "not_modelled",
+    "require_pack",
     "run",
     "simulate",
 ]

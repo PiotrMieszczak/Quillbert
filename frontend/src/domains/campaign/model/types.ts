@@ -6,6 +6,8 @@ export type Campaign = {
   name: string;
   /** Display name, e.g. "D&D 2014". */
   system: string;
+  /** Crucible has rules for this system (ADR-0038 decision 5). */
+  crucible: boolean;
   /** Hex accent for the badge and the placeholder banner. */
   tint: string;
   /** Full API path of the banner, or null for the tint gradient. */

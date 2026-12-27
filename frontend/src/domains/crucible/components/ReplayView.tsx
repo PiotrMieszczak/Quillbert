@@ -31,8 +31,9 @@ export function ReplayView() {
   // Names and full HP from the setup; Goblin ×4 is goblin-1 to goblin-4 in the log.
   const fighters = new Map<string, { name: string; hp: number; side: string }>();
   for (const c of draft.combatants) {
-    if (c.count === 1) fighters.set(c.key, { name: c.name, hp: c.hp, side: c.side });
-    else for (let n = 1; n <= c.count; n++) fighters.set(`${c.key}-${n}`, { name: `${c.name} ${n}`, hp: c.hp, side: c.side });
+    const hp = c.hp ?? 1; // a run needs every HP filled
+    if (c.count === 1) fighters.set(c.key, { name: c.name, hp, side: c.side });
+    else for (let n = 1; n <= c.count; n++) fighters.set(`${c.key}-${n}`, { name: `${c.name} ${n}`, hp, side: c.side });
   }
   const state = new Map((now?.state ?? []).map((s) => [s.key, s]));
   const shown = fight.events.slice(0, step).reverse();

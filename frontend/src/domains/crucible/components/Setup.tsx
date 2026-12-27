@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePortrait } from "../../cast";
 import { fetchSheet, useCast } from "../api/crucible";
 import { fromCharacter, missing } from "../model/prefill";
 import { edit, setPostureByHand, useCrucible } from "../model/store";
@@ -8,6 +9,7 @@ import {
   POSTURE_LABEL,
   blankFighter,
   headcount,
+  missingStats,
   validDamage,
   type Combatant,
   type Side,
@@ -27,8 +29,11 @@ const initials = (c: Combatant) => {
 const summary = (c: Combatant) => {
   const attack = c.attacks[0];
   const attackText = attack ? `${attack.name} ${attack.toHit >= 0 ? "+" : ""}${attack.toHit}, ${attack.damage}` : c.spells.length ? c.spells.slice(0, 2).join(", ") : "attack missing";
-  return [c.isPc && c.level ? `Level ${c.level}` : null, `AC ${c.ac}`, `${c.hp} HP`, attackText].filter(Boolean).join(" · ");
+  return [c.isPc && c.level ? `Level ${c.level}` : null, c.ac === null ? "AC missing" : `AC ${c.ac}`, c.hp === null ? "HP missing" : `${c.hp} HP`, attackText].filter(Boolean).join(" · ");
 };
+
+/** What the row's gold tag asks for: the first thing that keeps this fighter out of the fight. */
+const lacks = (c: Combatant) => missingStats(c)[0] ?? missing(c);
 
 const TAG: Record<Combatant["source"], [string, string]> = {
   sheet: ["Player", styles.tag],
@@ -42,6 +47,7 @@ export function Setup({ campaignId }: { campaignId: string }) {
   const draft = useCrucible((state) => state.draft)!;
   const fromChat = useCrucible((state) => state.fromChat);
   const [open, setOpen] = useState<string | null>(null);
+  const cast = useCast(campaignId).data;
   const change = (key: string, next: Partial<Combatant>) =>
     edit((d) => ({ ...d, combatants: d.combatants.map((c) => (c.key === key ? { ...c, ...next } : c)) }));
   const remove = (key: string) => {
@@ -78,14 +84,12 @@ export function Setup({ campaignId }: { campaignId: string }) {
                   <Editor key={c.key} fighter={c} onChange={(next) => change(c.key, next)} onRemove={() => remove(c.key)} onClose={() => setOpen(null)} />
                 ) : (
                   <button key={c.key} type="button" className={styles.row} onClick={() => setOpen(c.key)} aria-label={`Edit ${c.name}`}>
-                    <span className={side === "party" ? styles.ring : `${styles.ring} ${styles.ringFoes}`} aria-hidden="true">
-                      {initials(c)}
-                    </span>
+                    <Token fighter={c} portraitUrl={cast?.find((member) => Number(member.id) === c.characterId)?.portraitUrl ?? null} />
                     <span className={styles.rowText}>
                       <span className={styles.rowName}>{c.count > 1 ? `${c.name} ×${c.count}` : c.name}</span>
                       <span className={styles.rowMeta}>{summary(c)}</span>
                     </span>
-                    {missing(c) ? <span className={styles.tagWarn}>Fill attack</span> : <span className={TAG[c.source][1]}>{TAG[c.source][0]}</span>}
+                    {lacks(c) ? <span className={styles.tagWarn}>Fill {lacks(c)}</span> : <span className={TAG[c.source][1]}>{TAG[c.source][0]}</span>}
                   </button>
                 ),
               )}
@@ -107,6 +111,16 @@ export function Setup({ campaignId }: { campaignId: string }) {
         ))}
       </div>
     </>
+  );
+}
+
+/** The fighter's portrait in its side's ring, or its initials. A group keeps its ×n beside it. */
+function Token({ fighter, portraitUrl }: { fighter: Combatant; portraitUrl: string | null }) {
+  const portrait = usePortrait(portraitUrl).data;
+  return (
+    <span className={fighter.side === "party" ? styles.ring : `${styles.ring} ${styles.ringFoes}`} aria-hidden="true">
+      {portrait ? <img src={portrait} alt="" /> : initials(fighter)}
+    </span>
   );
 }
 
@@ -243,7 +257,7 @@ function Editor({ fighter, onChange, onRemove, onClose }: { fighter: Combatant; 
   );
 }
 
-function Num({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+function Num({ label, value, min, max, onChange }: { label: string; value: number | null; min: number; max: number; onChange: (n: number) => void }) {
   return (
     <label className={styles.field}>
       <span className={styles.label}>{label}</span>
@@ -251,10 +265,12 @@ function Num({ label, value, min, max, onChange }: { label: string; value: numbe
         className={styles.input}
         type="number"
         inputMode="numeric"
-        value={value}
+        value={value ?? ""}
+        placeholder="—"
+        aria-invalid={value === null}
         min={min}
         max={max}
-        onChange={(e) => onChange(Math.max(min, Math.min(max, number(e.target.value, value))))}
+        onChange={(e) => onChange(Math.max(min, Math.min(max, number(e.target.value, value ?? min))))}
       />
     </label>
   );
