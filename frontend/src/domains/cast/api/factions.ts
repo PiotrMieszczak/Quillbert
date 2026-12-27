@@ -28,11 +28,17 @@ export const factionsKey = (campaignId: string) => ["cast", "factions", campaign
 const factionPath = (campaignId: string, id?: string) =>
   `/campaigns/${encodeURIComponent(campaignId)}/factions${id ? `/${encodeURIComponent(id)}` : ""}`;
 
+const listFactions = async (campaignId: string) => (await apiFetch<FactionDto[]>(factionPath(campaignId))).data.map(toFaction);
+
+/** The campaign's factions with exactly this name, ignoring case. */
+export const factionsByName = async (campaignId: string, name: string) =>
+  (await listFactions(campaignId)).filter((faction) => faction.name.toLowerCase() === name.toLowerCase());
+
 /** A campaign's factions, by name. The list carries every field, so the detail page reads from it. */
 export function useFactions(campaignId: string) {
   return useQuery({
     queryKey: factionsKey(campaignId),
-    queryFn: async () => (await apiFetch<FactionDto[]>(factionPath(campaignId))).data.map(toFaction),
+    queryFn: () => listFactions(campaignId),
   });
 }
 

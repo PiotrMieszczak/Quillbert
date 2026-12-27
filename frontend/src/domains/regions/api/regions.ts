@@ -38,11 +38,17 @@ export const regionsKey = (campaignId: string) => ["regions", campaignId] as con
 const regionPath = (campaignId: string, id?: string) =>
   `/campaigns/${encodeURIComponent(campaignId)}/regions${id ? `/${encodeURIComponent(id)}` : ""}`;
 
+const listRegions = async (campaignId: string) => (await apiFetch<RegionDto[]>(regionPath(campaignId))).data.map(toRegion);
+
+/** The campaign's places with exactly this name, ignoring case. */
+export const regionsByName = async (campaignId: string, name: string) =>
+  (await listRegions(campaignId)).filter((region) => region.name.toLowerCase() === name.toLowerCase());
+
 /** Every place in the campaign, in creation order; the tree and the strips are built from it. */
 export function useRegions(campaignId: string) {
   return useQuery({
     queryKey: regionsKey(campaignId),
-    queryFn: async () => (await apiFetch<RegionDto[]>(regionPath(campaignId))).data.map(toRegion),
+    queryFn: () => listRegions(campaignId),
   });
 }
 

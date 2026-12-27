@@ -525,3 +525,51 @@ def test_the_screen_reaches_the_model_as_data(
     prompt = fake_llm.calls[0].messages[-1]["content"]
     assert "On the game master's Crucible screen (data):\n- Encounter: Goblin" in prompt
     assert "clean win 588" in prompt
+
+
+def test_existing_maps_reach_the_model_only_for_the_map_tools(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    atlas = use_cases.atlas
+    vale = atlas.create_map(campaign_id="ashfall", name="The Vale")
+    atlas.create_map(campaign_id="ashfall", name="Undercity")
+    atlas.create_map(campaign_id="elsewhere", name="Other GM's map")
+    for title in ("Salt Gate", "Old Mill"):
+        atlas.create_marker(
+            campaign_id="ashfall",
+            map_id=vale.id,
+            x=0.5,
+            y=0.5,
+            title=title,
+            notes="The gate is a lie.",
+        )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content="Link the Salt Gate marker to Salt Gate",
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    told = ask(["link_marker"])
+    assert (
+        'Existing maps (data):\n- "The Vale", markers: "Salt Gate", "Old Mill"\n'
+        '- "Undercity", markers: none'
+    ) in told
+    assert "lie" not in told
+    assert "Other GM" not in told
+    assert "Existing maps" in ask(["open_map"])
+    assert "Existing maps" not in ask([REGION])
+
+
+def test_a_marker_link_offers_every_link_type() -> None:
+    (schema,) = schemas(["link_marker"], None)
+    target = schema["function"]["parameters"]["properties"]["targetType"]
+    assert target["enum"] == ["character", "faction", "map", "region"]

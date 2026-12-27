@@ -53,6 +53,9 @@ export const UI_TOOLS = [
   // The chat's own width, and a character's portrait full size (ADR-0037).
   { name: "set_panel_width", description: "", parameters: {} },
   { name: "show_portrait", description: "", parameters: {} },
+  // Maps (ADR-0041): show a map, or fill a marker's link for the GM to save.
+  { name: "open_map", description: "", parameters: {} },
+  { name: "link_marker", description: "", parameters: {} },
 ];
 
 /** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app

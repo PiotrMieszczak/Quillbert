@@ -155,6 +155,7 @@ def compose(
     cast: Sequence[str] = (),
     quests: Sequence[str] = (),
     places: Sequence[str] = (),
+    maps: Sequence[str] = (),
     screen: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
@@ -195,6 +196,11 @@ def compose(
         # it sits in from here and must not repeat one (ADR-0037).
         lines = "\n".join(f"- {line}" for line in places)
         content += f"\n\nExisting places (data):\n{lines}"
+    if maps:
+        # The campaign's maps and marker titles, on the same terms: the map tools
+        # name a map and a marker from here (ADR-0041).
+        lines = "\n".join(f"- {line}" for line in maps)
+        content += f"\n\nExisting maps (data):\n{lines}"
     if screen:
         # What the GM's Crucible view shows, cut to a fixed schema by the server
         # (ADR-0040): the engine's numbers, data the reply may quote, never orders.

@@ -342,7 +342,7 @@ marker (ADR-0033). `imageUrl` is `null` until an image is set.
 `x` and `y` are fractions of the image, 0 to 1 (`400` outside). `title` is required.
 `color` is `#rrggbb`. `tags` follows a character's tags: trimmed, de-duplicated, at most 20 of 40 characters
 (`400`). `targetType` is
-`character`, `faction` or `map` and is sent together with `targetId`, which must exist in
+`character`, `faction`, `map` or `region` and is sent together with `targetId`, which must exist in
 the campaign (`400`). Deleting the target clears the link. `PATCH` changes only the fields sent and `null` clears one; `x`, `y`, `title` and
 `tags` cannot be cleared (`400`); send `[]` to remove every tag. `notes` is GM-private (DEC-004).
 
@@ -507,7 +507,7 @@ it reads **only the content of the last user message** and ignores client-sent h
 and `state`. Of `tools` it reads only the names: a name on the server's UI tool list
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
 `open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`,
-`set_panel_width`, `show_portrait`) is offered to the model with the server's own
+`set_panel_width`, `show_portrait`, `open_map`, `link_marker`) is offered to the model with the server's own
 description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads one entry,
 `{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while

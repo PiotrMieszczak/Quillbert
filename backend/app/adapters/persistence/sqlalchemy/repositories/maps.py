@@ -84,18 +84,16 @@ class SqlMapRepo:
         with self._sessions() as session:
             return [_from_row(Map, row) for row in session.scalars(query)]
 
-    def _of_map(self, kind, campaign_id: str, map_id: int) -> list:
-        table = ROWS[kind]
+    def list_markers(self, campaign_id: str, map_id: int | None = None) -> list[Marker]:
         query = (
-            select(table)
-            .where(table.campaign_id == campaign_id, table.map_id == map_id)
-            .order_by(table.id)
+            select(MapMarkerRow)
+            .where(MapMarkerRow.campaign_id == campaign_id)
+            .order_by(MapMarkerRow.id)
         )
+        if map_id is not None:
+            query = query.where(MapMarkerRow.map_id == map_id)
         with self._sessions() as session:
-            return [_from_row(kind, row) for row in session.scalars(query)]
-
-    def list_markers(self, campaign_id: str, map_id: int) -> list[Marker]:
-        return self._of_map(Marker, campaign_id, map_id)
+            return [_from_row(Marker, row) for row in session.scalars(query)]
 
     def list_tags(self, campaign_id: str) -> list[str]:
         query = (

@@ -27,6 +27,7 @@ from app.ports.repositories import (
     ConversationRepo,
     FactionRepo,
     MapRepo,
+    RegionRepo,
 )
 
 logger = logging.getLogger(__name__)
@@ -69,6 +70,7 @@ class Atlas:
         files: FileStore,
         characters: CharacterRepo,
         factions: FactionRepo,
+        regions: RegionRepo,
         upload: UploadDocument,
         delete_document: DeleteDocument,
         conversations: ConversationRepo,
@@ -79,6 +81,7 @@ class Atlas:
         self._files = files
         self._characters = characters
         self._factions = factions
+        self._regions = regions
         self._upload = upload
         self._delete_document = delete_document
         self._conversations = conversations
@@ -200,6 +203,8 @@ class Atlas:
             target = self._characters.get(campaign_id, marker.target_id)
         elif marker.target_type is TargetType.FACTION:
             target = self._factions.get(campaign_id, marker.target_id)
+        elif marker.target_type is TargetType.REGION:
+            target = self._regions.get(campaign_id, marker.target_id)
         else:
             target = self._repo.get(Map, campaign_id, marker.target_id)
         if target is None:

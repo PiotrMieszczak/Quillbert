@@ -50,8 +50,9 @@ class InMemoryMapRepo:
     def list_maps(self, campaign_id: str) -> list[Map]:
         return sorted(self._of(Map, campaign_id), key=lambda m: m.sort_key)
 
-    def list_markers(self, campaign_id: str, map_id: int) -> list[Marker]:
-        return [m for m in self._of(Marker, campaign_id) if m.map_id == map_id]
+    def list_markers(self, campaign_id: str, map_id: int | None = None) -> list[Marker]:
+        markers = self._of(Marker, campaign_id)
+        return [m for m in markers if map_id is None or m.map_id == map_id]
 
     def list_tags(self, campaign_id: str) -> list[str]:
         return sorted({t for m in self._of(Marker, campaign_id) for t in m.tags})

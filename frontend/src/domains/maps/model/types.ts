@@ -7,7 +7,7 @@ export type MapSummary = {
   imageUrl: string | null;
 };
 
-export type TargetType = "character" | "faction" | "map";
+export type TargetType = "character" | "faction" | "map" | "region";
 
 export type Marker = {
   id: number;

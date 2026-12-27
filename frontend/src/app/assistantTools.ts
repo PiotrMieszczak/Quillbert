@@ -1,8 +1,9 @@
 import type { Citation, RunTool } from "../domains/assistant";
-import { parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
+import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
+import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat } from "../domains/crucible";
-import { parseRegionDraft, putRegionInChat } from "../domains/regions";
+import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
 import { setPanelSizeFromChat } from "./shell";
 
 /** How a source reads beside a drafted field: "Paal.pdf, p. 4, “Port Authority”". */
@@ -26,10 +27,12 @@ const WHAT: Record<string, string> = {
   open_replay: "replay",
   set_panel_width: "chat width",
   show_portrait: "portrait",
+  open_map: "map",
+  link_marker: "marker link",
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait"]);
+const REQUESTS = new Set(["set_posture", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -38,8 +41,16 @@ const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ 
   open_replay: (_, args) => replayFromChat(args),
 };
 
+/** Finds what a map marker may link to, by exact name. */
+const findRecord =
+  (campaignId: string): FindRecord =>
+  async (type, name) => {
+    const by = { character: charactersByName, faction: factionsByName, region: regionsByName }[type];
+    return (await by(campaignId, name)).map((record) => Number(record.id));
+  };
+
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
- *  place draft, a change to the Crucible page (ADR-0040), the chat's width, or a portrait.
+ *  place draft, a change to the Crucible page (ADR-0040), the chat's width, a portrait, or a map and its marker's link (ADR-0041).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
  *  shows that page through `showView`, and nothing is saved until the GM clicks Create or Save encounter. */
 export function assistantTools(campaignId: string | null, showView: (view: string) => void = () => {}): RunTool {
@@ -57,6 +68,13 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     if (call.name === "show_portrait") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       return showPortraitFromChat(campaignId, args, (isPlayer) => showView(isPlayer ? "players" : "npcs"));
+    }
+    if (call.name === "open_map" || call.name === "link_marker") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return mapToolFromChat(call.name, campaignId, args, findRecord(campaignId)).then((result) => {
+        if (!result.failed) showView("maps");
+        return result;
+      });
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };

@@ -72,6 +72,20 @@ def test_removing_a_map_removes_its_markers(map_repo: MapRepo) -> None:
     assert map_repo.list_markers("ashfall", kept.id) == [survivor]
 
 
+def test_markers_list_for_one_map_or_the_whole_campaign(map_repo: MapRepo) -> None:
+    vale, city, theirs = _map(map_repo), _map(map_repo), _map(map_repo, "other")
+    first, second = _marker(map_repo, vale), _marker(map_repo, city)
+    _marker(map_repo, theirs)
+    assert map_repo.list_markers("ashfall", vale.id) == [first]
+    assert map_repo.list_markers("ashfall") == [first, second]
+
+
+def test_a_region_link_is_stored(map_repo: MapRepo) -> None:
+    link = {"target_type": TargetType.REGION, "target_id": 7}
+    marker = _marker(map_repo, _map(map_repo), **link)
+    assert map_repo.get(Marker, "ashfall", marker.id) == marker
+
+
 def test_tags_list_distinct_sorted_and_own_campaign_only(map_repo: MapRepo) -> None:
     a_map, theirs = _map(map_repo), _map(map_repo, "other")
     _marker(map_repo, a_map, tags=("town", "Port"))

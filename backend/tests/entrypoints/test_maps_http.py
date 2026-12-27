@@ -178,10 +178,12 @@ def test_deleting_a_linked_record_clears_the_link_and_keeps_the_pin(
     character = gm.post(f"{campaign}/characters", json={"name": "Vex"}).json()["id"]
     faction = gm.post(f"{campaign}/factions", json={"name": "Court"}).json()["id"]
     city = gm.post(f"{campaign}/maps", json={"name": "City"}).json()["id"]
+    region = gm.post(f"{campaign}/regions", json={"name": "Salt Gate"}).json()["id"]
     targets = {
         "character": (character, f"{campaign}/characters/{character}"),
         "faction": (faction, f"{campaign}/factions/{faction}"),
         "map": (city, f"{campaign}/maps/{city}"),
+        "region": (region, f"{campaign}/regions/{region}"),
     }
     for kind, (target_id, target_url) in targets.items():
         marker = _marker(gm, url, title=kind, targetType=kind, targetId=target_id)
@@ -191,6 +193,34 @@ def test_deleting_a_linked_record_clears_the_link_and_keeps_the_pin(
         assert [m for m in after if m["id"] == marker["id"]] == [
             marker | {"targetType": None, "targetId": None}
         ]
+
+
+def test_a_marker_links_only_to_a_region_of_its_campaign(
+    gm: TestClient,  # noqa: F811
+    app,  # noqa: F811
+    campaign: str,
+    url: str,
+) -> None:
+    other = gm.post("/api/v1/campaigns", json={"name": "B", "systemId": "dnd-2024"})
+    theirs = gm.post(
+        f"/api/v1/campaigns/{other.json()['id']}/regions", json={"name": "Far Reach"}
+    ).json()["id"]
+    body = {"x": 0, "y": 0, "title": "P", "targetType": "region", "targetId": theirs}
+    refused = gm.post(f"{url}/markers", json=body)
+    assert refused.status_code == 400
+
+    region = gm.post(
+        f"{campaign}/regions",
+        json={"name": "Undercity", "summary": "Drowned halls", "notes": "A trap"},
+    ).json()["id"]
+    linked = _marker(
+        gm, url, description="The gate", targetType="region", targetId=region
+    )
+    # The marker keeps its own text, and the region's never enters the map's source.
+    assert linked["description"] == "The gate"
+    text = _source(app, campaign, "map-the-vale.md")
+    assert "The gate" in text
+    assert "Undercity" not in text and "Drowned" not in text
 
 
 def _source(app, campaign: str, name: str) -> str:  # noqa: F811
