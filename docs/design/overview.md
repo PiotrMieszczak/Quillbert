@@ -303,7 +303,8 @@ Built: a card on NPCs or Party opens the character in place of the list, and **A
 
 - **Identity** at the top: a 124×156 portrait (`--radius-tile`), the name in Source Serif 4
   (34px, 700), the one-line role, then pills (`--radius-pill`): the relationship select with
-  its dot, species (and class for a player), and location; blank facts get no pill. A
+  its dot, species (and class for a player), and location; blank facts get no pill. A pill
+  is capped at 240px: longer text ends in "…" and the tooltip shows all of it. A
   saved record has a **More actions** (⋯) menu at the right holding **Delete**, which turns
   into **Remove** / **Keep** first. The portrait tile is a file picker with an upload mark in
   its corner: click it or drop a PNG, JPG or WebP on it. Without a picture it shows the

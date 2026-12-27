@@ -6,7 +6,7 @@ import { RecordPage } from "./RecordPage";
 afterEach(cleanup);
 
 const noop = () => {};
-const page = (dirty: boolean) => (
+const page = (dirty: boolean, pills?: string[]) => (
   <RecordPage
     listLabel="NPCs"
     name="Vex"
@@ -27,6 +27,7 @@ const page = (dirty: boolean) => (
     onSave={noop}
     onDiscard={noop}
     onRemove={noop}
+    pills={pills}
     tabs={[
       { key: "sheet", label: "Sheet", content: <p>the sheet</p> },
       { key: "notes", label: "GM notes", content: <p>the notes</p> },
@@ -53,5 +54,13 @@ describe("RecordPage", () => {
 
     rerender(page(true));
     expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
+  });
+
+  it("shows each fact as a pill whose tooltip holds the full text, and skips blank ones", () => {
+    const long = "On the road between settlements, tracking signs of undead activity";
+    render(page(false, ["Human", "", long]));
+    expect(screen.getByText(long).getAttribute("title")).toBe(long);
+    expect(screen.getByText("Human")).toBeTruthy();
+    expect(document.querySelectorAll("[title]").length).toBe(2);
   });
 });

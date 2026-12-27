@@ -533,7 +533,10 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     """The served app. The ingestion worker runs only on this path, the one uvicorn
     takes (no use cases passed in) — never in tests that hand in their own."""
     settings = Settings()
-    cases = use_cases or build_use_cases()
+    # Run without a database, the app ships the saved sheets (local checks only).
+    cases = use_cases or build_use_cases(
+        sheets=None if settings.database_url else InMemorySheetRepo.with_saved_sheets()
+    )
     worker = cases.worker if use_cases is None and settings.ingestion_worker else None
 
     @asynccontextmanager

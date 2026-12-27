@@ -227,7 +227,7 @@ export function RecordPage(props: RecordPageProps) {
             {props.pills
               ?.filter((pill) => pill.trim() !== "")
               .map((pill) => (
-                <span key={pill} className={styles.pill}>
+                <span key={pill} className={styles.pill} title={pill}>
                   {pill}
                 </span>
               ))}

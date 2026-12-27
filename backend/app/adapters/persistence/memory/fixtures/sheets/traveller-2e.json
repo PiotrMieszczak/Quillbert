@@ -1,0 +1,945 @@
+{
+  "sources": [
+    {
+      "document_id": "5dfa7907-9808-4a2e-8988-5d3a72cb86a4",
+      "heading_path": [
+        "2D6 Sci-Fi Core Mechanics (vault base)",
+        "1. Dice and the core check",
+        "Characteristics"
+      ]
+    },
+    {
+      "document_id": "5dfa7907-9808-4a2e-8988-5d3a72cb86a4",
+      "heading_path": [
+        "2D6 Sci-Fi Core Mechanics (vault base)",
+        "2. Skills"
+      ]
+    },
+    {
+      "document_id": "5dfa7907-9808-4a2e-8988-5d3a72cb86a4",
+      "heading_path": [
+        "2D6 Sci-Fi Core Mechanics (vault base)",
+        "10. Character creation",
+        "Step 4: serve a term (repeat as often as wanted)"
+      ]
+    },
+    {
+      "document_id": "5dfa7907-9808-4a2e-8988-5d3a72cb86a4",
+      "heading_path": [
+        "2D6 Sci-Fi Core Mechanics (vault base)",
+        "10. Character creation",
+        "Step 5: muster out (each time a career ends)"
+      ]
+    },
+    {
+      "document_id": "5dfa7907-9808-4a2e-8988-5d3a72cb86a4",
+      "heading_path": [
+        "2D6 Sci-Fi Core Mechanics (vault base)",
+        "6. Equipment rules",
+        "Item stat fields"
+      ]
+    },
+    {
+      "document_id": "5dfa7907-9808-4a2e-8988-5d3a72cb86a4",
+      "heading_path": [
+        "2D6 Sci-Fi Core Mechanics (vault base)",
+        "5. Encounters, NPCs and creatures",
+        "Relationship types"
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "key": "characteristics",
+      "label": "Characteristics",
+      "fields": [
+        {
+          "key": "STR",
+          "label": "Strength",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "DEX",
+          "label": "Dexterity",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "END",
+          "label": "Endurance",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "INT",
+          "label": "Intellect",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "EDU",
+          "label": "Education",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "SOC",
+          "label": "Social Standing",
+          "type": "int",
+          "min": 0
+        }
+      ]
+    },
+    {
+      "key": "combat",
+      "label": "Combat",
+      "fields": [
+        {
+          "key": "armour",
+          "label": "Armour",
+          "type": "text"
+        },
+        {
+          "key": "protection",
+          "label": "Protection",
+          "type": "int",
+          "min": 0,
+          "max": 50
+        },
+        {
+          "key": "weapons",
+          "label": "Weapon",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Weapon",
+              "type": "text"
+            },
+            {
+              "key": "range",
+              "label": "Range",
+              "type": "text"
+            },
+            {
+              "key": "damage",
+              "label": "Damage",
+              "type": "text"
+            },
+            {
+              "key": "magazine",
+              "label": "Magazine",
+              "type": "text"
+            },
+            {
+              "key": "traits",
+              "label": "Traits",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "assets",
+      "label": "Equipment",
+      "fields": [
+        {
+          "key": "credits",
+          "label": "Credits (Cr)",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "debt",
+          "label": "Debt (Cr)",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "pension",
+          "label": "Pension (Cr/year)",
+          "type": "int",
+          "min": 0
+        },
+        {
+          "key": "ship_shares",
+          "label": "Ship shares",
+          "type": "int",
+          "min": 0,
+          "max": 100
+        },
+        {
+          "key": "gear",
+          "label": "Item",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Item",
+              "type": "text"
+            },
+            {
+              "key": "tl",
+              "label": "TL",
+              "type": "int",
+              "min": 0,
+              "max": 20
+            },
+            {
+              "key": "kg",
+              "label": "Kg",
+              "type": "int",
+              "min": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "skills",
+      "label": "Skills",
+      "fields": [
+        {
+          "key": "admin",
+          "label": "Admin",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "advocate",
+          "label": "Advocate",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "animals",
+          "label": "Animals",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "animals_handling",
+          "label": "Animals (Handling)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "animals_training",
+          "label": "Animals (Training)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "animals_veterinary",
+          "label": "Animals (Veterinary)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "art",
+          "label": "Art",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "art_performer",
+          "label": "Art (Performer)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "art_holography",
+          "label": "Art (Holography)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "art_instrument",
+          "label": "Art (Instrument)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "art_visual_media",
+          "label": "Art (Visual Media)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "art_write",
+          "label": "Art (Write)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "astrogation",
+          "label": "Astrogation",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "athletics",
+          "label": "Athletics",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "athletics_dexterity",
+          "label": "Athletics (Dexterity)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "athletics_endurance",
+          "label": "Athletics (Endurance)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "athletics_strength",
+          "label": "Athletics (Strength)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "broker",
+          "label": "Broker",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "carouse",
+          "label": "Carouse",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "deception",
+          "label": "Deception",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "diplomat",
+          "label": "Diplomat",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "drive",
+          "label": "Drive",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "drive_hovercraft",
+          "label": "Drive (Hovercraft)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "drive_mole",
+          "label": "Drive (Mole)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "drive_track",
+          "label": "Drive (Track)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "drive_walker",
+          "label": "Drive (Walker)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "drive_wheel",
+          "label": "Drive (Wheel)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "electronics",
+          "label": "Electronics",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "electronics_comms",
+          "label": "Electronics (Comms)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "electronics_computers",
+          "label": "Electronics (Computers)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "electronics_remote_ops",
+          "label": "Electronics (Remote Ops)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "electronics_sensors",
+          "label": "Electronics (Sensors)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "engineer",
+          "label": "Engineer",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "engineer_m_drive",
+          "label": "Engineer (M-drive)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "engineer_j_drive",
+          "label": "Engineer (J-drive)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "engineer_life_support",
+          "label": "Engineer (Life Support)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "engineer_power",
+          "label": "Engineer (Power)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "explosives",
+          "label": "Explosives",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "flyer",
+          "label": "Flyer",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "flyer_airship",
+          "label": "Flyer (Airship)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "flyer_grav",
+          "label": "Flyer (Grav)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "flyer_ornithopter",
+          "label": "Flyer (Ornithopter)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "flyer_rotor",
+          "label": "Flyer (Rotor)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "flyer_wing",
+          "label": "Flyer (Wing)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gambler",
+          "label": "Gambler",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gunner",
+          "label": "Gunner",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gunner_turret",
+          "label": "Gunner (Turret)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gunner_ortillery",
+          "label": "Gunner (Ortillery)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gunner_screen",
+          "label": "Gunner (Screen)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gunner_capital",
+          "label": "Gunner (Capital)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gun_combat",
+          "label": "Gun Combat",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gun_combat_archaic",
+          "label": "Gun Combat (Archaic)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gun_combat_energy",
+          "label": "Gun Combat (Energy)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "gun_combat_slug",
+          "label": "Gun Combat (Slug)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "heavy_weapons",
+          "label": "Heavy Weapons",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "heavy_weapons_artillery",
+          "label": "Heavy Weapons (Artillery)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "heavy_weapons_portable",
+          "label": "Heavy Weapons (Portable)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "heavy_weapons_vehicle",
+          "label": "Heavy Weapons (Vehicle)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "investigate",
+          "label": "Investigate",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "jack_of_all_trades",
+          "label": "Jack-of-All-Trades",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "language",
+          "label": "Language",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "leadership",
+          "label": "Leadership",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "mechanic",
+          "label": "Mechanic",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "medic",
+          "label": "Medic",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "melee",
+          "label": "Melee",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "melee_unarmed",
+          "label": "Melee (Unarmed)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "melee_blade",
+          "label": "Melee (Blade)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "melee_bludgeon",
+          "label": "Melee (Bludgeon)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "melee_natural",
+          "label": "Melee (Natural)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "navigation",
+          "label": "Navigation",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "persuade",
+          "label": "Persuade",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "pilot",
+          "label": "Pilot",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "pilot_small_craft",
+          "label": "Pilot (Small Craft)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "pilot_spacecraft",
+          "label": "Pilot (Spacecraft)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "pilot_capital_ships",
+          "label": "Pilot (Capital Ships)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "profession",
+          "label": "Profession",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "recon",
+          "label": "Recon",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "science",
+          "label": "Science",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "seafarer",
+          "label": "Seafarer",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "seafarer_ocean_ships",
+          "label": "Seafarer (Ocean Ships)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "seafarer_personal",
+          "label": "Seafarer (Personal)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "seafarer_sail",
+          "label": "Seafarer (Sail)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "seafarer_submarine",
+          "label": "Seafarer (Submarine)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "stealth",
+          "label": "Stealth",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "steward",
+          "label": "Steward",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "streetwise",
+          "label": "Streetwise",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "survival",
+          "label": "Survival",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "tactics",
+          "label": "Tactics",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "tactics_military",
+          "label": "Tactics (Military)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "tactics_naval",
+          "label": "Tactics (Naval)",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "vacc_suit",
+          "label": "Vacc Suit",
+          "type": "int",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "key": "skills",
+          "label": "Other speciality",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Skill",
+              "type": "text"
+            },
+            {
+              "key": "speciality",
+              "label": "Speciality",
+              "type": "text"
+            },
+            {
+              "key": "level",
+              "label": "Level",
+              "type": "int",
+              "min": 0,
+              "max": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "career",
+      "label": "Career",
+      "fields": [
+        {
+          "key": "age",
+          "label": "Age",
+          "type": "int",
+          "min": 0,
+          "max": 200
+        },
+        {
+          "key": "terms",
+          "label": "Career",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "career",
+              "label": "Career",
+              "type": "text"
+            },
+            {
+              "key": "assignment",
+              "label": "Assignment",
+              "type": "text"
+            },
+            {
+              "key": "terms",
+              "label": "Terms",
+              "type": "int",
+              "min": 0,
+              "max": 20
+            },
+            {
+              "key": "rank",
+              "label": "Rank",
+              "type": "int",
+              "min": 0,
+              "max": 6
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "connections",
+      "label": "Allies, contacts, rivals and enemies",
+      "fields": [
+        {
+          "key": "connections",
+          "label": "Connection",
+          "type": "list",
+          "item_fields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "type",
+              "label": "Type (ally, contact, rival, enemy, patron)",
+              "type": "text"
+            },
+            {
+              "key": "notes",
+              "label": "Notes",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
