@@ -5,7 +5,7 @@ from datetime import date
 
 import httpx
 
-from app.adapters.llm.prompts import look, profile, quillbert, route
+from app.adapters.llm.prompts import look, profile, quillbert, route, summary
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
 from app.domain.sheets import Sheet
@@ -94,6 +94,48 @@ class OpenRouterChat:
         if not text.strip():
             raise LLMError("OpenRouter look: empty reply")
         return " ".join(text.split())
+
+    def summarise(self, *, title: str, lines: Sequence[str]) -> str:
+        # The same pinned zero-retention endpoint as chat (BND-002, ADR-0042).
+        body: dict = {
+            "model": self.model,
+            "messages": summary.compose(title, lines),
+            "max_tokens": self._max_tokens,
+            "usage": {"include": True},
+            "provider": self._provider,
+        }
+        if self._reasoning_effort:
+            body["reasoning"] = {"effort": self._reasoning_effort}
+        try:
+            response = self._client.post(URL, json=body, headers=self._headers)
+        except httpx.HTTPError as exc:
+            raise LLMError(f"OpenRouter summary: {type(exc).__name__}") from exc
+        if response.status_code != 200:
+            raise LLMError(
+                f"OpenRouter summary: HTTP {response.status_code} "
+                f"{_error_message(response.content)}"
+            )
+        try:
+            data = response.json()
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
+            finish_reason = choice.get("finish_reason")
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMError("OpenRouter summary: malformed reply") from exc
+        if finish_reason == "length":
+            # Half a recap reads as a whole one, so it is a failure, not a draft.
+            raise LLMError("OpenRouter summary: cut at max_tokens")
+        if not text.strip():
+            raise LLMError("OpenRouter summary: empty reply")
+        usage = data.get("usage") or {}
+        # No message carries it, so its cost is logged only, as routing's is.
+        logger.info(
+            "summary of %d log lines, %s tokens, cost %s",
+            len(lines),
+            usage.get("total_tokens"),
+            usage.get("cost"),
+        )
+        return text
 
     def stream(
         self,

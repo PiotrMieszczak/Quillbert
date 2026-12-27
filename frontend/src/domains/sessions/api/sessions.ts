@@ -36,7 +36,7 @@ export const toSessionBody = (draft: SessionDraft) => ({
 
 export const sessionsKey = (campaignId: string) => ["sessions", campaignId] as const;
 
-const sessionPath = (campaignId: string, id?: string) =>
+export const sessionPath = (campaignId: string, id?: string) =>
   `/campaigns/${encodeURIComponent(campaignId)}/sessions${id ? `/${encodeURIComponent(id)}` : ""}`;
 
 /** The campaign's sessions, most recently played first. */
@@ -57,6 +57,15 @@ export const saveSession = async (campaignId: string, id: string | null, draft: 
       })
     ).data,
   );
+
+/** Replaces the summary alone, so nothing else on the page is saved along with it. */
+export async function saveSummary(campaignId: string, id: string, summary: string) {
+  await apiFetch(sessionPath(campaignId, id), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary }),
+  });
+}
 
 export async function deleteSession(campaignId: string, id: string) {
   await apiFetch(sessionPath(campaignId, id), { method: "DELETE" });

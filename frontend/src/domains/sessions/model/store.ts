@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { applyEdit, type AssistantSessionDraft, type SessionChange } from "./assistantDraft";
+import type { SummaryPart } from "./summary";
 import { emptySession, sameDraft, toDraft, type Session, type SessionDraft } from "./types";
 
 /** What the Sessions page has open in one campaign. It lives here, not in the page, so a half
@@ -27,6 +28,9 @@ export type SessionEdit = {
   status: "open" | "saved" | "undone";
 };
 
+/** A summary Quillbert is drafting or has drafted from a session's log, not saved (ADR-0042). */
+export type SummaryDraft = { status: "drafting"; run: symbol } | { status: "ready"; parts: SummaryPart[] } | { status: "failed"; error: string };
+
 type SessionStore = {
   desks: Record<string, Desk>;
   /** Drafts shown as cards in the chat until created or discarded, keyed by origin: the reply's
@@ -34,11 +38,13 @@ type SessionStore = {
   chat: Record<string, AssistantSessionDraft & { campaignId: string }>;
   created: Record<string, string>;
   edits: Record<string, SessionEdit>;
+  /** Drafted summaries, keyed "campaign/session". */
+  summaries: Record<string, SummaryDraft>;
 };
 
 const EMPTY: Desk = { openId: null, creating: false, draft: null, origin: null };
 
-export const useSessionStore = create<SessionStore>(() => ({ desks: {}, chat: {}, created: {}, edits: {} }));
+export const useSessionStore = create<SessionStore>(() => ({ desks: {}, chat: {}, created: {}, edits: {}, summaries: {} }));
 const { getState: get, setState: set } = useSessionStore;
 
 export const deskOf = (campaignId: string): Desk => get().desks[campaignId] ?? EMPTY;
@@ -47,8 +53,12 @@ export const useDesk = (campaignId: string): Desk => useSessionStore((state) => 
 const setDesk = (campaignId: string, desk: Partial<Desk>) => set((state) => ({ desks: { ...state.desks, [campaignId]: { ...(state.desks[campaignId] ?? EMPTY), ...desk } } }));
 
 export const hasUnsaved = (campaignId: string) => deskOf(campaignId).draft !== null;
-/** Writing that closing the tab or signing out would lose, a draft card in the chat included. */
-export const anyUnsaved = () => Object.keys(get().chat).length > 0 || Object.values(get().desks).some((desk) => desk.draft !== null);
+/** Writing that closing the tab or signing out would lose, a draft card in the chat and a
+ *  drafted summary included. */
+export const anyUnsaved = () =>
+  Object.keys(get().chat).length > 0 ||
+  Object.values(get().desks).some((desk) => desk.draft !== null) ||
+  Object.values(get().summaries).some((summary) => summary.status === "ready");
 
 /** Shows a session. False, and nothing changes, while there is unsaved writing. */
 export function openSession(campaignId: string, id: string | null): boolean {
@@ -150,5 +160,35 @@ export const hasChatDraft = (campaignId: string) => waiting(campaignId).length >
 /** Drops those cards, when the GM starts a new conversation, after asking. */
 export const dropChatDrafts = (campaignId: string) => waiting(campaignId).forEach(dropSessionFromChat);
 
+const setSummary = (key: string, summary: SummaryDraft) => set((state) => ({ summaries: { ...state.summaries, [key]: summary } }));
+
+/** Marks a summary as being drafted, in place of an earlier draft. Null when one already is. */
+export function startSummary(campaignId: string, id: string): symbol | null {
+  const key = `${campaignId}/${id}`;
+  if (get().summaries[key]?.status === "drafting") return null;
+  const run = Symbol(key);
+  setSummary(key, { status: "drafting", run });
+  return run;
+}
+
+/** Keeps what a drafting run came to, unless it was dropped meanwhile. */
+export function endSummary(campaignId: string, id: string, run: symbol, summary: SummaryDraft) {
+  const key = `${campaignId}/${id}`;
+  const current = get().summaries[key];
+  if (current?.status === "drafting" && current.run === run) setSummary(key, summary);
+}
+
+export const dropSummary = (campaignId: string, id: string) =>
+  set((state) => {
+    const { [`${campaignId}/${id}`]: _dropped, ...summaries } = state.summaries;
+    return { summaries };
+  });
+
+/** The campaign's drafted summaries, by session id. */
+export const useSummaries = (campaignId: string): ((id: string | undefined) => SummaryDraft | undefined) => {
+  const summaries = useSessionStore((state) => state.summaries);
+  return (id) => (id === undefined ? undefined : summaries[`${campaignId}/${id}`]);
+};
+
 /** Drops everything, unsaved writing too: only for sign-out, after asking. */
-export const resetSessions = () => set({ desks: {}, chat: {}, created: {}, edits: {} });
+export const resetSessions = () => set({ desks: {}, chat: {}, created: {}, edits: {}, summaries: {} });

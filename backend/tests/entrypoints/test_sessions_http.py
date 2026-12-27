@@ -225,3 +225,76 @@ def test_a_failing_rebuild_does_not_fail_the_save(
     session = _create(gm, url, log="Kept.")
     assert gm.get(url).json() == [session]
     assert _documents(gm, campaign) == []
+
+
+def _model(app):  # noqa: F811
+    return app.state.draft_session_summary._llm
+
+
+def test_a_summary_reads_the_whole_log_and_saves_nothing(
+    app,  # noqa: F811
+    gm: TestClient,  # noqa: F811
+    campaign: str,
+    url: str,
+) -> None:
+    # Far past what a chat turn's top passages hold (AC-012).
+    log = "\n\n".join(f"Night {n}: {'they walked. ' * 20}" for n in range(1, 201))
+    session = _create(gm, url, log=log)
+    _create(gm, url, title="Another night", log="Not this one.")
+    documents = _documents(gm, campaign)
+    _model(app).summary = "They walked for long. [L1][L200]\n\nIdea: Let it rain."
+
+    draft = gm.post(f"{url}/{session['id']}/summary-draft")
+
+    assert draft.status_code == 200, draft.text
+    first, idea = draft.json()["parts"]
+    assert first["text"] == "They walked for long."
+    assert [source["number"] for source in first["sources"]] == [1, 200]
+    assert first["sources"][1]["text"].startswith("Night 200:")
+    assert idea == {"text": "Let it rain.", "sources": []}
+    ((_, asked),) = _model(app).summaries
+    assert all(f"Night {n}:" in asked["content"] for n in range(1, 201))
+    assert "Not this one." not in asked["content"]
+    # Nothing is stored or indexed until the GM saves (BND-007, BND-008, AC-017).
+    assert session in gm.get(url).json()
+    assert _documents(gm, campaign) == documents
+
+
+def test_a_log_too_long_or_missing_is_refused_before_the_model(
+    app,  # noqa: F811
+    gm: TestClient,  # noqa: F811
+    url: str,
+) -> None:
+    long = _create(gm, url, log="x" * 60_001)
+    refused = gm.post(f"{url}/{long['id']}/summary-draft")
+    assert refused.status_code == 400
+    assert "60,001 characters" in refused.json()["detail"]
+    empty = _create(gm, url, summary="By hand.")
+    assert gm.post(f"{url}/{empty['id']}/summary-draft").status_code == 400
+    assert _model(app).summaries == []
+
+
+def test_a_summary_that_cites_nothing_is_a_failure(
+    app,  # noqa: F811
+    gm: TestClient,  # noqa: F811
+    url: str,
+) -> None:
+    session = _create(gm, url, log="Three wights.")
+    _model(app).summary = "A dragon came. [L7]"
+    failed = gm.post(f"{url}/{session['id']}/summary-draft")
+    assert failed.status_code == 502
+    assert "dragon" not in failed.text
+
+
+def test_summaries_are_the_gms_own_and_limited(
+    app,  # noqa: F811
+    gm: TestClient,  # noqa: F811
+    rival: TestClient,  # noqa: F811
+    url: str,
+) -> None:
+    one = f"{url}/{_create(gm, url, log='Three wights.')['id']}/summary-draft"
+    assert rival.post(one).status_code == 404
+    assert gm.post(f"{url}/999/summary-draft").status_code == 404
+    codes = [gm.post(one).status_code for _ in range(6)]
+    assert codes == [200] * 5 + [429]
+    assert len(_model(app).summaries) == 5

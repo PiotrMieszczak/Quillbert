@@ -432,6 +432,23 @@ OPEN_SESSION = {
     },
 }
 
+SUMMARISE_SESSION = {
+    "type": "function",
+    "function": {
+        "name": "summarise_session",
+        "description": (
+            "Draft the summary of one played session from its whole log, on the "
+            "Sessions page, for the game master to save or discard. Call it when "
+            "they ask to summarise or recap a session. It saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"sessionId": _SESSION_ID},
+            "additionalProperties": False,
+        },
+    },
+}
+
 OPEN_SESSION_DRAFT = {
     "type": "function",
     "function": {
@@ -511,6 +528,7 @@ SCHEMAS = {
     "open_session": OPEN_SESSION,
     "open_session_draft": OPEN_SESSION_DRAFT,
     "edit_session_draft": EDIT_SESSION_DRAFT,
+    "summarise_session": SUMMARISE_SESSION,
     "open_encounter_draft": OPEN_ENCOUNTER_DRAFT,
     "set_posture": SET_POSTURE,
     "run_forecast": RUN_FORECAST,

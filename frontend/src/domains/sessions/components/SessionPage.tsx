@@ -1,7 +1,10 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { errorMessage } from "../model/errorMessage";
+import type { SummaryDraft as Drafted } from "../model/store";
 import { isDay, LIMITS, type SessionDraft } from "../model/types";
 import { DateTile } from "./DateTile";
+import { SummaryDraft } from "./SummaryDraft";
 import styles from "./Sessions.module.css";
 
 type SessionPageProps = {
@@ -12,15 +15,39 @@ type SessionPageProps = {
   onSave: () => Promise<unknown>;
   onDiscard: () => void;
   onDelete: () => Promise<unknown>;
+  /** Quillbert's summary of the saved log, if one was asked for (ADR-0042). */
+  summary?: Drafted;
+  onSummarise: () => void;
+  onSaveSummary: (text: string) => Promise<unknown>;
+  onDropSummary: () => void;
 };
+
+/** Brings a character of a full-height textarea to the middle of the view. Browsers scroll to
+ *  the field, not to a selection in it, so a copy of the text above measures how far down it is. */
+function scrollToText(field: HTMLTextAreaElement, at: number) {
+  const copy = document.createElement("div");
+  const { font, padding, width } = getComputedStyle(field);
+  Object.assign(copy.style, { font, padding, width, position: "absolute", top: "0", left: "0", boxSizing: "border-box", visibility: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word" });
+  const mark = document.createElement("span");
+  mark.textContent = "|";
+  copy.append(field.value.slice(0, at), mark);
+  field.parentElement!.append(copy);
+  copy.style.top = `${field.offsetTop}px`;
+  mark.scrollIntoView?.({ block: "center" });
+  copy.remove();
+}
 
 /** One session: the log beside its summary (layout A, docs/design/overview.md §4), edited in
  *  place like the other pages. In a narrow pane the two take turns. Nothing saves by itself. */
-export function SessionPage({ isNew, shown, dirty, onWrite, onSave, onDiscard, onDelete }: SessionPageProps) {
+export function SessionPage({ isNew, shown, dirty, onWrite, onSave, onDiscard, onDelete, summary, onSummarise, onSaveSummary, onDropSummary }: SessionPageProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<"closed" | "open" | "confirm">("closed");
-  const [side, setSide] = useState<"log" | "summary">("log");
+  // A summary asked for in the chat is what the GM came to see.
+  const [side, setSide] = useState<"log" | "summary">(summary ? "summary" : "log");
+  // The field gives way to a draft, so the two never compete for the same column.
+  const editing = summary?.status !== "drafting" && summary?.status !== "ready";
+  const log = useRef<HTMLTextAreaElement>(null);
   const ids = { title: useId(), day: useId(), duration: useId(), tags: useId(), log: useId(), summary: useId() };
   const set = (key: keyof SessionDraft, value: string) => onWrite({ ...shown, [key]: value });
 
@@ -34,6 +61,18 @@ export function SessionPage({ isNew, shown, dirty, onWrite, onSave, onDiscard, o
     } finally {
       setBusy(false);
     }
+  };
+
+  /** Selects a line in the log, so the GM can check the summary against it. */
+  const showLine = (text: string) => {
+    const at = shown.log.indexOf(text);
+    if (at < 0 || !log.current) return false;
+    // In a narrow pane the log is hidden behind the summary: show it before focusing.
+    flushSync(() => setSide("log"));
+    log.current.setSelectionRange(at, at + text.length);
+    log.current.focus({ preventScroll: true });
+    scrollToText(log.current, at);
+    return true;
   };
 
   const missing = !shown.title.trim() ? "Give the session a title to save it." : !isDay(shown.playedOn) ? "Pick the day you played to save it." : null;
@@ -117,6 +156,7 @@ export function SessionPage({ isNew, shown, dirty, onWrite, onSave, onDiscard, o
             Log
           </label>
           <textarea
+            ref={log}
             id={ids.log}
             className={styles.log}
             rows={10}
@@ -126,19 +166,57 @@ export function SessionPage({ isNew, shown, dirty, onWrite, onSave, onDiscard, o
             onChange={(event) => set("log", event.target.value)}
           />
         </div>
-        <div className={styles.summaryCol}>
-          <label className={styles.label} htmlFor={ids.summary}>
-            Summary
-          </label>
-          <textarea
-            id={ids.summary}
-            className={styles.summary}
-            rows={10}
-            maxLength={LIMITS.summary}
-            value={shown.summary}
-            placeholder="The short version, to read before the next session."
-            onChange={(event) => set("summary", event.target.value)}
-          />
+        <div className={editing ? styles.summaryCol : `${styles.summaryCol} ${styles.beside}`} aria-busy={summary?.status === "drafting"}>
+          <div className={styles.summaryHead}>
+            {editing ? (
+              <label className={styles.label} htmlFor={ids.summary}>
+                Summary
+              </label>
+            ) : (
+              <span className={styles.label}>Summary</span>
+            )}
+            {editing && !isNew && shown.log.trim() && (
+              <button type="button" className={styles.quiet} disabled={dirty || busy} title={dirty ? "Save your changes first: Quillbert reads the saved log." : undefined} onClick={onSummarise}>
+                Summarise the log
+              </button>
+            )}
+          </div>
+          {summary?.status === "failed" && (
+            <p className={styles.error} role="alert">
+              {summary.error}
+            </p>
+          )}
+          {summary?.status === "drafting" && (
+            <p className={styles.reading} role="status">
+              Quillbert is reading the whole log…
+            </p>
+          )}
+          {summary?.status === "ready" && (
+            <SummaryDraft
+              parts={summary.parts}
+              replaces={shown.summary !== ""}
+              dirty={dirty}
+              onSave={onSaveSummary}
+              onEdit={(text) => {
+                set("summary", text);
+                onDropSummary();
+              }}
+              onAgain={onSummarise}
+              onDiscard={onDropSummary}
+              onShowLine={showLine}
+            />
+          )}
+          {editing && (
+            <textarea
+              id={ids.summary}
+              className={styles.summary}
+              rows={10}
+              maxLength={LIMITS.summary}
+              value={shown.summary}
+              placeholder="The short version, to read before the next session."
+              onChange={(event) => set("summary", event.target.value)}
+            />
+          )}
         </div>
       </div>
 
