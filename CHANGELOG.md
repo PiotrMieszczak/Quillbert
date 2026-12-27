@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/PiotrMieszczak/Quillbert/compare/v1.13.0...v1.13.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **cast:** cap pills, ship saved sheets locally ([#273](https://github.com/PiotrMieszczak/Quillbert/issues/273)) ([4f6add1](https://github.com/PiotrMieszczak/Quillbert/commit/4f6add1b1a66ed086927933649c183a98d26558d))
+
 ## [1.13.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.12.0...v1.13.0) (2026-12-27)
 
 
