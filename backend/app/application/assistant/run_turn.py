@@ -4,6 +4,7 @@ import time
 from collections.abc import Generator, Iterator
 from contextlib import closing
 from dataclasses import replace
+from datetime import date
 from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
@@ -12,6 +13,7 @@ from app.application.assistant.tools import (
     OPEN_ENCOUNTER_DRAFT,
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
+    OPEN_SESSION_DRAFT,
     draft_name,
     fit_draft,
     offered,
@@ -41,6 +43,7 @@ from app.ports.repositories import (
     ProfileRepo,
     QuestRepo,
     RegionRepo,
+    SessionRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch, Hit
@@ -52,16 +55,17 @@ _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
 _CRUCIBLE = re.compile(r"\[Crucible\]", re.IGNORECASE)
 # The panel's blocks (paragraphs.ts): a blank line, or a line that opens "Idea:".
 _PARAGRAPH = re.compile(r"\n\s*\n|\n(?=[ \t]*idea:)", re.IGNORECASE)
-# Drafts one reply may make, characters, quests and places, one card each
-# (ADR-0037 dec. 4).
+# Drafts one reply may make, one card each (ADR-0037 dec. 4).
 MAX_DRAFTS = 10
-# Existing characters, quests and places, named to the model when it may draft one.
+# Existing characters, quests, places and sessions, named to the model when it may
+# draft one.
 _CAST_LIMIT = 200
 # What the chip calls a draft whose name or title is unreadable.
 _UNNAMED = {
     OPEN_CHARACTER_DRAFT: ("name", "an NPC"),
     OPEN_QUEST_DRAFT: ("title", "a quest"),
     OPEN_REGION_DRAFT: ("name", "a place"),
+    OPEN_SESSION_DRAFT: ("title", "a session"),
     OPEN_ENCOUNTER_DRAFT: ("name", "an encounter"),
 }
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
@@ -106,6 +110,7 @@ class RunAssistantTurn:
         characters: CharacterRepo | None = None,
         quests: QuestRepo | None = None,
         regions: RegionRepo | None = None,
+        sessions: SessionRepo | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -120,6 +125,7 @@ class RunAssistantTurn:
         self._characters = characters
         self._quests = quests
         self._regions = regions
+        self._sessions = sessions
 
     def execute(
         self,
@@ -131,11 +137,13 @@ class RunAssistantTurn:
         system_id: str | None = None,
         tools: list[str] | None = None,
         screen: list[str] | None = None,
+        today: date | None = None,
     ) -> Generator[TurnEvent, None, None]:
         """`owner_id` and `system_id` are the campaign's: they reach the GM's library
         documents for that system (ADR-0027). `tools` are the UI tool names the
         browser offers; only known ones reach the model (ADR-0037). `screen` is what the
-        GM's Crucible view shows, already cut to its fixed schema (ADR-0040)."""
+        GM's Crucible view shows, already cut to its fixed schema (ADR-0040); `today`
+        is the date where the GM is."""
         text = content.strip()
         if not text:
             raise ValidationFailed("content is required")
@@ -172,6 +180,7 @@ class RunAssistantTurn:
                 run_id,
                 offered(tools or []),
                 tuple(screen or ()),
+                today,
             )
         except LLMError:
             logger.exception("assistant turn failed at the provider")
@@ -189,6 +198,7 @@ class RunAssistantTurn:
         run_id: str,
         tools: frozenset[str],
         screen: tuple[str, ...] = (),
+        today: date | None = None,
     ) -> Iterator[TurnEvent]:
         started = time.monotonic()
         conversation = self._repo.get(conversation_id)
@@ -256,6 +266,8 @@ class RunAssistantTurn:
             quests=self._quest_titles(campaign_id) if tools else (),
             places=self._places(campaign_id) if tools else (),
             screen=screen,
+            sessions=self._session_titles(campaign_id) if tools else (),
+            today=today if tools else None,
         )
         with closing(deltas):
             for item in deltas:
@@ -371,6 +383,16 @@ class RunAssistantTurn:
                 line += f", in {names[region.parent_region_id]}"
             lines.append(line)
         return lines
+
+    def _session_titles(self, campaign_id: str) -> list[str]:
+        """The campaign's sessions as "id. date, title", newest first, so a tool call
+        can name one. The logs reach the model only as Sources."""
+        if self._sessions is None:
+            return []
+        headings = self._sessions.headings(campaign_id, _CAST_LIMIT)
+        return [
+            f"{ident}. {day.isoformat()}, {title}" for ident, day, title in headings
+        ]
 
     @staticmethod
     def _earlier_ask(history: list[Message]) -> str | None:

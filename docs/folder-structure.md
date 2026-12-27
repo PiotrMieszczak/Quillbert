@@ -40,7 +40,7 @@ flowchart TB
         direction TB
         FAPP["app/<br/>router · providers · shell"]
         SCR["screens/<br/>login · campaigns · workspace<br/><i>compose domains, own no logic</i>"]
-        DOMS["domains/<br/>auth · campaign · cast · maps<br/>quests · regions · crucible · library · assistant<br/><b>index.ts = public API</b>"]
+        DOMS["domains/<br/>auth · campaign · cast · maps<br/>quests · regions · sessions · crucible · library · assistant<br/><b>index.ts = public API</b>"]
         UI["ui/<br/>primitives · components<br/><i>knows no domain</i>"]
         LIB["lib/<br/>http client · SSE reader · utils"]
 
@@ -89,7 +89,7 @@ backend/
 │   │   ├── assistant/             # Conversation, Message, Citation
 │   │   ├── connections/           # a GM's MCP server (ADR-0031)
 │   │   ├── shared/                # domain errors
-│   │   ├── world/                 # (planned) Session
+│   │   ├── sessions/              # GameSession, its source text (#276)
 │   │   └── adventure/             # (planned) Adventure, Scene, Front, Clue
 │   │
 │   ├── ports/                     # Interfaces the domain declares. No implementations.
@@ -110,7 +110,8 @@ backend/
 │   │   ├── sheets/
 │   │   ├── maps/                  # atlas.py: maps and markers
 │   │   ├── crucible/              # encounters, forecasts and replays (#259)
-│   │   ├── documents/             # upload, ingest, list, get, delete
+│   │   ├── sessions/              # played sessions: list, create, update, delete (#276)
+│   │   ├── documents/             # upload, ingest, list, get, delete; generated_source.py
 │   │   ├── assistant/             # run_turn.py (the turn), external.py (MCP sources)
 │   │   ├── connections/           # MCP server use cases, test rate limit
 │   │   └── dto.py                 # command/result shapes crossing the boundary
@@ -265,6 +266,7 @@ frontend/
 │   │   ├── quests/                # the quest log (#249)
 │   │   ├── regions/               # places, the tree, Notable here (#250)
 │   │   ├── crucible/              # encounters, the fight field, replays (#259)
+│   │   ├── sessions/              # session log and summary, chat cards (#276)
 │   │   ├── library/
 │   │   ├── assistant/
 │   │   ├── world/                 # (planned)

@@ -194,8 +194,9 @@ not a string from the page.
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
-property follows the campaign system's sheet (data, not prompt text; not in the version). Seven tools are built,
-`open_character_draft`, `open_quest_draft` and `open_region_draft` (ADR-0037), and
+property follows the campaign system's sheet (data, not prompt text; not in the version). Ten tools are built,
+`open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
+`open_session_draft` and `edit_session_draft` (ADR-0037), and
 Crucible's `open_encounter_draft`, `set_posture`, `run_forecast` and `open_replay`
 (ADR-0040), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
@@ -214,6 +215,17 @@ screen", so a reply can quote the engine's numbers and never invents its own (AD
 A paragraph that quotes them ends with `[Crucible]` and carries no Source id: the server
 resolves no label in such a paragraph, so the numbers never point at an unrelated
 passage, and the panel shows them as Crucible's, neither cited nor an idea.
+
+The session tools (#276) also get "Existing sessions, newest first" (id, date and title,
+never the log) and "Today", the GM's calendar day. A log is a record, so it holds only what
+the GM said in the chat or what the Sources say; a field the GM told Quillbert carries the
+source `GM`, shown on the card as *From your message*, and a field with no source is marked
+as an idea. `open_session` shows a session. `open_session_draft` draws a card for a new one.
+`edit_session_draft` fills title, date, length and tags on the Sessions page and **adds** to
+the end of the log; it can't rewrite the log, because the model never sees the whole of it.
+Both page tools refuse while the GM has unsaved writing there, and nothing is saved until
+the GM clicks.
+
 `propose_memory` is planned with #91:
 
 ```jsonc

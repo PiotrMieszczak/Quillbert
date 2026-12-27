@@ -5,13 +5,21 @@ from app.application.dto import CampaignImage, CampaignView
 from app.domain.campaigns import SNIFF_BYTES, image_type
 from app.domain.shared import NotFound
 from app.ports.files import FileStore
-from app.ports.repositories import CampaignRepo
+from app.ports.repositories import CampaignRepo, SessionRepo
 
 
 class SetCampaignImage:
-    def __init__(self, files: FileStore, repo: CampaignRepo, *, max_bytes: int) -> None:
+    def __init__(
+        self,
+        files: FileStore,
+        repo: CampaignRepo,
+        sessions: SessionRepo,
+        *,
+        max_bytes: int,
+    ) -> None:
         self._files = files
         self._repo = repo
+        self._sessions = sessions
         self._max_bytes = max_bytes
 
     def execute(
@@ -33,7 +41,8 @@ class SetCampaignImage:
         campaign = self._repo.get(owner_id, campaign_id)
         if campaign is None:  # deleted between the two calls
             raise NotFound("campaign not found")
-        return campaign_view(campaign)
+        played = self._sessions.played([campaign.id])
+        return campaign_view(campaign, played.get(campaign.id))
 
 
 class GetCampaignImage:

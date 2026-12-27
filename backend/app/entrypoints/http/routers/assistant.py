@@ -11,7 +11,7 @@ from app.application.assistant import (
     RunAssistantTurn,
     StartConversation,
 )
-from app.application.assistant.tools import crucible_screen
+from app.application.assistant.tools import crucible_screen, local_today
 from app.application.dto import ConversationView, MessageView
 from app.domain.shared import ValidationFailed
 from app.entrypoints.http.auth import require_campaign
@@ -137,6 +137,7 @@ def send_message(
     campaign = request.app.state.get_campaign.execute(
         owner_id=identity.user_id, campaign_id=campaign_id
     )
+    context = [(c.description, c.value) for c in body.context]
     events = _run(request).execute(
         campaign_id=campaign_id,
         conversation_id=conversation_id,
@@ -145,8 +146,10 @@ def send_message(
         system_id=campaign.system.id,
         # Names only: descriptions and schemas are the server's (ADR-0037).
         tools=[tool.name for tool in body.tools],
-        # One fixed-schema entry, the Crucible view; the rest is ignored (ADR-0040).
-        screen=crucible_screen([(c.description, c.value) for c in body.context]),
+        # Two fixed-schema entries, the Crucible view (ADR-0040) and the GM's date;
+        # the rest is ignored.
+        screen=crucible_screen(context),
+        today=local_today(context),
     )
     # Validation and not-found errors surface here as HTTP errors, before streaming.
     first = next(events)

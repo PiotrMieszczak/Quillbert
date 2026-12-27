@@ -45,6 +45,9 @@ export const UI_TOOLS = [
   { name: "open_character_draft", description: "", parameters: {} },
   { name: "open_quest_draft", description: "", parameters: {} },
   { name: "open_region_draft", description: "", parameters: {} },
+  { name: "open_session", description: "", parameters: {} },
+  { name: "open_session_draft", description: "", parameters: {} },
+  { name: "edit_session_draft", description: "", parameters: {} },
   // Crucible (ADR-0040): they change the Crucible page only.
   { name: "open_encounter_draft", description: "", parameters: {} },
   { name: "set_posture", description: "", parameters: {} },

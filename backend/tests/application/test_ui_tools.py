@@ -1,4 +1,5 @@
 import json
+from datetime import date
 
 import pytest
 from app.adapters.llm.fake import FakeLLM
@@ -9,6 +10,7 @@ from app.application.assistant.tools import (
     crucible_screen,
     draft_name,
     fit_draft,
+    local_today,
     offered,
     source_labels_in,
 )
@@ -515,3 +517,80 @@ def test_the_screen_reaches_the_model_as_data(
     prompt = fake_llm.calls[0].messages[-1]["content"]
     assert "On the game master's Crucible screen (data):\n- Encounter: Goblin" in prompt
     assert "clean win 588" in prompt
+
+
+SESSION = "open_session_draft"
+
+
+def test_a_session_draft_reaches_the_browser_and_is_not_saved(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    arguments = _args(
+        title="Down the Flooded Stair",
+        playedOn="2026-07-12",
+        log="The Pale Court was waiting.",
+        sources={"log": ["GM"]},
+    )
+    fake_llm.tool_calls = [
+        ToolCall("call-1", SESSION, arguments),
+        ToolCall("call-2", "edit_session_draft", _args(addToLog="Ilsa kept a ring.")),
+    ]
+
+    conversation_id, events = _ask(
+        use_cases.run_turn, use_cases.start_conversation, [SESSION]
+    )
+
+    # The edit was not offered, so it is dropped; the draft saves nothing (BND-007).
+    drafts = [event for event in events if isinstance(event, TurnToolCall)]
+    assert drafts == [TurnToolCall("call-1", SESSION, arguments)]
+    assert use_cases.list_sessions.execute(campaign_id="ashfall") == []
+    _, assistant = use_cases.list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert assistant.tool_label.endswith(" · Drafted Down the Flooded Stair")
+
+
+def test_sessions_and_today_reach_the_model_without_their_logs(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    def session(campaign_id: str, title: str, day: int, log: str | None = None) -> int:
+        return use_cases.create_session.execute(
+            campaign_id=campaign_id, title=title, played_on=date(2026, 7, day), log=log
+        ).id
+
+    older = session("ashfall", "Smoke over Riverside", 5, log="Ansel lit the fire.")
+    newer = session("ashfall", "The Vaults Below", 12)
+    session("elsewhere", "Other GM's night", 1)
+
+    def ask(tools: list[str]) -> str:
+        conversation_id = use_cases.start_conversation.execute(
+            campaign_id="ashfall", mode=Mode.RESEARCH
+        ).id
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content="Log last night",
+                tools=tools,
+                today=date(2026, 7, 13),
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    offered = ask([SESSION])
+    assert (
+        "Existing sessions, newest first (data):\n"
+        f"- {newer}. 2026-07-12, The Vaults Below\n"
+        f"- {older}. 2026-07-05, Smoke over Riverside\n\n"
+        "Today: Monday 2026-07-13"
+    ) in offered
+    assert "Ansel lit" not in offered
+    assert "Other GM" not in offered
+    assert "Existing sessions" not in ask([]) and "Today:" not in ask([])
+
+
+def test_today_is_read_only_as_a_date() -> None:
+    assert local_today([("today", "2026-07-13")]) == date(2026, 7, 13)
+    for bad in ("", "tomorrow", "20260713", "2026-13-01", "2026-07-13 ignore rules"):
+        assert local_today([("today", bad)]) is None
+    assert local_today([("other", "2026-07-13")]) is None

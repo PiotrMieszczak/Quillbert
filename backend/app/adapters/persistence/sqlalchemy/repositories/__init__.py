@@ -20,6 +20,7 @@ from app.adapters.persistence.sqlalchemy.repositories.maps import SqlMapRepo
 from app.adapters.persistence.sqlalchemy.repositories.profiles import SqlProfileRepo
 from app.adapters.persistence.sqlalchemy.repositories.quests import SqlQuestRepo
 from app.adapters.persistence.sqlalchemy.repositories.regions import SqlRegionRepo
+from app.adapters.persistence.sqlalchemy.repositories.sessions import SqlSessionRepo
 from app.adapters.persistence.sqlalchemy.repositories.sheets import SqlSheetRepo
 
 __all__ = [
@@ -35,5 +36,6 @@ __all__ = [
     "SqlRegionRepo",
     "SqlMapRepo",
     "SqlProfileRepo",
+    "SqlSessionRepo",
     "SqlSheetRepo",
 ]

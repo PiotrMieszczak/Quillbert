@@ -3,6 +3,7 @@ import { parseAssistantDraft, putInChat } from "../domains/cast";
 import { parseQuestDraft, putQuestInChat } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat } from "../domains/regions";
+import { draftSessionFromChat, editSessionFromChat, openSessionFromChat } from "../domains/sessions";
 
 /** How a source reads beside a drafted field: "Paal.pdf, p. 4, “Port Authority”". */
 const sourceName = (citations: Citation[]) => (label: string) => {
@@ -19,6 +20,9 @@ const WHAT: Record<string, string> = {
   open_character_draft: "NPC",
   open_quest_draft: "quest",
   open_region_draft: "place",
+  open_session: "session",
+  open_session_draft: "session",
+  edit_session_draft: "session",
   open_encounter_draft: "encounter",
   set_posture: "posture",
   run_forecast: "forecast",
@@ -33,10 +37,10 @@ const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ 
 };
 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
- *  place draft, or a change to the Crucible page (ADR-0040).
+ *  place draft, a session to open, draft or change, or a change to the Crucible page (ADR-0040).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
- *  shows that page, and nothing is saved until the GM clicks Create or Save encounter. */
-export function assistantTools(campaignId: string | null, showCrucible: () => void = () => {}): RunTool {
+ *  shows that page, a session tool the Sessions page, and nothing is saved until the GM clicks. */
+export function assistantTools(campaignId: string | null, showPage: (view: "crucible" | "sessions") => void = () => {}): RunTool {
   return (call, citations) => {
     const what = WHAT[call.name];
     if (!what) return { text: `Quillbert asked for an action this app doesn’t have (${call.name}).`, failed: true };
@@ -50,7 +54,19 @@ export function assistantTools(campaignId: string | null, showCrucible: () => vo
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       return CRUCIBLE[call.name](campaignId, args).then((result) => {
-        if (!result.failed) showCrucible();
+        if (!result.failed) showPage("crucible");
+        return result;
+      });
+    }
+    if (call.name === "open_session_draft") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return draftSessionFromChat(campaignId, args, sourceName(citations), call.messageId, call.id);
+    }
+    if (call.name === "open_session" || call.name === "edit_session_draft") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      const done = call.name === "open_session" ? openSessionFromChat(campaignId, args) : editSessionFromChat(campaignId, args, sourceName(citations), call.messageId, call.id);
+      return done.then((result) => {
+        if (!result.failed) showPage("sessions");
         return result;
       });
     }

@@ -13,7 +13,7 @@ Phases are not dated. They are sized relative to one another and gated on eviden
 | 1 — Authentication and campaigns | Built | |
 | 2 — Documents and retrieval | Built | BND-001 is test-enforced |
 | 3 — Assistant | Partial | Quillbert profile, citations, ideas, GM MCP sources. Tools, `propose_*`, memory, style guide and in-character are Planned; the ADR-0026 model eval has not run |
-| 4 — Campaign entities | Partial | Characters, factions, sheets, maps, quests and regions Built. Sessions, adventures Planned; the overview still shows fixture data |
+| 4 — Campaign entities | Partial | Characters, factions, sheets, maps, quests, regions and session logs Built. Session summary drafts (#277), adventures Planned; the overview still shows fixture data |
 | 5 — Knowledge graph | Planned | Outside the current MVP focus ([mvp-scope.md](mvp-scope.md#mvp-focus-2026-12-12)) |
 | 6 — Hardening | Planned | |
 
@@ -126,7 +126,7 @@ The session-running surface.
 - Maps: a reference atlas with markers, tags and links
   ([ADR-0032](adr/adr-0032-gm-reference-atlas.md), #176)
 - Quests: five status tabs, progress, subquests, transitions, reactivate
-- Sessions: list, rich-text composer, indexing of session bodies
+- Sessions: list, plain-text log and summary, indexing of both
 - Regions: nested tree, notable children surfaced on the parent page
 - Adventures: premise, background, hooks, scenes with read-aloud and GM notes, cast
 - Overview: hero, stat grid, recent activity — driven by real counts

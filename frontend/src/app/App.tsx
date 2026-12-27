@@ -7,6 +7,7 @@ import { setScreenContext } from "../domains/assistant";
 import { crucibleView, resetCrucible } from "../domains/crucible";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
 import { clearRegionDrafts, showRegion } from "../domains/regions";
+import { anyUnsaved, clearSessionCards, localDay, openSession, resetSessions } from "../domains/sessions";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -19,6 +20,7 @@ import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { Quests } from "../screens/workspace/Quests";
 import { Regions } from "../screens/workspace/Regions";
+import { Sessions } from "../screens/workspace/Sessions";
 import { Crucible } from "../screens/workspace/Crucible";
 // Off for now (#227): the moving background distracted. Restore this import and the
 // <AmbientCanvas /> below to bring the scene back; app/ambient/ is kept unchanged.
@@ -37,11 +39,13 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   regions: Regions,
   maps: Maps,
   crucible: Crucible,
+  sessions: Sessions,
   documents: Documents,
 };
 
-// The open page's own description, sent with each turn; only Crucible has one (ADR-0040).
-setScreenContext(crucibleView);
+// Sent with each turn: the open page's own description, which only Crucible has (ADR-0040), and
+// the GM's date, so "last night" lands on the right day in a session draft.
+setScreenContext(() => [...crucibleView(), { description: "today", value: localDay() }]);
 
 export function App() {
   return (
@@ -64,8 +68,8 @@ function Screen() {
   const queryClient = useQueryClient();
   // Stable per campaign, so a reply in flight keeps the same runner.
   const campaignId = campaign?.id ?? null;
-  // A Crucible tool shows its page, so the GM sees what Quillbert changed (ADR-0040).
-  const runTool = useMemo(() => assistantTools(campaignId, () => setView("crucible")), [campaignId]);
+  // A Crucible or session tool shows its page, so the GM sees what Quillbert changed (ADR-0040).
+  const runTool = useMemo(() => assistantTools(campaignId, setView), [campaignId]);
 
   useEffect(() => {
     const onHash = () => {
@@ -75,14 +79,24 @@ function Screen() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  useEffect(() => {
+    // Closing or reloading the tab would lose a half-written session log; the browser asks.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (anyUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, []);
   if (!ready) return null;
   // A reset link signs the user in; keep them on the form until they pick a new password.
   if (!session || recovering) return <Login />;
 
   const leave = () => {
+    if (anyUnsaved() && !window.confirm("Sign out without saving the session you’re writing?")) return;
     clearDraft();
     clearQuestDrafts();
     clearRegionDrafts();
+    resetSessions();
     resetCrucible();
     setCampaign(null);
     setLibrary(false);
@@ -118,6 +132,8 @@ function Screen() {
         clearDraft();
         clearQuestDrafts();
         clearRegionDrafts();
+        // Unsaved writing stays, for when they come back to this campaign.
+        clearSessionCards();
         setCampaign(null);
       }}
       onOpenSettings={openSettings}
@@ -156,6 +172,16 @@ function Screen() {
           onShowRegions={() => {
             closePanel();
             setView("regions");
+          }}
+          onShowSessions={() => {
+            closePanel();
+            setView("sessions");
+          }}
+          onOpenSession={(id) => {
+            if (!openSession(campaign.id, id)) return false;
+            closePanel();
+            setView("sessions");
+            return true;
           }}
           onOpenRegion={(id) => {
             if (!showRegion(id)) return;

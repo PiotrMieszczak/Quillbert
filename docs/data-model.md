@@ -66,8 +66,8 @@ The top-level isolation boundary. Everything else belongs to exactly one campaig
 | `system_id` | text FK | **Required.** → `system.id`; exactly one per campaign (DEC-013) |
 | `image_path` | text? | FileStore key of the uploaded banner; null falls back to a tint gradient |
 | `tint` | text | `#RRGGBB` accent for the badge and the placeholder banner |
-| `session_count` | int | derived from sessions |
-| `last_played_at` | date? | drives the "Jul 5" meta line |
+| `session_count` | int | Not stored: counted from the campaign's sessions |
+| `last_played_at` | date? | Not stored: the newest session's `played_on`. The picker lists the last played campaign first |
 | `created_at` | timestamp | |
 
 ### System
@@ -519,13 +519,19 @@ also keeps citations trivial — a fused hit is still a chunk with a page span.
 | `id` | int PK | |
 | `campaign_id` | text FK | |
 | `title` | text | "The Vaults Below" |
-| `played_on` | date | renders as day + month tile |
-| `duration` | text? | "3h 40m" |
-| `summary` | text? | plain-text summary |
-| `body_html` | text? | rich-text composer output |
-| `tags` | json | `["Combat","Discovery"]` |
+| `played_on` | date | Renders as a day + month tile. Lists sort by it, newest first, then by `id` |
+| `duration` | text? | "3h 40m"; free text, at most 40 characters, only shown |
+| `tags` | text[] | `["Combat","Discovery"]`; same limits as a character's tags |
+| `summary` | text? | The short version, plain text (DEC-019) |
+| `log` | text? | What happened, plain text (DEC-019) |
+| `source_document_id` | int? FK | The generated document holding the text; cleared if that document is deleted |
 
-Session bodies are chunked and indexed like documents, so past sessions are retrievable.
+A session's title, date, tags, summary and log are a campaign source, by the method of
+[ADR-0034](adr/adr-0034-marker-text-as-source.md): each save writes them to a Markdown
+document (`session-2026-12-18-the-vaults-below.md`) that is ingested like an upload, and
+the document it replaces is deleted, keeping old replies' citations as snapshots. A
+session with neither log nor summary has no document; deleting a session deletes its
+document. Only what the GM saved is there (BND-008).
 
 ### Conversation, Message, Citation
 
@@ -546,7 +552,7 @@ its citation has a null `chunk_id` and keeps a snapshot instead, the passage in 
 connection's name in `filename` and `External · {name}` in `attribution`. The snapshot is
 never chunked or indexed (AC-017). Migration 0016.
 
-A map's generated document is replaced on every marker save that changes its text
+A map's or a session's generated document is replaced on every save that changes its text
 ([ADR-0034](adr/adr-0034-marker-text-as-source.md) IMP-007). Its citations become the same
 kind of snapshot first, with `Earlier version` in `attribution`, so a reply keeps its
 provenance.
@@ -731,6 +737,12 @@ keeps its own copy of each side, prefilled from `character.stats` where it can b
 filled by the GM where it cannot; saving it never writes to a character (BND-007). The
 engine is deterministic, so `base_seed` plus `engine_version` reproduce every number
 and every replay; storing the counts would only add a copy that can go stale.
+
+**DEC-019 — A session's log and summary are plain text.**
+The log is read back by search and by the model far more than it is styled, and the
+Markdown source needs text, not markup. Plain text needs no sanitising, and a rich
+editor can be added over it later without a migration. This replaces the planned
+`body_html`.
 
 **DEC-015 — An MCP connection belongs to the GM, switched on per campaign.**
 A GM reads the same rules server in every campaign, so the connection, its URL and its

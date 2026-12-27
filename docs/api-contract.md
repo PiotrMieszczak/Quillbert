@@ -11,7 +11,7 @@ caller.
 |---------|--------|
 | Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Quests, Regions, MCP servers | Built |
 | Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
-| Search (`/search`), Relationships, Sessions | Planned; retrieval runs inside the assistant turn, not as a route |
+| Search (`/search`), Relationships | Planned; retrieval runs inside the assistant turn, not as a route |
 | Settings | Planned (PR #210) |
 
 ## Conventions
@@ -75,7 +75,8 @@ not `403` — a `403` confirms the resource exists.
 - `name` is trimmed and whitespace-collapsed; empty or over 120 characters is a `400`.
 - `tint` is optional (default `#E8B87A`) and must be `#RRGGBB`, else `400`. The SPA picks it
   from the system: D&D 2014 `#EF7777`, D&D 2024 `#E8B87A`, Traveller 2e `#7BA3D6`.
-- `sessionCount` is `0` until sessions exist.
+- `sessionCount` counts the campaign's sessions and `lastPlayedAt` is the newest one's date
+  (`null` without sessions). The list comes last played first.
 - Every campaign belongs to the caller (DEC-005). Another user's campaign is a `404`, here
   and on every route under `/campaigns/{id}/…` (documents, conversations).
 
@@ -485,12 +486,22 @@ here is indexed or cited (BND-008). Kept fights: Typical, Worst, Best, First dea
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/campaigns/{cid}/sessions` | List, newest first |
-| `POST` | `/campaigns/{cid}/sessions` | Create from the composer |
+| `POST` | `/campaigns/{cid}/sessions` | Create |
 | `PATCH` | `/campaigns/{cid}/sessions/{id}` | Update |
 | `DELETE` | `/campaigns/{cid}/sessions/{id}` | Delete |
 
-Creating or updating a session re-chunks and re-indexes its body so past sessions are
-retrievable alongside documents.
+```jsonc
+{ "id": 7, "title": "The Vaults Below", "playedOn": "2026-12-18", "duration": "3h 40m",
+  "tags": ["Combat", "Discovery"], "summary": null, "log": "Went down through the vestry…" }
+```
+
+- `title` and `playedOn` are required on create. On `PATCH` an omitted field is kept and one
+  sent as `null` is cleared; `title` and `playedOn` can't be cleared.
+- Limits: `title` 120 characters, `duration` 40, `summary` 20,000, `log` 100,000. The text is
+  plain text (DEC-019).
+- Saving writes the text to a generated campaign document, so past sessions are cited
+  alongside uploads (ADR-0034 method, [data-model.md](data-model.md#session)); deleting a
+  session deletes that document. The document shows on the Documents list.
 
 ## Assistant
 
@@ -506,9 +517,12 @@ The send body is AG-UI's `RunAgentInput`, so any AG-UI client can drive the endp
 it reads **only the content of the last user message** and ignores client-sent history
 and `state`. Of `tools` it reads only the names: a name on the server's UI tool list
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
-`open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`) is offered to the
+`open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`, `open_session`,
+`open_session_draft`, `edit_session_draft`) is offered to the
 model with the server's own description and schema; any other is dropped
-([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads one entry,
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads two entries.
+`{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
+night" gets the right date; any other shape is dropped. The other is
 `{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while
 Crucible is open: encounter name, saved or not, party and foe names, posture, the
 forecast's fights, outcome counts, fights with a PC death (wipes included), median
@@ -516,7 +530,7 @@ rounds, kept fights and Not modelled, and the fight being replayed. The server n
 each outcome in words ("won but a PC died", "total party wipe"), so a reply cannot read
 the death count as every death. Other keys and out-of-range values are dropped, and what is left
 reaches the prompt as data under "On the game master's Crucible screen"
-([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). Every other entry is ignored. `threadId`
+([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). Any other entry is ignored. `threadId`
 must equal the conversation id in the path.
 
 ```jsonc

@@ -1,5 +1,5 @@
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import date, datetime
 from typing import Protocol, TypeVar
 
 from app.domain.assistant import Conversation, Message
@@ -12,6 +12,7 @@ from app.domain.maps import Map, Marker, TargetType
 from app.domain.profiles import Profile
 from app.domain.quests import Quest, QuestStatus
 from app.domain.regions import Region
+from app.domain.sessions import GameSession
 from app.domain.sheets import Sheet
 
 
@@ -181,6 +182,38 @@ class RegionRepo(Protocol):
 
     def list(self, campaign_id: str) -> list[Region]:
         """The campaign's regions in creation order (id)."""
+        ...
+
+
+class SessionRepo(Protocol):
+    """Every read takes the campaign id, as CharacterRepo does (DEC-005)."""
+
+    def next_session_id(self) -> int: ...
+
+    def add(self, session: GameSession) -> None: ...
+
+    def get(self, campaign_id: str, session_id: int) -> GameSession | None: ...
+
+    def update(self, session: GameSession) -> None:
+        """Persist every field. Raises NotFound when its campaign has no such id."""
+        ...
+
+    def remove(self, campaign_id: str, session_id: int) -> GameSession | None:
+        """Delete and return the session, or None when the campaign has none such."""
+        ...
+
+    def list(self, campaign_id: str) -> list[GameSession]:
+        """The campaign's sessions, most recently played first."""
+        ...
+
+    def headings(self, campaign_id: str, limit: int) -> Sequence[tuple[int, date, str]]:
+        """The newest sessions' ids, dates and titles, in `list` order, without
+        reading their logs."""
+        ...
+
+    def played(self, campaign_ids: Sequence[str]) -> dict[str, tuple[int, date]]:
+        """How many sessions each campaign has and when the last was played; a
+        campaign with none is left out. The caller has checked ownership."""
         ...
 
 
