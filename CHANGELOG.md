@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.13.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.12.0...v1.13.0) (2026-12-27)
+
+
+### Features
+
+* **assistant:** calm thinking line, background off ([#266](https://github.com/PiotrMieszczak/Quillbert/issues/266)) ([93ab7df](https://github.com/PiotrMieszczak/Quillbert/commit/93ab7df024b211527dd8db23e4a3d6f69b0c1f90)), closes [#227](https://github.com/PiotrMieszczak/Quillbert/issues/227)
+* **connections:** show official app icons ([#270](https://github.com/PiotrMieszczak/Quillbert/issues/270)) ([93285d4](https://github.com/PiotrMieszczak/Quillbert/commit/93285d475f736a13bb938608d9bce1cec9415e48)), closes [#269](https://github.com/PiotrMieszczak/Quillbert/issues/269)
+* **crucible:** forecast and replay a 5e fight ([#260](https://github.com/PiotrMieszczak/Quillbert/issues/260)) ([cd1133f](https://github.com/PiotrMieszczak/Quillbert/commit/cd1133f0e40c737332be16c7603f1f971e861c81))
+
+
+### Bug Fixes
+
+* **crucible:** name each outcome, count every death ([#265](https://github.com/PiotrMieszczak/Quillbert/issues/265)) ([2a37a6a](https://github.com/PiotrMieszczak/Quillbert/commit/2a37a6a9fc033ae583556badba89fa2a5fa14f92)), closes [#264](https://github.com/PiotrMieszczak/Quillbert/issues/264)
+* **crucible:** no citation on the engine's numbers ([#263](https://github.com/PiotrMieszczak/Quillbert/issues/263)) ([7d92948](https://github.com/PiotrMieszczak/Quillbert/commit/7d9294871dcaec4f6a9ce119171b7471a196baa1))
+* **quests:** show quests as cards on a phone ([#272](https://github.com/PiotrMieszczak/Quillbert/issues/272)) ([6f892b3](https://github.com/PiotrMieszczak/Quillbert/commit/6f892b3105d7d22cf7cea1b61d4a1b14a0c8daf5))
+
 ## [1.12.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.11.0...v1.12.0) (2026-12-21)
 
 
