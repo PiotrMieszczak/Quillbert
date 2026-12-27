@@ -353,15 +353,8 @@ textarea.input {
   gap: 8px;
 }
 
-.ratingTools .addPick {
-  max-width: 240px;
-  padding: 6px 10px;
-  background: var(--surface-sunken);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
+.addPick {
+  flex: 0 1 200px;
 }
 
 p.empty {

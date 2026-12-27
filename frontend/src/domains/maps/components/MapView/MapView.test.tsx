@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Marker } from "../../model/types";
 import { MapView } from "./MapView";
+
+// jsdom hides popovers and has no showPopover.
+HTMLElement.prototype.showPopover = function () {
+  this.style.display = "block";
+};
 
 const api = vi.hoisted(() => ({ saveMarker: vi.fn() }));
 
@@ -74,5 +79,27 @@ describe("MapView arrow keys", () => {
 
     await act(async () => second.resolve());
     expect(api.saveMarker).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("MapView marker link", () => {
+  it("finds a record by name under its group and saves the link", async () => {
+    api.saveMarker.mockResolvedValue(marker);
+    const links = [
+      { type: "character" as const, id: 3, name: "Madame Vespera Vale" },
+      { type: "map" as const, id: 3, name: "Vesper Isle" },
+    ];
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MapView campaignId="c1" map={{ id: 1, name: "Realm", imageUrl: "/img" }} links={links} onOpenMap={() => {}} onClose={() => {}} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Marker: Keep" }));
+    const field = screen.getByRole<HTMLInputElement>("combobox", { name: "Links to" });
+    fireEvent.change(field, { target: { value: "vesper" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Maps" })).getByRole("option"));
+    expect(field.value).toBe("Vesper Isle");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(JSON.stringify(api.saveMarker.mock.calls[0])).toContain('"targetType":"map","targetId":3'));
   });
 });

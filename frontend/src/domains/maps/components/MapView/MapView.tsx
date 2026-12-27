@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { KeepScale, TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ApiError } from "../../../../lib/api";
+import { Combobox } from "../../../../ui/components";
 import {
   deleteMap,
   deleteMarker,
@@ -40,6 +41,12 @@ type Props = {
 // Plain class the pan-zoom library matches to leave pins alone; CSS-module names are hashed.
 const PIN = "mapPin";
 const STEP = 0.01;
+/** What a marker can link to, in the order the picker lists it. */
+const LINK_GROUPS: { type: TargetType; group: string }[] = [
+  { type: "character", group: "Characters" },
+  { type: "faction", group: "Factions" },
+  { type: "map", group: "Maps" },
+];
 
 const Icon = ({ name }: { name: string | null }) => (
   <svg viewBox="0 0 512 512" aria-hidden="true">
@@ -439,29 +446,19 @@ function MarkerEditor({ marker, known, links, onOpenMap, onClose, onSave, onDele
           </button>
         </span>
       </label>
-      <label className={styles.field}>
-        Links to
-        <select
+      <div className={styles.field}>
+        <label htmlFor="marker-link">Links to</label>
+        <Combobox
+          id="marker-link"
           value={link}
-          onChange={(event) => {
-            const [type, id] = event.target.value.split(":");
+          emptyLabel="Nothing"
+          options={LINK_GROUPS.flatMap(({ type, group }) => links.filter((option) => option.type === type).map(({ id, name }) => ({ value: `${type}:${id}`, label: name, group })))}
+          onChange={(picked) => {
+            const [type, id] = picked.split(":");
             set(type ? { targetType: type as TargetType, targetId: Number(id) } : { targetType: null, targetId: null });
           }}
-        >
-          <option value="">Nothing</option>
-          {(["character", "faction", "map"] as const).map((type) => (
-            <optgroup key={type} label={{ character: "Characters", faction: "Factions", map: "Maps" }[type]}>
-              {links
-                .filter((option) => option.type === type)
-                .map((option) => (
-                  <option key={option.id} value={`${type}:${option.id}`}>
-                    {option.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
       {marker.targetType === "map" && marker.targetId !== null && (
         <button type="button" className={styles.ghost} onClick={() => onOpenMap(marker.targetId!)}>
           Open linked map

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Combobox } from "../../../../ui/components";
 import type { Sheet, SheetField, StatRow, Stats, StatValue } from "../../model/types";
 import { ratingGroups } from "./ratingGroups";
 import styles from "./StatBlock.module.css";
@@ -152,22 +153,17 @@ function Ratings(props: { fields: SheetField[]; values: Stats[string]; onSet: (k
       )}
       <div className={styles.ratingTools}>
         {!all && missing.length > 0 && (
-          <select
+          <Combobox
             className={styles.addPick}
             aria-label="Add"
             value=""
-            onChange={(event) => {
-              const field = fields.find((candidate) => candidate.key === event.target.value);
+            placeholder="+ Add…"
+            options={missing.map(({ key, label }) => ({ value: key, label }))}
+            onChange={(key) => {
+              const field = fields.find((candidate) => candidate.key === key);
               if (field) onSet(field.key, field.min ?? 0);
             }}
-          >
-            <option value="">+ Add…</option>
-            {missing.map((field) => (
-              <option key={field.key} value={field.key}>
-                {field.label}
-              </option>
-            ))}
-          </select>
+          />
         )}
         <button type="button" className={styles.addRow} onClick={() => setAll(!all)}>
           {all ? "Show only theirs" : `Show all ${fields.length}`}
