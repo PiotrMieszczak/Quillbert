@@ -511,8 +511,10 @@ model with the server's own description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads one entry,
 `{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while
 Crucible is open: encounter name, saved or not, party and foe names, posture, the
-forecast's fights, outcome counts, median rounds, kept fights and Not modelled, and the
-fight being replayed. Other keys and out-of-range values are dropped, and what is left
+forecast's fights, outcome counts, fights with a PC death (wipes included), median
+rounds, kept fights and Not modelled, and the fight being replayed. The server names
+each outcome in words ("won but a PC died", "total party wipe"), so a reply cannot read
+the death count as every death. Other keys and out-of-range values are dropped, and what is left
 reaches the prompt as data under "On the game master's Crucible screen"
 ([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). Every other entry is ignored. `threadId`
 must equal the conversation id in the path.

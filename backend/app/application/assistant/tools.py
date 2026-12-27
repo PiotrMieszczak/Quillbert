@@ -83,7 +83,15 @@ def fit_draft(arguments: str, sheet: Sheet | None) -> str:
 
 
 CRUCIBLE_VIEW = "crucible_view"
-_OUTCOMES = ("clean", "drop", "death", "tpk", "stalled")
+# In the engine's order, each in words the reply can repeat: "death" is a win in which a
+# PC died, and a wipe can hold deaths too, so a bare "death 0" read as "nobody died".
+_OUTCOMES = {
+    "clean": "clean win",
+    "drop": "won with a PC down",
+    "death": "won but a PC died",
+    "tpk": "total party wipe",
+    "stalled": "stalled",
+}
 _POSTURES = ("steady", "conserve", "blaze")
 _KEPT = ("Typical", "Worst", "Best", "First death")
 
@@ -136,11 +144,17 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
         counts = forecast.get("counts")
         if fights and isinstance(counts, dict):
             parts = [
-                f"{outcome} {n}"
-                for outcome in _OUTCOMES
+                f"{words} {n}"
+                for outcome, words in _OUTCOMES.items()
                 if (n := _count(counts.get(outcome))) is not None
             ]
             lines.append(f"Forecast of {fights} fights: {', '.join(parts)}")
+            # Every fight with a death, wipes included; never fewer than the wins
+            # with a death, nor more fights than ran.
+            deaths = _count(forecast.get("deaths"), fights)
+            floor = _count(counts.get("death")) or 0
+            if deaths is not None and deaths >= floor:
+                lines.append(f"Fights where a PC died, wipes included: {deaths}")
         median = forecast.get("medianRounds")
         if isinstance(median, int | float) and 0 <= median <= 20:
             lines.append(f"Median rounds: {median:g}")
@@ -156,7 +170,8 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
             if index is None or rounds is None or outcome not in _OUTCOMES:
                 continue
             lines.append(
-                f"Kept fight {fight['label']}: #{index}, {outcome} in {rounds} rounds"
+                f"Kept fight {fight['label']}: #{index},"
+                f" {_OUTCOMES[outcome]} in {rounds} rounds"
             )
         missing = _names(forecast.get("notModelled"))
         if missing:

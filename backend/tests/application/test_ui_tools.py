@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from app.adapters.llm.fake import FakeLLM
 from app.adapters.llm.prompts.tools import schemas
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
@@ -443,6 +444,7 @@ VIEW = {
     "forecast": {
         "fights": 1000,
         "counts": {"clean": 588, "drop": 374, "death": 32, "tpk": 6, "stalled": 0},
+        "deaths": 35,
         "medianRounds": 4,
         "kept": [
             {"label": "Worst", "index": 417, "outcome": "tpk", "rounds": 6},
@@ -461,9 +463,11 @@ def test_the_crucible_view_is_read_against_its_fixed_schema() -> None:
         "Party: Bram, Maren",
         "Foes: Goblin ×4, Grik",
         "Party posture: conserve",
-        "Forecast of 1000 fights: clean 588, drop 374, death 32, tpk 6, stalled 0",
+        "Forecast of 1000 fights: clean win 588, won with a PC down 374,"
+        " won but a PC died 32, total party wipe 6, stalled 0",
+        "Fights where a PC died, wipes included: 35",
         "Median rounds: 4",
-        "Kept fight Worst: #417, tpk in 6 rounds",
+        "Kept fight Worst: #417, total party wipe in 6 rounds",
         "Not modelled: Grik: Redirect Attack",
     ]
     assert "always wins" not in "\n".join(lines)
@@ -479,6 +483,13 @@ def test_other_context_entries_and_bad_values_give_nothing() -> None:
         "Party: Bram, Maren",
         "Foes: Goblin ×4, Grik",
     ]
+
+
+@pytest.mark.parametrize("deaths", [31, 1001, -1, "35", True])
+def test_a_death_total_out_of_line_with_the_counts_is_dropped(deaths) -> None:
+    view = VIEW | {"forecast": VIEW["forecast"] | {"deaths": deaths}}
+    lines = crucible_screen([("crucible_view", json.dumps(view))])
+    assert not [line for line in lines if line.startswith("Fights where")]
 
 
 def test_the_crucible_tools_are_offered_with_server_schemas() -> None:
@@ -503,4 +514,4 @@ def test_the_screen_reaches_the_model_as_data(
     )
     prompt = fake_llm.calls[0].messages[-1]["content"]
     assert "On the game master's Crucible screen (data):\n- Encounter: Goblin" in prompt
-    assert "clean 588" in prompt
+    assert "clean win 588" in prompt
