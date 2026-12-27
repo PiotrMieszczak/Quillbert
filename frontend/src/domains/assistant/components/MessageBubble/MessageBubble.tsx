@@ -148,6 +148,10 @@ function Paragraphs({ message }: { message: Message }) {
             <span className={styles.ideaLabel}>From Crucible&apos;s forecast</span>
             <p className={styles.body}>{block.text}</p>
           </div>
+        ) : block.title ? (
+          <h3 key={index} className={styles.titleLine}>
+            {withCitations(block.text)}
+          </h3>
         ) : block.idea && !(message.refused && index === 0) ? (
           <div key={index} className={styles.idea}>
             <span className={styles.ideaLabel}>

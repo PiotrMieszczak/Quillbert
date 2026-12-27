@@ -14,6 +14,9 @@ OPEN_ENCOUNTER_DRAFT = "open_encounter_draft"
 SET_POSTURE = "set_posture"
 RUN_FORECAST = "run_forecast"
 OPEN_REPLAY = "open_replay"
+# On screen only: the chat's width, and a character's portrait at full size.
+SET_PANEL_WIDTH = "set_panel_width"
+SHOW_PORTRAIT = "show_portrait"
 
 UI_TOOLS = frozenset(
     {
@@ -24,6 +27,8 @@ UI_TOOLS = frozenset(
         SET_POSTURE,
         RUN_FORECAST,
         OPEN_REPLAY,
+        SET_PANEL_WIDTH,
+        SHOW_PORTRAIT,
     }
 )
 

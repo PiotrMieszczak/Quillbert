@@ -16,6 +16,10 @@ type AssistantPanelProps = {
   open: boolean;
   onOpen: () => void;
   onClose: () => void;
+  /** The panel is wider than normal (#224). */
+  wide?: boolean;
+  /** Switches between normal and wide; absent on a phone and where there is no room. */
+  onToggleWide?: () => void;
   /** A citation chip was clicked: show that document in the library. */
   onOpenSource: (documentId: string) => void;
   /** A refused reply's "Add documents" was clicked: show the upload zone. */
@@ -26,7 +30,18 @@ type AssistantPanelProps = {
   replyExtra?: (message: Message) => ReactNode;
 };
 
-export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, onAddDocuments, onTool, replyExtra }: AssistantPanelProps) {
+export function AssistantPanel({
+  campaign,
+  open,
+  onOpen,
+  onClose,
+  wide = false,
+  onToggleWide,
+  onOpenSource,
+  onAddDocuments,
+  onTool,
+  replyExtra,
+}: AssistantPanelProps) {
   const chat = useChat(campaign.id, onTool);
   const { abort } = chat;
   const [draft, setDraft] = useState("");
@@ -88,6 +103,20 @@ export function AssistantPanel({ campaign, open, onOpen, onClose, onOpenSource, 
         >
           ✎
         </button>
+        {onToggleWide && (
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label="Wide chat"
+            aria-pressed={wide}
+            title={wide ? "Back to normal width" : "Make the chat wider"}
+            onClick={onToggleWide}
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={wide ? "M2 8h4.5M4.5 5.5L7 8l-2.5 2.5M14 8H9.5M11.5 5.5L9 8l2.5 2.5" : "M7 8H2M4.5 5.5L2 8l2.5 2.5M9 8h5M11.5 5.5L14 8l-2.5 2.5"} />
+            </svg>
+          </button>
+        )}
         <button type="button" className={styles.iconButton} aria-label="Close Quillbert" title="Close" onClick={onClose}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
             <path className={styles.collapseIcon} d="M6 4l4 4-4 4" strokeLinecap="round" strokeLinejoin="round" />

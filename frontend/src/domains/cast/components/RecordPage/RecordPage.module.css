@@ -32,8 +32,7 @@
   gap: 22px;
 }
 
-.portrait,
-.portraitPicker {
+.portrait {
   position: relative;
   display: grid;
   flex: none;
@@ -49,14 +48,34 @@
   text-transform: uppercase;
 }
 
+/* Fills the tile: opens the portrait, or picks one when there is none. */
+.portraitView,
 .portraitPicker {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: inherit;
   cursor: pointer;
 }
 
-.portraitPicker img {
+.portraitView {
+  cursor: zoom-in;
+}
+
+.portraitView img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.portraitView:focus-visible,
+.portraitPicker:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 /* Always in the corner, so an empty tile reads as a place to put a picture. */
@@ -66,38 +85,33 @@
   bottom: 5px;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--surface-app);
   border: 1px solid var(--border-default);
   color: var(--text-secondary);
+  cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
 }
 
+/* A finger-sized target around the 28px mark. */
+.portraitHint::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.portraitHint:hover,
+.portraitHint:focus-within,
 .portraitPicker:hover .portraitHint,
 .portraitPicker:focus-within .portraitHint {
   border-color: var(--accent);
   color: var(--accent);
 }
 
-.portraitPicker:focus-within {
+.portraitHint:focus-within {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-/* Marks a portrait an image model made (ADR-0036). */
-.aiMark {
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  padding: 1px 6px;
-  border-radius: var(--radius-button);
-  background: var(--surface-app);
-  color: var(--text-secondary);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
 }
 
 /* Kept in the tab order and readable by screen readers, but not drawn. */

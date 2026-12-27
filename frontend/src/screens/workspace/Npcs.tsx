@@ -25,6 +25,7 @@ export function Npcs({ campaign }: { campaign: Campaign }) {
       <CharacterPage
         key={open.key}
         assistantDraft={open.drafted}
+        showPortrait={open.portrait}
         campaignId={campaign.id}
         systemId={systemId}
         systemName={campaign.system}

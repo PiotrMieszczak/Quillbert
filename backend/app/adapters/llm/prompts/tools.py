@@ -376,6 +376,51 @@ OPEN_REPLAY = {
     },
 }
 
+SET_PANEL_WIDTH = {
+    "type": "function",
+    "function": {
+        "name": "set_panel_width",
+        "description": (
+            "Make this chat panel wide, or set it back to its normal width. Call "
+            "it only when the game master asks for a wider, bigger, narrower or "
+            "normal chat. Changes only the screen."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"size": {"type": "string", "enum": ["normal", "wide"]}},
+            "required": ["size"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+SHOW_PORTRAIT = {
+    "type": "function",
+    "function": {
+        "name": "show_portrait",
+        "description": (
+            "Open a character's page with their saved portrait at full size, where "
+            "the game master can download it. Call it when they ask to see or "
+            "download an existing character's portrait or picture. It makes no new "
+            "picture and saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": (
+                        'The character\'s exact name from "Existing characters".'
+                    ),
+                }
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
@@ -384,6 +429,8 @@ SCHEMAS = {
     "set_posture": SET_POSTURE,
     "run_forecast": RUN_FORECAST,
     "open_replay": OPEN_REPLAY,
+    "set_panel_width": SET_PANEL_WIDTH,
+    "show_portrait": SHOW_PORTRAIT,
 }
 
 _STATS_TEXT = (

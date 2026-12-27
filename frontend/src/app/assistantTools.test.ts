@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useDraftInbox } from "../domains/cast";
 import { useQuestInbox } from "../domains/quests";
 import { useRegionInbox } from "../domains/regions";
@@ -117,5 +117,27 @@ describe("place drafts", () => {
   ])("shows an error and drafts no place for %s", (_, args) => {
     expect((assistantTools("c1")(call(args, "open_region_draft"), []) as { failed: boolean }).failed).toBe(true);
     expect(useRegionInbox.getState().chat).toEqual({});
+  });
+
+  it("shows a character's portrait on their page, or says why not", async () => {
+    const rows = [
+      { id: 7, name: "Selma Varde", isPlayer: false, relationship: "ally", role: null, level: null, location: null, tags: [], portraitUrl: "/p", playerProfile: null },
+      { id: 8, name: "Tobias", isPlayer: true, relationship: "ally", role: null, level: null, location: null, tags: [], portraitUrl: null, playerProfile: null },
+    ];
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ items: rows, nextCursor: null }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const showView = vi.fn();
+    const run = (name: string) => assistantTools("c1", showView)(call(JSON.stringify({ name }), "show_portrait"), []);
+
+    expect(await run("Tobias")).toEqual({ failed: true, text: "Tobias has no portrait yet." });
+    expect(await run("Nobody")).toMatchObject({ failed: true });
+    expect(showView).not.toHaveBeenCalled();
+    expect(await run("selma varde")).toEqual({ failed: false, text: "Opened Selma Varde’s portrait." });
+    expect(showView).toHaveBeenCalledWith("npcs");
+    expect(useDraftInbox.getState().show).toMatchObject({ id: "7", isPlayer: false, portrait: true });
+    useDraftInbox.setState({ unsaved: true, show: null });
+    expect(await run("Selma Varde")).toMatchObject({ failed: true });
+    expect(useDraftInbox.getState().show).toBeNull();
+    useDraftInbox.setState({ unsaved: false });
+    vi.unstubAllGlobals();
   });
 });

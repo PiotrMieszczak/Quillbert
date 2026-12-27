@@ -8,12 +8,25 @@ const IDEA = /^idea:/i;
 const CRUCIBLE = /\[crucible\]/i;
 const CRUCIBLE_MARKS = /\s*\[crucible\]/gi;
 
+const HEADING_MARKS = /^#{1,6}\s+/;
+const TITLE_WORDS = 8;
+
+/** One line that only names what follows: a Markdown heading, or under eight words with no
+ *  sentence end. A list item is a claim of its own, so never a title. */
+function isTitle(text: string) {
+  if (text.includes("\n") || IDEA.test(text) || /^([-*•]|\d+[.)])\s/.test(text)) return false;
+  return HEADING_MARKS.test(text) || (text.split(/\s+/).length < TITLE_WORDS && !/[.!?…]["”’)]*$/.test(text));
+}
+
+type Block = { text: string; idea: boolean; crucible: boolean; title?: boolean };
+
 /** Blank-line-separated blocks; a block with no label the reply resolved is the
  *  assistant's own idea (ADR-0026 decision 2), and so is one that opens with "Idea:".
  *  The server keeps only labels it showed. A block marked [Crucible] quotes the
- *  Crucible engine's numbers: neither a cited fact nor an idea. */
-export function paragraphs(content: string, resolved: ReadonlySet<string>) {
-  return content
+ *  Crucible engine's numbers: neither a cited fact nor an idea. A title line right above
+ *  a cited block makes no claim, so it is no idea either (#226). */
+export function paragraphs(content: string, resolved: ReadonlySet<string>): Block[] {
+  const blocks: Block[] = content
     .split(PARAGRAPH_BREAK)
     .filter((block) => block.trim())
     .map((text) => {
@@ -30,4 +43,9 @@ export function paragraphs(content: string, resolved: ReadonlySet<string>) {
       const shown = text.replace(CRUCIBLE_MARKS, "").trim();
       return { text: shown, idea: said || !labels.some((label) => resolved.has(label)), crucible: false };
     });
+  return blocks.map((block, index) => {
+    const next = blocks[index + 1];
+    const titles = block.idea && next && !next.idea && !next.crucible && isTitle(block.text);
+    return titles ? { text: block.text.replace(HEADING_MARKS, ""), idea: false, crucible: false, title: true } : block;
+  });
 }

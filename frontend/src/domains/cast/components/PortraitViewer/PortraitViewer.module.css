@@ -1,0 +1,75 @@
+.dialog {
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.frame {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Never enlarged past its own size, never cropped. */
+.image {
+  display: block;
+  align-self: center;
+  max-width: 100%;
+  max-height: calc(100dvh - 32px - 58px);
+  object-fit: contain;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: min(300px, calc(100vw - 34px));
+  padding: 11px 12px 11px 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.caption {
+  flex: 1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.button,
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  background: none;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+}
+
+.button {
+  gap: 7px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.close {
+  width: 34px;
+  color: var(--text-secondary);
+}
+
+.button:hover,
+.close:hover {
+  border-color: var(--border-emphasis);
+  color: var(--text-primary);
+}

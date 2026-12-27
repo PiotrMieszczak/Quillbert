@@ -15,6 +15,7 @@ export function Players({ campaign }: { campaign: Campaign }) {
       <CharacterPage
         key={open.key}
         assistantDraft={open.drafted}
+        showPortrait={open.portrait}
         onCreated={created}
         campaignId={campaign.id}
         systemId={systemId}

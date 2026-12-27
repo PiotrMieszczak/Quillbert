@@ -128,6 +128,16 @@ describe("StatBlock hideEmpty", () => {
   });
 });
 
+describe("StatBlock ability tiles", () => {
+  it("carry the short key for narrow tiles while the field keeps its full name", () => {
+    const { container } = render(<StatBlock sheet={SHEET} stats={{ characteristics: { STR: 9 } }} onChange={() => {}} modifier={dndModifier} />);
+
+    expect(screen.getByLabelText("Strength")).toBeTruthy();
+    expect(screen.getByTitle("Strength").textContent).toContain("STR");
+    expect(container.querySelector("[aria-hidden]")).toBeTruthy();
+  });
+});
+
 describe("dndModifier", () => {
   const ability = { key: "STR", label: "Strength", type: "int" as const };
   it("gives a signed modifier for the six abilities and none for other tiles", () => {

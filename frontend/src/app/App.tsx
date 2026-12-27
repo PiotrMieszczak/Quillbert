@@ -24,6 +24,7 @@ import { Crucible } from "../screens/workspace/Crucible";
 // <AmbientCanvas /> below to bring the scene back; app/ambient/ is kept unchanged.
 // import { AmbientCanvas } from "./ambient";
 import { assistantTools } from "./assistantTools";
+import { DocumentToasts } from "./DocumentToasts";
 import { DraftReply } from "./DraftReply";
 import { WorkspaceShell } from "./shell";
 
@@ -64,8 +65,8 @@ function Screen() {
   const queryClient = useQueryClient();
   // Stable per campaign, so a reply in flight keeps the same runner.
   const campaignId = campaign?.id ?? null;
-  // A Crucible tool shows its page, so the GM sees what Quillbert changed (ADR-0040).
-  const runTool = useMemo(() => assistantTools(campaignId, () => setView("crucible")), [campaignId]);
+  // A tool that changes a page shows it, so the GM sees what Quillbert did (ADR-0040).
+  const runTool = useMemo(() => assistantTools(campaignId, setView), [campaignId]);
 
   useEffect(() => {
     const onHash = () => {
@@ -107,6 +108,10 @@ function Screen() {
   }
 
   const View = VIEWS[view] ?? Documents;
+  const openDocument = (documentId: string) => {
+    setView("documents");
+    setFocus({ documentId, at: Date.now() });
+  };
   return (
     <WorkspaceShell
       campaign={campaign}
@@ -122,10 +127,7 @@ function Screen() {
       }}
       onOpenSettings={openSettings}
       onSignOut={leave}
-      onOpenSource={(documentId) => {
-        setView("documents");
-        setFocus({ documentId, at: Date.now() });
-      }}
+      onOpenSource={openDocument}
       onAddDocuments={() => {
         setView("documents");
         setFocus({ at: Date.now() });
@@ -166,6 +168,17 @@ function Screen() {
       )}
     >
       <View campaign={campaign} focus={focus} />
+      <DocumentToasts
+        key={campaign.id}
+        campaignId={campaign.id}
+        quiet={View === Documents}
+        onView={(documentId) => {
+          if (documentId) return openDocument(documentId);
+          // The list alone: an old request must not flash a row or reopen the upload popup.
+          setFocus(null);
+          setView("documents");
+        }}
+      />
     </WorkspaceShell>
   );
 }

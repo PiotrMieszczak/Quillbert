@@ -1,8 +1,9 @@
 import type { Citation, RunTool } from "../domains/assistant";
-import { parseAssistantDraft, putInChat } from "../domains/cast";
+import { parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { parseQuestDraft, putQuestInChat } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat } from "../domains/regions";
+import { setPanelSizeFromChat } from "./shell";
 
 /** How a source reads beside a drafted field: "Paal.pdf, p. 4, “Port Authority”". */
 const sourceName = (citations: Citation[]) => (label: string) => {
@@ -23,7 +24,12 @@ const WHAT: Record<string, string> = {
   set_posture: "posture",
   run_forecast: "forecast",
   open_replay: "replay",
+  set_panel_width: "chat width",
+  show_portrait: "portrait",
 };
+
+/** Tools that open no draft, so a bad call reads as a request. */
+const REQUESTS = new Set(["set_posture", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -33,10 +39,10 @@ const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ 
 };
 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
- *  place draft, or a change to the Crucible page (ADR-0040).
+ *  place draft, a change to the Crucible page (ADR-0040), the chat's width, or a portrait.
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
- *  shows that page, and nothing is saved until the GM clicks Create or Save encounter. */
-export function assistantTools(campaignId: string | null, showCrucible: () => void = () => {}): RunTool {
+ *  shows that page through `showView`, and nothing is saved until the GM clicks Create or Save encounter. */
+export function assistantTools(campaignId: string | null, showView: (view: string) => void = () => {}): RunTool {
   return (call, citations) => {
     const what = WHAT[call.name];
     if (!what) return { text: `Quillbert asked for an action this app doesn’t have (${call.name}).`, failed: true };
@@ -45,12 +51,17 @@ export function assistantTools(campaignId: string | null, showCrucible: () => vo
       // A tool with no parameters may arrive with no arguments at all.
       args = JSON.parse(call.args.trim() || "{}");
     } catch {
-      return { text: `Quillbert’s ${what} ${call.name in CRUCIBLE ? "request" : "draft"} was malformed, so nothing opened. Ask again.`, failed: true };
+      return { text: `Quillbert’s ${what} ${REQUESTS.has(call.name) ? "request" : "draft"} was malformed, so nothing opened. Ask again.`, failed: true };
+    }
+    if (call.name === "set_panel_width") return setPanelSizeFromChat(args);
+    if (call.name === "show_portrait") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return showPortraitFromChat(campaignId, args, (isPlayer) => showView(isPlayer ? "players" : "npcs"));
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       return CRUCIBLE[call.name](campaignId, args).then((result) => {
-        if (!result.failed) showCrucible();
+        if (!result.failed) showView("crucible");
         return result;
       });
     }

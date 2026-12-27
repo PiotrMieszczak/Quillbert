@@ -129,8 +129,8 @@ Prototype: the Campaign Picker and New Campaign modal in the
 
 ## 3. Workspace shell
 
-Desktop grid: columns `76px minmax(0,1fr) <panel>` where panel is `400px` open or a
-`56px` rail collapsed, animating over `--transition-panel`; rows `--header-height` then
+Desktop grid: columns `76px minmax(0,1fr) <panel>` where panel is `400px` open (the GM can
+change it, see [AI panel](#ai-panel)) or a `56px` rail collapsed, animating over `--transition-panel`; rows `--header-height` then
 content. `height:100vh; width:100vw`. The shell and main area are transparent over plain
 `--surface-app` (the ambient background is off, see below); each view enters with `rise .3s`.
 
@@ -190,11 +190,20 @@ opens it from anywhere and focuses the composer.
   collapses it. Closing stops a reply in flight
 - Header: 34px spark tile, **"Quillbert"** (Source Serif 4 16px) over "Answers from your
   documents", a "New conversation" ✎ button (`opacity .4` when there is nothing to
-  reset), and a collapse chevron (× on mobile). There are no modes, so no mode pill;
+  reset), a **Wide chat** button and a collapse chevron (× on mobile). There are no modes, so no mode pill;
   provenance is shown per claim (below,
   [ADR-0026](../adr/adr-0026-one-assistant-claim-provenance.md)). There is no provider
   pill, because the provider is not a user choice
   ([ADR-0019](../adr/adr-0019-openrouter-privacy-routing.md))
+- **Width** (desktop, #224): the Wide chat button (`aria-pressed`) switches between 400px and
+  wide, 45% of the window up to 720px; it hides where the window has no room for more than
+  400px. The panel's left edge is a handle (`role="separator"`, "Resize Quillbert"): drag it,
+  press Left / Right for 24px steps, or double-click it to go back to 400px. It shows as a
+  2px `--accent` line on hover, focus and drag. The width stays between 360px and what
+  leaves the main area 480px, and follows the pointer with no animation. It is kept on this
+  device (`localStorage` `qb-panel-width`) through reloads and collapsing; a smaller window
+  narrows the panel without forgetting the chosen width. Quillbert can press the same
+  button from the chat (`set_panel_width`)
 - Empty state: one assistant message in which Quillbert introduces itself: "I'm Quillbert.
   Ask me about your rulebooks and campaign notes — I answer from what you've uploaded,
   cite the page, and tell you when something isn't there. Ask for ideas too, like plot
@@ -230,7 +239,10 @@ opens it from anywhere and focuses the composer.
   citation, since a citation there would be a cited invention. Other cited paragraphs
   render plainly. Paragraphs are blank-line-separated blocks of the reply; a line that
   opens with "Idea:" also starts a new block, so an idea never joins the cited line
-  above it. A paragraph Quillbert marked `[Crucible]` quotes the Crucible engine: a
+  above it. A title line right above a cited paragraph makes no claim, so it renders as a
+  plain heading (Source Serif 4 15px/600) with no label: a Markdown heading, or one line
+  under eight words with no sentence end, and never a list item or an "Idea:" line (#226).
+  A paragraph Quillbert marked `[Crucible]` quotes the Crucible engine: a
   2px `--border-emphasis` left border and the same mono label, "From Crucible's
   forecast", with the marker and any source label left out (ADR-0040)
 - **Cut-off note**: a reply the token ceiling cut ends with "Cut off at the length limit.
@@ -281,7 +293,7 @@ opens it from anywhere and focuses the composer.
 | **Maps** | A list of the campaign's maps with an inline "Add map". A map opens in place of the list: its name (edit in place), Upload/Replace image, Add marker and Delete map over a pan-and-zoom viewport, with a 300px side panel. The panel shows the map's tags as toggle chips (pick some to show only their markers) or, when a pin is selected, the marker form: title, description, GM notes marked *Private*, tags (chips, with an input that offers the campaign's existing tags and accepts a new one), a six-column icon picker, colour and link. Pins are 40px round buttons holding a 26px drawing, and keep their size while zooming. The drawings are game-icons.net silhouettes by Lorc and Delapouite (CC BY 3.0); the credit line under the picker is a licence condition. Not from the prototype: there is no design for this screen yet (ADR-0032) |
 | **Quests** | Built (#249), layout C as approved 2026-12-21. A *New quest* gold button by the title; status tabs (Available / In progress / Completed / Failed / Inactive) with counts; under them, the tab's quests as a 330px list beside the open quest. A row has the 30px gradient glyph tile (colour from the status, the title's letter), title, *Subquest of …* in `--quest-subquest`, and step marks: one 14×6px mark per step (narrowing in a tight row), done in `--accent`, the next outlined while in progress, `n / m` beside, *Not tracked* at 0. A **+1 step** button sits on every row that can take a step and saves at once. The open quest is edited in place like the NPC page: title in Source Serif 4, status select, step marks with − and +, Reactivate on failed and inactive (status and steps save at once); Summary, What the party knows, Given by (a character), Where (a region, named with the place it sits in), Subquest of, Reward, Steps; its subquests with *Add subquest*; the GM secret box (violet, *Only you see this*) on the right, under the fields when the pane is narrow. Writing saves with *Save changes* / *Discard*; switching quests with unsaved writing is refused with a note. The overflow menu holds Delete, confirmed in place (*Its subquests move up a level*). On a phone the list shows alone, each quest a full card as an NPC is on the NPCs page (44px tile, title in Source Serif 4, a two-line summary, a 44px **+1 step**, no selected state), and a quest opens full screen with *← Quest Log*. Past 16 steps the marks become one track, so the count stays on their line |
 | **Regions** | Built (#250), layout B as approved 2026-12-21: the region page is the hub. A 230px tree column on the left holds the *Regions* title, a gold *New place* button and every place nested, with carets, a gold star on notable places, and the open place tinted gold; the open place's branch opens by itself. Right of it, breadcrumbs over the open place, edited in place like the NPC page: the kind tile (a gradient from the kind's `--kind-*` colour with a stroke drawing), the name in Source Serif 4, a kind select, a *Notable* toggle (*Notable in {parent}* when on) and *Inside*. Under the head, **Notable here**: a scrolling strip of cards for the notable places anywhere under this one, a deeper one labelled *· in {its place}*; one tap opens it. Then Summary, What the party sees, **Read aloud** (italic Source Serif 4 on a gold wash, fully bordered), *In {place} · n* with the places directly inside and *+ Add a place* (kind one step smaller), Tags (comma-separated), and the GM secret box. Everything saves with *Save changes* / *Discard*; leaving unsaved writing is refused with a note. The overflow menu holds Delete, confirmed in place (*The places inside move up a level*; quests set there keep going without a place). On a phone the page shows alone with an *All places* button that swaps in the tree |
-| **Crucible** | Built (#259), the fight-field layout as approved 2026-12-21 ([ADR-0038](../adr/adr-0038-combat-forecasting-prep-tool.md)). The title is the open encounter's name (*Crucible* on the list) with a subtitle (*Set up · unsaved*, *Forecast*, *Replay · fight n of 1000*); a segmented control on the right switches **Encounters / Set up / Forecast / Replay**, each disabled until it has something. *Encounters*: a gold *New encounter* button over the saved encounters (name in Source Serif 4, *n in the party vs m foes · posture*), each with *Open* and *Delete*, which turns into *Delete {name}?* **Delete** / **Keep** in the row. *Set up*: the name field, then **Party** and **Foes** cards side by side. A fighter row has a 32px ring with its initials (`--side-party` blue, `--side-foes` red; *G×4* for a group), the name, a meta line (level, AC, HP, first attack or spells) and a tag: *Player*, *Cast NPC*, *Typed*, *Idea* (dashed violet: Quillbert's stat line, not the GM's notes) or a gold *Fill attack* when it cannot act. A row opens in place into a stat-block editor ruled top and bottom in `--statblock-rule`: AC, HP, How many or Level, Initiative, Attack, To hit, Damage, Attacks a turn, Spells, and spell attack, DC, mod and slots once it has spells. *Add from Players* / *Add from NPCs* list the cast to pick from (AC, HP, saves and attacks come from the sheet where it has them); *Quick stat line* adds a blank fighter. Under the party, *How the party plays*: Steady / Conserve / Blaze of Glory with one line on what it means. A gold wash says *Quillbert filled this from the chat* while a chat draft is unsaved. *Discard changes*, *Save encounter* and the gold *Run 1,000 fights* sit bottom right, with what still blocks a run beside them. *Forecast*: the headline in Source Serif 4 (*Out of 1,000 fights the party wins 994. A PC dies in 38.*, the deaths in `--outcome-death`), *Edit encounter* and *Run again*; the posture control with the median rounds, seed and engine; the **fight field**, 1,000 8px dots best to worst (`--outcome-clean`, `--outcome-drop`, `--outcome-death`, a TPK as an outlined ring so it differs by shape), each a button that replays its fight; the counts with their 95% interval in points; the kept fights (Typical, Worst, Best, First death) as cards with *Replay*; *Not modelled* chips and the assumptions. A changed setup shows the old odds under a note to run again. *Replay*: a 290px initiative spine (initiative, name, a *Down*, *Stable*, *Dead* or *Fled* tag in text, HP `n / max` in mono and a 3px bar that turns gold under half) with the acting fighter raised and named in gold; beside it the turns newest first in Source Serif 4, the dice in mono and, on the current turn, *Why:* with the top three options and their scores; then back, play/pause, next, a turn slider and *Turn n of m*. Quillbert can fill setup, switch the posture, run and open a replay from the chat; none of that saves, and none of it acts over the GM's unsaved changes ([ADR-0040](../adr/adr-0040-crucible-ag-ui-tools.md)) |
+| **Crucible** | Built (#259), the fight-field layout as approved 2026-12-21 ([ADR-0038](../adr/adr-0038-combat-forecasting-prep-tool.md)). The title is the open encounter's name (*Crucible* on the list) with a subtitle (*Set up · unsaved*, *Forecast*, *Replay · fight n of 1000*); a segmented control on the right switches **Encounters / Set up / Forecast / Replay**, each disabled until it has something. *Encounters*: a gold *New encounter* button over the saved encounters (name in Source Serif 4, *n in the party vs m foes · posture*), each with *Open* and *Delete*, which turns into *Delete {name}?* **Delete** / **Keep** in the row. *Set up*: the name field, then **Party** and **Foes** cards side by side. A fighter row has a 32px ring with its initials (`--side-party` blue, `--side-foes` red; *G×4* for a group), the name, a meta line (level, AC, HP, first attack or spells) and a tag: *Player*, *Cast NPC*, *Typed*, *Idea* (dashed violet: Quillbert's stat line, not the GM's notes) or a gold *Fill attack* when it cannot act. A row opens in place into a stat-block editor ruled top and bottom in `--statblock-rule`: AC, HP, How many or Level, Initiative, Attack, To hit, Damage, Attacks a turn, Spells, and spell attack, DC, mod and slots once it has spells. *Add from Players* / *Add from NPCs* list the cast to pick from (AC, HP, saves and attacks come from the sheet where it has them); *Quick stat line* adds a blank fighter. Under the party, *How the party plays*: Steady / Conserve / Blaze of Glory with one line on what it means. A gold wash says *Quillbert filled this from the chat* while a chat draft is unsaved. *Discard changes* (only while something is unsaved) and *Save encounter* as secondary buttons and the gold *Run 1,000 fights* sit bottom right, with what still blocks a run beside them. *Forecast*: the headline in Source Serif 4 (*Out of 1,000 fights the party wins 994. A PC dies in 38.*, the deaths in `--outcome-death`), *Edit encounter* and *Run again*; the posture control with the median rounds, seed and engine; the **fight field**, 1,000 8px dots best to worst (`--outcome-clean`, `--outcome-drop`, `--outcome-death`, a TPK as an outlined ring so it differs by shape), each a button that replays its fight; the counts with their 95% interval in points; the kept fights (Typical, Worst, Best, First death) as cards with *Replay*; *Not modelled* chips and the assumptions. A changed setup shows the old odds under a note to run again. *Replay*: a 290px initiative spine (initiative, name, a *Down*, *Stable*, *Dead* or *Fled* tag in text, HP `n / max` in mono and a 3px bar that turns gold under half) with the acting fighter raised and named in gold; beside it the turns newest first in Source Serif 4, the dice in mono and, on the current turn, *Why:* with the top three options and their scores; then back, play/pause, next, a turn slider and *Turn n of m*. Quillbert can fill setup, switch the posture, run and open a replay from the chat; none of that saves, and none of it acts over the GM's unsaved changes ([ADR-0040](../adr/adr-0040-crucible-ag-ui-tools.md)) |
 | **Documents** | List with type badge, page count, meta line, status pill (`Indexed` green / `Processing` accent / `Queued` muted / `Failed` red) and a progress bar. A toolbar holds the hint *Drop files anywhere on this page to upload.* and a gold **Upload** button. Upload, or files dropped anywhere on the page, open the *Upload to {campaign}* popup (native dialog: Escape and Cancel close it and return focus, and Escape there leaves the Quillbert panel open): an upload zone, then the staged files with *Upload N files* / *Cancel*. Once sent, each file shows an `Uploading` row until the API accepts it, then the real `Queued` row; an `Uploading` row has **Cancel**, which aborts the request and drops the row;
 a refused file stays as a red `Failed` row with the server's reason and a dismiss button;
 a stored document has a remove (trash) button that turns into **Remove** / **Keep** before
@@ -306,9 +318,15 @@ Built: a card on NPCs or Party opens the character in place of the list, and **A
   its dot, species (and class for a player), and location; blank facts get no pill. A pill
   is capped at 240px: longer text ends in "…" and the tooltip shows all of it. A
   saved record has a **More actions** (⋯) menu at the right holding **Delete**, which turns
-  into **Remove** / **Keep** first. The portrait tile is a file picker with an upload mark in
-  its corner: click it or drop a PNG, JPG or WebP on it. Without a picture it shows the
-  name's initial. A picked image previews at once and uploads on **Save changes**. Once
+  into **Remove** / **Keep** first. The portrait tile takes a dropped PNG, JPG or
+  WebP, and the upload mark in its corner picks a file. Without a picture it shows the
+  name's initial and a click anywhere on it picks a file. With one, a click opens the
+  **portrait viewer**: a native dialog with the picture whole, never enlarged past its own
+  size, over a bar with **Download** (the stored bytes, named after the character, e.g.
+  `madame-vespera-vale.png`) and a close button. Escape and a click outside close it too,
+  and focus returns to the tile. A portrait an image model made says *Generated image* in
+  that bar only; the tile has no badge (ADR-0036 decision 5). Quillbert can open it from
+  the chat (`show_portrait`). A picked image previews at once and uploads on **Save changes**. Once
   filled, the name and role read as a heading: their field shows only on hover and focus.
 - **Tab bar** under it, pinned to the top of the view while scrolling: underlined tabs, the
   active one with a gold rule, on the left; on the right, once something changes (or on a
@@ -334,7 +352,10 @@ right, with section headings and field labels in `--statblock-label`. On a saved
 section with nothing in it is hidden; an *Add to the sheet* line under the block opens it.
 A new record shows every section. Up to twelve `int` fields are tiles (`--surface-app`
 with a border, mono label over a Source Serif 4 value); in a D&D campaign the six ability
-tiles show the modifier large, above the score; more, such as every skill, are a ruled list of name and rating, read down in
+tiles show the modifier large, above the score. A tile's label sizes to its own tile, from
+11px down to 9px, wraps between words and never breaks inside one; an ability tile too narrow
+for its name at 9px shows the key (*CON*), with the full name as tooltip and accessible name
+(#274). More than twelve, such as every skill, are a ruled list of name and rating, read down in
 columns. A field labelled `Skill (Speciality)` right after `Skill` is its speciality: indented
 under it, named without the skill, and never split from it across columns. The list
 shows only the fields the character has; an "+ Add…" picker adds one at its minimum, and
@@ -400,6 +421,28 @@ needs no campaign. A back button returns to where the GM came from.
   a `n / 4,000` counter, and Discard and Save.
 
 Tabs not described here are specified in their issues under epic #188.
+
+### Toasts
+
+Short notices over the page, from `ui/components/Toast`. The first source is document
+processing (#54): when a document of the open campaign finishes while the GM is on any other
+view, a toast says so. Nothing shows for documents already finished when the app loads, or
+while Documents is open.
+
+- **Indexed**: green check, "{name} is ready". **Awaiting OCR**: accent info mark, "{name}
+  needs text recognition". **Failed**: `--rel-enemy` mark and border, "{name} couldn't be
+  processed" over the server's reason
+- **View** opens Documents on that document and dismisses the toast; × and Escape (while
+  focused) dismiss it. Success and OCR leave after 6s, and hover or focus stops the clock; a
+  failure stays
+- Documents with the same outcome that finish within 2s share one toast ("3 documents are
+  ready"); a failure is never merged into a success. At most three show, the rest wait
+- `--surface-elevated`, `1px --border-emphasis`, `--radius-tile`, `--shadow-card`, max 460px.
+  Bottom-centre of the main column on desktop; at the top on a phone, clear of the tab bar
+  and FAB and above the chat sheet
+- The stack is an always-mounted `aria-live="polite"` region; success and OCR are
+  `role="status"`, failure is `role="alert"`. None takes focus. They enter with `rise .25s`,
+  or at once under reduced motion
 
 ## 5. Knowledge Graph
 

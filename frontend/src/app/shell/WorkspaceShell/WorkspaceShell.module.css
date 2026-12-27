@@ -13,6 +13,13 @@
   grid-template-columns: var(--rail-column) minmax(0, 1fr) var(--panel-width);
 }
 
+/* While the edge is dragged the column follows the pointer, with no lag and no text selection. */
+.resizing {
+  transition: none;
+  cursor: col-resize;
+  user-select: none;
+}
+
 .main {
   grid-column: 2;
   grid-row: 2;
@@ -23,6 +30,16 @@
 
 .main > * {
   animation: global(rise) 0.3s ease both;
+}
+
+/* Over the bottom of the main column, so it stays centred there whatever the panel's width. */
+.toasts {
+  grid-column: 2;
+  grid-row: 2;
+  z-index: 12;
+  align-self: end;
+  min-width: 0;
+  padding: 0 20px 24px;
 }
 
 .panelSlot {
@@ -132,6 +149,14 @@
   .main {
     grid-column: 1;
     padding: var(--main-padding-mobile);
+  }
+
+  /* At the top, clear of the tab bar and the FAB, and above the open chat sheet. */
+  .toasts {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 26;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 0;
   }
 
   .backdrop {

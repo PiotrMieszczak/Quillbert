@@ -154,4 +154,16 @@ describe("paragraphs", () => {
 
     expect(blocks).toEqual([{ text: "Her idea: keep the ring. [S1]", idea: false, crucible: false }]);
   });
+
+  it("reads a title line above cited text as a title, not an idea (#226)", () => {
+    const only = (text: string) => paragraphs(text, new Set(["S1"]))[0];
+
+    expect(only("Paal NPC page\n\nSelma runs the port. [S1]")).toEqual({ text: "Paal NPC page", idea: false, crucible: false, title: true });
+    expect(only("## The people who run the port at Paal\n\nSelma. [S1]").text).toBe("The people who run the port at Paal");
+    // A sentence, a list item, "Idea:" and a line above an idea all keep the label.
+    expect(only("Selma is a spy.\n\nShe runs the port. [S1]").idea).toBe(true);
+    expect(only("- Selma, secretly a spy\n\nShe runs the port. [S1]").idea).toBe(true);
+    expect(only("Idea: a spy ring\n\nShe runs the port. [S1]").idea).toBe(true);
+    expect(only("Paal NPC page\n\nSelma is a spy.").idea).toBe(true);
+  });
 });

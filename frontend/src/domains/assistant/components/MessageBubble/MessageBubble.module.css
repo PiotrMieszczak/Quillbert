@@ -49,6 +49,13 @@
   text-wrap: pretty;
 }
 
+/* A line that only names the cited text under it. */
+.titleLine {
+  margin: 0;
+  font: 600 15px/1.4 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
 /* Each streamed word fades in, nothing more. */
 .ink {
   animation: global(qb-fade) 0.25s ease both;

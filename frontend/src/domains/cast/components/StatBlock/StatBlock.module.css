@@ -48,6 +48,8 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   text-align: center;
+  /* Labels size to their own tile (#274). */
+  container-type: inline-size;
 }
 
 /* A D&D ability's modifier: what a roll adds, so it reads first. */
@@ -59,8 +61,25 @@
 
 .tile .key {
   color: var(--statblock-label);
+  /* Shrinks only when its own tile is narrow, never under 9px; long words never break. */
+  font-size: clamp(9px, 11cqi, 11px);
   font-weight: 600;
   letter-spacing: 0.06em;
+}
+
+/* A tile too narrow for CONSTITUTION at 9px shows CON, as D&D Beyond does. */
+.short {
+  display: none;
+}
+
+@container (max-width: 76px) {
+  .full {
+    display: none;
+  }
+
+  .short {
+    display: inline;
+  }
 }
 
 /* Measurement labels: the one place the mono face belongs. */

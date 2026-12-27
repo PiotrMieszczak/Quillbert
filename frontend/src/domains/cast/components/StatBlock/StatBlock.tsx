@@ -212,8 +212,18 @@ export function StatBlock({ sheet, stats, onChange, hideEmpty = false, modifier 
                   const score = values[field.key];
                   const shift = modifier?.(field, typeof score === "number" ? score : undefined);
                   return (
-                    <label key={field.key} className={styles.tile}>
-                      <span className={styles.key}>{field.label}</span>
+                    <label key={field.key} className={styles.tile} title={shift != null ? field.label : undefined}>
+                      {/* The field names itself with the full label, so a screen reader never hears STR. */}
+                      <span className={styles.key} aria-hidden>
+                        {shift != null ? (
+                          <>
+                            <span className={styles.full}>{field.label}</span>
+                            <span className={styles.short}>{field.key.slice(0, 3)}</span>
+                          </>
+                        ) : (
+                          field.label
+                        )}
+                      </span>
                       {shift != null && (
                         <span className={styles.modifier} aria-hidden>
                           {shift}
