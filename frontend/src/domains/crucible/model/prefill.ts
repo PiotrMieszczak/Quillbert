@@ -1,4 +1,4 @@
-import { NO_STATS, UNTRAINED, blankFighter, keyFor, type Attack, type Combatant, type Rules, type Side, type TravellerStats, type Weapon } from "./types";
+import { NO_STATS, UNTRAINED, blankFighter, keyFor, slug, type Attack, type Combatant, type Rules, type Side, type TravellerStats, type Weapon } from "./types";
 
 type StatValue = number | string | unknown[];
 export type SheetStats = Record<string, Record<string, StatValue>>;
@@ -89,7 +89,7 @@ function attacks(stats: SheetStats): Attack[] {
 
 // ——— Traveller ———
 
-const HAND = /\b(blade|sword|knife|dagger|cutlass|axe|spear|club|baton|staff|cudgel|claws?|bite|teeth|horns?)\b|miecz|nóż|sztylet|szabl|topór|pałk|pazur/i;
+const HAND = /(blade|sword|knife|dagger|cutlass|axe|spear|club|baton|staff|cudgel|claws?|bite|teeth|horns?)\b|miecz|nóż|sztylet|szabl|topór|pałk|pazur/i;
 // The first pattern a weapon's name matches gives its skill; a gun is a slug thrower, a hand weapon a blade.
 const GUN_SKILLS: [RegExp, string, string][] = [
   [/grenade|granat/i, "athletics", "dexterity"],
@@ -104,6 +104,19 @@ const HAND_SKILLS: [RegExp, string, string][] = [
   [/./, "melee", "blade"],
 ];
 
+/** The sheet's skills by key, with the rows of its "Other speciality" list keyed the same way:
+ *  Gun Combat, Slug is gun_combat_slug. */
+function sheetSkills(stats: SheetStats): Record<string, StatValue> {
+  const { skills: rows, ...skills } = stats.skills ?? {};
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const { name, speciality, level } = (typeof row === "object" && row !== null ? row : {}) as Record<string, unknown>;
+    if (typeof name !== "string" || typeof level !== "number") continue;
+    const key = slug(typeof speciality === "string" ? `${name} ${speciality}` : name).replaceAll("-", "_");
+    if (typeof skills[key] !== "number") skills[key] = level;
+  }
+  return skills;
+}
+
 /** Level in a skill's speciality. One speciality trained gives the others 0; none is untrained,
  *  which Jack of all Trades makes up for. */
 function skillLevel(skills: Record<string, StatValue>, group: string, speciality: string): number {
@@ -116,18 +129,19 @@ function skillLevel(skills: Record<string, StatValue>, group: string, speciality
 
 /** "3D-3", "2d6 + 2" or "3k6" as Traveller writes it; empty when it is not dice, so setup asks. */
 function travellerDice(damage: unknown): string {
-  const match = typeof damage === "string" ? damage.match(/^\s*(\d*)\s*[dk]([36]?)(?![dk\d])(?:\s*([+-])\s*(\d+))?/i) : null;
+  const match = typeof damage === "string" ? damage.match(/^\s*(\d*)\s*[dk]([36]?)(?![\p{L}\d])(?:\s*([+-])\s*(\d+))?/iu) : null;
   return match ? `${match[1] || 1}D${match[2] === "3" ? 3 : ""}${match[3] ? match[3] + match[4] : ""}` : "";
 }
 
 function weapons(stats: SheetStats): Weapon[] {
+  const skills = sheetSkills(stats);
   const rows = Array.isArray(stats.combat?.weapons) ? stats.combat.weapons : [];
   return rows.slice(0, 6).flatMap((row) => {
     const { name, range, damage } = (typeof row === "object" && row !== null ? row : {}) as Record<string, unknown>;
     if (typeof name !== "string" || !name.trim()) return [];
     const melee = typeof range === "string" && range.trim() ? /melee|close|wręcz|zwarci/i.test(range) : HAND.test(name);
     const [, group, speciality] = (melee ? HAND_SKILLS : GUN_SKILLS).find(([pattern]) => pattern.test(name))!;
-    return [{ name: name.trim().slice(0, 120), melee, skill: skillLevel(stats.skills ?? {}, group, speciality), damage: travellerDice(damage) }];
+    return [{ name: name.trim().slice(0, 120), melee, skill: skillLevel(skills, group, speciality), damage: travellerDice(damage) }];
   });
 }
 
@@ -141,7 +155,7 @@ function travellerStats(stats: SheetStats): TravellerStats {
     endurance: score("END"),
     intellect: score("INT"),
     protection: typeof protection === "number" ? protection : 0,
-    unarmed: skillLevel(stats.skills ?? {}, "melee", "unarmed"),
+    unarmed: skillLevel(sheetSkills(stats), "melee", "unarmed"),
     weapons: weapons(stats),
   };
 }

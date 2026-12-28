@@ -110,7 +110,7 @@ export type FightEvent = {
 };
 export type Fight = { seed: number; outcome: Outcome; rounds: number; order: { key: string; initiative: number }[]; events: FightEvent[] };
 
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "fighter";
+export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "fighter";
 
 /** A key no other fighter in `taken` has, from the name. */
 export function keyFor(name: string, taken: string[]): string {

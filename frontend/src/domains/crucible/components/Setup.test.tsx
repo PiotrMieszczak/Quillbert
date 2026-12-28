@@ -75,4 +75,17 @@ describe("EncounterList", () => {
     expect(screen.queryByText("Open")).toBeNull();
     expect(screen.getByLabelText("Delete Paal")).toBeTruthy();
   });
+
+  it("names the party's posture only where the rules have one", () => {
+    const encounter = { id: "1", name: "Paal", posture: "steady" as const, baseSeed: 1, engineVersion: "0.1", combatants: [] };
+    resetCrucible();
+    enterCampaign("c1", "traveller");
+    const list = <EncounterList encounters={[encounter]} onOpen={() => {}} onDelete={async () => {}} />;
+    render(list);
+    expect(screen.queryByText(/Steady/)).toBeNull();
+    cleanup();
+    resetCrucible();
+    render(list);
+    expect(screen.getByText(/Steady/)).toBeTruthy();
+  });
 });

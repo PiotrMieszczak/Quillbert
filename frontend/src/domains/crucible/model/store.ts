@@ -234,12 +234,14 @@ function travellerFoe(foe: Record<string, unknown>): TravellerStats {
   };
 }
 
-/** What the sheet has, and Quillbert's values where it has none (BND-008 marks the row). */
-const mixed = (sheet: TravellerStats, idea: TravellerStats): TravellerStats => ({
+/** What the sheet has, and Quillbert's values where it has none (BND-008 marks the row).
+ *  `armoured`: the sheet gives a Protection, 0 included. */
+const mixed = (sheet: TravellerStats, idea: TravellerStats, armoured: boolean): TravellerStats => ({
   ...sheet,
   strength: sheet.strength ?? idea.strength,
   dexterity: sheet.dexterity ?? idea.dexterity,
   endurance: sheet.endurance ?? idea.endurance,
+  protection: armoured ? sheet.protection : idea.protection,
   weapons: sheet.weapons.length ? sheet.weapons : idea.weapons,
 });
 
@@ -306,9 +308,10 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
     const match = cast.find((c) => !c.isPlayer && sameName(c.name, foe.name));
     if (match) {
       try {
-        const fighter = fromCharacter(await fetchSheet(campaignId, match.id), "foes", taken(), rules);
+        const sheet = await fetchSheet(campaignId, match.id);
+        const fighter = fromCharacter(sheet, "foes", taken(), rules);
         if (fighter.traveller && foe.traveller) {
-          const traveller = mixed(fighter.traveller, foe.traveller);
+          const traveller = mixed(fighter.traveller, foe.traveller, typeof sheet.stats.combat?.protection === "number");
           const idea = JSON.stringify(traveller) !== JSON.stringify(fighter.traveller);
           combatants.push({ ...fighter, count: foe.count, traveller, source: idea ? "idea" : fighter.source });
           continue;

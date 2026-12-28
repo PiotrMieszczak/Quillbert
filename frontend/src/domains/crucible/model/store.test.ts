@@ -136,6 +136,19 @@ describe("Traveller", () => {
     expect(fullHp(lena)).toBe(25);
   });
 
+  it("reads skills from the sheet's own list too, and asks when damage is words", () => {
+    const { traveller } = from({
+      skills: { skills: [{ name: "Gun Combat", speciality: "Slug", level: 2 }, { name: "Melee", speciality: "Whip", level: 1 }] },
+      combat: { weapons: [weapon("Rifle"), weapon("Broadsword", undefined, "4D"), weapon("Net", "5m", "depends on size"), weapon("Stunner", "5m", "kinetic")] },
+    });
+    expect(traveller!.weapons).toEqual([
+      { name: "Rifle", melee: false, skill: 2, damage: "3D" },
+      { name: "Broadsword", melee: true, skill: 0, damage: "4D" },
+      { name: "Net", melee: false, skill: 2, damage: "" },
+      { name: "Stunner", melee: false, skill: 2, damage: "" },
+    ]);
+  });
+
   it("fights bare-handed without a weapon, but never without characteristics", () => {
     const draft = (c: ReturnType<typeof from>) => ({ name: "x", posture: "steady" as const, baseSeed: 1, combatants: [c, blankFighter("foes", "Raider", [], "traveller")] });
     expect(problems(draft(from({ characteristics: { STR: 7, DEX: 8, END: 8 } })))).toEqual([]);
@@ -148,11 +161,11 @@ describe("Traveller", () => {
   });
 
   it("opens Quillbert's encounter in the system's own stat block", async () => {
-    const args = { name: "Paal", posture: "blaze", party: ["Lena"], foes: [{ name: "Voss", dexterity: 8, endurance: 6, weaponName: "Autopistol", damage: "3D-3" }, { name: "Raider", count: 3, strength: 8, protection: 5, ac: 15, toHit: 4, damage: "1d8" }] };
+    const args = { name: "Paal", posture: "blaze", party: ["Lena"], foes: [{ name: "Voss", dexterity: 8, endurance: 6, protection: 4, weaponName: "Autopistol", damage: "3D-3" }, { name: "Raider", count: 3, strength: 8, protection: 5, ac: 15, toHit: 4, damage: "1d8" }] };
     expect((await openEncounterDraft("c1", args, "traveller")).failed).toBe(false);
     const { combatants } = useCrucible.getState().draft!;
     expect(combatants.map((c) => [c.name, c.source, c.ac, c.attacks.length])).toEqual([["Lena", "sheet", null, 0], ["Voss", "idea", null, 0], ["Raider", "idea", null, 0]]);
-    expect(combatants[1].traveller).toMatchObject({ strength: 9, dexterity: 8, endurance: 6, weapons: [{ name: "Autopistol", skill: 0, damage: "3D-3" }] });
+    expect(combatants[1].traveller).toMatchObject({ strength: 9, dexterity: 8, endurance: 6, protection: 4, weapons: [{ name: "Autopistol", skill: 0, damage: "3D-3" }] });
     // D&D dice are not Traveller's: setup asks for that weapon's damage.
     expect(missingStats(combatants[2])).toEqual(["damage for Weapon"]);
     expect(setPostureFromChat({ posture: "blaze" }).failed).toBe(true);

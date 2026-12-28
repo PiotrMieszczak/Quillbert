@@ -1,10 +1,12 @@
 import { useState } from "react";
+import { useCrucible } from "../model/store";
 import { POSTURE_LABEL, headcount, type Encounter } from "../model/types";
 import styles from "./Crucible.module.css";
 
 /** Saved encounters. Delete asks once, on the row itself. No Open where the campaign's system has
- *  no rules pack. */
+ *  no rules pack, and no posture where its rules have none. */
 export function EncounterList({ encounters, onOpen, onDelete }: { encounters: Encounter[]; onOpen: ((encounter: Encounter) => void) | null; onDelete: (encounter: Encounter) => Promise<void> }) {
+  const rules = useCrucible((state) => state.rules);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +20,7 @@ export function EncounterList({ encounters, onOpen, onDelete }: { encounters: En
             <div className={styles.rowText}>
               <h2 className={styles.listName}>{e.name}</h2>
               <span className={styles.meta}>
-                {headcount(e.combatants, "party")} in the party vs {headcount(e.combatants, "foes")} foes · {POSTURE_LABEL[e.posture]}
+                {headcount(e.combatants, "party")} in the party vs {headcount(e.combatants, "foes")} foes{rules === "traveller" ? "" : ` · ${POSTURE_LABEL[e.posture]}`}
               </span>
             </div>
             {confirming === e.id ? (
