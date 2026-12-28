@@ -32,6 +32,8 @@ type CharacterPageProps = {
   onCreated?: (id: string) => void;
   /** A new NPC Quillbert filled in (ADR-0037): it opens unsaved, with each field's source. */
   assistantDraft?: AssistantDraft;
+  /** Open with the portrait shown full size: the chat asked to see it. */
+  showPortrait?: boolean;
 };
 
 const DETAILS: ["location" | "disposition" | "lastSeen", string][] = [
@@ -53,7 +55,7 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
  *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
  *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
-  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft } = props;
+  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft, showPortrait } = props;
   // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const id = characterId ?? createdId;
@@ -173,6 +175,7 @@ export function CharacterPage(props: CharacterPageProps) {
         accept: PORTRAIT_TYPES,
         onPick: pickPortrait,
         generated: picked ? Boolean(picked.generated) : Boolean(character.data?.portraitGenerated),
+        startOpen: showPortrait,
       }}
       isNew={isNew}
       dirty={draft !== null || tags !== null || picked !== null}

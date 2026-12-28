@@ -152,7 +152,7 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
           <div className={`${styles.actions} ${styles.actionsEnd}`}>
             {blocked.length > 0 && <span className={styles.meta}>{blocked.join(" ")}</span>}
             {unsaved && (
-              <button type="button" className={styles.link} onClick={discard}>
+              <button type="button" className={styles.button} onClick={discard}>
                 Discard changes
               </button>
             )}

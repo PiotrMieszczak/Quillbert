@@ -241,6 +241,7 @@ frontend/
 │   │   └── shell/                 # one folder per piece; index.ts is the import
 │   │       ├── Header/
 │   │       ├── NavRail/
+│   │       ├── PanelResizer/
 │   │       ├── TabBar/
 │   │       ├── WorkspaceShell/
 │   │       ├── navItems.ts

@@ -1,11 +1,13 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { AssistantPanel, type Message, type RunTool } from "../../../domains/assistant";
 import type { Campaign } from "../../../domains/campaign";
+import { ToastStack } from "../../../ui/components";
 import { Header } from "../Header";
 import { NavRail } from "../NavRail";
 import { NAV_ITEMS } from "../navItems";
+import { PanelResizer } from "../PanelResizer";
 import { TabBar } from "../TabBar";
-import { useLayoutMode, useShellStore } from "../store";
+import { useLayoutMode, usePanelWidth, useShellStore } from "../store";
 import styles from "./WorkspaceShell.module.css";
 
 type WorkspaceShellProps = {
@@ -48,6 +50,9 @@ export function WorkspaceShell({
   const panelOpen = useShellStore((state) => state.panelOpen);
   const openPanel = useShellStore((state) => state.openPanel);
   const closePanel = useShellStore((state) => state.closePanel);
+  const setPanelSize = useShellStore((state) => state.setPanelSize);
+  const { width, wide, canWiden } = usePanelWidth();
+  const [resizing, setResizing] = useState(false);
 
   useEffect(() => {
     if (!panelOpen) return;
@@ -59,7 +64,10 @@ export function WorkspaceShell({
   }, [panelOpen, closePanel]);
 
   return (
-    <div className={[styles.shell, panelOpen && styles.panelOpen].filter(Boolean).join(" ")}>
+    <div
+      className={[styles.shell, panelOpen && styles.panelOpen, resizing && styles.resizing].filter(Boolean).join(" ")}
+      style={mob ? undefined : ({ "--panel-width": `${width}px` } as CSSProperties)}
+    >
       <Header
         campaign={campaign}
         viewLabel={NAV_ITEMS.find((item) => item.id === activeView)?.label}
@@ -70,6 +78,7 @@ export function WorkspaceShell({
       />
       <NavRail active={activeView} onNavigate={onNavigate} />
       <main className={styles.main}>{children}</main>
+      <ToastStack className={styles.toasts} />
       {mob && panelOpen && (
         <button
           type="button"
@@ -79,6 +88,7 @@ export function WorkspaceShell({
         />
       )}
       <aside className={styles.panelSlot}>
+        {!mob && panelOpen && <PanelResizer onDragging={setResizing} />}
         {!mob && !panelOpen && (
           <div className={styles.rail}>
             <button type="button" className={styles.railSpark} onClick={openPanel} title="Open Quillbert (⌘K)" aria-label="Open Quillbert">
@@ -99,6 +109,8 @@ export function WorkspaceShell({
             open={panelOpen}
             onOpen={openPanel}
             onClose={closePanel}
+            wide={wide}
+            onToggleWide={mob || !canWiden ? undefined : () => setPanelSize(wide ? "normal" : "wide")}
             // On a phone the sheet covers the library, so step aside to show the source.
             onOpenSource={(documentId) => {
               if (mob) closePanel();

@@ -502,6 +502,16 @@ def test_the_crucible_tools_are_offered_with_server_schemas() -> None:
     assert names == sorted(crucible)
 
 
+def test_the_screen_only_tools_are_offered_and_run_beside_no_draft(
+    start: StartConversation, run_turn: RunAssistantTurn, fake_llm: FakeLLM
+) -> None:
+    names = ["set_panel_width", "show_portrait"]
+    assert offered([*names, "delete_portrait"]) == set(names)
+    width, portrait = schemas(names, None)
+    assert width["function"]["parameters"]["required"] == ["size"]
+    assert portrait["function"]["parameters"]["required"] == ["name"]
+
+
 def test_the_screen_reaches_the_model_as_data(
     start: StartConversation, run_turn: RunAssistantTurn, fake_llm: FakeLLM
 ) -> None:

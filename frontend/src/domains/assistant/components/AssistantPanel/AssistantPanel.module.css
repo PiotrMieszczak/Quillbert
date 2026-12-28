@@ -78,6 +78,10 @@
   color: var(--text-primary);
 }
 
+.iconButton[aria-pressed="true"] {
+  color: var(--accent);
+}
+
 /* Desktop collapses to the rail (chevron); the mobile sheet closes (×). */
 .closeIcon {
   display: none;

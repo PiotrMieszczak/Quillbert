@@ -175,14 +175,14 @@ light a warm `60 45 25` / `.22`), so one token reads right in both themes.
 | `--rail-width-expanded` | `232px` |
 | `--rail-column` | `76px` (grid column reserving rail space) |
 | `--rail-offset-left` | `18px` |
-| `--panel-width` | `400px` |
+| `--panel-width` | `400px` by default; the shell sets it to the GM's chosen width, 360px to window − 76px − 480px. Wide is 45% of the window, at most 720px |
 | `--panel-width-collapsed` | `56px` (the "Ask Quillbert" rail) |
 | `--panel-height-mobile` | `86vh` (AI panel bottom sheet) |
 | `--tabbar-height` | `calc(64px + env(safe-area-inset-bottom))` |
 | `--main-padding` | `28px 32px 48px` (desktop) |
 | `--main-padding-mobile` | `20px 18px calc(90px + env(safe-area-inset-bottom))` |
 
-Workspace grid: `grid-template-columns: 76px minmax(0,1fr) <400px|56px>`, rows `72px`
+Workspace grid: `grid-template-columns: 76px minmax(0,1fr) <--panel-width|56px>`, rows `72px`
 then content. Header spans all columns with `padding: 0 20px 0 100px` — the left padding
 clears the floating rail.
 

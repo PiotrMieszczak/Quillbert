@@ -6,6 +6,11 @@ import type { Campaign } from "../../domains/campaign";
 import { emptyRegion, useRegionInbox } from "../../domains/regions";
 import { Regions } from "./Regions";
 
+// jsdom hides popovers and has no showPopover.
+HTMLElement.prototype.showPopover = function () {
+  this.style.display = "block";
+};
+
 const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock("../../lib/api", () => ({ apiFetch: api.apiFetch, ApiError: class extends Error {} }));
@@ -82,7 +87,7 @@ describe("Regions", () => {
     fireEvent.click(within(page).getByRole("button", { name: "+ Add a place" }));
     const fresh = await screen.findByRole("region", { name: "New place" });
     expect((within(fresh).getByLabelText("Kind") as HTMLSelectElement).value).toBe("settlement");
-    expect((within(fresh).getByLabelText("Inside") as HTMLSelectElement).value).toBe("1");
+    expect((within(fresh).getByLabelText("Inside") as HTMLInputElement).value).toBe("The Ember Reach");
     fireEvent.change(within(fresh).getByLabelText("Name"), { target: { value: "Coldwater Ford" } });
     fireEvent.click(within(fresh).getByRole("button", { name: "Create place" }));
     await waitFor(() => expect(api.apiFetch).toHaveBeenCalledWith("/campaigns/c1/regions", expect.objectContaining({ method: "POST" })));
@@ -95,8 +100,8 @@ describe("Regions", () => {
     const page = await screen.findByRole("region", { name: "The Ember Reach" });
     fireEvent.click(within(within(page).getByRole("region", { name: "Notable here" })).getByRole("button", { name: /^Port Kessel/ }));
     const kessel = await screen.findByRole("region", { name: "Port Kessel" });
-    const inside = within(kessel).getByLabelText("Inside") as HTMLSelectElement;
-    expect([...inside.options].map((option) => option.text)).toEqual(["Nowhere (top level)", "The Ember Reach"]);
+    fireEvent.click(within(kessel).getByLabelText("Inside"));
+    expect(within(within(kessel).getByRole("listbox", { name: "Choices" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Nowhere (top level)", "The Ember Reach"]);
     fireEvent.change(within(kessel).getByLabelText("Summary"), { target: { value: "Busy harbour" } });
     fireEvent.click(within(kessel).getByRole("button", { name: /^The Old Quarter/ }));
     expect(screen.getByRole("status").textContent).toBe("Save or discard this place first.");

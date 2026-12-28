@@ -54,6 +54,9 @@ export const UI_TOOLS = [
   { name: "set_posture", description: "", parameters: {} },
   { name: "run_forecast", description: "", parameters: {} },
   { name: "open_replay", description: "", parameters: {} },
+  // The chat's own width, and a character's portrait full size (ADR-0037).
+  { name: "set_panel_width", description: "", parameters: {} },
+  { name: "show_portrait", description: "", parameters: {} },
 ];
 
 /** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app

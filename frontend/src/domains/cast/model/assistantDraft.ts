@@ -111,7 +111,7 @@ type DraftInbox = {
   /** Created characters whose draft asked for a portrait, by the same chat message. */
   portraitAsked: Record<string, boolean>;
   /** A character the chat asked the NPC page to show. */
-  show: { id: string; isPlayer: boolean; at: number } | null;
+  show: { id: string; isPlayer: boolean; at: number; portrait?: boolean } | null;
   /** A record page with unsaved work is on screen; nothing may replace it. */
   unsaved: boolean;
   setUnsaved: (unsaved: boolean) => void;
@@ -176,10 +176,11 @@ export function recordCreated(origin: string, characterId: string) {
   });
 }
 
-/** Asks the NPC page to show a character. False while unsaved work is open. */
-export function showCharacter(id: string, isPlayer: boolean): boolean {
+/** Asks the NPC page to show a character, with its portrait full size when `portrait` is set.
+ *  False while unsaved work is open. */
+export function showCharacter(id: string, isPlayer: boolean, portrait = false): boolean {
   if (useDraftInbox.getState().unsaved) return false;
-  useDraftInbox.setState({ incoming: null, show: { id, isPlayer, at: Date.now() } });
+  useDraftInbox.setState({ incoming: null, show: { id, isPlayer, at: Date.now(), portrait } });
   return true;
 }
 
@@ -188,7 +189,7 @@ export function clearDraft() {
   useDraftInbox.setState({ chat: {}, incoming: null, show: null, created: {}, portraitAsked: {} });
 }
 
-type OpenRecord = { id: string | null; key: string | number; drafted?: NonNullable<DraftInbox["incoming"]> };
+type OpenRecord = { id: string | null; key: string | number; portrait?: boolean; drafted?: NonNullable<DraftInbox["incoming"]> };
 
 /** Which character a cast list (NPCs or the party) shows in place of itself: a draft or a
  *  character the chat sent, else the one the GM picked. A created draft stays open as the saved
@@ -204,7 +205,7 @@ export function useOpenRecord(campaignId: string, isPlayer: boolean) {
   const open: OpenRecord | null = drafted
     ? { id: null, key: drafted.at, drafted }
     : sent
-      ? { id: sent.id, key: sent.at }
+      ? { id: sent.id, key: sent.at, portrait: sent.portrait }
       : picked && { id: picked.id, key: picked.key ?? picked.id ?? "new" };
   return {
     open,

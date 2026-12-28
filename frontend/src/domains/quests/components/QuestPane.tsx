@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Combobox } from "../../../ui/components";
 import { errorMessage } from "../model/errorMessage";
 import { canReactivate, descendantsOf, MAX_STEPS, QUEST_STATUSES, STATUS_LABEL, STATUS_TONE, type Quest, type QuestDraft, type QuestStatus } from "../model/types";
 import { QuestTile, StepMarks } from "./QuestBits";
@@ -197,36 +198,15 @@ export function QuestPane(props: QuestPaneProps) {
             <label className={styles.label} htmlFor={ids.giver}>
               Given by
             </label>
-            <select id={ids.giver} className={styles.select} value={shown.giverId ?? ""} onChange={(event) => set("giverId", event.target.value || null)}>
-              <option value="">No one</option>
-              {people.map((person) => (
-                <option key={person.id} value={person.id}>
-                  {person.name}
-                </option>
-              ))}
-            </select>
+            <Combobox id={ids.giver} value={shown.giverId ?? ""} emptyLabel="No one" options={people.map(({ id, name }) => ({ value: id, label: name }))} onChange={(id) => set("giverId", id || null)} />
             <label className={styles.label} htmlFor={ids.where}>
               Where
             </label>
-            <select id={ids.where} className={styles.select} value={shown.regionId ?? ""} onChange={(event) => set("regionId", event.target.value || null)}>
-              <option value="">No place</option>
-              {places.map((place) => (
-                <option key={place.id} value={place.id}>
-                  {place.name}
-                </option>
-              ))}
-            </select>
+            <Combobox id={ids.where} value={shown.regionId ?? ""} emptyLabel="No place" options={places.map(({ id, name }) => ({ value: id, label: name }))} onChange={(id) => set("regionId", id || null)} />
             <label className={styles.label} htmlFor={ids.parent}>
               Subquest of
             </label>
-            <select id={ids.parent} className={styles.select} value={shown.parentId ?? ""} onChange={(event) => set("parentId", event.target.value || null)}>
-              <option value="">None (a main quest)</option>
-              {parentChoices.map((other) => (
-                <option key={other.id} value={other.id}>
-                  {other.title}
-                </option>
-              ))}
-            </select>
+            <Combobox id={ids.parent} value={shown.parentId ?? ""} emptyLabel="None (a main quest)" options={parentChoices.map(({ id, title }) => ({ value: id, label: title }))} onChange={(id) => set("parentId", id || null)} />
             <label className={styles.label} htmlFor={ids.reward}>
               Reward
             </label>

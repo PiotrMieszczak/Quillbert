@@ -1,8 +1,9 @@
 import type { Citation, RunTool } from "../domains/assistant";
-import { parseAssistantDraft, putInChat } from "../domains/cast";
+import { parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { parseQuestDraft, putQuestInChat } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat } from "../domains/regions";
+import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
 
 /** How a source reads beside a drafted field: "Paal.pdf, p. 4, “Port Authority”". */
@@ -28,7 +29,12 @@ const WHAT: Record<string, string> = {
   set_posture: "posture",
   run_forecast: "forecast",
   open_replay: "replay",
+  set_panel_width: "chat width",
+  show_portrait: "portrait",
 };
+
+/** Tools that open no draft, so a bad call reads as a request. */
+const REQUESTS = new Set(["set_posture", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -38,11 +44,12 @@ const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules
 };
 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
- *  place draft, a session to open, draft, change or summarise, or a change to the Crucible page (ADR-0040).
+ *  place draft, a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
+ *  the chat's width, or a portrait.
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
- *  shows that page, in the stat block of the campaign's `rules`, a session tool the Sessions page,
- *  and nothing is saved until the GM clicks. */
-export function assistantTools(campaignId: string | null, showPage: (view: "crucible" | "sessions") => void = () => {}, rules?: Rules): RunTool {
+ *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
+ *  the Sessions page, and nothing is saved until the GM clicks. */
+export function assistantTools(campaignId: string | null, showView: (view: string) => void = () => {}, rules?: Rules): RunTool {
   return (call, citations) => {
     const what = WHAT[call.name];
     if (!what) return { text: `Quillbert asked for an action this app doesn’t have (${call.name}).`, failed: true };
@@ -51,12 +58,17 @@ export function assistantTools(campaignId: string | null, showPage: (view: "cruc
       // A tool with no parameters may arrive with no arguments at all.
       args = JSON.parse(call.args.trim() || "{}");
     } catch {
-      return { text: `Quillbert’s ${what} ${call.name in CRUCIBLE ? "request" : "draft"} was malformed, so nothing opened. Ask again.`, failed: true };
+      return { text: `Quillbert’s ${what} ${REQUESTS.has(call.name) ? "request" : "draft"} was malformed, so nothing opened. Ask again.`, failed: true };
+    }
+    if (call.name === "set_panel_width") return setPanelSizeFromChat(args);
+    if (call.name === "show_portrait") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return showPortraitFromChat(campaignId, args, (isPlayer) => showView(isPlayer ? "players" : "npcs"));
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       return CRUCIBLE[call.name](campaignId, args, rules).then((result) => {
-        if (!result.failed) showPage("crucible");
+        if (!result.failed) showView("crucible");
         return result;
       });
     }
@@ -73,7 +85,7 @@ export function assistantTools(campaignId: string | null, showPage: (view: "cruc
             ? summariseFromChat(campaignId, args)
             : editSessionFromChat(campaignId, args, sourceName(citations), call.messageId, call.id);
       return done.then((result) => {
-        if (!result.failed) showPage("sessions");
+        if (!result.failed) showView("sessions");
         return result;
       });
     }

@@ -541,8 +541,9 @@ it reads **only the content of the last user message** and ignores client-sent h
 and `state`. Of `tools` it reads only the names: a name on the server's UI tool list
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
 `open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`, `open_session`,
-`open_session_draft`, `edit_session_draft`, `summarise_session`) is offered to the
-model with the server's own description and schema; any other is dropped
+`open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
+`show_portrait`) is offered to the model with the server's own description and schema;
+any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads two entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
 night" gets the right date; any other shape is dropped. The other is

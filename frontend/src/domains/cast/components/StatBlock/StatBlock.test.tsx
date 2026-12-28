@@ -6,6 +6,11 @@ import { dndModifier } from "./modifier";
 import { ratingGroups } from "./ratingGroups";
 import { StatBlock } from "./StatBlock";
 
+// jsdom hides popovers and has no showPopover.
+HTMLElement.prototype.showPopover = function () {
+  this.style.display = "block";
+};
+
 afterEach(cleanup);
 
 const SHEET: Sheet = {
@@ -111,7 +116,8 @@ describe("StatBlock rated lists", () => {
 
     expect(screen.getByLabelText("Skill 3")).toBeTruthy();
     expect(screen.queryByLabelText("Skill 4")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Add"), { target: { value: "s4" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Add" }), { target: { value: "skill 4" } });
+    fireEvent.click(screen.getByRole("option", { name: "Skill 4" }));
     expect(onChange).toHaveBeenCalledWith({ skills: { s3: 2, s4: 0 } });
     fireEvent.click(screen.getByRole("button", { name: "Show all 14" }));
     expect(screen.getByLabelText("Skill 4")).toBeTruthy();
@@ -125,6 +131,16 @@ describe("StatBlock hideEmpty", () => {
     expect(screen.queryByLabelText("Strength")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Characteristics" }));
     expect(screen.getByLabelText("Strength")).toBeTruthy();
+  });
+});
+
+describe("StatBlock ability tiles", () => {
+  it("carry the short key for narrow tiles while the field keeps its full name", () => {
+    const { container } = render(<StatBlock sheet={SHEET} stats={{ characteristics: { STR: 9 } }} onChange={() => {}} modifier={dndModifier} />);
+
+    expect(screen.getByLabelText("Strength")).toBeTruthy();
+    expect(screen.getByTitle("Strength").textContent).toContain("STR");
+    expect(container.querySelector("[aria-hidden]")).toBeTruthy();
   });
 });
 

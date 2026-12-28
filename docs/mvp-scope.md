@@ -144,7 +144,7 @@ separate `Faction` entity. All support create, read, update, delete, plus portra
 - Faction list and detail, with members and inter-faction relationships
 - Character detail: stats, connections, quote, GM notes, disposition
 - Generate a portrait from a description and a style; the draft is kept only when the GM
-  uses it and saves, and shows an AI mark (ADR-0036). Faction emblems follow (#216)
+  uses it and saves, and shows "Generated image" in the portrait viewer (ADR-0036). Faction emblems follow (#216)
 
 ### Regions and Adventures — Full
 

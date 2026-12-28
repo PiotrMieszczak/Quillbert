@@ -1,6 +1,7 @@
-import { useEffect, useId, useState, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { RELATIONSHIP_TONE, RELATIONSHIPS, type Relationship } from "../../model/types";
 import { useDraftInbox } from "../../model/assistantDraft";
+import { PortraitViewer } from "../PortraitViewer";
 import styles from "./RecordPage.module.css";
 
 type FieldProps = {
@@ -127,8 +128,9 @@ type RecordPageProps = {
   relationship: Relationship;
   onRelationship: (value: Relationship) => void;
   /** A record that can carry a picture: what to show, the types to offer, and what to do with a
-   *  picked file. Without it the tile shows the name's initial. */
-  portrait?: { src: string | null; accept: string[]; onPick: (file: File) => void; generated?: boolean };
+   *  picked file. Without it the tile shows the name's initial. `startOpen` shows it full size at
+   *  once, as when the chat asked for it. */
+  portrait?: { src: string | null; accept: string[]; onPick: (file: File) => void; generated?: boolean; startOpen?: boolean };
   /** Not saved yet: there is nothing to delete, and the actions offer Create. */
   isNew: boolean;
   /** Something was typed since the last save. */
@@ -188,7 +190,7 @@ export function RecordPage(props: RecordPageProps) {
     <form className={styles.page} onSubmit={submit} style={{ "--tone": RELATIONSHIP_TONE[relationship] } as CSSProperties}>
       <BackLink label={listLabel} onClick={back} />
       <header className={styles.hero}>
-        <Portrait initial={name.trim().charAt(0) || "?"} picture={props.portrait} />
+        <Portrait name={name} picture={props.portrait} />
         <div className={styles.identity}>
           <input
             className={styles.name}
@@ -351,11 +353,15 @@ function MoreMenu({ onDelete }: { onDelete: () => void }) {
   );
 }
 
-type PortraitProps = { initial: string; picture: RecordPageProps["portrait"] };
+type PortraitProps = { name: string; picture: RecordPageProps["portrait"] };
 
-/** The picture tile. With a `picture` it is a file picker: click or drop an image on it. */
-function Portrait({ initial, picture }: PortraitProps) {
+/** The picture tile. With a `picture` it takes a dropped image; a click opens the portrait full
+ *  size, or picks a file when there is none yet. The corner button always picks a file. */
+function Portrait({ name, picture }: PortraitProps) {
   const inputId = useId();
+  const [viewing, setViewing] = useState(Boolean(picture?.startOpen));
+  const tile = useRef<HTMLButtonElement>(null);
+  const initial = name.trim().charAt(0) || "?";
   if (!picture)
     return (
       <div className={styles.portrait} aria-hidden>
@@ -367,38 +373,73 @@ function Portrait({ initial, picture }: PortraitProps) {
     event.target.value = ""; // picking the same file again still fires change
     if (file) picture.onPick(file);
   };
+  const input = (
+    <input
+      id={inputId}
+      className={styles.fileInput}
+      type="file"
+      accept={picture.accept.join(",")}
+      aria-label={picture.src ? "Change portrait" : "Add a portrait"}
+      onChange={pick}
+    />
+  );
+  const uploadMark = (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      <path d="M12 16V5m0 0L8 9m4-4l4 4M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
   return (
-    <label
-      htmlFor={inputId}
-      className={styles.portraitPicker}
-      title={picture.src ? "Change portrait" : "Add a portrait"}
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => {
-        event.preventDefault();
-        const file = event.dataTransfer.files[0];
-        if (file) picture.onPick(file);
-      }}
-    >
-      {picture.src ? <img src={picture.src} alt="" /> : <span aria-hidden>{initial}</span>}
-      {picture.src && picture.generated && (
-        <span className={styles.aiMark} title="Made by an image model">
-          AI
-        </span>
+    <>
+      <div
+        className={styles.portrait}
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          const file = event.dataTransfer.files[0];
+          if (file) picture.onPick(file);
+        }}
+      >
+        {picture.src ? (
+          <>
+            <button
+              ref={tile}
+              type="button"
+              className={styles.portraitView}
+              aria-label={`View portrait of ${name.trim() || "this character"}`}
+              title="View full size"
+              onClick={() => setViewing(true)}
+            >
+              <img src={picture.src} alt="" />
+            </button>
+            <label htmlFor={inputId} className={styles.portraitHint} title="Change portrait">
+              {uploadMark}
+              {input}
+            </label>
+          </>
+        ) : (
+          <label htmlFor={inputId} className={styles.portraitPicker} title="Add a portrait">
+            <span aria-hidden>{initial}</span>
+            <span className={styles.portraitHint} aria-hidden>
+              {uploadMark}
+            </span>
+            {input}
+          </label>
+        )}
+      </div>
+      {/* Beside the tile, not in it: the tile's lettering would reach the caption. */}
+      {viewing && picture.src && (
+        <PortraitViewer
+          src={picture.src}
+          name={name}
+          generated={Boolean(picture.generated)}
+          onClose={() => {
+            setViewing(false);
+            // Also when the chat opened it, so nothing on the page had focus before.
+            tile.current?.focus();
+          }}
+        />
       )}
-      <span className={styles.portraitHint} aria-hidden>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M12 16V5m0 0L8 9m4-4l4 4M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </span>
-      <input
-        id={inputId}
-        className={styles.fileInput}
-        type="file"
-        accept={picture.accept.join(",")}
-        aria-label={picture.src ? "Change portrait" : "Add a portrait"}
-        onChange={pick}
-      />
-    </label>
+    </>
   );
 }
 

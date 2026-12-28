@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Combobox } from "../../../../ui/components";
 import type { Sheet, SheetField, StatRow, Stats, StatValue } from "../../model/types";
 import { ratingGroups } from "./ratingGroups";
 import styles from "./StatBlock.module.css";
@@ -152,22 +153,17 @@ function Ratings(props: { fields: SheetField[]; values: Stats[string]; onSet: (k
       )}
       <div className={styles.ratingTools}>
         {!all && missing.length > 0 && (
-          <select
+          <Combobox
             className={styles.addPick}
             aria-label="Add"
             value=""
-            onChange={(event) => {
-              const field = fields.find((candidate) => candidate.key === event.target.value);
+            placeholder="+ Add…"
+            options={missing.map(({ key, label }) => ({ value: key, label }))}
+            onChange={(key) => {
+              const field = fields.find((candidate) => candidate.key === key);
               if (field) onSet(field.key, field.min ?? 0);
             }}
-          >
-            <option value="">+ Add…</option>
-            {missing.map((field) => (
-              <option key={field.key} value={field.key}>
-                {field.label}
-              </option>
-            ))}
-          </select>
+          />
         )}
         <button type="button" className={styles.addRow} onClick={() => setAll(!all)}>
           {all ? "Show only theirs" : `Show all ${fields.length}`}
@@ -214,8 +210,18 @@ export function StatBlock({ sheet, stats, onChange, hideEmpty = false, modifier 
                   const score = values[field.key];
                   const shift = modifier?.(field, typeof score === "number" ? score : undefined);
                   return (
-                    <label key={field.key} className={styles.tile}>
-                      <span className={styles.key}>{field.label}</span>
+                    <label key={field.key} className={styles.tile} title={shift != null ? field.label : undefined}>
+                      {/* The field names itself with the full label, so a screen reader never hears STR. */}
+                      <span className={styles.key} aria-hidden>
+                        {shift != null ? (
+                          <>
+                            <span className={styles.full}>{field.label}</span>
+                            <span className={styles.short}>{field.key.slice(0, 3)}</span>
+                          </>
+                        ) : (
+                          field.label
+                        )}
+                      </span>
                       {shift != null && (
                         <span className={styles.modifier} aria-hidden>
                           {shift}

@@ -1,0 +1,97 @@
+/* Only the toasts take clicks; the page behind the empty part of the stack stays usable. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: min(460px, 100%);
+  padding: 10px 8px 10px 14px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+  pointer-events: auto;
+  animation: global(rise) 0.25s ease both;
+}
+
+.icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.success .icon {
+  color: var(--success);
+}
+
+.error {
+  border-color: color-mix(in srgb, var(--rel-enemy) 55%, transparent);
+}
+
+.error .icon {
+  color: var(--rel-enemy);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.title,
+.detail {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.title {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.detail {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.action {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  background: none;
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-md);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.action:hover {
+  border-color: var(--accent);
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+}
+
+.close:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}

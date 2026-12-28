@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { Combobox } from "../../../ui/components";
 import { errorMessage } from "../model/errorMessage";
 import { childrenOf, descendantsOf, KIND_LABEL, notableUnder, REGION_KINDS, toDraft, type Region, type RegionDraft, type RegionKind } from "../model/types";
 import { RegionTile, Star } from "./RegionBits";
@@ -100,14 +101,7 @@ export function RegionPage(props: RegionPageProps) {
               <label className={styles.inline} htmlFor={ids.parent}>
                 Inside
               </label>
-              <select id={ids.parent} className={styles.select} value={shown.parentId ?? ""} onChange={(event) => set("parentId", event.target.value || null)}>
-                <option value="">Nowhere (top level)</option>
-                {parentChoices.map((other) => (
-                  <option key={other.id} value={other.id}>
-                    {other.name}
-                  </option>
-                ))}
-              </select>
+              <Combobox id={ids.parent} className={styles.within} value={shown.parentId ?? ""} emptyLabel="Nowhere (top level)" options={parentChoices.map(({ id, name }) => ({ value: id, label: name }))} onChange={(id) => set("parentId", id || null)} />
             </span>
           </div>
         </div>

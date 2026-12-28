@@ -64,6 +64,13 @@ export function useCharacters(campaignId: string, { isPlayer, relationship = nul
   });
 }
 
+/** The campaign's characters with exactly this name, ignoring case; NPCs and players alike. */
+export async function charactersByName(campaignId: string, name: string): Promise<Character[]> {
+  const query = new URLSearchParams({ q: name, limit: "200" });
+  const { data } = await apiFetch<CharacterPageDto>(`/campaigns/${encodeURIComponent(campaignId)}/characters?${query}`);
+  return data.items.map(toCharacter).filter((character) => character.name.toLowerCase() === name.toLowerCase());
+}
+
 /** The detail adds what a card does not show (docs/api-contract.md → Characters). */
 export type CharacterDetailDto = CharacterDto & {
   portraitGenerated: boolean;

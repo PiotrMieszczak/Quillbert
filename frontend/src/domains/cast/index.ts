@@ -13,4 +13,5 @@ export {
   useDraftInbox,
   useOpenRecord,
 } from "./model/assistantDraft";
+export { showPortraitFromChat } from "./model/portraitFromChat";
 export type { AssistantDraft } from "./model/assistantDraft";
