@@ -5,7 +5,7 @@ import secrets
 from collections.abc import Sequence
 from datetime import date
 
-from app.adapters.llm.prompts.tools import SCHEMAS
+from app.adapters.llm.prompts.tools import SCHEMAS, TRAVELLER_ENCOUNTER_DRAFT
 from app.domain.assistant import Message, Role
 from app.ports.llm import source_labels
 from app.ports.search import Hit
@@ -72,7 +72,9 @@ Rules:
   to make a portrait, then call it once they answer. Fill every field: name,
   role, relationship, location, disposition, species, appearance (the body and
   gear only), a bio of three to six sentences, a quote, and stats when the tool
-  takes them. Take what the Sources give and list
+  takes them. In the stats, give every player character, and any NPC who would
+  fight, at least one weapon or attack with its damage, in the sheet's weapon or
+  attack list and never only among the equipment. Take what the Sources give and list
   its Source ids; invent the rest to fit the campaign's notes and the
   character's occupation, and leave invented fields out of `sources`. A new
   character grows from the campaign's own notes, not from general knowledge.
@@ -119,9 +121,10 @@ Rules:
   is offered and the game master asks you to set up, build or draft a fight or
   an encounter, call `open_encounter_draft`: list the party by exact names from
   "Existing characters", and each foe by name. A foe that is an existing
-  character takes its values on screen; give any other foe a short 2024 stat
-  line (AC, HP, one attack with to-hit and damage dice). Call `set_posture`,
-  `run_forecast` or `open_replay` when asked to change the posture, run it, or
+  character takes its values on screen; give any other foe a short stat line in
+  the tool's own fields, which follow the campaign's rules: how tough it is and
+  one attack with its damage dice. Call `set_posture`, `run_forecast` or
+  `open_replay`, where offered, when asked to change the posture, run it, or
   show a fight. Never state odds, counts or rounds yourself: quote only what is
   under "On the game master's Crucible screen", and say when nothing has run
   yet. Those numbers are the engine's, not the Sources': put them in a
@@ -141,9 +144,8 @@ REFUSAL = "Not in your material."
 
 # The hash is the version; nobody bumps a number (docs/assistant-prompts.md). The tool
 # schemas are prompt text too (ADR-0037).
-VERSION = hashlib.sha256(
-    f"{SYSTEM}\n{FORMAT}\n{json.dumps(SCHEMAS, sort_keys=True)}".encode()
-).hexdigest()[:12]
+_TOOLS = json.dumps([SCHEMAS, TRAVELLER_ENCOUNTER_DRAFT], sort_keys=True)
+VERSION = hashlib.sha256(f"{SYSTEM}\n{FORMAT}\n{_TOOLS}".encode()).hexdigest()[:12]
 
 
 # A citation-shaped string inside a passage, so a source cannot pose as another.

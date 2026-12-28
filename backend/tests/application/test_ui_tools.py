@@ -18,6 +18,7 @@ from app.application.dto import TurnCited, TurnFinished, TurnToolCall
 from app.composition import UseCases
 from app.domain.assistant import Mode
 from app.domain.cast import Relationship
+from app.domain.combat import Rules
 from app.domain.sheets import Sheet
 from app.ports.llm import ToolCall
 from tests.conftest import index_document
@@ -517,6 +518,59 @@ def test_the_screen_reaches_the_model_as_data(
     prompt = fake_llm.calls[0].messages[-1]["content"]
     assert "On the game master's Crucible screen (data):\n- Encounter: Goblin" in prompt
     assert "clean win 588" in prompt
+
+
+CRUCIBLE = ["open_encounter_draft", "set_posture", "run_forecast"]
+
+
+@pytest.mark.parametrize(
+    ("system_id", "rules", "given"),
+    [
+        ("dnd-2024", "dnd5e", CRUCIBLE),
+        ("dnd-2014", "dnd5e", CRUCIBLE),
+        # A Traveller party has nothing to spend or save, so there is no posture.
+        ("traveller-2e", "traveller", ["open_encounter_draft", "run_forecast"]),
+        ("homebrew", None, []),
+    ],
+)
+def test_crucible_tools_follow_the_campaigns_rules(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    fake_llm: FakeLLM,
+    system_id: str,
+    rules: str | None,
+    given: list[str],
+) -> None:
+    conversation_id = start.execute(campaign_id="ashfall", mode=Mode.RESEARCH).id
+    list(
+        run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Set up a fight",
+            system_id=system_id,
+            tools=[*CRUCIBLE, "open_character_draft"],
+        )
+    )
+    call = fake_llm.calls[0]
+    assert set(call.tools) == {*given, "open_character_draft"}
+    assert call.fight_rules == rules
+    said = "Crucible has no rules for this campaign's game system"
+    assert (said in call.messages[-1]["content"]) is (rules is None)
+
+
+def test_a_traveller_foe_is_drafted_in_its_own_stat_block() -> None:
+    def properties(rules: Rules) -> dict:
+        (schema,) = schemas(["open_encounter_draft"], None, rules)
+        return schema["function"]["parameters"]["properties"]
+
+    def foe(rules: Rules) -> set[str]:
+        return set(properties(rules)["foes"]["items"]["properties"])
+
+    assert {"strength", "dexterity", "endurance", "protection"} <= foe(Rules.TRAVELLER)
+    assert not {"ac", "hp", "toHit"} & foe(Rules.TRAVELLER)
+    assert "posture" not in properties(Rules.TRAVELLER)
+    assert {"ac", "hp", "toHit"} <= foe(Rules.DND5E)
+    assert "posture" in properties(Rules.DND5E)
 
 
 SESSION = "open_session_draft"

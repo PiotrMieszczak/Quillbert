@@ -8,6 +8,7 @@ import httpx
 from app.adapters.llm.prompts import look, profile, quillbert, route, summary
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
+from app.domain.combat import Rules
 from app.domain.sheets import Sheet
 from app.ports.llm import LLMError, Pick, Profile, SourceCard, ToolCall, Usage
 from app.ports.search import Hit
@@ -147,6 +148,7 @@ class OpenRouterChat:
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
+        fight_rules: Rules | None = None,
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
@@ -165,7 +167,7 @@ class OpenRouterChat:
             "usage": {"include": True},
             "provider": self._provider,
         }
-        offered = schemas(sorted(tools), sheet)
+        offered = schemas(sorted(tools), sheet, fight_rules)
         if offered:
             # Server-written schemas only (ADR-0037); require_parameters makes an
             # endpoint without tool support an error, not a silent strip.

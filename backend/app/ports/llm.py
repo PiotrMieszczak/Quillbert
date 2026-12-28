@@ -4,6 +4,7 @@ from datetime import date
 from typing import Protocol
 
 from app.domain.assistant import Message, Mode
+from app.domain.combat import Rules
 from app.domain.sheets import Sheet
 from app.ports.search import Hit
 
@@ -99,6 +100,7 @@ class LLMProvider(Protocol):
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
+        fight_rules: Rules | None = None,
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
@@ -111,7 +113,9 @@ class LLMProvider(Protocol):
         may be empty. `style_guide` is the campaign owner's (ADR-0026), placed after
         the prompt. `tools` names the UI tools the model may call; the adapter writes
         their schemas and ignores a name it has none for. `sheet` is the campaign
-        system's character sheet, which a draft's stats follow. `cast` lists the
+        system's character sheet, which a draft's stats follow; `fight_rules` is the
+        stat block Crucible fights with there, which a drafted foe follows (ADR-0041).
+        `cast` lists the
         campaign's characters, so a new draft does not repeat one; `quests` lists
         its quest titles, which a quest draft may name as its parent; `places`
         lists its regions, which a region draft may name as the place it sits in.

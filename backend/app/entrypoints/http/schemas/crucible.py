@@ -15,6 +15,26 @@ class AttackIn(BaseModel):
     damage: str = Field(max_length=40)
 
 
+class WeaponIn(BaseModel):
+    name: str = Field(max_length=120)
+    skill: int = Field(-3, ge=-3, le=10)
+    melee: bool = False
+    # Empty when the sheet has none: it can be shown, not saved or run.
+    damage: str = Field("", max_length=40)
+
+
+class TravellerIn(BaseModel):
+    """What a Traveller fighter has in place of AC, HP, attacks and spells."""
+
+    strength: int | None = Field(None, ge=0, le=50)
+    dexterity: int | None = Field(None, ge=0, le=50)
+    endurance: int | None = Field(None, ge=0, le=50)
+    intellect: int | None = Field(None, ge=0, le=50)
+    protection: int = Field(0, ge=0, le=50)
+    unarmed: int = Field(-3, ge=-3, le=10)
+    weapons: list[WeaponIn] = Field(default_factory=list, max_length=6)
+
+
 class CombatantIn(BaseModel):
     """One side's creature, as docs/api-contract.md Crucible lists it. `count` makes
     identical foes (Goblin ×4)."""
@@ -25,8 +45,9 @@ class CombatantIn(BaseModel):
     name: str = Field(max_length=120)
     side: Literal["party", "foes"]
     count: int = Field(1, ge=1, le=20)
-    ac: int = Field(ge=0, le=40)
-    hp: int = Field(ge=1, le=2000)
+    # Required by the D&D packs, which refuse a fighter without them.
+    ac: int | None = Field(None, ge=0, le=40)
+    hp: int | None = Field(None, ge=1, le=2000)
     attacks: list[AttackIn] = Field(default_factory=list, max_length=6)
     multiattack: int = Field(1, ge=1, le=6)
     initiative: int = Field(0, ge=-5, le=20)
@@ -39,6 +60,8 @@ class CombatantIn(BaseModel):
     slots: dict[str, int] = Field(default_factory=dict)
     is_pc: bool = Field(False, alias="isPc")
     features: list[str] = Field(default_factory=list, max_length=30)
+    # Set in a Traveller campaign, null in any other.
+    traveller: TravellerIn | None = None
     # Where the values came from: a character's sheet, a cast NPC, the GM, or an idea
     # Quillbert drafted (BND-008). Shown, never trusted for anything else.
     source: Literal["sheet", "npc", "idea", "manual"] = "manual"

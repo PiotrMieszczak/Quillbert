@@ -68,8 +68,9 @@ function Screen() {
   const queryClient = useQueryClient();
   // Stable per campaign, so a reply in flight keeps the same runner.
   const campaignId = campaign?.id ?? null;
+  const fightRules = campaign?.crucible ?? undefined;
   // A Crucible or session tool shows its page, so the GM sees what Quillbert changed (ADR-0040).
-  const runTool = useMemo(() => assistantTools(campaignId, setView), [campaignId]);
+  const runTool = useMemo(() => assistantTools(campaignId, setView, fightRules), [campaignId, fightRules]);
 
   useEffect(() => {
     const onHash = () => {

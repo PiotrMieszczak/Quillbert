@@ -99,7 +99,9 @@ Rules:
   to make a portrait, then call it once they answer. Fill every field: name,
   role, relationship, location, disposition, species, appearance (the body and
   gear only), a bio of three to six sentences, a quote, and stats when the tool
-  takes them. Take what the Sources give and list
+  takes them. In the stats, give every player character, and any NPC who would
+  fight, at least one weapon or attack with its damage, in the sheet's weapon or
+  attack list and never only among the equipment. Take what the Sources give and list
   its Source ids; invent the rest to fit the campaign's notes and the
   character's occupation, and leave invented fields out of `sources`. A new
   character grows from the campaign's own notes, not from general knowledge.
@@ -131,6 +133,7 @@ What each rule is for:
 | Call the draft tool, not prose | A character printed in chat that the GM must copy into the form by hand (ADR-0037) |
 | Don't repeat "Existing characters" | A new NPC that copies one already in the cast; the turn lists the campaign's names and roles (not notes) when the draft tool is offered |
 | Ask first for a new character; fill every field | Half-empty drafts and placeholder names; invented fields stay out of `sources`, so they show as ideas (ADR-0026) |
+| Weapons in the weapon list, with damage | A rifle listed as equipment: the sheet then shows no damage and Crucible finds no attack (#283) |
 | Call the quest draft tool; name a parent or giver only from the lists | A quest written out in prose, or a subquest whose parent the browser cannot match; an unmatched name is reported on the card, never guessed |
 | Call the place draft tool; name the place it sits in only from "Existing places"; notable only for places the party returns to | A tavern written out in prose, a place filed under a parent the browser cannot match, every draft starred as notable |
 
@@ -194,7 +197,9 @@ not a string from the page.
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
-property follows the campaign system's sheet (data, not prompt text; not in the version). Eleven tools are built,
+property follows the campaign system's sheet (data, not prompt text; not in the version),
+and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
+Protection and a weapon, with no posture (ADR-0041; both versions are in the hash). Eleven tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), and
 Crucible's `open_encounter_draft`, `set_posture`, `run_forecast` and `open_replay`
@@ -208,7 +213,9 @@ GM notes or secrets: a draft must not repeat them, a quest draft names its paren
 from them by exact name, and a place draft names the place it sits in the same way. The
 browser matches the name to a record; no match, or two places of that name, leaves the
 draft at the top and says so on the card. The Crucible tools draw nothing as a card: each
-changes the Crucible page, which refuses while the GM has unsaved edits there. While that
+changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
+campaign's system has no rules pack, the server withholds these four and tells the model so
+in place of the view (#283); `set_posture` alone is withheld where the pack has no posture. While that
 page is open, the panel sends its view as AG-UI `context`; the server cuts it to a fixed
 schema and adds it to the last user message as data, "On the game master's Crucible
 screen", so a reply can quote the engine's numbers and never invents its own (ADR-0040).
