@@ -34,6 +34,7 @@ from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
 from app.adapters.persistence.memory.quests import InMemoryQuestRepo
 from app.adapters.persistence.memory.regions import InMemoryRegionRepo
+from app.adapters.persistence.memory.sessions import InMemorySessionRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.embedding_space import check_embedding_space
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
@@ -50,6 +51,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlProfileRepo,
     SqlQuestRepo,
     SqlRegionRepo,
+    SqlSessionRepo,
     SqlSheetRepo,
 )
 from app.adapters.secrets import FernetBox
@@ -107,6 +109,7 @@ from app.application.crucible import (
 )
 from app.application.documents import (
     DeleteDocument,
+    GeneratedSource,
     GetDocument,
     IngestDocument,
     ListDocuments,
@@ -134,6 +137,13 @@ from app.application.regions import (
     ListRegions,
     UpdateRegion,
 )
+from app.application.sessions import (
+    CreateSession,
+    DeleteSession,
+    DraftSessionSummary,
+    ListSessions,
+    UpdateSession,
+)
 from app.application.sheets import GetSheet, SaveSheet
 from app.config import Settings
 from app.entrypoints.http.app import create_http_app
@@ -158,6 +168,7 @@ from app.ports.repositories import (
     ProfileRepo,
     QuestRepo,
     RegionRepo,
+    SessionRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch
@@ -172,6 +183,8 @@ MAX_MAP_IMAGE_BYTES = 25 * 1024 * 1024
 
 # "Test connection" makes the server dial a GM-chosen host: a few tries a minute.
 CONNECTION_TESTS_PER_MINUTE = 5
+# A summary sends a whole log to the model (ADR-0042): enough to redraft a few times.
+SUMMARIES_PER_MINUTE = 6
 
 
 @dataclass(frozen=True)
@@ -215,6 +228,12 @@ class UseCases:
     get_region: GetRegion
     update_region: UpdateRegion
     delete_region: DeleteRegion
+    create_session: CreateSession
+    list_sessions: ListSessions
+    update_session: UpdateSession
+    delete_session: DeleteSession
+    draft_session_summary: DraftSessionSummary
+    summary_limit: RateLimit
     atlas: Atlas
     get_sheet: GetSheet
     save_sheet: SaveSheet
@@ -340,6 +359,7 @@ def build_use_cases(
     quests: QuestRepo | None = None,
     encounters: EncounterRepo | None = None,
     regions: RegionRepo | None = None,
+    game_sessions: SessionRepo | None = None,
     connections: ConnectionRepo | None = None,
     mcp: McpClient | None = None,
     secrets: SecretBox | None = None,
@@ -380,6 +400,9 @@ def build_use_cases(
     region_repo: RegionRepo = regions or (
         InMemoryRegionRepo() if sessions is None else SqlRegionRepo(sessions)
     )
+    session_repo: SessionRepo = game_sessions or (
+        InMemorySessionRepo() if sessions is None else SqlSessionRepo(sessions)
+    )
     map_repo: MapRepo = maps or (
         InMemoryMapRepo() if sessions is None else SqlMapRepo(sessions)
     )
@@ -412,13 +435,14 @@ def build_use_cases(
         max_bytes=settings.max_upload_mb * 1024 * 1024,
     )
     delete_document = DeleteDocument(store, document_repo)
+    source = GeneratedSource(upload_document, delete_document, conversations)
     return UseCases(
         list_systems=ListSystems(campaign_repo),
-        list_campaigns=ListCampaigns(campaign_repo),
+        list_campaigns=ListCampaigns(campaign_repo, session_repo),
         create_campaign=CreateCampaign(campaign_repo, time),
-        get_campaign=GetCampaign(campaign_repo),
+        get_campaign=GetCampaign(campaign_repo, session_repo),
         set_campaign_image=SetCampaignImage(
-            store, campaign_repo, max_bytes=MAX_IMAGE_BYTES
+            store, campaign_repo, session_repo, max_bytes=MAX_IMAGE_BYTES
         ),
         get_campaign_image=GetCampaignImage(store, campaign_repo),
         create_character=CreateCharacter(character_repo, sheet_repo),
@@ -466,15 +490,19 @@ def build_use_cases(
         get_region=GetRegion(region_repo),
         update_region=UpdateRegion(region_repo),
         delete_region=DeleteRegion(region_repo, quest_repo, map_repo),
+        create_session=CreateSession(session_repo, source),
+        list_sessions=ListSessions(session_repo),
+        update_session=UpdateSession(session_repo, source),
+        delete_session=DeleteSession(session_repo, source),
+        draft_session_summary=DraftSessionSummary(session_repo, provider),
+        summary_limit=RateLimit(time, limit=SUMMARIES_PER_MINUTE, window_s=60),
         atlas=Atlas(
             map_repo,
             store,
             character_repo,
             faction_repo,
             region_repo,
-            upload_document,
-            delete_document,
-            conversations,
+            source,
             max_image_bytes=MAX_MAP_IMAGE_BYTES,
         ),
         get_sheet=GetSheet(sheet_repo),
@@ -512,6 +540,7 @@ def build_use_cases(
             quests=quest_repo,
             regions=region_repo,
             maps=map_repo,
+            sessions=session_repo,
         ),
         list_messages=ListMessages(conversations, provider),
         upload_document=upload_document,
@@ -589,6 +618,12 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_region = cases.get_region
     app.state.update_region = cases.update_region
     app.state.delete_region = cases.delete_region
+    app.state.create_session = cases.create_session
+    app.state.list_sessions = cases.list_sessions
+    app.state.update_session = cases.update_session
+    app.state.delete_session = cases.delete_session
+    app.state.draft_session_summary = cases.draft_session_summary
+    app.state.summary_limit = cases.summary_limit
     app.state.get_profile = cases.get_profile
     app.state.update_profile = cases.update_profile
     app.state.set_avatar = cases.set_avatar

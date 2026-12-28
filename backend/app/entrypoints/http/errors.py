@@ -15,6 +15,7 @@ from app.domain.shared import (
 )
 from app.domain.sheets import StatsInvalid
 from app.ports.images import ImageRefused, ImageUnavailable
+from app.ports.llm import LLMError
 from app.ports.mcp import AddressRefused, McpError
 
 logger = logging.getLogger(__name__)
@@ -52,6 +53,14 @@ def register_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=502,
             content={"detail": "Couldn't make an image right now. Try again."},
+        )
+
+    @app.exception_handler(LLMError)
+    async def model_failed(_request: Request, exc: LLMError) -> JSONResponse:
+        logger.warning("model call failed: %s", exc)
+        return JSONResponse(
+            status_code=502,
+            content={"detail": "Quillbert couldn't do that right now. Try again."},
         )
 
     @app.exception_handler(RateLimited)

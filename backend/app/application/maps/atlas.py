@@ -2,15 +2,12 @@
 case: a dozen small operations share the same lookups and the same source rebuild."""
 
 import dataclasses
-import io
-import logging
 from collections.abc import Callable
 from typing import Any, BinaryIO, TypeVar
 
-from app.application.documents import DeleteDocument, UploadDocument
+from app.application.documents import GeneratedSource
 from app.application.dto import CampaignImage
 from app.domain.campaigns import SNIFF_BYTES, image_type
-from app.domain.documents import Shelf
 from app.domain.maps import (
     Map,
     Marker,
@@ -24,13 +21,10 @@ from app.domain.shared import NotFound, ValidationFailed
 from app.ports.files import FileStore
 from app.ports.repositories import (
     CharacterRepo,
-    ConversationRepo,
     FactionRepo,
     MapRepo,
     RegionRepo,
 )
-
-logger = logging.getLogger(__name__)
 
 # Fields that always have a value: sending null for one is an error, not a clear.
 MARKER_REQUIRED = {"x", "y", "title", "tags"}
@@ -71,9 +65,7 @@ class Atlas:
         characters: CharacterRepo,
         factions: FactionRepo,
         regions: RegionRepo,
-        upload: UploadDocument,
-        delete_document: DeleteDocument,
-        conversations: ConversationRepo,
+        source: GeneratedSource,
         *,
         max_image_bytes: int,
     ) -> None:
@@ -82,9 +74,7 @@ class Atlas:
         self._characters = characters
         self._factions = factions
         self._regions = regions
-        self._upload = upload
-        self._delete_document = delete_document
-        self._conversations = conversations
+        self._source = source
         self._max_image_bytes = max_image_bytes
 
     # Maps
@@ -120,7 +110,7 @@ class Atlas:
         if removed.image_key is not None:
             self._files.delete(removed.image_key)
         if removed.source_document_id is not None:
-            self._drop_document(campaign_id, removed.source_document_id)
+            self._source.drop(campaign_id, removed.source_document_id)
 
     def set_image(self, *, campaign_id: str, map_id: int, content: BinaryIO) -> Map:
         a_map = self.get_map(campaign_id=campaign_id, map_id=map_id)
@@ -217,39 +207,21 @@ class Atlas:
     # Marker text as a campaign source (ADR-0034)
 
     def _sync(self, a_map: Map) -> Map:
-        """Rebuild the map's generated document. Never fails the caller: a failed
-        rebuild leaves the source stale until the next save (ADR-0034, decision 5)."""
-        try:
-            markers = self._repo.list_markers(a_map.campaign_id, a_map.id)
-            new_id: int | None = None
-            if markers:
-                # Identical text is the same document (same sha256), so a change to
-                # notes or position re-embeds nothing. The text names the map's id,
-                # so two maps never share one.
-                result = self._upload.execute(
-                    shelf=Shelf.campaign(a_map.campaign_id),
-                    filename=source_filename(a_map),
-                    content=io.BytesIO(source_text(a_map, markers).encode()),
-                )
-                new_id = result.document.id
-            previous = a_map.source_document_id
-            if new_id != previous:
-                a_map = dataclasses.replace(a_map, source_document_id=new_id)
-                self._repo.update(a_map)
-                if previous is not None:
-                    # A rebuild is not the GM deleting a source: replies that cited
-                    # the old text keep it (ADR-0034).
-                    self._conversations.keep_citations(previous)
-                    self._drop_document(a_map.campaign_id, previous)
-        except Exception:
-            logger.exception("could not rebuild the source of map %s", a_map.id)
-        return a_map
+        """Rebuild the map's generated document from its markers."""
 
-    def _drop_document(self, campaign_id: str, document_id: int) -> None:
-        try:
-            self._delete_document.execute(
-                shelf=Shelf.campaign(campaign_id), document_id=document_id
-            )
-        except NotFound:
-            # The GM already deleted it from the library.
-            pass
+        def text() -> str | None:
+            markers = self._repo.list_markers(a_map.campaign_id, a_map.id)
+            return source_text(a_map, markers) if markers else None
+
+        def link(document_id: int | None) -> None:
+            a_map.source_document_id = document_id
+            self._repo.update(a_map)
+
+        self._source.rebuild(
+            campaign_id=a_map.campaign_id,
+            filename=source_filename(a_map),
+            text=text,
+            previous=a_map.source_document_id,
+            link=link,
+        )
+        return a_map

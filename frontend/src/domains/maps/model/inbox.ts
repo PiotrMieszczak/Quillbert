@@ -7,7 +7,7 @@ type MapInbox = {
   /** The map and marker on screen, kept while the GM is on another page so Maps reopens there.
    *  `at` changes each time a marker is opened afresh. */
   open: { campaignId: string; mapId: number; markerId: number | null; at: number } | null;
-  /** A link Quillbert proposes for the marker being opened (ADR-0041). The form takes it once. */
+  /** A link Quillbert proposes for the marker being opened (ADR-0043). The form takes it once. */
   link: MarkerLink | null;
   /** The marker form holds unsaved edits; no tool may replace them. */
   unsaved: boolean;

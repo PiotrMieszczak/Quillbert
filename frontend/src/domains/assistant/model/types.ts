@@ -45,6 +45,10 @@ export const UI_TOOLS = [
   { name: "open_character_draft", description: "", parameters: {} },
   { name: "open_quest_draft", description: "", parameters: {} },
   { name: "open_region_draft", description: "", parameters: {} },
+  { name: "open_session", description: "", parameters: {} },
+  { name: "open_session_draft", description: "", parameters: {} },
+  { name: "edit_session_draft", description: "", parameters: {} },
+  { name: "summarise_session", description: "", parameters: {} },
   // Crucible (ADR-0040): they change the Crucible page only.
   { name: "open_encounter_draft", description: "", parameters: {} },
   { name: "set_posture", description: "", parameters: {} },
@@ -53,7 +57,7 @@ export const UI_TOOLS = [
   // The chat's own width, and a character's portrait full size (ADR-0037).
   { name: "set_panel_width", description: "", parameters: {} },
   { name: "show_portrait", description: "", parameters: {} },
-  // Maps (ADR-0041): show a map, or fill a marker's link for the GM to save.
+  // Maps (ADR-0043): show a map, or fill a marker's link for the GM to save.
   { name: "open_map", description: "", parameters: {} },
   { name: "link_marker", description: "", parameters: {} },
 ];

@@ -8,6 +8,7 @@ import { crucibleView, resetCrucible } from "../domains/crucible";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
 import { closeMap } from "../domains/maps";
 import { clearRegionDrafts, showRegion } from "../domains/regions";
+import { anyUnsaved, dropChatDrafts, hasChatDraft, localDay, openSession, resetSessions } from "../domains/sessions";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
 import { Login } from "../screens/login/Login";
@@ -20,6 +21,7 @@ import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { Quests } from "../screens/workspace/Quests";
 import { Regions } from "../screens/workspace/Regions";
+import { Sessions } from "../screens/workspace/Sessions";
 import { Crucible } from "../screens/workspace/Crucible";
 // Off for now (#227): the moving background distracted. Restore this import and the
 // <AmbientCanvas /> below to bring the scene back; app/ambient/ is kept unchanged.
@@ -39,11 +41,13 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   regions: Regions,
   maps: Maps,
   crucible: Crucible,
+  sessions: Sessions,
   documents: Documents,
 };
 
-// The open page's own description, sent with each turn; only Crucible has one (ADR-0040).
-setScreenContext(crucibleView);
+// Sent with each turn: the open page's own description, which only Crucible has (ADR-0040), and
+// the GM's date, so "last night" lands on the right day in a session draft.
+setScreenContext(() => [...crucibleView(), { description: "today", value: localDay() }]);
 
 export function App() {
   return (
@@ -66,8 +70,9 @@ function Screen() {
   const queryClient = useQueryClient();
   // Stable per campaign, so a reply in flight keeps the same runner.
   const campaignId = campaign?.id ?? null;
+  const fightRules = campaign?.crucible ?? undefined;
   // A tool that changes a page shows it, so the GM sees what Quillbert did (ADR-0040).
-  const runTool = useMemo(() => assistantTools(campaignId, setView), [campaignId]);
+  const runTool = useMemo(() => assistantTools(campaignId, setView, fightRules), [campaignId, fightRules]);
 
   useEffect(() => {
     const onHash = () => {
@@ -77,14 +82,24 @@ function Screen() {
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
+  useEffect(() => {
+    // Closing or reloading the tab would lose a half-written session log; the browser asks.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (anyUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, []);
   if (!ready) return null;
   // A reset link signs the user in; keep them on the form until they pick a new password.
   if (!session || recovering) return <Login />;
 
   const leave = () => {
+    if (anyUnsaved() && !window.confirm("Sign out without saving your session writing?")) return;
     clearDraft();
     clearQuestDrafts();
     clearRegionDrafts();
+    resetSessions();
     resetCrucible();
     closeMap();
     setCampaign(null);
@@ -126,6 +141,7 @@ function Screen() {
         clearQuestDrafts();
         clearRegionDrafts();
         closeMap();
+        // Session writing and draft cards stay, for when they come back to this campaign.
         setCampaign(null);
       }}
       onOpenSettings={openSettings}
@@ -136,6 +152,12 @@ function Screen() {
         setFocus({ at: Date.now() });
       }}
       onTool={runTool}
+      onLeaveChat={() => {
+        if (!hasChatDraft(campaign.id)) return true;
+        if (!window.confirm("Start a new conversation and drop the session draft in this one?")) return false;
+        dropChatDrafts(campaign.id);
+        return true;
+      }}
       replyExtra={(message, closePanel) => (
         <DraftReply
           campaign={campaign}
@@ -161,6 +183,16 @@ function Screen() {
           onShowRegions={() => {
             closePanel();
             setView("regions");
+          }}
+          onShowSessions={() => {
+            closePanel();
+            setView("sessions");
+          }}
+          onOpenSession={(id) => {
+            if (!openSession(campaign.id, id)) return false;
+            closePanel();
+            setView("sessions");
+            return true;
           }}
           onOpenRegion={(id) => {
             if (!showRegion(id)) return;

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-/** Stroke icons for the rail and tab bar, transcribed from the design prototype (BND-004). */
+/** Stroke icons for the rail and tab bar, transcribed from the design prototype (BND-004);
+ *  Crucible's crossed swords are drawn for the app. */
 const PATHS: Record<string, ReactNode> = {
   overview: (
     <g>
@@ -56,8 +57,9 @@ const PATHS: Record<string, ReactNode> = {
   ),
   crucible: (
     <g strokeLinecap="round" strokeLinejoin="round">
-      <path d="M6.5 3h7M8 3v4.5L4.3 15a1.6 1.6 0 0 0 1.5 2.3h8.4a1.6 1.6 0 0 0 1.5-2.3L12 7.5V3" />
-      <path d="M6 12.5h8" />
+      {/* Two crossed swords; the one behind is broken where the front blade passes over it. */}
+      <path d="M12.1 14.7L3 5.6V3h2.6l9.1 9.1M15.4 11.4l-4 4M13.4 13.4L17 17" />
+      <path d="M10 7.4L14.4 3H17v2.6L12.6 10M7.4 10l-2.1 2.1M10 12.6l-2.1 2.1M4.6 11.4l4 4M6.6 13.4L3 17" />
     </g>
   ),
   graph: (

@@ -22,6 +22,8 @@ type WorkspaceShellProps = {
   onAddDocuments: () => void;
   /** Runs a UI tool Quillbert called (ADR-0037). */
   onTool: RunTool;
+  /** Asked before a new conversation replaces the open one; false keeps it. */
+  onLeaveChat?: () => boolean;
   /** What the panel shows under a stored reply. */
   /** Shown under a reply; `leave` closes the panel on a phone before the reply opens a page. */
   replyExtra?: (message: Message, leave: () => void) => ReactNode;
@@ -39,6 +41,7 @@ export function WorkspaceShell({
   onOpenSource,
   onAddDocuments,
   onTool,
+  onLeaveChat,
   replyExtra,
   children,
 }: WorkspaceShellProps) {
@@ -126,6 +129,7 @@ export function WorkspaceShell({
                 }))
             }
             onTool={onTool}
+            onLeaveChat={onLeaveChat}
           />
         </div>
       </aside>

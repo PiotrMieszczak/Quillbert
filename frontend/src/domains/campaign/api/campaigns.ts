@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiBlob, apiFetch } from "../../../lib/api";
-import type { Campaign, GameSystem } from "../model/types";
+import type { Campaign, FightRules, GameSystem } from "../model/types";
 
 /** The backend's campaign and system (docs/api-contract.md → Campaigns). Stay inside api/ (ADR-0015).
  *  shortcut: written by hand; generate them from openapi.json once the type generator lands. */
-type SystemDto = { id: string; name: string };
+type SystemDto = { id: string; name: string; crucible: FightRules | null };
 
 type CampaignDto = {
   id: string;
@@ -20,6 +20,7 @@ const toCampaign = (dto: CampaignDto): Campaign => ({
   id: dto.id,
   name: dto.name,
   system: dto.system.name,
+  crucible: dto.system.crucible,
   tint: dto.tint,
   imageUrl: dto.imageUrl,
   sessionCount: dto.sessionCount,

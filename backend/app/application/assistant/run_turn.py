@@ -4,16 +4,21 @@ import time
 from collections.abc import Generator, Iterator
 from contextlib import closing
 from dataclasses import replace
+from datetime import date
 from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.tools import (
+    CRUCIBLE_TOOLS,
     LINK_MARKER,
+    NO_PACK,
     OPEN_CHARACTER_DRAFT,
     OPEN_ENCOUNTER_DRAFT,
     OPEN_MAP,
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
+    OPEN_SESSION_DRAFT,
+    SET_POSTURE,
     draft_name,
     fit_draft,
     offered,
@@ -32,6 +37,7 @@ from app.application.dto import (
     TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
+from app.domain.combat import pack_for
 from app.domain.regions import RegionKind
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
@@ -44,6 +50,7 @@ from app.ports.repositories import (
     ProfileRepo,
     QuestRepo,
     RegionRepo,
+    SessionRepo,
     SheetRepo,
 )
 from app.ports.search import ChunkSearch, Hit
@@ -55,18 +62,19 @@ _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
 _CRUCIBLE = re.compile(r"\[Crucible\]", re.IGNORECASE)
 # The panel's blocks (paragraphs.ts): a blank line, or a line that opens "Idea:".
 _PARAGRAPH = re.compile(r"\n\s*\n|\n(?=[ \t]*idea:)", re.IGNORECASE)
-# Drafts one reply may make, characters, quests and places, one card each
-# (ADR-0037 dec. 4).
+# Drafts one reply may make, one card each (ADR-0037 dec. 4).
 MAX_DRAFTS = 10
-# Existing characters, quests and places, named to the model when it may draft one.
+# Existing characters, quests, places and sessions, named to the model when it may
+# draft one.
 _CAST_LIMIT = 200
-# Tools that name a map or a marker (ADR-0041).
+# Tools that name a map or a marker (ADR-0043).
 MAP_TOOLS = {OPEN_MAP, LINK_MARKER}
 # What the chip calls a draft whose name or title is unreadable.
 _UNNAMED = {
     OPEN_CHARACTER_DRAFT: ("name", "an NPC"),
     OPEN_QUEST_DRAFT: ("title", "a quest"),
     OPEN_REGION_DRAFT: ("name", "a place"),
+    OPEN_SESSION_DRAFT: ("title", "a session"),
     OPEN_ENCOUNTER_DRAFT: ("name", "an encounter"),
 }
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
@@ -112,6 +120,7 @@ class RunAssistantTurn:
         quests: QuestRepo | None = None,
         regions: RegionRepo | None = None,
         maps: MapRepo | None = None,
+        sessions: SessionRepo | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -127,6 +136,7 @@ class RunAssistantTurn:
         self._quests = quests
         self._regions = regions
         self._maps = maps
+        self._sessions = sessions
 
     def execute(
         self,
@@ -138,11 +148,13 @@ class RunAssistantTurn:
         system_id: str | None = None,
         tools: list[str] | None = None,
         screen: list[str] | None = None,
+        today: date | None = None,
     ) -> Generator[TurnEvent, None, None]:
         """`owner_id` and `system_id` are the campaign's: they reach the GM's library
         documents for that system (ADR-0027). `tools` are the UI tool names the
         browser offers; only known ones reach the model (ADR-0037). `screen` is what the
-        GM's Crucible view shows, already cut to its fixed schema (ADR-0040)."""
+        GM's Crucible view shows, already cut to its fixed schema (ADR-0040); `today`
+        is the date where the GM is."""
         text = content.strip()
         if not text:
             raise ValidationFailed("content is required")
@@ -179,6 +191,7 @@ class RunAssistantTurn:
                 run_id,
                 offered(tools or []),
                 tuple(screen or ()),
+                today,
             )
         except LLMError:
             logger.exception("assistant turn failed at the provider")
@@ -196,6 +209,7 @@ class RunAssistantTurn:
         run_id: str,
         tools: frozenset[str],
         screen: tuple[str, ...] = (),
+        today: date | None = None,
     ) -> Iterator[TurnEvent]:
         started = time.monotonic()
         conversation = self._repo.get(conversation_id)
@@ -226,6 +240,12 @@ class RunAssistantTurn:
         documents = len({hit.document_id for hit in hits})
         searched = f"Searched {_plural(documents, 'document')}"
         campaign_id, owner_id, system_id = reach
+        pack = pack_for(system_id)
+        if pack is not None and not pack.postures:
+            tools -= {SET_POSTURE}
+        elif pack is None and tools & CRUCIBLE_TOOLS and system_id:
+            tools -= CRUCIBLE_TOOLS
+            screen = (NO_PACK,)
         sheet = (
             self._sheets.get(system_id)
             if tools and self._sheets is not None and system_id is not None
@@ -259,11 +279,14 @@ class RunAssistantTurn:
             session_id=f"conversation-{conversation_id}",
             tools=tools,
             sheet=sheet,
+            fight_rules=pack.rules if pack else None,
             cast=self._cast(campaign_id) if tools else (),
             quests=self._quest_titles(campaign_id) if tools else (),
             places=self._places(campaign_id) if tools else (),
             maps=self._atlas(campaign_id) if tools & MAP_TOOLS else (),
             screen=screen,
+            sessions=self._session_titles(campaign_id) if tools else (),
+            today=today if tools else None,
         )
         with closing(deltas):
             for item in deltas:
@@ -382,7 +405,7 @@ class RunAssistantTurn:
 
     def _atlas(self, campaign_id: str) -> list[str]:
         """The campaign's maps with their marker titles, so a map tool can name one
-        exactly (ADR-0041). Marker notes are never read out (DEC-004)."""
+        exactly (ADR-0043). Marker notes are never read out (DEC-004)."""
         if self._maps is None:
             return []
         titles: dict[int, list[str]] = {}
@@ -391,6 +414,16 @@ class RunAssistantTurn:
         return [
             f'"{a_map.name}", markers: {", ".join(titles.get(a_map.id, ["none"]))}'
             for a_map in self._maps.list_maps(campaign_id)[:_CAST_LIMIT]
+        ]
+
+    def _session_titles(self, campaign_id: str) -> list[str]:
+        """The campaign's sessions as "id. date, title", newest first, so a tool call
+        can name one. The logs reach the model only as Sources."""
+        if self._sessions is None:
+            return []
+        headings = self._sessions.headings(campaign_id, _CAST_LIMIT)
+        return [
+            f"{ident}. {day.isoformat()}, {title}" for ident, day, title in headings
         ]
 
     @staticmethod

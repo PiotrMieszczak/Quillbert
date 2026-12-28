@@ -24,13 +24,13 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Authentication | Built | Supabase email/password, Google, password reset; every route owner-scoped |
 | Shell and navigation | Partial | Login, campaign picker, shell, mobile shell. Settings is Planned (PR #210) |
 | Documents | Built | Upload (PDF, Markdown, text, DOCX), extraction, OCR, hybrid search, personal library |
-| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, quest drafts and place drafts, shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, `propose_memory`, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
+| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, quest drafts, place drafts and session logs, shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, `propose_memory`, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
 | NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
 | Regions | Built | #250 (under #215) |
 | Adventures | Planned | #219 |
 | Quests | Built | #249 (under #215) |
-| Sessions | Planned | #212 |
+| Sessions | Built | Log and summary, both a source (#276); Quillbert drafts a log from the chat, and a summary from the whole log (#277, ADR-0042) |
 | Knowledge Graph | Planned | Not in the MVP focus below |
 
 ### MVP focus (2026-12-12)
@@ -133,7 +133,7 @@ v1 shipped. Not a play surface: no tokens, grid, fog of war or player view.
   by tag
 - A marker links to one region, character, faction or other map, and opens it; a linked
   region's summary shows beside the marker's own text
-- Quillbert can open a map and fill in a marker's link for the GM to save (ADR-0041)
+- Quillbert can open a map and fill in a marker's link for the GM to save (ADR-0043)
 - Marker titles, tags and descriptions are a campaign source the assistant cites (ADR-0034)
 
 ### NPCs, Players, Factions — Full
@@ -169,9 +169,11 @@ The entities a GM needs to *build* a campaign, not only run one.
 
 ### Sessions — Full
 
-- Session log list
-- Rich-text composer for session entries
-- Entries are indexed alongside documents and become retrievable material
+- Session list, newest first, as date tiles
+- Plain-text log and summary side by side (DEC-019)
+- Saved text is indexed alongside documents and becomes retrievable material
+- Quillbert opens a session, drafts a new log and fills in changes; the GM saves
+- A summary drafted from the whole log, each statement tied to its line (AC-012, ADR-0042)
 
 ### Knowledge Graph — Read-only
 

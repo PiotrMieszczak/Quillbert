@@ -24,7 +24,7 @@ function only<T>(found: T[], what: string, name: string): T | string {
 
 const UNSAVED = "The open marker has unsaved changes. Save or close it, then ask again.";
 
-/** Quillbert's `open_map` and `link_marker` tools (ADR-0041). `link_marker` fills the marker's
+/** Quillbert's `open_map` and `link_marker` tools (ADR-0043). `link_marker` fills the marker's
  *  "Links to" and stops there: the GM presses Save. */
 export async function mapToolFromChat(name: "open_map" | "link_marker", campaignId: string, args: unknown, find: FindRecord): Promise<Result> {
   const mapName = text(args, "map");

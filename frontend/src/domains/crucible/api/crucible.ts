@@ -48,12 +48,12 @@ export async function runReplay(campaignId: string, savedId: string | null, draf
 }
 
 /** The campaign's characters, as far as a fight needs them. */
-type CastDto = { id: number; name: string; isPlayer: boolean; level: number | null; role: string | null };
-export type CastMember = { id: string; name: string; isPlayer: boolean; level: number | null; role: string };
+type CastDto = { id: number; name: string; isPlayer: boolean; level: number | null; role: string | null; portraitUrl: string | null };
+export type CastMember = { id: string; name: string; isPlayer: boolean; level: number | null; role: string; portraitUrl: string | null };
 
 export async function fetchCast(campaignId: string): Promise<CastMember[]> {
   const { data } = await apiFetch<{ items: CastDto[] }>(`${base(campaignId)}/characters?limit=200`);
-  return data.items.map((c) => ({ id: String(c.id), name: c.name, isPlayer: c.isPlayer, level: c.level, role: c.role ?? "" }));
+  return data.items.map((c) => ({ id: String(c.id), name: c.name, isPlayer: c.isPlayer, level: c.level, role: c.role ?? "", portraitUrl: c.portraitUrl }));
 }
 
 export async function fetchSheet(campaignId: string, id: string) {

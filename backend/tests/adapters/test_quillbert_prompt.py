@@ -4,7 +4,7 @@ import re
 from datetime import UTC, datetime
 
 from app.adapters.llm.prompts import profile, quillbert
-from app.adapters.llm.prompts.tools import SCHEMAS
+from app.adapters.llm.prompts.tools import SCHEMAS, TRAVELLER_ENCOUNTER_DRAFT
 from app.domain.assistant import Message, Mode, Role
 from app.ports.search import Hit
 
@@ -44,7 +44,7 @@ def test_system_text_opens_with_the_role_sentence() -> None:
 
 
 def test_version_is_a_12_char_hash_of_system_text_format_and_tools() -> None:
-    tools = json.dumps(SCHEMAS, sort_keys=True)
+    tools = json.dumps([SCHEMAS, TRAVELLER_ENCOUNTER_DRAFT], sort_keys=True)
     expected = hashlib.sha256(
         f"{quillbert.SYSTEM}\n{quillbert.FORMAT}\n{tools}".encode()
     ).hexdigest()[:12]
@@ -52,7 +52,7 @@ def test_version_is_a_12_char_hash_of_system_text_format_and_tools() -> None:
     assert len(quillbert.VERSION) == 12
     # Pins the wording: editing the system text, the format line or a tool schema
     # must change this on purpose, in the same commit as the edit.
-    assert quillbert.VERSION == "f64e2fa3ed4b"
+    assert quillbert.VERSION == "b01a98b49c03"
 
 
 def test_chunk_text_is_only_in_the_last_user_message() -> None:

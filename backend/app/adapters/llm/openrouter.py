@@ -1,12 +1,14 @@
 import json
 import logging
 from collections.abc import Collection, Generator, Sequence
+from datetime import date
 
 import httpx
 
-from app.adapters.llm.prompts import look, profile, quillbert, route
+from app.adapters.llm.prompts import look, profile, quillbert, route, summary
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
+from app.domain.combat import Rules
 from app.domain.sheets import Sheet
 from app.ports.llm import LLMError, Pick, Profile, SourceCard, ToolCall, Usage
 from app.ports.search import Hit
@@ -94,6 +96,48 @@ class OpenRouterChat:
             raise LLMError("OpenRouter look: empty reply")
         return " ".join(text.split())
 
+    def summarise(self, *, title: str, lines: Sequence[str]) -> str:
+        # The same pinned zero-retention endpoint as chat (BND-002, ADR-0042).
+        body: dict = {
+            "model": self.model,
+            "messages": summary.compose(title, lines),
+            "max_tokens": self._max_tokens,
+            "usage": {"include": True},
+            "provider": self._provider,
+        }
+        if self._reasoning_effort:
+            body["reasoning"] = {"effort": self._reasoning_effort}
+        try:
+            response = self._client.post(URL, json=body, headers=self._headers)
+        except httpx.HTTPError as exc:
+            raise LLMError(f"OpenRouter summary: {type(exc).__name__}") from exc
+        if response.status_code != 200:
+            raise LLMError(
+                f"OpenRouter summary: HTTP {response.status_code} "
+                f"{_error_message(response.content)}"
+            )
+        try:
+            data = response.json()
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
+            finish_reason = choice.get("finish_reason")
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMError("OpenRouter summary: malformed reply") from exc
+        if finish_reason == "length":
+            # Half a recap reads as a whole one, so it is a failure, not a draft.
+            raise LLMError("OpenRouter summary: cut at max_tokens")
+        if not text.strip():
+            raise LLMError("OpenRouter summary: empty reply")
+        usage = data.get("usage") or {}
+        # No message carries it, so its cost is logged only, as routing's is.
+        logger.info(
+            "summary of %d log lines, %s tokens, cost %s",
+            len(lines),
+            usage.get("total_tokens"),
+            usage.get("cost"),
+        )
+        return text
+
     def stream(
         self,
         *,
@@ -104,14 +148,26 @@ class OpenRouterChat:
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
+        fight_rules: Rules | None = None,
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
         maps: Sequence[str] = (),
         screen: Sequence[str] = (),
+        sessions: Sequence[str] = (),
+        today: date | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
-            history, hits, style_guide, cast, quests, places, maps, screen
+            history,
+            hits,
+            style_guide,
+            cast,
+            quests,
+            places,
+            maps,
+            screen,
+            sessions,
+            today,
         )
         body: dict = {
             "model": self.model,
@@ -121,7 +177,7 @@ class OpenRouterChat:
             "usage": {"include": True},
             "provider": self._provider,
         }
-        offered = schemas(sorted(tools), sheet)
+        offered = schemas(sorted(tools), sheet, fight_rules)
         if offered:
             # Server-written schemas only (ADR-0037); require_parameters makes an
             # endpoint without tool support an error, not a silent strip.

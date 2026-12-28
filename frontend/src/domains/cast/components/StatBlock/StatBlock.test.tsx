@@ -144,6 +144,16 @@ describe("StatBlock ability tiles", () => {
   });
 });
 
+describe("StatBlock weapons", () => {
+  it("shows an empty weapon table even when empty sections are hidden", () => {
+    const itemFields = [{ key: "name", label: "Weapon", type: "text" as const }, { key: "damage", label: "Damage", type: "text" as const }];
+    const sheet = { sections: [...SHEET.sections, { key: "combat", label: "Combat", fields: [{ key: "weapons", label: "Weapon", type: "list" as const, itemFields }] }] };
+    render(<StatBlock sheet={sheet} stats={{}} onChange={() => {}} hideEmpty />);
+    expect(screen.getByRole("columnheader", { name: "Damage" })).toBeTruthy();
+    expect(screen.queryByLabelText("Strength")).toBeNull();
+  });
+});
+
 describe("dndModifier", () => {
   const ability = { key: "STR", label: "Strength", type: "int" as const };
   it("gives a signed modifier for the six abilities and none for other tiles", () => {

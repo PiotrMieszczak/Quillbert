@@ -20,7 +20,7 @@ const ALL_ITEMS: NavItem[] = [
   { id: "maps", label: "Maps", built: true },
   { id: "crucible", label: "Crucible", built: true },
   { id: "graph", label: "Knowledge Graph" },
-  { id: "sessions", label: "Sessions" },
+  { id: "sessions", label: "Sessions", built: true },
 ];
 
 export const NAV_ITEMS = ALL_ITEMS.filter((item) => item.built);

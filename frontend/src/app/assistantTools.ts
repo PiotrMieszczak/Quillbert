@@ -2,9 +2,10 @@ import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat } from "../domains/quests";
-import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat } from "../domains/crucible";
+import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
 import { setPanelSizeFromChat } from "./shell";
+import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
 
 /** How a source reads beside a drafted field: "Paal.pdf, p. 4, “Port Authority”". */
 const sourceName = (citations: Citation[]) => (label: string) => {
@@ -21,6 +22,10 @@ const WHAT: Record<string, string> = {
   open_character_draft: "NPC",
   open_quest_draft: "quest",
   open_region_draft: "place",
+  open_session: "session",
+  open_session_draft: "session",
+  edit_session_draft: "session",
+  summarise_session: "session",
   open_encounter_draft: "encounter",
   set_posture: "posture",
   run_forecast: "forecast",
@@ -34,7 +39,7 @@ const WHAT: Record<string, string> = {
 /** Tools that open no draft, so a bad call reads as a request. */
 const REQUESTS = new Set(["set_posture", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker"]);
 
-const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ text: string; failed: boolean }>> = {
+const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
   set_posture: async (_, args) => setPostureFromChat(args),
   run_forecast: () => runFromChat(),
@@ -50,10 +55,12 @@ const findRecord =
   };
 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
- *  place draft, a change to the Crucible page (ADR-0040), the chat's width, a portrait, or a map and its marker's link (ADR-0041).
+ *  place draft, a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
+ *  the chat's width, a portrait, or a map and its marker's link (ADR-0043).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
- *  shows that page through `showView`, and nothing is saved until the GM clicks Create or Save encounter. */
-export function assistantTools(campaignId: string | null, showView: (view: string) => void = () => {}): RunTool {
+ *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
+ *  the Sessions page, and nothing is saved until the GM clicks. */
+export function assistantTools(campaignId: string | null, showView: (view: string) => void = () => {}, rules?: Rules): RunTool {
   return (call, citations) => {
     const what = WHAT[call.name];
     if (!what) return { text: `Quillbert asked for an action this app doesn’t have (${call.name}).`, failed: true };
@@ -78,8 +85,25 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
-      return CRUCIBLE[call.name](campaignId, args).then((result) => {
+      return CRUCIBLE[call.name](campaignId, args, rules).then((result) => {
         if (!result.failed) showView("crucible");
+        return result;
+      });
+    }
+    if (call.name === "open_session_draft") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return draftSessionFromChat(campaignId, args, sourceName(citations), call.messageId, call.id);
+    }
+    if (call.name === "open_session" || call.name === "edit_session_draft" || call.name === "summarise_session") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      const done =
+        call.name === "open_session"
+          ? openSessionFromChat(campaignId, args)
+          : call.name === "summarise_session"
+            ? summariseFromChat(campaignId, args)
+            : editSessionFromChat(campaignId, args, sourceName(citations), call.messageId, call.id);
+      return done.then((result) => {
+        if (!result.failed) showView("sessions");
         return result;
       });
     }

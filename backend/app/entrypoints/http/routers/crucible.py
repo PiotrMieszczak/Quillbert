@@ -15,7 +15,7 @@ from app.application.crucible import (
     ReplayEncounterFight,
     UpdateEncounter,
 )
-from app.domain.combat import Encounter, Fight, Forecast
+from app.domain.combat import Encounter, Fight, Forecast, Pack, require_pack
 from app.entrypoints.http.auth import require_campaign
 from app.entrypoints.http.schemas.crucible import (
     CombatantStateOut,
@@ -39,6 +39,12 @@ from app.ports.auth import Identity
 router = APIRouter(
     prefix="/api/v1/campaigns/{campaign_id}", dependencies=[Depends(require_campaign)]
 )
+
+
+def _pack(request: Request, _identity: Identity = Depends(require_campaign)) -> Pack:
+    """The rules of the campaign's system; a system with none is refused (400)."""
+    system = request.state.campaign.system
+    return require_pack(system.id, system.name)
 
 
 def _encounter(e: Encounter) -> EncounterOut:
@@ -116,12 +122,16 @@ def list_encounters(campaign_id: str, request: Request) -> list[EncounterOut]:
 
 @router.post("/encounters", status_code=201, response_model=EncounterOut)
 def create_encounter(
-    campaign_id: str, body: CreateEncounterBody, request: Request
+    campaign_id: str,
+    body: CreateEncounterBody,
+    request: Request,
+    pack: Pack = Depends(_pack),
 ) -> EncounterOut:
     create: CreateEncounter = request.app.state.create_encounter
     return _encounter(
         create.execute(
             campaign_id=campaign_id,
+            pack=pack,
             name=body.name,
             posture=body.posture,
             combatants=[c.stored() for c in body.combatants],
@@ -140,7 +150,11 @@ def get_encounter(
 
 @router.patch("/encounters/{encounter_id}", response_model=EncounterOut)
 def update_encounter(
-    campaign_id: str, encounter_id: int, body: UpdateEncounterBody, request: Request
+    campaign_id: str,
+    encounter_id: int,
+    body: UpdateEncounterBody,
+    request: Request,
+    pack: Pack = Depends(_pack),
 ) -> EncounterOut:
     update: UpdateEncounter = request.app.state.update_encounter
     changes = body.model_dump(exclude_unset=True, by_alias=False)
@@ -148,7 +162,10 @@ def update_encounter(
         changes["combatants"] = [c.stored() for c in body.combatants]
     return _encounter(
         update.execute(
-            campaign_id=campaign_id, encounter_id=encounter_id, changes=changes
+            campaign_id=campaign_id,
+            encounter_id=encounter_id,
+            changes=changes,
+            pack=pack,
         )
     )
 
@@ -166,22 +183,33 @@ def forecast_encounter(
     encounter_id: int,
     request: Request,
     identity: Identity = Depends(require_campaign),
+    pack: Pack = Depends(_pack),
 ) -> ForecastOut:
     forecast: ForecastEncounter = request.app.state.forecast_encounter
     encounter, result = forecast.execute(
-        campaign_id=campaign_id, encounter_id=encounter_id, owner_id=identity.user_id
+        campaign_id=campaign_id,
+        encounter_id=encounter_id,
+        owner_id=identity.user_id,
+        pack=pack,
     )
     return _forecast(result, encounter.engine_version)
 
 
 @router.post("/encounters/{encounter_id}/replay", response_model=FightOut)
 def replay_encounter(
-    campaign_id: str, encounter_id: int, body: ReplayBody, request: Request
+    campaign_id: str,
+    encounter_id: int,
+    body: ReplayBody,
+    request: Request,
+    pack: Pack = Depends(_pack),
 ) -> FightOut:
     replay: ReplayEncounterFight = request.app.state.replay_encounter
     return _fight(
         replay.execute(
-            campaign_id=campaign_id, encounter_id=encounter_id, index=body.index
+            campaign_id=campaign_id,
+            encounter_id=encounter_id,
+            index=body.index,
+            pack=pack,
         )
     )
 
@@ -192,6 +220,7 @@ def forecast_draft(
     body: DraftBody,
     request: Request,
     identity: Identity = Depends(require_campaign),
+    pack: Pack = Depends(_pack),
 ) -> ForecastOut:
     forecast: ForecastDraft = request.app.state.forecast_draft
     return _forecast(
@@ -200,12 +229,18 @@ def forecast_draft(
             posture=body.posture,
             seed=body.seed,
             owner_id=identity.user_id,
+            pack=pack,
         )
     )
 
 
 @router.post("/crucible/replay", response_model=FightOut)
-def replay_draft(campaign_id: str, body: DraftReplayBody, request: Request) -> FightOut:
+def replay_draft(
+    campaign_id: str,
+    body: DraftReplayBody,
+    request: Request,
+    pack: Pack = Depends(_pack),
+) -> FightOut:
     replay: ReplayDraftFight = request.app.state.replay_draft
     return _fight(
         replay.execute(
@@ -213,5 +248,6 @@ def replay_draft(campaign_id: str, body: DraftReplayBody, request: Request) -> F
             posture=body.posture,
             seed=body.seed,
             index=body.index,
+            pack=pack,
         )
     )

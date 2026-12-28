@@ -99,7 +99,9 @@ Rules:
   to make a portrait, then call it once they answer. Fill every field: name,
   role, relationship, location, disposition, species, appearance (the body and
   gear only), a bio of three to six sentences, a quote, and stats when the tool
-  takes them. Take what the Sources give and list
+  takes them. In the stats, give every player character, and any NPC who would
+  fight, at least one weapon or attack with its damage, in the sheet's weapon or
+  attack list and never only among the equipment. Take what the Sources give and list
   its Source ids; invent the rest to fit the campaign's notes and the
   character's occupation, and leave invented fields out of `sources`. A new
   character grows from the campaign's own notes, not from general knowledge.
@@ -131,6 +133,7 @@ What each rule is for:
 | Call the draft tool, not prose | A character printed in chat that the GM must copy into the form by hand (ADR-0037) |
 | Don't repeat "Existing characters" | A new NPC that copies one already in the cast; the turn lists the campaign's names and roles (not notes) when the draft tool is offered |
 | Ask first for a new character; fill every field | Half-empty drafts and placeholder names; invented fields stay out of `sources`, so they show as ideas (ADR-0026) |
+| Weapons in the weapon list, with damage | A rifle listed as equipment: the sheet then shows no damage and Crucible finds no attack (#283) |
 | Call the quest draft tool; name a parent or giver only from the lists | A quest written out in prose, or a subquest whose parent the browser cannot match; an unmatched name is reported on the card, never guessed |
 | Call the place draft tool; name the place it sits in only from "Existing places"; notable only for places the party returns to | A tavern written out in prose, a place filed under a parent the browser cannot match, every draft starred as notable |
 
@@ -194,10 +197,13 @@ not a string from the page.
 the profile, because the tool set is part of the profile, and are rendered before the
 system text (providers cache `tools`, then `system`, then `messages`). The tool list is
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
-property follows the campaign system's sheet (data, not prompt text; not in the version). Eleven tools are built,
-`open_character_draft`, `open_quest_draft` and `open_region_draft` (ADR-0037), two that
+property follows the campaign system's sheet (data, not prompt text; not in the version),
+and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
+Protection and a weapon, with no posture (ADR-0041; both versions are in the hash). Fifteen tools are built,
+`open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
+`open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0041), and Crucible's `open_encounter_draft`, `set_posture`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), and Crucible's `open_encounter_draft`, `set_posture`, `run_forecast` and `open_replay`
 (ADR-0040), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -210,13 +216,28 @@ browser matches the name to a record; no match, or two places of that name, leav
 draft at the top and says so on the card. The map tools name a map and a marker from "Existing maps" (map names with their marker
 titles, listed only when one of those tools is offered); `link_marker` fills the marker's
 form, which the GM saves. The Crucible tools draw nothing as a card: each
-changes the Crucible page, which refuses while the GM has unsaved edits there. While that
+changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
+campaign's system has no rules pack, the server withholds these four and tells the model so
+in place of the view (#283); `set_posture` alone is withheld where the pack has no posture. While that
 page is open, the panel sends its view as AG-UI `context`; the server cuts it to a fixed
 schema and adds it to the last user message as data, "On the game master's Crucible
 screen", so a reply can quote the engine's numbers and never invents its own (ADR-0040).
 A paragraph that quotes them ends with `[Crucible]` and carries no Source id: the server
 resolves no label in such a paragraph, so the numbers never point at an unrelated
 passage, and the panel shows them as Crucible's, neither cited nor an idea.
+
+The session tools (#276) also get "Existing sessions, newest first" (id, date and title,
+never the log) and "Today", the GM's calendar day. A log is a record, so it holds only what
+the GM said in the chat or what the Sources say; a field the GM told Quillbert carries the
+source `GM`, shown on the card as *From your message*, and a field with no source is marked
+as an idea. `open_session` shows a session. `open_session_draft` draws a card for a new one.
+`edit_session_draft` fills title, date, length and tags on the Sessions page and **adds** to
+the end of the log; it can't rewrite the log, because the model never sees the whole of it.
+`summarise_session` opens a session and starts its summary draft there, a separate call that
+reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no summary.
+The page tools refuse while the GM has unsaved writing there, and nothing is saved until
+the GM clicks.
+
 `propose_memory` is planned with #91:
 
 ```jsonc
@@ -589,3 +610,13 @@ body and gear only, with the species made unmistakable from the Sources. It read
 character's labelled fields (never GM notes) and up to four passages found for
 "<species> appearance". It runs on the chat model and endpoint (BND-002). The GM edits the
 result before any image is made (ADR-0036).
+
+## Summary prompt
+
+A session's summary ([ADR-0042](adr/adr-0042-session-summary-from-whole-log.md), #277) is one
+non-streaming call, `LLMProvider.summarise`, with its own prompt in
+`backend/app/adapters/llm/prompts/summary.py`. It gets the session's title and every line of
+its log, numbered `[L1]`, `[L2]`… inside a fence with a random key, and nothing else from the
+campaign. Every paragraph ends with the lines it rests on; one opening idea may follow,
+marked "Idea:". The server drops line numbers the log does not have, and a paragraph left
+with none is an idea. Model, endpoint, token ceiling and effort are the chat's.

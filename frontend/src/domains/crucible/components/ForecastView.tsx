@@ -54,14 +54,18 @@ export function ForecastView() {
         </p>
       )}
       <div className={styles.actions}>
-        <span className={styles.meta}>Party posture</span>
-        <div className={styles.segment} role="radiogroup" aria-label="Party posture">
-          {POSTURES.map((p) => (
-            <button key={p} type="button" role="radio" aria-checked={state.draft?.posture === p} className={state.draft?.posture === p ? styles.segOn : styles.seg} onClick={() => setPostureByHand(p)}>
-              {POSTURE_LABEL[p]}
-            </button>
-          ))}
-        </div>
+        {state.rules !== "traveller" && (
+          <>
+            <span className={styles.meta}>Party posture</span>
+            <div className={styles.segment} role="radiogroup" aria-label="Party posture">
+              {POSTURES.map((p) => (
+                <button key={p} type="button" role="radio" aria-checked={state.draft?.posture === p} className={state.draft?.posture === p ? styles.segOn : styles.seg} onClick={() => setPostureByHand(p)}>
+                  {POSTURE_LABEL[p]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <span className={styles.meta}>
           {forecast.medianRounds} rounds median ({forecast.roundsLow} to {forecast.roundsHigh}) · seed {seed} · engine {forecast.engineVersion}
         </span>

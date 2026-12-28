@@ -1,8 +1,10 @@
 from collections.abc import Collection, Generator, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Protocol
 
 from app.domain.assistant import Message, Mode
+from app.domain.combat import Rules
 from app.domain.sheets import Sheet
 from app.ports.search import Hit
 
@@ -82,6 +84,12 @@ class LLMProvider(Protocol):
         portrait, grounded in `hits` about its species (#234). Raises LLMError."""
         ...
 
+    def summarise(self, *, title: str, lines: Sequence[str]) -> str:
+        """A short summary of one played session from every line of its log, each
+        paragraph citing lines as [L1].. in the order given (ADR-0042). Raises
+        LLMError, also when the reply was cut short."""
+        ...
+
     def stream(
         self,
         *,
@@ -92,24 +100,30 @@ class LLMProvider(Protocol):
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
+        fight_rules: Rules | None = None,
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
         maps: Sequence[str] = (),
         screen: Sequence[str] = (),
+        sessions: Sequence[str] = (),
+        today: date | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         """Yield text deltas, then any tool calls, then one Usage. Prompting and
         grounding belong to the adapter; `history` ends with the question and `hits`
         may be empty. `style_guide` is the campaign owner's (ADR-0026), placed after
         the prompt. `tools` names the UI tools the model may call; the adapter writes
         their schemas and ignores a name it has none for. `sheet` is the campaign
-        system's character sheet, which a draft's stats follow. `cast` lists the
+        system's character sheet, which a draft's stats follow; `fight_rules` is the
+        stat block Crucible fights with there, which a drafted foe follows (ADR-0041).
+        `cast` lists the
         campaign's characters, so a new draft does not repeat one; `quests` lists
         its quest titles, which a quest draft may name as its parent; `places`
         lists its regions, which a region draft may name as the place it sits in.
         `maps` lists its maps with their marker titles, which the map tools name.
         `screen` is what the GM's Crucible view shows (ADR-0040), data the reply
-        may quote.
+        may quote. `sessions` lists the played sessions, newest first, each with the
+        id a session tool names it by; `today` is the date where the GM is.
         `session_id` groups one conversation's calls at the provider. Raises
         LLMError. Closing the generator abandons the upstream call."""
         ...

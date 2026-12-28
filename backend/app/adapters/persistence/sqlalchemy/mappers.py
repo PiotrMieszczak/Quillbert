@@ -14,6 +14,7 @@ from app.adapters.persistence.sqlalchemy.tables import (
     MessageRow,
     QuestRow,
     RegionRow,
+    SessionRow,
 )
 from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
 from app.domain.campaigns import Campaign, System
@@ -23,6 +24,7 @@ from app.domain.connections import Connection
 from app.domain.documents import Document, DocumentKind, DocumentSource, DocumentStatus
 from app.domain.quests import Quest, QuestStatus
 from app.domain.regions import Region, RegionKind
+from app.domain.sessions import GameSession
 
 
 def message_to_row(message: Message) -> MessageRow:
@@ -274,6 +276,15 @@ def quest_from_row(row: QuestRow) -> Quest:
         giver_character_id=row.giver_character_id,
         region_id=row.region_id,
     )
+
+
+def session_to_row(session: GameSession) -> SessionRow:
+    return SessionRow(**dataclasses.asdict(session) | {"tags": list(session.tags)})
+
+
+def session_from_row(row: SessionRow) -> GameSession:
+    fields = {f.name: getattr(row, f.name) for f in dataclasses.fields(GameSession)}
+    return GameSession(**fields | {"tags": tuple(row.tags)})
 
 
 def region_to_row(region: Region) -> RegionRow:

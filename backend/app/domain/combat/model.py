@@ -3,8 +3,10 @@
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+from typing import Any
 
 from app.domain.combat.dice import Dice
+from app.domain.combat.stored import text, texts, whole
 from app.domain.shared import ValidationFailed
 
 MAX_COMBATANTS = 24
@@ -69,12 +71,72 @@ class Combatant:
                 raise ValidationFailed(f"{self.name}: unknown save {ability!r}.")
 
 
+def combatant_from(raw: dict[str, Any]) -> Combatant:
+    """One stored D&D combatant. Unknown keys are ignored; bad values are refused."""
+    if not isinstance(raw, dict):
+        raise ValidationFailed("a combatant must be an object")
+    name = text(raw, "name", "combatant")
+    who = name or "combatant"
+    side = raw.get("side")
+    if side not in (Side.PARTY.value, Side.FOES.value):
+        raise ValidationFailed(f"{who}: side must be party or foes")
+    for key, label in (("ac", "AC"), ("hp", "HP")):
+        if raw.get(key) is None:
+            raise ValidationFailed(f"{who} has no {label}.")
+    attacks = []
+    for a in raw.get("attacks") or []:
+        if not isinstance(a, dict):
+            raise ValidationFailed(f"{who}: an attack must be an object")
+        attacks.append(
+            Attack(
+                text(a, "name", who) or "Attack",
+                whole(a, "to_hit", 0, -5, 30, who),
+                Dice.parse(text(a, "damage", who)),
+            )
+        )
+    if len(attacks) > 6:
+        raise ValidationFailed(f"{who}: at most 6 attacks")
+    saves_raw = raw.get("saves") or {}
+    if not isinstance(saves_raw, dict) or not set(saves_raw) <= set(ABILITIES):
+        raise ValidationFailed(f"{who}: saves are keyed STR, DEX, CON, INT, WIS, CHA")
+    saves = {k: whole(saves_raw, k, 0, -5, 30, who) for k in saves_raw}
+    slots_raw = raw.get("slots") or {}
+    if not isinstance(slots_raw, dict):
+        raise ValidationFailed(f"{who}: slots must map a level to a count")
+    slots = {}
+    for level, count in slots_raw.items():
+        if str(level) not in {str(i) for i in range(1, 10)}:
+            raise ValidationFailed(f"{who}: slot levels are 1 to 9")
+        slots[int(level)] = whole({"n": count}, "n", 0, 0, 9, who)
+    combatant = Combatant(
+        key=text(raw, "key", who, 60) or name,
+        name=name,
+        side=Side(side),
+        ac=whole(raw, "ac", 10, 0, 40, who),
+        hp=whole(raw, "hp", 1, 1, 2000, who),
+        attacks=attacks,
+        multiattack=whole(raw, "multiattack", 1, 1, 6, who),
+        initiative=whole(raw, "initiative", 0, -5, 20, who),
+        saves=saves,
+        spell_attack=whole(raw, "spell_attack", 0, -5, 30, who),
+        spell_dc=whole(raw, "spell_dc", 10, 0, 40, who),
+        spell_mod=whole(raw, "spell_mod", 0, -5, 15, who),
+        level=whole(raw, "level", 1, 0, 30, who),
+        spells=texts(raw, "spells", who),
+        slots=slots,
+        is_pc=bool(raw.get("is_pc", False)),
+        features=texts(raw, "features", who),
+    )
+    combatant.validate()
+    return combatant
+
+
 @dataclass
 class Setup:
     """Both sides and the party's posture: everything a fight depends on besides the
     seed."""
 
-    combatants: list[Combatant]
+    combatants: list[Any]  # each is the rules pack's own fighter
     posture: Posture = Posture.STEADY
 
     def validate(self) -> None:

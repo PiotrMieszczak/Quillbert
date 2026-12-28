@@ -1,5 +1,5 @@
 ---
-title: "ADR-0041: Quillbert opens maps and fills in a marker's link"
+title: "ADR-0043: Quillbert opens maps and fills in a marker's link"
 status: "Accepted"
 date: "2026-12-27"
 authors: "Piotr Mieszczak"
@@ -8,7 +8,7 @@ supersedes: ""
 superseded_by: ""
 ---
 
-# ADR-0041: Quillbert opens maps and fills in a marker's link
+# ADR-0043: Quillbert opens maps and fills in a marker's link
 
 ## Status
 

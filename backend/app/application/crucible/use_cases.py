@@ -13,12 +13,12 @@ from app.domain.combat import (
     Encounter,
     Fight,
     Forecast,
+    Pack,
     Posture,
     clean_encounter,
     fight_seed,
     run,
     setup_from,
-    simulate,
 )
 from app.domain.shared import NotFound, RateLimited, ValidationFailed
 from app.ports.repositories import EncounterRepo
@@ -53,19 +53,27 @@ def _one_at_a_time(owner_id: str) -> Iterator[None]:
 
 
 def _forecast(
-    combatants: list[dict[str, Any]], posture: Posture, seed: int, owner_id: str
+    combatants: list[dict[str, Any]],
+    posture: Posture,
+    seed: int,
+    owner_id: str,
+    pack: Pack,
 ) -> Forecast:
-    setup = setup_from(combatants, posture)
+    setup = setup_from(combatants, posture, pack)
     with _one_at_a_time(owner_id):
         deadline = time.monotonic() + TIME_CAP_S
-        return run(setup, seed, stop=lambda: time.monotonic() > deadline)
+        return run(setup, seed, stop=lambda: time.monotonic() > deadline, pack=pack)
 
 
 def _replay(
-    combatants: list[dict[str, Any]], posture: Posture, seed: int, index: int | None
+    combatants: list[dict[str, Any]],
+    posture: Posture,
+    seed: int,
+    index: int,
+    pack: Pack,
 ) -> Fight:
-    setup = setup_from(combatants, posture)
-    return simulate(setup, fight_seed(seed, index) if index is not None else seed)
+    setup = setup_from(combatants, posture, pack)
+    return pack.simulate(setup, fight_seed(seed, index))
 
 
 class CreateEncounter:
@@ -76,6 +84,7 @@ class CreateEncounter:
         self,
         *,
         campaign_id: str,
+        pack: Pack,
         name: str,
         posture: Posture = Posture.STEADY,
         combatants: list[dict[str, Any]] | None = None,
@@ -89,7 +98,8 @@ class CreateEncounter:
                 posture=posture,
                 base_seed=base_seed or new_seed(),
                 combatants=list(combatants or []),
-            )
+            ),
+            pack,
         )
         encounter.id = self._repo.next_encounter_id()
         self._repo.add(encounter)
@@ -123,7 +133,12 @@ class UpdateEncounter:
         self._repo = repo
 
     def execute(
-        self, *, campaign_id: str, encounter_id: int, changes: dict[str, Any]
+        self,
+        *,
+        campaign_id: str,
+        encounter_id: int,
+        changes: dict[str, Any],
+        pack: Pack,
     ) -> Encounter:
         unknown = changes.keys() - EDITABLE
         if unknown:
@@ -136,7 +151,7 @@ class UpdateEncounter:
         for key, value in changes.items():
             setattr(encounter, key, value)
         encounter.engine_version = ENGINE_VERSION
-        self._repo.update(clean_encounter(encounter))
+        self._repo.update(clean_encounter(encounter, pack))
         return encounter
 
 
@@ -156,13 +171,13 @@ class ForecastEncounter:
         self._repo = repo
 
     def execute(
-        self, *, campaign_id: str, encounter_id: int, owner_id: str
+        self, *, campaign_id: str, encounter_id: int, owner_id: str, pack: Pack
     ) -> tuple[Encounter, Forecast]:
         encounter = GetEncounter(self._repo).execute(
             campaign_id=campaign_id, encounter_id=encounter_id
         )
         return encounter, _forecast(
-            encounter.combatants, encounter.posture, encounter.base_seed, owner_id
+            encounter.combatants, encounter.posture, encounter.base_seed, owner_id, pack
         )
 
 
@@ -170,12 +185,14 @@ class ReplayEncounterFight:
     def __init__(self, repo: EncounterRepo) -> None:
         self._repo = repo
 
-    def execute(self, *, campaign_id: str, encounter_id: int, index: int) -> Fight:
+    def execute(
+        self, *, campaign_id: str, encounter_id: int, index: int, pack: Pack
+    ) -> Fight:
         encounter = GetEncounter(self._repo).execute(
             campaign_id=campaign_id, encounter_id=encounter_id
         )
         return _replay(
-            encounter.combatants, encounter.posture, encounter.base_seed, index
+            encounter.combatants, encounter.posture, encounter.base_seed, index, pack
         )
 
 
@@ -190,8 +207,9 @@ class ForecastDraft:
         posture: Posture,
         seed: int,
         owner_id: str,
+        pack: Pack,
     ) -> Forecast:
-        return _forecast(combatants, posture, seed, owner_id)
+        return _forecast(combatants, posture, seed, owner_id, pack)
 
 
 class ReplayDraftFight:
@@ -202,5 +220,6 @@ class ReplayDraftFight:
         posture: Posture,
         seed: int,
         index: int,
+        pack: Pack,
     ) -> Fight:
-        return _replay(combatants, posture, seed, index)
+        return _replay(combatants, posture, seed, index, pack)
