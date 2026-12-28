@@ -215,7 +215,9 @@ from them by exact name, and a place draft names the place it sits in the same w
 browser matches the name to a record; no match, or two places of that name, leaves the
 draft at the top and says so on the card. The map tools name a map and a marker from "Existing maps" (map names with their marker
 titles, listed only when one of those tools is offered); `link_marker` fills the marker's
-form, which the GM saves. The Crucible tools draw nothing as a card: each
+form, which the GM saves. The Crucible tools draw nothing as a card
+(`open_encounter_draft` takes each kind of foe once with a `count`, and the page merges
+identical repeats, #292): each
 changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
 campaign's system has no rules pack, the server withholds these four and tells the model so
 in place of the view (#283); `set_posture` alone is withheld where the pack has no posture. While that
@@ -230,7 +232,8 @@ The session tools (#276) also get "Existing sessions, newest first" (id, date an
 never the log) and "Today", the GM's calendar day. A log is a record, so it holds only what
 the GM said in the chat or what the Sources say; a field the GM told Quillbert carries the
 source `GM`, shown on the card as *From your message*, and a field with no source is marked
-as an idea. `open_session` shows a session. `open_session_draft` draws a card for a new one.
+as an idea. `open_session` shows a session. `open_session_draft` draws a card for a new one:
+a session the GM asks to log is always new, even next to existing sessions (#291).
 `edit_session_draft` fills title, date, length and tags on the Sessions page and **adds** to
 the end of the log; it can't rewrite the log, because the model never sees the whole of it.
 `summarise_session` opens a session and starts its summary draft there, a separate call that

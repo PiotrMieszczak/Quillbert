@@ -245,6 +245,21 @@ const mixed = (sheet: TravellerStats, idea: TravellerStats, armoured: boolean): 
   weapons: sheet.weapons.length ? sheet.weapons : idea.weapons,
 });
 
+/** One row per kind of foe (#292). Quillbert may repeat a foe, with the full count on a row or a
+ *  row for each: rows that match in all but count become one, with the largest count, or the
+ *  number of rows when each stands for one foe. Same name with other stats stays apart. */
+function mergeRepeats(foes: FoeArgs[]): FoeArgs[] {
+  const groups = new Map<string, FoeArgs[]>();
+  for (const foe of foes) {
+    const key = JSON.stringify({ ...foe, name: foe.name.toLocaleLowerCase(), count: 0 });
+    groups.set(key, [...(groups.get(key) ?? []), foe]);
+  }
+  return [...groups.values()].map((rows) => {
+    const largest = Math.max(...rows.map((foe) => foe.count));
+    return { ...rows[0], count: largest === 1 ? rows.length : largest };
+  });
+}
+
 /** Checks `open_encounter_draft`'s arguments against the schema the server offered. */
 export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { name: string; posture: Posture; party: string[]; foes: FoeArgs[] } | { error: string } {
   const given = record(args);
@@ -271,7 +286,7 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
       multiattack: int(foe.multiattack, 1, 6) ?? 1,
     });
   }
-  return { name, posture, party, foes };
+  return { name, posture, party, foes: mergeRepeats(foes) };
 }
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();

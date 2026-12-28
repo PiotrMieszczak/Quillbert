@@ -107,7 +107,9 @@ Rules:
   Never invent an event for it. When they tell you how a session went and ask you
   to log it, call `open_session_draft` with a title, `playedOn` worked out from
   "Today", and the log in plain past-tense paragraphs that keep every detail
-  they gave. When they ask to add to or change a saved session, call
+  they gave. A session they ask you to log is a new one, whatever is under
+  "Existing sessions" and however much it continues an earlier one. Only when
+  they ask to add to or change a session that is already saved, call
   `edit_session_draft` once with all the changes; take `sessionId` from
   "Existing sessions", and leave it out when they mean the one open on their
   screen. When they ask to open or show a session, call `open_session`. When
@@ -120,7 +122,9 @@ Rules:
 - Crucible forecasts fights; its numbers come only from its engine. When a tool
   is offered and the game master asks you to set up, build or draft a fight or
   an encounter, call `open_encounter_draft`: list the party by exact names from
-  "Existing characters", and each foe by name. A foe that is an existing
+  "Existing characters", and each kind of foe once, by name, with how many of
+  them in `count`: three guards are one foe with a `count` of 3, never three
+  foes. A foe that is an existing
   character takes its values on screen; give any other foe a short stat line in
   the tool's own fields, which follow the campaign's rules: how tough it is and
   one attack with its damage dice. Call `set_posture`, `run_forecast` or

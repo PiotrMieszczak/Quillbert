@@ -273,7 +273,12 @@ _FOE = {
                 "character's values on screen."
             ),
         },
-        "count": {"type": "integer", "minimum": 1, "maximum": 20},
+        "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "How many of this foe fight, 1 when left out.",
+        },
         "ac": {"type": "integer", "minimum": 5, "maximum": 30},
         "hp": {"type": "integer", "minimum": 1, "maximum": 700},
         "attackName": {"type": "string", "maxLength": 60},
@@ -317,7 +322,12 @@ OPEN_ENCOUNTER_DRAFT = {
                     "items": {"type": "string", "maxLength": 120},
                     "description": 'Exact names from "Existing characters".',
                 },
-                "foes": {"type": "array", "maxItems": 12, "items": _FOE},
+                "foes": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": _FOE,
+                    "description": "One item per kind of foe; never repeat one.",
+                },
                 "posture": _POSTURE,
             },
             "required": ["name", "foes"],
@@ -657,9 +667,11 @@ EDIT_SESSION_DRAFT = {
     "function": {
         "name": "edit_session_draft",
         "description": (
-            "Fill changes into a session on the Sessions page, unsaved, for the "
-            "game master to save or undo. Send only what changes. It refuses while "
-            "they have unsaved writing there."
+            "Fill changes into a session that is already saved, on the Sessions "
+            "page, unsaved, for the game master to save or undo. Send only what "
+            "changes. Never for a session they ask you to log: that is a new one, "
+            "for open_session_draft. It refuses while they have unsaved writing "
+            "there."
         ),
         "parameters": {
             "type": "object",

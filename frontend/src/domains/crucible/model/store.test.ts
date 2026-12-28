@@ -28,6 +28,15 @@ describe("Crucible from the chat", () => {
   it("reads only the fields the server's schema offers", () => {
     expect(parseEncounterDraft({ name: "Bridge", foes: [] })).toEqual({ error: "The encounter had no foes." });
     expect(parseEncounterDraft({ foes: [{ name: "Ogre" }] })).toEqual({ error: "The encounter had no name." });
+    const boarder = { name: "Pirate", strength: 7, weaponName: "Cutlass", damage: "3D" };
+    const counts = (foes: object[]) => {
+      const draft = parseEncounterDraft({ name: "Boarding", foes }, "traveller");
+      return "error" in draft ? draft.error : draft.foes.map((f) => f.count);
+    };
+    expect(counts([{ ...boarder, count: 3 }, { ...boarder, count: 3 }, { ...boarder, count: 3 }])).toEqual([3]);
+    expect(counts([{ ...boarder, count: 3 }, boarder, { ...boarder, name: "pirate" }])).toEqual([3]);
+    expect(counts([boarder, boarder, boarder])).toEqual([3]);
+    expect(counts([{ ...boarder, count: 2 }, { ...boarder, damage: "2D", count: 2 }])).toEqual([2, 2]);
     const parsed = parseEncounterDraft({ name: "Bridge", posture: "reckless", foes: [{ name: "Ogre", ac: 11, hp: 68, toHit: 6, damage: "2d8+4", count: 99 }] });
     expect(parsed).toMatchObject({ posture: "steady", foes: [{ name: "Ogre", count: 1, ac: 11, attack: { name: "Attack", toHit: 6, damage: "2d8+4" } }] });
   });
