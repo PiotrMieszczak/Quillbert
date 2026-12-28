@@ -1,0 +1,159 @@
+.card,
+.cardDone {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-card);
+  animation: global(qb-pop) 0.5s var(--ease-spring) backwards;
+}
+
+/* Settled: nothing here waits for the GM any more. */
+.cardDone {
+  border-color: var(--border-default);
+}
+
+.kicker {
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cardDone .kicker {
+  color: var(--text-muted);
+}
+
+.head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  color: var(--text-primary);
+  font: 600 18px/1.2 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  gap: 2px;
+}
+
+.field dt {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.field dd {
+  margin: 0;
+}
+
+/* A log keeps its paragraphs; a long one scrolls inside the card. */
+.value {
+  max-height: 260px;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.from,
+.idea {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.idea {
+  color: var(--accent);
+}
+
+.note,
+.error {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.error {
+  color: var(--rel-enemy);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.primary,
+.secondary {
+  padding: 6px 12px;
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--accent);
+  color: var(--surface-app);
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.secondary {
+  border: 1px solid var(--border-emphasis);
+  background: none;
+  color: var(--text-primary);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .cardDone {
+    animation: none;
+  }
+}

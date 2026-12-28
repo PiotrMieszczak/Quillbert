@@ -1,0 +1,37 @@
+import { useEffect, useRef } from "react";
+import { longDay, type Session } from "../model/types";
+import { DateTile } from "./DateTile";
+import styles from "./Sessions.module.css";
+
+type SessionStripProps = { sessions: Session[]; currentId: string | null; onOpen: (id: string) => void };
+
+/** Every session along the top, newest first, as date tiles (layout A). */
+export function SessionStrip({ sessions, currentId, onOpen }: SessionStripProps) {
+  const current = useRef<HTMLButtonElement>(null);
+  // A session opened from the chat may sit far along the strip.
+  useEffect(() => {
+    // In braces: newer browsers return a promise here, which React would take for a cleanup.
+    current.current?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [currentId]);
+  return (
+    <nav aria-label="All sessions">
+      <ul className={styles.strip}>
+        {sessions.map((session) => {
+          const on = session.id === currentId;
+          return (
+            <li key={session.id}>
+              <button ref={on ? current : undefined} type="button" className={on ? styles.stripOn : styles.stripItem} aria-current={on ? "page" : undefined} onClick={() => onOpen(session.id)}>
+                <DateTile day={session.playedOn} on={on} />
+                <span className={styles.stripText}>
+                  <span className={styles.stripTitle}>{session.title}</span>
+                  <span className={styles.srOnly}>{longDay(session.playedOn)}</span>
+                  <span className={styles.stripMeta}>{session.summary ? "Summary saved" : "No summary yet"}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

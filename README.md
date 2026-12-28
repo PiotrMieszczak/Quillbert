@@ -6,7 +6,7 @@ an assistant grounded in that material on the right.
 Upload your rulebooks, modules, and notes; they are extracted and indexed. During a
 session, ask questions in natural language and get answers drawn from **your** books,
 with sources shown. Around that sits the workspace for running a game: NPCs, players,
-factions and a map atlas today, with quests, sessions and adventures planned
+factions, regions, quests, maps and session logs today, with adventures planned
 ([docs/mvp-scope.md](docs/mvp-scope.md)).
 
 ## Status

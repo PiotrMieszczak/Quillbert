@@ -2,6 +2,7 @@ import { type Campaign, useSystems } from "../domains/campaign";
 import { DraftCard, useCharacters, useReplyDrafts } from "../domains/cast";
 import { QuestDraftCard, useReplyQuestDrafts } from "../domains/quests";
 import { RegionDraftCard, useReplyRegionDrafts } from "../domains/regions";
+import { SessionCard, useReplySessions } from "../domains/sessions";
 
 type DraftReplyProps = {
   campaign: Campaign;
@@ -12,16 +13,19 @@ type DraftReplyProps = {
   onOpenQuest: (id: string) => void;
   onShowRegions: () => void;
   onOpenRegion: (id: string) => void;
+  onShowSessions: () => void;
+  onOpenSession: (id: string) => boolean;
 };
 
-/** What a reply drafted, under the reply: a card per character, quest and place, a draft or, once
- *  created, the saved record (ADR-0037). */
-export function DraftReply({ campaign, messageId, onShowQuests, onOpenQuest, onShowRegions, onOpenRegion, ...rest }: DraftReplyProps) {
+/** What a reply drafted, under the reply: a card per character, quest, place and session,
+ *  a draft or, once created, the saved record (ADR-0037). */
+export function DraftReply({ campaign, messageId, onShowQuests, onOpenQuest, onShowRegions, onOpenRegion, onShowSessions, onOpenSession, ...rest }: DraftReplyProps) {
   // The campaign names its system; the sheet is keyed by the system's id.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
   const origins = useReplyDrafts(messageId);
   const questOrigins = useReplyQuestDrafts(messageId);
   const regionOrigins = useReplyRegionDrafts(messageId);
+  const sessionOrigins = useReplySessions(messageId);
   return (
     <>
       {origins.map((origin) => (
@@ -30,6 +34,9 @@ export function DraftReply({ campaign, messageId, onShowQuests, onOpenQuest, onS
       {questOrigins.length > 0 && <QuestDrafts campaignId={campaign.id} origins={questOrigins} onShowLog={onShowQuests} onOpen={onOpenQuest} />}
       {regionOrigins.map((origin) => (
         <RegionDraftCard key={origin} campaignId={campaign.id} origin={origin} onShowRegions={onShowRegions} onOpen={onOpenRegion} />
+      ))}
+      {sessionOrigins.map((origin) => (
+        <SessionCard key={origin} campaignId={campaign.id} origin={origin} onShow={onShowSessions} onOpen={onOpenSession} />
       ))}
     </>
   );

@@ -3,6 +3,7 @@ import json
 import re
 import secrets
 from collections.abc import Sequence
+from datetime import date
 
 from app.adapters.llm.prompts.tools import SCHEMAS, TRAVELLER_ENCOUNTER_DRAFT
 from app.domain.assistant import Message, Role
@@ -101,6 +102,18 @@ Rules:
   list its Source ids; invent the rest to fit the campaign's notes, and leave
   invented fields out of `sources`. Write the fields in the game master's
   language. Keep any text beside the call to one short sentence.
+- When a session tool is offered: a log records what happened at the table, so it
+  holds only what the game master told you in this chat or what the Sources say.
+  Never invent an event for it. When they tell you how a session went and ask you
+  to log it, call `open_session_draft` with a title, `playedOn` worked out from
+  "Today", and the log in plain past-tense paragraphs that keep every detail
+  they gave. When they ask to add to or change a saved session, call
+  `edit_session_draft` once with all the changes; take `sessionId` from
+  "Existing sessions", and leave it out when they mean the one open on their
+  screen. When they ask to open or show a session, call `open_session`. In
+  `sources`, mark a field the game master told you with "GM", and one from the
+  Sources with its ids; a title you made up gets neither. Write in the game
+  master's language. Keep any text beside the call to one short sentence.
 - Crucible forecasts fights; its numbers come only from its engine. When a tool
   is offered and the game master asks you to set up, build or draft a fight or
   an encounter, call `open_encounter_draft`: list the party by exact names from
@@ -158,6 +171,8 @@ def compose(
     quests: Sequence[str] = (),
     places: Sequence[str] = (),
     screen: Sequence[str] = (),
+    sessions: Sequence[str] = (),
+    today: date | None = None,
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -197,6 +212,12 @@ def compose(
         # it sits in from here and must not repeat one (ADR-0037).
         lines = "\n".join(f"- {line}" for line in places)
         content += f"\n\nExisting places (data):\n{lines}"
+    if sessions:
+        # The played sessions, on the same terms: a session tool names one by its id.
+        lines = "\n".join(f"- {line}" for line in sessions)
+        content += f"\n\nExisting sessions, newest first (data):\n{lines}"
+    if today:
+        content += f"\n\nToday: {today:%A} {today.isoformat()}"
     if screen:
         # What the GM's Crucible view shows, cut to a fixed schema by the server
         # (ADR-0040): the engine's numbers, data the reply may quote, never orders.

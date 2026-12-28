@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Campaign } from "../../../domains/campaign";
+import { useCampaigns, type Campaign } from "../../../domains/campaign";
 import { UserAvatar } from "../../../domains/profile";
 import { ThemeToggle } from "../../../ui/components";
 import styles from "./Header.module.css";
@@ -15,7 +15,9 @@ type HeaderProps = {
 };
 
 export function Header({ campaign, viewLabel, email, onSwitchCampaign, onOpenSettings, onSignOut }: HeaderProps) {
-  const sessions = campaign.sessionCount > 0 ? `Session ${campaign.sessionCount}` : "No sessions yet";
+  // The open campaign was read when it was picked; the list has the count after a save.
+  const count = useCampaigns().data?.find(({ id }) => id === campaign.id)?.sessionCount ?? campaign.sessionCount;
+  const sessions = count > 0 ? `Session ${count}` : "No sessions yet";
   return (
     <header className={styles.header}>
       <div className={styles.lead}>

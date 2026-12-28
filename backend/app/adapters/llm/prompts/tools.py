@@ -11,6 +11,7 @@ from typing import Any
 from app.domain.combat import Rules
 from app.domain.quests import MAX_STEPS, QuestStatus
 from app.domain.regions import RegionKind
+from app.domain.sessions import MAX_DURATION
 from app.domain.sheets import Sheet, SheetField
 
 # Fields a draft may fill, with the longest text the character form takes for each.
@@ -431,10 +432,140 @@ OPEN_REPLAY = {
     },
 }
 
+_SESSION_ID = {
+    "type": "integer",
+    "description": 'The number in front of the session under "Existing sessions".',
+}
+_SESSION_FACTS = {
+    "playedOn": {
+        "type": "string",
+        "description": "The day it was played, as YYYY-MM-DD.",
+    },
+    "duration": {
+        "type": "string",
+        "maxLength": MAX_DURATION,
+        "description": "How long it ran, e.g. 3h 40m, only when they said so.",
+    },
+    "tags": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {"type": "string", "maxLength": 40},
+        "description": "One to three words on what it held, e.g. Combat, Travel.",
+    },
+}
+
+
+def _session_sources(*fields: str) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "description": (
+            'For each filled field, where it came from: "GM" for what the game '
+            "master told you in this chat, or the Sources ids, e.g. "
+            '{"log": ["GM", "S2"]}. Leave a field out when it is your own idea.'
+        ),
+        "properties": {
+            field: {"type": "array", "items": {"type": "string"}} for field in fields
+        },
+        "additionalProperties": False,
+    }
+
+
+OPEN_SESSION = {
+    "type": "function",
+    "function": {
+        "name": "open_session",
+        "description": (
+            "Show one of the campaign's played sessions on the Sessions page. "
+            "Changes nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"sessionId": _SESSION_ID},
+            "required": ["sessionId"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+OPEN_SESSION_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_session_draft",
+        "description": (
+            "Show the game master a draft card in the chat with a new, unsaved "
+            "session log, which they create, edit or discard. Call it when they "
+            "ask you to log or write up a session they played. It saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "title": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "A short title for the session.",
+                },
+                **_SESSION_FACTS,
+                "log": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": (
+                        "What happened, in order, in plain past-tense paragraphs. "
+                        "Only what the game master told you or the Sources say."
+                    ),
+                },
+                "sources": _session_sources(
+                    "title", "playedOn", "duration", "tags", "log"
+                ),
+            },
+            "required": ["title", "log"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+EDIT_SESSION_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "edit_session_draft",
+        "description": (
+            "Fill changes into a session on the Sessions page, unsaved, for the "
+            "game master to save or undo. Send only what changes. It refuses while "
+            "they have unsaved writing there."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "sessionId": _SESSION_ID,
+                "title": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "A new title.",
+                },
+                **_SESSION_FACTS,
+                "addToLog": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": (
+                        "Text to add at the end of the log. It cannot rewrite what "
+                        "is there: say so when they ask for that."
+                    ),
+                },
+                "sources": _session_sources(
+                    "title", "playedOn", "duration", "tags", "addToLog"
+                ),
+            },
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
     "open_region_draft": OPEN_REGION_DRAFT,
+    "open_session": OPEN_SESSION,
+    "open_session_draft": OPEN_SESSION_DRAFT,
+    "edit_session_draft": EDIT_SESSION_DRAFT,
     "open_encounter_draft": OPEN_ENCOUNTER_DRAFT,
     "set_posture": SET_POSTURE,
     "run_forecast": RUN_FORECAST,

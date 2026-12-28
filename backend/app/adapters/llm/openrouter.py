@@ -1,6 +1,7 @@
 import json
 import logging
 from collections.abc import Collection, Generator, Sequence
+from datetime import date
 
 import httpx
 
@@ -110,9 +111,11 @@ class OpenRouterChat:
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
         screen: Sequence[str] = (),
+        sessions: Sequence[str] = (),
+        today: date | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
-            history, hits, style_guide, cast, quests, places, screen
+            history, hits, style_guide, cast, quests, places, screen, sessions, today
         )
         body: dict = {
             "model": self.model,

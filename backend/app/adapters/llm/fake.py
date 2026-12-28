@@ -1,5 +1,6 @@
 from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass
+from datetime import date
 
 from app.adapters.llm.prompts import profile, quillbert, route
 from app.domain.assistant import Message, Mode
@@ -62,9 +63,11 @@ class FakeLLM:
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
         screen: Sequence[str] = (),
+        sessions: Sequence[str] = (),
+        today: date | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
-            history, hits, style_guide, cast, quests, places, screen
+            history, hits, style_guide, cast, quests, places, screen, sessions, today
         )
         self.calls.append(
             Call(mode, messages, tuple(sorted(tools)), sheet, fight_rules)
