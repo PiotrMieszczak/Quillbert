@@ -90,13 +90,14 @@ fetches it and shows it from a blob URL rather than pointing an `<img>` at it.
 
 ```jsonc
 // GET /systems
-[{ "id": "dnd-2014", "name": "D&D 2014", "crucible": false },
- { "id": "dnd-2024", "name": "D&D 2024", "crucible": true },
- { "id": "traveller-2e", "name": "Traveller 2e", "crucible": false }]
+[{ "id": "dnd-2014", "name": "D&D 2014", "crucible": "dnd5e" },
+ { "id": "dnd-2024", "name": "D&D 2024", "crucible": "dnd5e" },
+ { "id": "traveller-2e", "name": "Traveller 2e", "crucible": "traveller" }]
 ```
 
-`crucible` says Crucible has a rules pack for the system (ADR-0038 decision 5); a
-campaign's `system` carries it too.
+`crucible` names the stat block Crucible fights the system with, or is null when it has no
+rules pack for it ([ADR-0041](adr/adr-0041-combat-rules-packs.md)); a campaign's `system`
+carries it too.
 
 ## Documents
 
@@ -437,9 +438,9 @@ place clears `regionId` on its quests. `notes` is GM-private (DEC-004). A quest'
 | `POST` | `/campaigns/{cid}/crucible/forecast` | Forecast an unsaved encounter |
 | `POST` | `/campaigns/{cid}/crucible/replay` | Replay one fight of an unsaved encounter |
 
-The four forecast and replay routes answer `400` in a campaign whose system has no rules
-pack (only `dnd-2024` has one; Traveller is #284). Its saved encounters can still be listed
-and deleted.
+Saving, forecasting and replaying use the rules pack of the campaign's system, and answer
+`400` when it has none or when a combatant lacks that pack's own values. Saved encounters
+can always be listed and deleted.
 
 ```jsonc
 // EncounterOut; the draft routes take { combatants, posture, seed } (+ index to replay)
@@ -455,6 +456,13 @@ and deleted.
     { "key": "goblin", "name": "Goblin", "side": "foes", "count": 4, "ac": 15, "hp": 10,
       "attacks": [{ "name": "Scimitar", "toHit": 4, "damage": "1d6+2" }],
       "features": ["Nimble Escape"], "source": "idea" } ] }
+
+// A Traveller combatant: `ac` and `hp` are null, and `traveller` holds its values. `skill`
+// and `unarmed` are levels, -3 untrained; `damage` is 3D-3, 2D or D3
+{ "key": "lena", "name": "Lena", "side": "party", "ac": null, "hp": null, "isPc": true,
+  "traveller": { "strength": 7, "dexterity": 10, "endurance": 8, "intellect": 9,
+    "protection": 3, "unarmed": -3,
+    "weapons": [{ "name": "Rifle", "skill": 1, "melee": false, "damage": "3D" }] } }
 
 // ForecastOut
 { "baseSeed": 31415, "fights": 1000, "engineVersion": "0.1", "engineChanged": false,

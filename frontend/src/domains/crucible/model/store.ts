@@ -3,6 +3,7 @@ import { fetchCast, fetchSheet, runForecast, runReplay } from "../api/crucible";
 import { fromCharacter } from "./prefill";
 import {
   KEPT_LABELS,
+  NO_STATS,
   POSTURES,
   blankFighter,
   emptyEncounter,
@@ -16,6 +17,8 @@ import {
   type Forecast,
   type KeptLabel,
   type Posture,
+  type Rules,
+  type TravellerStats,
 } from "./types";
 
 export type CrucibleTab = "list" | "setup" | "forecast" | "replay";
@@ -24,6 +27,8 @@ export type CrucibleTab = "list" | "setup" | "forecast" | "replay";
  *  change what the GM sees whether or not the page is open, and the panel can describe it. */
 type CrucibleState = {
   campaignId: string | null;
+  /** The stat block this campaign fights with. */
+  rules: Rules;
   tab: CrucibleTab;
   /** The open encounter, saved or not. */
   draft: EncounterDraft | null;
@@ -48,6 +53,7 @@ type CrucibleState = {
 
 const initial: CrucibleState = {
   campaignId: null,
+  rules: "dnd5e",
   tab: "list",
   draft: null,
   saved: null,
@@ -68,7 +74,11 @@ const set = useCrucible.setState;
 const get = useCrucible.getState;
 
 /** The setup as the engine reads it; a change to anything here makes a forecast stale. */
-export const setupKey = (draft: EncounterDraft) => JSON.stringify([draft.posture, draft.baseSeed, draft.combatants]);
+export const setupKey = (draft: EncounterDraft) =>
+  // Sorted keys: the server returns a combatant's fields in its own order.
+  JSON.stringify([draft.posture, draft.baseSeed, draft.combatants], (_, value: unknown) =>
+    record(value) ? Object.fromEntries(Object.entries(value as object).sort(([a], [b]) => (a < b ? -1 : 1))) : value,
+  );
 
 /** The open encounter differs from what is stored, or was never stored. */
 export const isUnsaved = (state: Pick<CrucibleState, "draft" | "saved">) =>
@@ -79,8 +89,8 @@ export const isStale = (state: Pick<CrucibleState, "draft" | "forecast" | "forec
   state.forecast !== null && state.draft !== null && state.forecastOf !== setupKey(state.draft);
 
 /** A new campaign starts on its list with nothing open. */
-export function enterCampaign(campaignId: string) {
-  if (get().campaignId !== campaignId) set({ ...initial, campaignId, mounted: get().mounted });
+export function enterCampaign(campaignId: string, rules: Rules = "dnd5e") {
+  if (get().campaignId !== campaignId) set({ ...initial, campaignId, rules, mounted: get().mounted });
 }
 
 /** Signing out leaves nothing of the last GM's setup behind. */
@@ -96,7 +106,26 @@ export const openNew = () => opened(emptyEncounter(), null);
 
 export function openSaved(encounter: Encounter) {
   const { id: _id, engineVersion: _engine, ...draft } = encounter;
-  opened(structuredClone(draft), encounter);
+  const combatants = structuredClone(draft.combatants);
+  if (get().rules === "traveller") {
+    // Saved before Crucible knew Traveller: its D&D stand-ins go, and the sheets fill it in again.
+    const old = combatants.filter((c) => !c.traveller);
+    for (const c of old) Object.assign(c, { ac: null, hp: null, attacks: [], traveller: { ...NO_STATS } });
+    if (old.length) void refill(encounter.id, old);
+  }
+  opened({ ...draft, combatants }, encounter);
+}
+
+/** Gives rows of the open encounter their characters' own values again, unless the GM got there first. */
+async function refill(encounterId: string, rows: Combatant[]) {
+  const { campaignId } = get();
+  const fresh = await Promise.all(
+    rows.map((c) => (c.characterId === null || !campaignId ? null : fetchSheet(campaignId, String(c.characterId)).then((sheet) => fromCharacter(sheet, c.side, [], "traveller"), () => null))),
+  );
+  const { draft, saved, handEdits } = get();
+  if (!draft || saved?.id !== encounterId || handEdits) return;
+  const filled = new Map(rows.map((c, at) => [c.key, fresh[at]?.traveller]));
+  set({ draft: { ...draft, combatants: draft.combatants.map((c) => ({ ...c, traveller: filled.get(c.key) ?? c.traveller })) } });
 }
 
 /** The GM's own edit in setup. */
@@ -187,10 +216,37 @@ const int = (value: unknown, low: number, high: number) =>
   typeof value === "number" && Number.isInteger(value) && value >= low && value <= high ? value : null;
 const text = (value: unknown, limit: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : null);
 
-type FoeArgs = { name: string; count: number; ac: number | null; hp: number | null; attack: Combatant["attacks"][number] | null; multiattack: number };
+type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attack: Combatant["attacks"][number] | null; multiattack: number };
+
+/** A Traveller foe line; a characteristic Quillbert left out is an average 7. */
+function travellerFoe(foe: Record<string, unknown>): TravellerStats {
+  const damage = text(foe.damage, 20);
+  const name = text(foe.weaponName, 60);
+  return {
+    ...NO_STATS,
+    strength: int(foe.strength, 1, 30) ?? 7,
+    dexterity: int(foe.dexterity, 1, 30) ?? 7,
+    endurance: int(foe.endurance, 1, 30) ?? 7,
+    protection: int(foe.protection, 0, 50) ?? 0,
+    unarmed: 0,
+    // A weapon named without usable dice stays, and setup asks for its damage.
+    weapons: name || damage ? [{ name: name ?? "Weapon", skill: int(foe.weaponSkill, -3, 6) ?? 0, melee: foe.melee === true, damage: damage && validDamage(damage, "traveller") ? damage : "" }] : [],
+  };
+}
+
+/** What the sheet has, and Quillbert's values where it has none (BND-008 marks the row).
+ *  `armoured`: the sheet gives a Protection, 0 included. */
+const mixed = (sheet: TravellerStats, idea: TravellerStats, armoured: boolean): TravellerStats => ({
+  ...sheet,
+  strength: sheet.strength ?? idea.strength,
+  dexterity: sheet.dexterity ?? idea.dexterity,
+  endurance: sheet.endurance ?? idea.endurance,
+  protection: armoured ? sheet.protection : idea.protection,
+  weapons: sheet.weapons.length ? sheet.weapons : idea.weapons,
+});
 
 /** Checks `open_encounter_draft`'s arguments against the schema the server offered. */
-export function parseEncounterDraft(args: unknown): { name: string; posture: Posture; party: string[]; foes: FoeArgs[] } | { error: string } {
+export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { name: string; posture: Posture; party: string[]; foes: FoeArgs[] } | { error: string } {
   const given = record(args);
   if (!given) return { error: "The draft was not a set of fields." };
   const name = text(given.name, 200);
@@ -208,6 +264,7 @@ export function parseEncounterDraft(args: unknown): { name: string; posture: Pos
     foes.push({
       name: foeName,
       count: int(foe.count, 1, 20) ?? 1,
+      traveller: rules === "traveller" ? travellerFoe(foe) : null,
       ac: int(foe.ac, 5, 30),
       hp: int(foe.hp, 1, 700),
       attack: damage && validDamage(damage) && toHit !== null ? { name: text(foe.attackName, 60) ?? "Attack", toHit, damage } : null,
@@ -221,11 +278,11 @@ const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.tr
 
 /** Fills setup from the chat: the party and any foe named like a cast character take their sheet's
  *  values; any other foe is the stat line Quillbert gave, marked as its idea (BND-008). */
-export async function openEncounterDraft(campaignId: string, args: unknown): Promise<ToolResult> {
-  const parsed = parseEncounterDraft(args);
+export async function openEncounterDraft(campaignId: string, args: unknown, rules: Rules = "dnd5e"): Promise<ToolResult> {
+  const parsed = parseEncounterDraft(args, rules);
   if ("error" in parsed) return no(`Quillbert’s encounter couldn’t open: ${parsed.error}`);
   if (get().handEdits) return no(UNSAVED);
-  enterCampaign(campaignId);
+  enterCampaign(campaignId, rules);
   let cast: Awaited<ReturnType<typeof fetchCast>> = [];
   try {
     cast = await fetchCast(campaignId);
@@ -242,7 +299,7 @@ export async function openEncounterDraft(campaignId: string, args: unknown): Pro
       continue;
     }
     try {
-      combatants.push(fromCharacter(await fetchSheet(campaignId, match.id), "party", taken()));
+      combatants.push(fromCharacter(await fetchSheet(campaignId, match.id), "party", taken(), rules));
     } catch {
       notFound.push(name);
     }
@@ -251,7 +308,14 @@ export async function openEncounterDraft(campaignId: string, args: unknown): Pro
     const match = cast.find((c) => !c.isPlayer && sameName(c.name, foe.name));
     if (match) {
       try {
-        const fighter = fromCharacter(await fetchSheet(campaignId, match.id), "foes", taken());
+        const sheet = await fetchSheet(campaignId, match.id);
+        const fighter = fromCharacter(sheet, "foes", taken(), rules);
+        if (fighter.traveller && foe.traveller) {
+          const traveller = mixed(fighter.traveller, foe.traveller, typeof sheet.stats.combat?.protection === "number");
+          const idea = JSON.stringify(traveller) !== JSON.stringify(fighter.traveller);
+          combatants.push({ ...fighter, count: foe.count, traveller, source: idea ? "idea" : fighter.source });
+          continue;
+        }
         const attacks = fighter.attacks.length ? fighter.attacks : foe.attack ? [foe.attack] : [];
         const filled = { ...fighter, count: foe.count, attacks, ac: fighter.ac ?? foe.ac, hp: fighter.hp ?? foe.hp };
         // A value the sheet lacked is Quillbert's, so the row says so (BND-008).
@@ -262,14 +326,15 @@ export async function openEncounterDraft(campaignId: string, args: unknown): Pro
         // Falls through to Quillbert's stat line.
       }
     }
-    const fighter = blankFighter("foes", foe.name, taken());
+    const fighter = blankFighter("foes", foe.name, taken(), rules);
     combatants.push({
       ...fighter,
       count: foe.count,
-      ac: foe.ac ?? fighter.ac,
-      hp: foe.hp ?? fighter.hp,
-      attacks: foe.attack ? [foe.attack] : [],
+      ac: rules === "traveller" ? null : (foe.ac ?? fighter.ac),
+      hp: rules === "traveller" ? null : (foe.hp ?? fighter.hp),
+      attacks: foe.attack && rules !== "traveller" ? [foe.attack] : [],
       multiattack: foe.multiattack,
+      traveller: foe.traveller,
       source: "idea",
     });
   }
@@ -281,7 +346,8 @@ export async function openEncounterDraft(campaignId: string, args: unknown): Pro
 export function setPostureFromChat(args: unknown): ToolResult {
   const posture = record(args)?.posture;
   if (!POSTURES.includes(posture as Posture)) return no("Quillbert asked for a posture Crucible doesn’t have.");
-  const { draft, handEdits } = get();
+  const { draft, handEdits, rules } = get();
+  if (rules === "traveller") return no("Traveller fights have no party posture.");
   if (!draft) return no("Open an encounter in Crucible first.");
   if (handEdits) return no(UNSAVED);
   set({ draft: { ...draft, posture: posture as Posture }, tab: get().tab === "list" ? "setup" : get().tab });
@@ -325,7 +391,7 @@ export function crucibleView(): { description: string; value: string }[] {
     saved: !isUnsaved(state),
     party: sideNames(state.draft.combatants, "party"),
     foes: sideNames(state.draft.combatants, "foes"),
-    posture: state.draft.posture,
+    posture: state.rules === "traveller" ? null : state.draft.posture,
     forecast: forecast && {
       fights: forecast.fights,
       counts: Object.fromEntries(Object.entries(forecast.counts).map(([k, c]) => [k, c.n])),

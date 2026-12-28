@@ -8,6 +8,7 @@ saved, adds a `stats` property (ADR-0030); it is data an admin wrote, not prompt
 import copy
 from typing import Any
 
+from app.domain.combat import Rules
 from app.domain.quests import MAX_STEPS, QuestStatus
 from app.domain.regions import RegionKind
 from app.domain.sheets import Sheet, SheetField
@@ -323,6 +324,60 @@ OPEN_ENCOUNTER_DRAFT = {
     },
 }
 
+# A Traveller foe: characteristics in place of AC and HP, and damage in the books' dice.
+_TRAVELLER_FOE = {
+    "type": "object",
+    "properties": {
+        "name": _FOE["properties"]["name"],
+        "count": _FOE["properties"]["count"],
+        **{
+            key: {"type": "integer", "minimum": 1, "maximum": 30, "description": what}
+            for key, what in (
+                ("strength", "STR; 7 is an average human."),
+                ("dexterity", "DEX; 7 is an average human."),
+                ("endurance", "END; 7 is an average human."),
+            )
+        },
+        "protection": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "The armour's Protection, 0 without armour.",
+        },
+        "weaponName": {"type": "string", "maxLength": 60},
+        "weaponSkill": {
+            "type": "integer",
+            "minimum": -3,
+            "maximum": 6,
+            "description": "Skill level with that weapon; -3 is untrained.",
+        },
+        "melee": {"type": "boolean", "description": "True for a melee weapon."},
+        "damage": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Dice such as 3D-3 or 2D.",
+        },
+    },
+    "required": ["name"],
+    "additionalProperties": False,
+}
+
+
+def _traveller_encounter() -> dict[str, Any]:
+    """`open_encounter_draft` with foes in Traveller's stat block and no
+    posture: its party has no spell slots to save."""
+    schema = copy.deepcopy(OPEN_ENCOUNTER_DRAFT)
+    schema["function"]["description"] = schema["function"]["description"].replace(
+        "the party, the foes and the party's posture", "the party and the foes"
+    )
+    properties = schema["function"]["parameters"]["properties"]
+    properties["foes"]["items"] = _TRAVELLER_FOE
+    del properties["posture"]
+    return schema
+
+
+TRAVELLER_ENCOUNTER_DRAFT = _traveller_encounter()
+
 SET_POSTURE = {
     "type": "function",
     "function": {
@@ -433,8 +488,11 @@ def stats_schema(sheet: Sheet) -> dict[str, Any]:
     }
 
 
-def schemas(names: list[str], sheet: Sheet | None) -> list[dict[str, Any]]:
-    """The schemas for the offered names, the draft tool with the sheet's stats."""
+def schemas(
+    names: list[str], sheet: Sheet | None, fight_rules: Rules | None = None
+) -> list[dict[str, Any]]:
+    """The schemas for the offered names: the character draft with the sheet's stats,
+    the encounter draft with foes in the campaign's rules."""
     offered = []
     for name in names:
         if name not in SCHEMAS:
@@ -445,5 +503,7 @@ def schemas(names: list[str], sheet: Sheet | None) -> list[dict[str, Any]]:
             schema["function"]["parameters"]["properties"]["stats"] = stats_schema(
                 sheet
             )
+        if name == "open_encounter_draft" and fight_rules is Rules.TRAVELLER:
+            schema = TRAVELLER_ENCOUNTER_DRAFT
         offered.append(schema)
     return offered

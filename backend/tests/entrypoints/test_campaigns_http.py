@@ -66,7 +66,7 @@ def test_create_then_list(gm: TestClient) -> None:
     assert created == {
         "id": created["id"],
         "name": "Ashfall Reach",
-        "system": {"id": "dnd-2014", "name": "D&D 2014", "crucible": False},
+        "system": {"id": "dnd-2014", "name": "D&D 2014", "crucible": "dnd5e"},
         "tint": "#EF7777",
         "imageUrl": None,
         "sessionCount": 0,
