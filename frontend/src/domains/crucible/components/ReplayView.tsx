@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { setStep, useCrucible } from "../model/store";
-import { OUTCOME_LABEL, POSTURE_LABEL, type FighterState } from "../model/types";
+import { OUTCOME_LABEL, POSTURE_LABEL, fullHp, type FighterState } from "../model/types";
 import styles from "./Crucible.module.css";
 
 const STATUS: Record<FighterState["status"], string | null> = { ok: null, down: "Down", stable: "Stable", dead: "Dead", fled: "Fled" };
@@ -9,6 +9,7 @@ const STATUS: Record<FighterState["status"], string | null> = { ok: null, down: 
 export function ReplayView() {
   const draft = useCrucible((state) => state.draft)!;
   const { fight, index, label } = useCrucible((state) => state.replay)!;
+  const rules = useCrucible((state) => state.rules);
   const step = useCrucible((state) => state.step);
   const [playing, setPlaying] = useState(false);
   const total = fight.events.length;
@@ -31,8 +32,9 @@ export function ReplayView() {
   // Names and full HP from the setup; Goblin ×4 is goblin-1 to goblin-4 in the log.
   const fighters = new Map<string, { name: string; hp: number; side: string }>();
   for (const c of draft.combatants) {
-    if (c.count === 1) fighters.set(c.key, { name: c.name, hp: c.hp, side: c.side });
-    else for (let n = 1; n <= c.count; n++) fighters.set(`${c.key}-${n}`, { name: `${c.name} ${n}`, hp: c.hp, side: c.side });
+    const hp = fullHp(c);
+    if (c.count === 1) fighters.set(c.key, { name: c.name, hp, side: c.side });
+    else for (let n = 1; n <= c.count; n++) fighters.set(`${c.key}-${n}`, { name: `${c.name} ${n}`, hp, side: c.side });
   }
   const state = new Map((now?.state ?? []).map((s) => [s.key, s]));
   const shown = fight.events.slice(0, step).reverse();
@@ -125,7 +127,8 @@ export function ReplayView() {
           </div>
         </section>
         <p className={styles.meta} style={{ margin: 0 }}>
-          {POSTURE_LABEL[draft.posture]} party · {OUTCOME_LABEL[fight.outcome]} in {fight.rounds} rounds · seed {fight.seed.toString(16)}. Same seed, same fight, every time.
+          {rules === "traveller" ? "" : `${POSTURE_LABEL[draft.posture]} party · `}
+          {OUTCOME_LABEL[fight.outcome]} in {fight.rounds} rounds · seed {fight.seed.toString(16)}. Same seed, same fight, every time.
         </p>
       </div>
     </div>

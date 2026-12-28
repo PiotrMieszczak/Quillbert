@@ -3,12 +3,17 @@ is not here is ignored; the Gateway writes the schema for each name."""
 
 import json
 import re
+from datetime import date
 
 from app.domain.sheets import Sheet, fit_stats
 
 OPEN_CHARACTER_DRAFT = "open_character_draft"
 OPEN_QUEST_DRAFT = "open_quest_draft"
 OPEN_REGION_DRAFT = "open_region_draft"
+OPEN_SESSION = "open_session"
+OPEN_SESSION_DRAFT = "open_session_draft"
+EDIT_SESSION_DRAFT = "edit_session_draft"
+SUMMARISE_SESSION = "summarise_session"
 # Crucible (ADR-0040): each changes only what is on screen.
 OPEN_ENCOUNTER_DRAFT = "open_encounter_draft"
 SET_POSTURE = "set_posture"
@@ -23,6 +28,10 @@ UI_TOOLS = frozenset(
         OPEN_CHARACTER_DRAFT,
         OPEN_QUEST_DRAFT,
         OPEN_REGION_DRAFT,
+        OPEN_SESSION,
+        OPEN_SESSION_DRAFT,
+        EDIT_SESSION_DRAFT,
+        SUMMARISE_SESSION,
         OPEN_ENCOUNTER_DRAFT,
         SET_POSTURE,
         RUN_FORECAST,
@@ -30,6 +39,15 @@ UI_TOOLS = frozenset(
         SET_PANEL_WIDTH,
         SHOW_PORTRAIT,
     }
+)
+
+CRUCIBLE_TOOLS = frozenset(
+    {OPEN_ENCOUNTER_DRAFT, SET_POSTURE, RUN_FORECAST, OPEN_REPLAY}
+)
+# Takes the place of the Crucible view where the campaign's system has no rules pack.
+NO_PACK = (
+    "Crucible has no rules for this campaign's game system yet, so no fight can be "
+    "set up or run here. If asked for one, say so in plain words without [Crucible]."
 )
 
 _LABEL = re.compile(r"^S\d+$")
@@ -58,7 +76,8 @@ def source_labels_in(arguments: str) -> list[str]:
 
 
 def draft_name(arguments: str, key: str = "name") -> str | None:
-    """The drafted NPC's or place's name, or a quest's `title`, for the chip;
+    """The drafted NPC's or place's name, or a quest's or session's `title`,
+    for the chip;
     None when the call is malformed."""
     try:
         name = json.loads(arguments).get(key)
@@ -85,6 +104,19 @@ def fit_draft(arguments: str, sheet: Sheet | None) -> str:
         if isinstance(draft.get("sources"), dict):
             draft["sources"].pop("stats", None)
     return json.dumps(draft, ensure_ascii=False)
+
+
+TODAY = "today"
+
+
+def local_today(context: list[tuple[str, str]]) -> date | None:
+    """The date where the GM is, from the client's `today` entry, so "last night" in a
+    session draft lands on the right day. Anything but YYYY-MM-DD gives None."""
+    raw = next((value for name, value in context if name == TODAY), "")
+    try:
+        return date.fromisoformat(raw) if len(raw) == 10 else None
+    except ValueError:
+        return None
 
 
 CRUCIBLE_VIEW = "crucible_view"

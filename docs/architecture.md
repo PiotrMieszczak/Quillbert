@@ -88,8 +88,8 @@ Quillbert/
 │   ├── src/
 │   │   ├── app/              # router, providers, shell
 │   │   ├── screens/          # login, campaigns, workspace views
-│   │   ├── domains/          # auth, campaign, cast, maps, quests, library, assistant
-│   │   │                     #   (sessions, graph planned)
+│   │   ├── domains/          # auth, campaign, cast, maps, quests, sessions, library, assistant
+│   │   │                     #   (graph planned)
 │   │   ├── ui/               # Radix wrappers + design-token primitives
 │   │   ├── styles/           # tokens.css, reset, global
 │   │   └── lib/              # api client, hooks, utils
@@ -259,7 +259,7 @@ tools yet.
 | Tool | Purpose | Writes | Status |
 |------|---------|--------|--------|
 | `search_documents` | Hybrid search over indexed chunks | — | Built, run by the turn, not by the model |
-| `get_session`, `list_sessions` | Session records, for summaries | — | Planned (#212) |
+| `summarise_session` | Starts a summary draft from one session's whole log, on the Sessions page ([ADR-0042](adr/adr-0042-session-summary-from-whole-log.md)) | **Draft only** | Built, run by the browser |
 | `get_character`, `get_faction` | Campaign entities | — | Planned (#167) |
 | `propose_character`, `propose_faction` | A draft plus per-field sources | **Draft only** | Planned (#166, #168) |
 | `propose_memory` | A campaign note or a style-guide addition ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)) | **Draft only** | Planned (#91) |

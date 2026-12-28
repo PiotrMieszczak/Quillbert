@@ -167,6 +167,26 @@ class RegionRow(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
 
 
+class SessionRow(Base):
+    """A played session and the GM's log of it. See docs/data-model.md `session`."""
+
+    __tablename__ = "session"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(Text)
+    played_on: Mapped[date] = mapped_column(Date)
+    duration: Mapped[str | None] = mapped_column(Text)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    summary: Mapped[str | None] = mapped_column(Text)
+    log: Mapped[str | None] = mapped_column(Text)
+    source_document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("document.id", ondelete="SET NULL")
+    )
+
+
 class SheetTemplateRow(Base):
     """A system's one character sheet (ADR-0030); `sheet` is a dumped Sheet model."""
 

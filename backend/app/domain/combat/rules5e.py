@@ -1,8 +1,9 @@
-"""The slim D&D 2024 pack (#259): weapon and natural attacks, AC, HP, saves, crits,
+"""The slim D&D packs (#259): weapon and natural attacks, AC, HP, saves, crits,
 death saves, multiattack, and the SRD 5.2.1 combat spells below. Anything else a
 combatant lists is reported under Not modelled.
 
-Spell figures are from the SRD 5.2.1 (CC BY 4.0, Wizards of the Coast)."""
+Spell figures are from the SRD 5.2.1; the 2014 pack takes the ones that differ from the
+SRD 5.1 (both CC BY 4.0, Wizards of the Coast)."""
 
 from dataclasses import dataclass
 from enum import StrEnum
@@ -10,6 +11,7 @@ from enum import StrEnum
 from app.domain.combat.dice import Dice
 
 PACK_ID = "dnd5e-2024-slim"
+PACK_ID_2014 = "dnd5e-2014-slim"
 
 # Always true of this pack, shown with every forecast.
 ALWAYS_NOT_MODELLED = (
@@ -88,6 +90,15 @@ SPELLS: dict[str, Spell] = {
             half_on_save=True,
             area=True,
         ),
+    )
+}
+
+# The 2014 rules fight the same way here; only the two healing spells roll less.
+SPELLS_2014: dict[str, Spell] = SPELLS | {
+    s.name.lower(): s
+    for s in (
+        Spell("Cure Wounds", 1, Kind.HEAL, _d("1d8"), add_mod=True),
+        Spell("Healing Word", 1, Kind.HEAL, _d("1d4"), add_mod=True, bonus_action=True),
     )
 }
 

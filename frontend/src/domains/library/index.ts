@@ -1,3 +1,4 @@
+export { documentsKey } from "./api/documents";
 export { DocumentLibrary } from "./components";
 export { useDocuments } from "./api/documents";
 export { finishedNotice, finishedSince, type Outcome } from "./model/finished";

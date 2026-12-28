@@ -16,6 +16,7 @@ from app.adapters.persistence.memory.maps import InMemoryMapRepo
 from app.adapters.persistence.memory.profiles import InMemoryProfileRepo
 from app.adapters.persistence.memory.quests import InMemoryQuestRepo
 from app.adapters.persistence.memory.regions import InMemoryRegionRepo
+from app.adapters.persistence.memory.sessions import InMemorySessionRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
 from app.adapters.persistence.sqlalchemy.repositories import (
@@ -30,6 +31,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlProfileRepo,
     SqlQuestRepo,
     SqlRegionRepo,
+    SqlSessionRepo,
     SqlSheetRepo,
 )
 from app.adapters.persistence.sqlalchemy.tables import CampaignRow
@@ -45,6 +47,7 @@ from app.ports.repositories import (
     ProfileRepo,
     QuestRepo,
     RegionRepo,
+    SessionRepo,
     SheetRepo,
 )
 from sqlalchemy import text
@@ -97,7 +100,7 @@ def sessions(migrated: str) -> Iterator[sessionmaker[Session]]:
         session.execute(
             text(
                 "TRUNCATE citation, chunk, document, message, conversation, character, "
-                "encounter, quest, region, faction, map_marker, map, "
+                "encounter, quest, region, session, faction, map_marker, map, "
                 "campaign_mcp_server, mcp_server, campaign, "
                 "sheet_template, profile "
                 "RESTART IDENTITY CASCADE"
@@ -162,6 +165,13 @@ def region_repo(request: pytest.FixtureRequest) -> RegionRepo:
     if request.param == "memory":
         return InMemoryRegionRepo()
     return SqlRegionRepo(request.getfixturevalue("sessions"))
+
+
+@pytest.fixture(params=["memory", "postgres"])
+def session_repo(request: pytest.FixtureRequest) -> SessionRepo:
+    if request.param == "memory":
+        return InMemorySessionRepo()
+    return SqlSessionRepo(request.getfixturevalue("sessions"))
 
 
 @pytest.fixture(params=["memory", "postgres"])

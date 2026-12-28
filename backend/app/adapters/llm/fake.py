@@ -1,8 +1,10 @@
 from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass
+from datetime import date
 
-from app.adapters.llm.prompts import profile, quillbert, route
+from app.adapters.llm.prompts import profile, quillbert, route, summary
 from app.domain.assistant import Message, Mode
+from app.domain.combat import Rules
 from app.domain.sheets import Sheet
 from app.ports.llm import Pick, Profile, SourceCard, ToolCall, Usage
 from app.ports.search import Hit
@@ -14,6 +16,7 @@ class Call:
     messages: list[dict[str, str]]
     tools: tuple[str, ...] = ()
     sheet: Sheet | None = None
+    fight_rules: Rules | None = None
 
 
 class FakeLLM:
@@ -32,6 +35,8 @@ class FakeLLM:
         self.tool_calls: list[ToolCall] = []
         self.looks: list[tuple[str, str | None, tuple[str, ...]]] = []
         self.routes: list[list[dict[str, str]]] = []
+        self.summaries: list[list[dict[str, str]]] = []
+        self.summary = "The party went on. [L1]"
         self._router = router
 
     def profile(self, mode: Mode) -> Profile:
@@ -45,6 +50,10 @@ class FakeLLM:
         seen = " ".join(hit.content for hit in hits)
         return f"Look of {character.splitlines()[0]}. {seen}".strip()
 
+    def summarise(self, *, title: str, lines: Sequence[str]) -> str:
+        self.summaries.append(summary.compose(title, lines))
+        return self.summary
+
     def stream(
         self,
         *,
@@ -55,15 +64,20 @@ class FakeLLM:
         session_id: str | None = None,
         tools: Collection[str] = (),
         sheet: Sheet | None = None,
+        fight_rules: Rules | None = None,
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
         screen: Sequence[str] = (),
+        sessions: Sequence[str] = (),
+        today: date | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
-            history, hits, style_guide, cast, quests, places, screen
+            history, hits, style_guide, cast, quests, places, screen, sessions, today
         )
-        self.calls.append(Call(mode, messages, tuple(sorted(tools)), sheet))
+        self.calls.append(
+            Call(mode, messages, tuple(sorted(tools)), sheet, fight_rules)
+        )
         yield "Scripted reply from your sources "
         yield "[S1]."
         for call in self.tool_calls:

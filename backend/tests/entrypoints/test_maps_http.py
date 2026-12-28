@@ -196,7 +196,7 @@ def test_deleting_a_linked_record_clears_the_link_and_keeps_the_pin(
 def _source(app, campaign: str, name: str) -> str:  # noqa: F811
     """The text of the campaign document called `name`."""
     campaign_id = campaign.rsplit("/", 1)[1]
-    documents = app.state.atlas._upload._repo
+    documents = app.state.atlas._source._upload._repo
     (document,) = [d for d in documents._documents.values() if d.filename == name]
     assert document.campaign_id == campaign_id
     return app.state.atlas._files.read(document.storage_key).decode()
@@ -282,7 +282,7 @@ def test_a_rebuild_keeps_the_replies_that_cited_the_old_text(
 
     marker = _marker(gm, url, description="The east gate.")
     (document,) = _documents(gm, campaign)
-    conversations = app.state.atlas._conversations
+    conversations = app.state.atlas._source._conversations
     conversation = Conversation(
         conversations.next_conversation_id(),
         campaign.rsplit("/", 1)[1],
@@ -331,7 +331,7 @@ def test_a_failing_rebuild_does_not_fail_the_save(
     def boom(**_kwargs):
         raise RuntimeError("store is down")
 
-    monkeypatch.setattr(app.state.atlas._upload, "execute", boom)
+    monkeypatch.setattr(app.state.atlas._source._upload, "execute", boom)
     marker = _marker(gm, url, description="The east gate.")
     assert gm.get(f"{url}/markers").json() == [marker]
     assert _documents(gm, campaign) == []

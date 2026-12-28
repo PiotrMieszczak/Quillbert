@@ -8,8 +8,10 @@ saved, adds a `stats` property (ADR-0030); it is data an admin wrote, not prompt
 import copy
 from typing import Any
 
+from app.domain.combat import Rules
 from app.domain.quests import MAX_STEPS, QuestStatus
 from app.domain.regions import RegionKind
+from app.domain.sessions import MAX_DURATION
 from app.domain.sheets import Sheet, SheetField
 
 # Fields a draft may fill, with the longest text the character form takes for each.
@@ -323,6 +325,60 @@ OPEN_ENCOUNTER_DRAFT = {
     },
 }
 
+# A Traveller foe: characteristics in place of AC and HP, and damage in the books' dice.
+_TRAVELLER_FOE = {
+    "type": "object",
+    "properties": {
+        "name": _FOE["properties"]["name"],
+        "count": _FOE["properties"]["count"],
+        **{
+            key: {"type": "integer", "minimum": 1, "maximum": 30, "description": what}
+            for key, what in (
+                ("strength", "STR; 7 is an average human."),
+                ("dexterity", "DEX; 7 is an average human."),
+                ("endurance", "END; 7 is an average human."),
+            )
+        },
+        "protection": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50,
+            "description": "The armour's Protection, 0 without armour.",
+        },
+        "weaponName": {"type": "string", "maxLength": 60},
+        "weaponSkill": {
+            "type": "integer",
+            "minimum": -3,
+            "maximum": 6,
+            "description": "Skill level with that weapon; -3 is untrained.",
+        },
+        "melee": {"type": "boolean", "description": "True for a melee weapon."},
+        "damage": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Dice such as 3D-3 or 2D.",
+        },
+    },
+    "required": ["name"],
+    "additionalProperties": False,
+}
+
+
+def _traveller_encounter() -> dict[str, Any]:
+    """`open_encounter_draft` with foes in Traveller's stat block and no
+    posture: its party has no spell slots to save."""
+    schema = copy.deepcopy(OPEN_ENCOUNTER_DRAFT)
+    schema["function"]["description"] = schema["function"]["description"].replace(
+        "the party, the foes and the party's posture", "the party and the foes"
+    )
+    properties = schema["function"]["parameters"]["properties"]
+    properties["foes"]["items"] = _TRAVELLER_FOE
+    del properties["posture"]
+    return schema
+
+
+TRAVELLER_ENCOUNTER_DRAFT = _traveller_encounter()
+
 SET_POSTURE = {
     "type": "function",
     "function": {
@@ -421,10 +477,158 @@ SHOW_PORTRAIT = {
     },
 }
 
+_SESSION_ID = {
+    "type": "integer",
+    "description": 'The number in front of the session under "Existing sessions".',
+}
+_SESSION_FACTS = {
+    "playedOn": {
+        "type": "string",
+        "description": "The day it was played, as YYYY-MM-DD.",
+    },
+    "duration": {
+        "type": "string",
+        "maxLength": MAX_DURATION,
+        "description": "How long it ran, e.g. 3h 40m, only when they said so.",
+    },
+    "tags": {
+        "type": "array",
+        "maxItems": 8,
+        "items": {"type": "string", "maxLength": 40},
+        "description": "One to three words on what it held, e.g. Combat, Travel.",
+    },
+}
+
+
+def _session_sources(*fields: str) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "description": (
+            'For each filled field, where it came from: "GM" for what the game '
+            "master told you in this chat, or the Sources ids, e.g. "
+            '{"log": ["GM", "S2"]}. Leave a field out when it is your own idea.'
+        ),
+        "properties": {
+            field: {"type": "array", "items": {"type": "string"}} for field in fields
+        },
+        "additionalProperties": False,
+    }
+
+
+OPEN_SESSION = {
+    "type": "function",
+    "function": {
+        "name": "open_session",
+        "description": (
+            "Show one of the campaign's played sessions on the Sessions page. "
+            "Changes nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"sessionId": _SESSION_ID},
+            "required": ["sessionId"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+SUMMARISE_SESSION = {
+    "type": "function",
+    "function": {
+        "name": "summarise_session",
+        "description": (
+            "Draft the summary of one played session from its whole log, on the "
+            "Sessions page, for the game master to save or discard. Call it when "
+            "they ask to summarise or recap a session. It saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"sessionId": _SESSION_ID},
+            "additionalProperties": False,
+        },
+    },
+}
+
+OPEN_SESSION_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_session_draft",
+        "description": (
+            "Show the game master a draft card in the chat with a new, unsaved "
+            "session log, which they create, edit or discard. Call it when they "
+            "ask you to log or write up a session they played. It saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "title": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "A short title for the session.",
+                },
+                **_SESSION_FACTS,
+                "log": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": (
+                        "What happened, in order, in plain past-tense paragraphs. "
+                        "Only what the game master told you or the Sources say."
+                    ),
+                },
+                "sources": _session_sources(
+                    "title", "playedOn", "duration", "tags", "log"
+                ),
+            },
+            "required": ["title", "log"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+EDIT_SESSION_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "edit_session_draft",
+        "description": (
+            "Fill changes into a session on the Sessions page, unsaved, for the "
+            "game master to save or undo. Send only what changes. It refuses while "
+            "they have unsaved writing there."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "sessionId": _SESSION_ID,
+                "title": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "A new title.",
+                },
+                **_SESSION_FACTS,
+                "addToLog": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": (
+                        "Text to add at the end of the log. It cannot rewrite what "
+                        "is there: say so when they ask for that."
+                    ),
+                },
+                "sources": _session_sources(
+                    "title", "playedOn", "duration", "tags", "addToLog"
+                ),
+            },
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
     "open_region_draft": OPEN_REGION_DRAFT,
+    "open_session": OPEN_SESSION,
+    "open_session_draft": OPEN_SESSION_DRAFT,
+    "edit_session_draft": EDIT_SESSION_DRAFT,
+    "summarise_session": SUMMARISE_SESSION,
     "open_encounter_draft": OPEN_ENCOUNTER_DRAFT,
     "set_posture": SET_POSTURE,
     "run_forecast": RUN_FORECAST,
@@ -436,7 +640,9 @@ SCHEMAS = {
 _STATS_TEXT = (
     "The character's game statistics, on this system's sheet. Take them from the "
     "Sources when they give them; otherwise suggest values that fit the "
-    "character's occupation and experience, and leave `stats` out of `sources`."
+    "character's occupation and experience, and leave `stats` out of `sources`. "
+    "Every weapon or attack goes in the sheet's own weapon or attack list with its "
+    "damage, and armour in its own fields; an equipment list holds only the rest."
 )
 
 
@@ -478,8 +684,11 @@ def stats_schema(sheet: Sheet) -> dict[str, Any]:
     }
 
 
-def schemas(names: list[str], sheet: Sheet | None) -> list[dict[str, Any]]:
-    """The schemas for the offered names, the draft tool with the sheet's stats."""
+def schemas(
+    names: list[str], sheet: Sheet | None, fight_rules: Rules | None = None
+) -> list[dict[str, Any]]:
+    """The schemas for the offered names: the character draft with the sheet's stats,
+    the encounter draft with foes in the campaign's rules."""
     offered = []
     for name in names:
         if name not in SCHEMAS:
@@ -490,5 +699,7 @@ def schemas(names: list[str], sheet: Sheet | None) -> list[dict[str, Any]]:
             schema["function"]["parameters"]["properties"]["stats"] = stats_schema(
                 sheet
             )
+        if name == "open_encounter_draft" and fight_rules is Rules.TRAVELLER:
+            schema = TRAVELLER_ENCOUNTER_DRAFT
         offered.append(schema)
     return offered
