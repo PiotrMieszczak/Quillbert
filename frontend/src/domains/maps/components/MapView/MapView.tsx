@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
-import { KeepScale, TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { KeepScale, TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 import { ApiError } from "../../../../lib/api";
 import { Combobox } from "../../../../ui/components";
 import {
@@ -15,6 +15,7 @@ import {
   useTags,
 } from "../../api/maps";
 import { ICONS } from "../../model/icons";
+import { openMapAt, setMarkerUnsaved, takeMarkerLink, useMapInbox, type MarkerLink } from "../../model/inbox";
 import {
   MAP_IMAGE_MAX_BYTES,
   MAP_IMAGE_TYPES,
@@ -27,14 +28,15 @@ import {
 } from "../../model/types";
 import styles from "./MapView.module.css";
 
-/** A record a marker may link to. Maps are added here; characters and factions come from the screen. */
-export type LinkOption = { type: TargetType; id: number; name: string };
+/** A record a marker may link to, from the screen. `preview` is shown under the field while it is picked. */
+export type LinkOption = { type: TargetType; id: number; name: string; preview?: ReactNode };
 
 type Props = {
   campaignId: string;
   map: MapSummary;
   links: LinkOption[];
-  onOpenMap: (id: number) => void;
+  /** Opens the record a marker links to, on its own page. */
+  onOpenLink: (link: LinkOption) => void;
   onClose: () => void;
 };
 
@@ -42,10 +44,11 @@ type Props = {
 const PIN = "mapPin";
 const STEP = 0.01;
 /** What a marker can link to, in the order the picker lists it. */
-const LINK_GROUPS: { type: TargetType; group: string }[] = [
-  { type: "character", group: "Characters" },
-  { type: "faction", group: "Factions" },
-  { type: "map", group: "Maps" },
+const LINK_GROUPS: { type: TargetType; group: string; open: string }[] = [
+  { type: "region", group: "Places", open: "Open place" },
+  { type: "character", group: "Characters", open: "Open character" },
+  { type: "faction", group: "Factions", open: "Open faction" },
+  { type: "map", group: "Maps", open: "Open map" },
 ];
 
 const Icon = ({ name }: { name: string | null }) => (
@@ -56,12 +59,16 @@ const Icon = ({ name }: { name: string | null }) => (
 
 const message = (error: unknown) => (error instanceof ApiError ? error.message : "Check your connection and try again.");
 
-export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
+export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) {
   const queryClient = useQueryClient();
   const markers = useMarkers(campaignId, map.id);
   const known = useTags(campaignId);
   const image = useMapImage(map.imageUrl);
-  const [selected, setSelected] = useState<number | null>(null);
+  // Kept outside the page, so coming back from a linked record finds the same marker open.
+  const at = useMapInbox((state) => (state.open?.mapId === map.id ? state.open : null));
+  const proposed = useMapInbox((state) => state.link);
+  const selected = at?.markerId ?? null;
+  const setSelected = (id: number | null) => openMapAt(campaignId, map.id, id);
   const [placing, setPlacing] = useState(false);
   const [filter, setFilter] = useState<Set<string>>(new Set());
   // The pin being dragged, drawn here until the server has its new place.
@@ -69,11 +76,27 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
   const [error, setError] = useState<string | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<ReactZoomPanPinchRef>(null);
+  const selectedRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const justDragged = useRef(false);
   // Where arrow keys have moved a pin to, ahead of the server. One save runs at a time and
   // the next sends wherever the keys got to meanwhile, so a held key never moves from a stale place.
   const nudge = useRef<{ id: number; x: number; y: number; saving: boolean } | null>(null);
+
+  // A marker opened from elsewhere (the chat, or on the way back) may sit outside the view.
+  const reveal = () => {
+    const [pin, view] = [selectedRef.current, viewRef.current];
+    if (!pin || !view || !zoomRef.current) return;
+    const at = pin.getBoundingClientRect();
+    const box = view.getBoundingClientRect();
+    if (at.left > box.left && at.left < box.right && at.top > box.top && at.top < box.bottom) return;
+    zoomRef.current.zoomToElement(pin, zoomRef.current.state.scale, 200);
+  };
+  const found = markers.data?.some((marker) => marker.id === selected) ?? false;
+  useEffect(() => {
+    if (found) reveal();
+  }, [at?.at, found]);
 
   // `deleted` names a map just deleted: its markers must not refetch, they would 404.
   // Otherwise everything does: the map list's own key has no third part, so it must not be compared.
@@ -129,7 +152,7 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
   const mapTags = [...new Set((markers.data ?? []).flatMap((marker) => marker.tags))].sort();
   // Only tags still on this map filter: a tag removed from its last marker must not hide everything.
   const active = mapTags.filter((tag) => filter.has(tag));
-  const shown = (markers.data ?? []).filter((marker) => active.length === 0 || marker.tags.some((tag) => active.includes(tag)));
+  const shown = (markers.data ?? []).filter((marker) => active.length === 0 || marker.id === selected || marker.tags.some((tag) => active.includes(tag)));
   const current = markers.data?.find((marker) => marker.id === selected) ?? null;
 
   const saveNudge = async (held: NonNullable<typeof nudge.current>): Promise<void> => {
@@ -169,7 +192,8 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
         justDragged.current = false;
         return;
       }
-      setSelected(marker.id);
+      // Pressing the open marker's own pin must not drop what is typed in its form.
+      if (marker.id !== selected) setSelected(marker.id);
     },
     onKeyDown: (event: KeyboardEvent) => {
       const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
@@ -239,6 +263,7 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
         >
           {image.data ? (
             <TransformWrapper
+              ref={zoomRef}
               minScale={0.2}
               maxScale={12}
               centerOnInit
@@ -262,12 +287,12 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
                   </div>
                   <TransformComponent wrapperClass={styles.wrapper}>
                     <div className={styles.sheet} onClick={(event) => placing && void place(event.clientX, event.clientY)}>
-                      <img ref={imageRef} src={image.data} alt={`Map of ${map.name}`} draggable={false} />
+                      <img ref={imageRef} src={image.data} alt={`Map of ${map.name}`} draggable={false} onLoad={() => requestAnimationFrame(reveal)} />
                       {shown.map((marker) => {
                         const at = drag?.id === marker.id ? drag : marker;
                         return (
                           // Computed position and colour: the inline styles ADR-0004 allows.
-                          <div key={marker.id} className={styles.anchor} style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }}>
+                          <div key={marker.id} ref={marker.id === selected ? selectedRef : undefined} className={styles.anchor} style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }}>
                             <KeepScale>
                               <button
                                 type="button"
@@ -299,11 +324,12 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
         <aside className={styles.side}>
           {current ? (
             <MarkerEditor
-              key={current.id}
+              key={`${current.id}:${at?.at}`}
+              proposed={proposed}
               marker={current}
               known={known.data ?? []}
               links={links}
-              onOpenMap={onOpenMap}
+              onOpenLink={onOpenLink}
               onClose={() => setSelected(null)}
               onSave={(fields) => run(() => saveMarker(campaignId, map.id, current.id, fields))}
               onDelete={() => run(() => deleteMarker(campaignId, map.id, current.id))}
@@ -327,37 +353,74 @@ export function MapView({ campaignId, map, links, onOpenMap, onClose }: Props) {
 
 type EditorProps = {
   marker: Marker;
+  /** A link Quillbert filled in, for the GM to save. */
+  proposed: MarkerLink | null;
   /** Tags already used in the campaign, offered while typing. */
   known: string[];
   links: LinkOption[];
-  onOpenMap: (id: number) => void;
+  onOpenLink: (link: LinkOption) => void;
   onClose: () => void;
-  onSave: (fields: Partial<Omit<Marker, "id">>) => Promise<unknown>;
+  onSave: (fields: Partial<Omit<Marker, "id">>) => Promise<Marker | undefined>;
   onDelete: () => Promise<unknown>;
 };
 
-function MarkerEditor({ marker, known, links, onOpenMap, onClose, onSave, onDelete }: EditorProps) {
-  const [draft, setDraft] = useState(marker);
+/** What the form saves. The position is the pin's to change, not the form's: a drag during
+ *  editing must not be undone. */
+const editable = ({ id: _id, x: _x, y: _y, ...fields }: Marker) => ({
+  ...fields,
+  title: fields.title.trim(),
+  description: fields.description?.trim() || null,
+  notes: fields.notes?.trim() || null,
+});
+const sameFields = (a: Marker, b: Marker) => JSON.stringify(editable(a)) === JSON.stringify(editable(b));
+
+function MarkerEditor({ marker, proposed, known, links, onOpenLink, onClose, onSave, onDelete }: EditorProps) {
+  const [draft, setDraft] = useState<Marker>(() => (proposed ? { ...marker, targetType: proposed.type, targetId: proposed.id } : marker));
+  // What the server last said, to tell the GM's edits from a change made elsewhere.
+  const [saved, setSaved] = useState(marker);
   const [tag, setTag] = useState("");
+  const [notice, setNotice] = useState(false);
   const set = (fields: Partial<Marker>) => setDraft({ ...draft, ...fields });
+  if (marker !== saved) {
+    setSaved(marker);
+    // An untouched form follows the server, e.g. when the linked place was deleted.
+    if (sameFields(draft, saved)) setDraft(marker);
+  }
+  const dirty = tag.trim() !== "" || !sameFields(draft, saved);
+
+  // The form has the proposal now; opening this marker again must not repeat it.
+  const linkField = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The form is long: bring the filled-in link, and Save under it, on screen.
+    if (useMapInbox.getState().link) linkField.current?.scrollIntoView?.({ block: "center" });
+    takeMarkerLink();
+  }, []);
+  useEffect(() => {
+    setMarkerUnsaved(dirty);
+  }, [dirty]);
+  useEffect(() => () => setMarkerUnsaved(false), []);
+
   const link = draft.targetType ? `${draft.targetType}:${draft.targetId}` : "";
+  const linked = links.find((option) => `${option.type}:${option.id}` === link);
   const addTag = () => {
     set({ tags: withTag(draft.tags, tag) });
     setTag("");
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    // The position is the pin's to change, not the form's: a drag during editing must not be undone.
-    const { id: _id, x: _x, y: _y, ...fields } = draft;
     // A tag still in the box counts: nobody expects Save to drop what they typed.
-    const tags = withTag(draft.tags, tag);
-    addTag();
-    void onSave({ ...fields, tags, title: draft.title.trim(), description: draft.description?.trim() || null, notes: draft.notes?.trim() || null });
+    const sent = { ...draft, tags: withTag(draft.tags, tag) };
+    setDraft(sent);
+    setTag("");
+    setNotice(false);
+    const stored = await onSave(editable(sent));
+    // The server tidies text; show that, unless the GM has typed on meanwhile.
+    if (stored) setDraft((now) => (now === sent ? stored : now));
   };
 
   return (
-    <form className={styles.panel} onSubmit={submit}>
+    <form className={styles.panel} onSubmit={(event) => void submit(event)}>
       <h2 className={styles.title}>Marker</h2>
       <label className={styles.field}>
         Title
@@ -447,7 +510,7 @@ function MarkerEditor({ marker, known, links, onOpenMap, onClose, onSave, onDele
           </button>
         </span>
       </label>
-      <div className={styles.field}>
+      <div className={styles.field} ref={linkField}>
         <label htmlFor="marker-link">Links to</label>
         <Combobox
           id="marker-link"
@@ -460,10 +523,18 @@ function MarkerEditor({ marker, known, links, onOpenMap, onClose, onSave, onDele
           }}
         />
       </div>
-      {marker.targetType === "map" && marker.targetId !== null && (
-        <button type="button" className={styles.ghost} onClick={() => onOpenMap(marker.targetId!)}>
-          Open linked map
-        </button>
+      {linked && (
+        <div className={styles.linked}>
+          {linked.preview}
+          <button type="button" className={styles.ghost} onClick={() => (dirty ? setNotice(true) : onOpenLink(linked))}>
+            {LINK_GROUPS.find(({ type }) => type === linked.type)!.open}
+          </button>
+          {notice && dirty && (
+            <p role="status" className={styles.notice}>
+              Save this marker first, or close it to drop your changes.
+            </p>
+          )}
+        </div>
       )}
       <div className={styles.actions}>
         <button type="submit" className={styles.primary}>

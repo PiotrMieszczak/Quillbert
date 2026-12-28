@@ -20,6 +20,9 @@ const json = (method: string, body: unknown): RequestInit => ({
 
 const list = <T>(url: string) => async () => (await apiFetch<T[]>(url)).data;
 
+export const listMaps = (campaignId: string) => list<MapSummary>(path(campaignId))();
+export const listMarkers = (campaignId: string, mapId: number) => list<Marker>(path(campaignId, mapId, "markers"))();
+
 export const useMaps = (campaignId: string) =>
   useQuery({ queryKey: mapsKey(campaignId), queryFn: list<MapSummary>(path(campaignId)) });
 

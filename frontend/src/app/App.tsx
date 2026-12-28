@@ -6,6 +6,7 @@ import { clearDraft, showCharacter } from "../domains/cast";
 import { setScreenContext } from "../domains/assistant";
 import { crucibleView, resetCrucible } from "../domains/crucible";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
+import { closeMap } from "../domains/maps";
 import { clearRegionDrafts, showRegion } from "../domains/regions";
 import { anyUnsaved, dropChatDrafts, hasChatDraft, localDay, openSession, resetSessions } from "../domains/sessions";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
@@ -32,7 +33,7 @@ import { WorkspaceShell } from "./shell";
 
 // shortcut: view and campaign live in state, not the URL; React Router replaces this in #7.
 // Overview is unlisted while it shows fixture data; see navItems `built`.
-const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentFocus | null }>> = {
+const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentFocus | null; onNavigate: (view: string) => void }>> = {
   npcs: Npcs,
   players: Players,
   factions: Factions,
@@ -100,6 +101,7 @@ function Screen() {
     clearRegionDrafts();
     resetSessions();
     resetCrucible();
+    closeMap();
     setCampaign(null);
     setLibrary(false);
     setSettings(false);
@@ -138,6 +140,7 @@ function Screen() {
         clearDraft();
         clearQuestDrafts();
         clearRegionDrafts();
+        closeMap();
         // Session writing and draft cards stay, for when they come back to this campaign.
         setCampaign(null);
       }}
@@ -199,7 +202,7 @@ function Screen() {
         />
       )}
     >
-      <View campaign={campaign} focus={focus} />
+      <View campaign={campaign} focus={focus} onNavigate={setView} />
       <DocumentToasts
         key={campaign.id}
         campaignId={campaign.id}

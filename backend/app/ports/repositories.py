@@ -323,8 +323,8 @@ class MapRepo(Protocol):
         """Ordered by `Map.sort_key`."""
         ...
 
-    def list_markers(self, campaign_id: str, map_id: int) -> list[Marker]:
-        """Ordered by id."""
+    def list_markers(self, campaign_id: str, map_id: int | None = None) -> list[Marker]:
+        """One map's markers, or the whole campaign's. Ordered by id."""
         ...
 
     def list_tags(self, campaign_id: str) -> list[str]:

@@ -10,9 +10,11 @@ from uuid import uuid4
 from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.tools import (
     CRUCIBLE_TOOLS,
+    LINK_MARKER,
     NO_PACK,
     OPEN_CHARACTER_DRAFT,
     OPEN_ENCOUNTER_DRAFT,
+    OPEN_MAP,
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
     OPEN_SESSION_DRAFT,
@@ -44,6 +46,7 @@ from app.ports.llm import LLMError, LLMProvider, ToolCall, Usage, source_labels
 from app.ports.repositories import (
     CharacterRepo,
     ConversationRepo,
+    MapRepo,
     ProfileRepo,
     QuestRepo,
     RegionRepo,
@@ -64,6 +67,8 @@ MAX_DRAFTS = 10
 # Existing characters, quests, places and sessions, named to the model when it may
 # draft one.
 _CAST_LIMIT = 200
+# Tools that name a map or a marker (ADR-0043).
+MAP_TOOLS = {OPEN_MAP, LINK_MARKER}
 # What the chip calls a draft whose name or title is unreadable.
 _UNNAMED = {
     OPEN_CHARACTER_DRAFT: ("name", "an NPC"),
@@ -114,6 +119,7 @@ class RunAssistantTurn:
         characters: CharacterRepo | None = None,
         quests: QuestRepo | None = None,
         regions: RegionRepo | None = None,
+        maps: MapRepo | None = None,
         sessions: SessionRepo | None = None,
     ) -> None:
         self._repo = repo
@@ -129,6 +135,7 @@ class RunAssistantTurn:
         self._characters = characters
         self._quests = quests
         self._regions = regions
+        self._maps = maps
         self._sessions = sessions
 
     def execute(
@@ -276,6 +283,7 @@ class RunAssistantTurn:
             cast=self._cast(campaign_id) if tools else (),
             quests=self._quest_titles(campaign_id) if tools else (),
             places=self._places(campaign_id) if tools else (),
+            maps=self._atlas(campaign_id) if tools & MAP_TOOLS else (),
             screen=screen,
             sessions=self._session_titles(campaign_id) if tools else (),
             today=today if tools else None,
@@ -394,6 +402,19 @@ class RunAssistantTurn:
                 line += f", in {names[region.parent_region_id]}"
             lines.append(line)
         return lines
+
+    def _atlas(self, campaign_id: str) -> list[str]:
+        """The campaign's maps with their marker titles, so a map tool can name one
+        exactly (ADR-0043). Marker notes are never read out (DEC-004)."""
+        if self._maps is None:
+            return []
+        titles: dict[int, list[str]] = {}
+        for marker in self._maps.list_markers(campaign_id)[:_CAST_LIMIT]:
+            titles.setdefault(marker.map_id, []).append(f'"{marker.title}"')
+        return [
+            f'"{a_map.name}", markers: {", ".join(titles.get(a_map.id, ["none"]))}'
+            for a_map in self._maps.list_maps(campaign_id)[:_CAST_LIMIT]
+        ]
 
     def _session_titles(self, campaign_id: str) -> list[str]:
         """The campaign's sessions as "id. date, title", newest first, so a tool call

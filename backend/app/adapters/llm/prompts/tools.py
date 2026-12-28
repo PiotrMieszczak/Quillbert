@@ -9,6 +9,7 @@ import copy
 from typing import Any
 
 from app.domain.combat import Rules
+from app.domain.maps import TargetType
 from app.domain.quests import MAX_STEPS, QuestStatus
 from app.domain.regions import RegionKind
 from app.domain.sessions import MAX_DURATION
@@ -477,6 +478,72 @@ SHOW_PORTRAIT = {
     },
 }
 
+_MAP = {
+    "type": "string",
+    "maxLength": 120,
+    "description": 'The map\'s exact name from "Existing maps".',
+}
+_MARKER = {
+    "type": "string",
+    "maxLength": 120,
+    "description": 'The marker\'s exact title on that map, from "Existing maps".',
+}
+
+OPEN_MAP = {
+    "type": "function",
+    "function": {
+        "name": "open_map",
+        "description": (
+            "Show one of the campaign's maps on screen, with a marker selected when "
+            "named. Call it when the game master asks to see or open a map, or to "
+            "find a marker on one. Saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"map": _MAP, "marker": _MARKER},
+            "required": ["map"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+LINK_MARKER = {
+    "type": "function",
+    "function": {
+        "name": "link_marker",
+        "description": (
+            "Open an existing map marker and fill in what it links to: a place, a "
+            "character, a faction or another map. Call it when the game master asks "
+            "to link a marker to one of them. It saves nothing: the game master "
+            "checks the form and presses Save, so never say the link is saved. One "
+            "marker per reply."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "map": _MAP,
+                "marker": _MARKER,
+                "targetType": {
+                    "type": "string",
+                    "enum": [kind.value for kind in TargetType],
+                    "description": "What it links to; a place is a region.",
+                },
+                "targetName": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": (
+                        "The record's exact name: a place's from \"Existing places\","
+                        " a character's from \"Existing characters\", a map's from "
+                        '"Existing maps", or a faction\'s as the game master named it.'
+                    ),
+                },
+            },
+            "required": ["map", "marker", "targetType", "targetName"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 _SESSION_ID = {
     "type": "integer",
     "description": 'The number in front of the session under "Existing sessions".',
@@ -635,6 +702,8 @@ SCHEMAS = {
     "open_replay": OPEN_REPLAY,
     "set_panel_width": SET_PANEL_WIDTH,
     "show_portrait": SHOW_PORTRAIT,
+    "open_map": OPEN_MAP,
+    "link_marker": LINK_MARKER,
 }
 
 _STATS_TEXT = (

@@ -4,9 +4,10 @@ the entity itself, not a view."""
 import dataclasses
 from typing import Any
 
+from app.domain.maps import TargetType
 from app.domain.regions import Region, clean_region
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.repositories import QuestRepo, RegionRepo
+from app.ports.repositories import MapRepo, QuestRepo, RegionRepo
 
 # Fields a region always has: sending null for one is an error, not a clear.
 REQUIRED = {"name", "kind", "is_notable", "tags"}
@@ -93,9 +94,10 @@ class UpdateRegion:
 
 
 class DeleteRegion:
-    def __init__(self, repo: RegionRepo, quests: QuestRepo) -> None:
+    def __init__(self, repo: RegionRepo, quests: QuestRepo, maps: MapRepo) -> None:
         self._repo = repo
         self._quests = quests
+        self._maps = maps
 
     def execute(self, *, campaign_id: str, region_id: int) -> None:
         # Its places move up to its parent rather than going with it (DEC-006), and
@@ -103,3 +105,5 @@ class DeleteRegion:
         if self._repo.remove(campaign_id, region_id) is None:
             raise NotFound("region not found")
         self._quests.clear_region(campaign_id, region_id)
+        # A map marker linked to it keeps its pin and loses the link (ADR-0032).
+        self._maps.clear_links(campaign_id, TargetType.REGION, region_id)

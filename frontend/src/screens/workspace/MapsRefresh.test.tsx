@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Campaign } from "../../domains/campaign";
+import { closeMap } from "../../domains/maps";
 import { Maps } from "./Maps";
 
 // The real map screen and queries over a one-map server: what a GM sees after each change.
@@ -43,7 +44,7 @@ beforeEach(async () => {
   URL.createObjectURL = (blob) => `blob:${(blob as File).name}`;
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Maps campaign={{ id: "c1" } as Campaign} />
+      <Maps campaign={{ id: "c1" } as Campaign} onNavigate={() => {}} />
     </QueryClientProvider>,
   );
   fireEvent.click(await screen.findByRole("button", { name: /Realm/ }));
@@ -53,6 +54,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   cleanup();
+  closeMap(); // Maps reopens on the map it was left on.
   vi.restoreAllMocks();
 });
 

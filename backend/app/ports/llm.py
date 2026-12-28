@@ -104,6 +104,7 @@ class LLMProvider(Protocol):
         cast: Sequence[str] = (),
         quests: Sequence[str] = (),
         places: Sequence[str] = (),
+        maps: Sequence[str] = (),
         screen: Sequence[str] = (),
         sessions: Sequence[str] = (),
         today: date | None = None,
@@ -119,6 +120,7 @@ class LLMProvider(Protocol):
         campaign's characters, so a new draft does not repeat one; `quests` lists
         its quest titles, which a quest draft may name as its parent; `places`
         lists its regions, which a region draft may name as the place it sits in.
+        `maps` lists its maps with their marker titles, which the map tools name.
         `screen` is what the GM's Crucible view shows (ADR-0040), data the reply
         may quote. `sessions` lists the played sessions, newest first, each with the
         id a session tool names it by; `today` is the date where the GM is.

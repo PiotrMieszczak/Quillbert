@@ -23,6 +23,7 @@ from app.ports.repositories import (
     CharacterRepo,
     FactionRepo,
     MapRepo,
+    RegionRepo,
 )
 
 # Fields that always have a value: sending null for one is an error, not a clear.
@@ -63,6 +64,7 @@ class Atlas:
         files: FileStore,
         characters: CharacterRepo,
         factions: FactionRepo,
+        regions: RegionRepo,
         source: GeneratedSource,
         *,
         max_image_bytes: int,
@@ -71,6 +73,7 @@ class Atlas:
         self._files = files
         self._characters = characters
         self._factions = factions
+        self._regions = regions
         self._source = source
         self._max_image_bytes = max_image_bytes
 
@@ -190,6 +193,8 @@ class Atlas:
             target = self._characters.get(campaign_id, marker.target_id)
         elif marker.target_type is TargetType.FACTION:
             target = self._factions.get(campaign_id, marker.target_id)
+        elif marker.target_type is TargetType.REGION:
+            target = self._regions.get(campaign_id, marker.target_id)
         else:
             target = self._repo.get(Map, campaign_id, marker.target_id)
         if target is None:

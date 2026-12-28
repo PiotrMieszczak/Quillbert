@@ -173,6 +173,7 @@ def compose(
     cast: Sequence[str] = (),
     quests: Sequence[str] = (),
     places: Sequence[str] = (),
+    maps: Sequence[str] = (),
     screen: Sequence[str] = (),
     sessions: Sequence[str] = (),
     today: date | None = None,
@@ -215,6 +216,11 @@ def compose(
         # it sits in from here and must not repeat one (ADR-0037).
         lines = "\n".join(f"- {line}" for line in places)
         content += f"\n\nExisting places (data):\n{lines}"
+    if maps:
+        # The campaign's maps and marker titles, on the same terms: the map tools
+        # name a map and a marker from here (ADR-0043).
+        lines = "\n".join(f"- {line}" for line in maps)
+        content += f"\n\nExisting maps (data):\n{lines}"
     if sessions:
         # The played sessions, on the same terms: a session tool names one by its id.
         lines = "\n".join(f"- {line}" for line in sessions)

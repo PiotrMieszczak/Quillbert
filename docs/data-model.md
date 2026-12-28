@@ -275,13 +275,14 @@ map with pins. A campaign has any number of maps.
 | `icon` | text? | A key the client maps to a drawing (`town`, `castle`, `cave`, …); an unknown key shows the plain pin |
 | `color` | text? | `#rrggbb` |
 | `tags` | text[] | Free labels the GM types, as on a character (at most 20, 40 characters each). Indexed with the description (ADR-0034). The viewer filters by them; there is no tag table, the tags in use are read off the markers |
-| `target_type` | enum? | `character` \| `faction` \| `map` |
+| `target_type` | enum? | `character` \| `faction` \| `map` \| `region` |
 | `target_id` | int? | Set together with `target_type` |
 
 A marker links to at most one record, in the polymorphic shape of `relationship`. A link
 to a map is how maps nest. There is no foreign key, so deleting the target clears the link
-in application code and the pin stays. `region` joins the target types when Regions are
-built (DEC-006).
+in application code and the pin stays. A marker linked to a region keeps its own
+description; the region's summary is shown beside it, read live and never copied, so it is
+not in the map's generated source.
 
 ### Adventure
 

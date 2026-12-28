@@ -12,6 +12,7 @@ vi.mock("../../domains/maps", () => ({
   MapView: () => null,
   createMap: api.createMap,
   mapsKey: (campaignId: string) => ["maps", campaignId],
+  useMapInbox: () => null,
   useMaps: () => ({ data: [] }),
 }));
 
@@ -19,6 +20,8 @@ vi.mock("../../domains/cast", () => ({
   useCharacters: () => ({ data: [] }),
   useFactions: () => ({ data: [] }),
 }));
+
+vi.mock("../../domains/regions", () => ({ useRegions: () => ({ data: [] }) }));
 
 afterEach(() => {
   cleanup();
@@ -28,7 +31,7 @@ afterEach(() => {
 const addMap = (name: string) => {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Maps campaign={{ id: "c1" } as Campaign} />
+      <Maps campaign={{ id: "c1" } as Campaign} onNavigate={() => {}} />
     </QueryClientProvider>,
   );
   fireEvent.change(screen.getByLabelText("New map name"), { target: { value: name } });

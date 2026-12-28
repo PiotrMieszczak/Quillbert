@@ -491,7 +491,8 @@ class MapMarkerRow(Base):
     __table_args__ = (
         CheckConstraint("x BETWEEN 0 AND 1 AND y BETWEEN 0 AND 1", name="position"),
         CheckConstraint(
-            "target_type IN ('character', 'faction', 'map')", name="target_type"
+            "target_type IN ('character', 'faction', 'map', 'region')",
+            name="target_type",
         ),
     )
 

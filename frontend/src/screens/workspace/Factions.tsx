@@ -1,12 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Campaign } from "../../domains/campaign";
-import { CardGrid, FactionCard, FactionPage, useFactions } from "../../domains/cast";
+import { CardGrid, FactionCard, FactionPage, takeFactionInbox, useFactionInbox, useFactions } from "../../domains/cast";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 
 export function Factions({ campaign }: { campaign: Campaign }) {
   // The faction shown in place of the list; id null is a new one.
-  const [open, setOpen] = useState<{ id: string | null } | null>(null);
+  const [open, setOpen] = useState<{ id: string | null } | null>(() => {
+    // Opened from a map marker that links to a faction.
+    const id = useFactionInbox.getState().show;
+    return id === null ? null : { id };
+  });
+  useEffect(takeFactionInbox, []);
   const factions = useFactions(campaign.id);
   if (open) return <FactionPage campaignId={campaign.id} factionId={open.id} onClose={() => setOpen(null)} />;
   return (

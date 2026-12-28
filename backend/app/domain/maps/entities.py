@@ -19,6 +19,7 @@ class TargetType(StrEnum):
     CHARACTER = "character"
     FACTION = "faction"
     MAP = "map"
+    REGION = "region"
 
 
 @dataclass

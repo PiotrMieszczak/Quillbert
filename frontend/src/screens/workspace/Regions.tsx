@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { Campaign } from "../../domains/campaign";
+import { mapsKey } from "../../domains/maps";
 import { questsKey } from "../../domains/quests";
 import {
   RegionPage,
@@ -158,8 +159,9 @@ export function Regions({ campaign }: { campaign: Campaign }) {
                   setDirty(false);
                   setPicked(parentId);
                   await refresh();
-                  // Quests set here lost their place on the server.
+                  // Quests set here, and map markers linked here, lost their place on the server.
                   await queryClient.invalidateQueries({ queryKey: questsKey(campaign.id) });
+                  await queryClient.invalidateQueries({ queryKey: mapsKey(campaign.id) });
                 }}
                 onDone={(savedId) => {
                   setCreating(null);

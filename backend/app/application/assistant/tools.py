@@ -22,6 +22,9 @@ OPEN_REPLAY = "open_replay"
 # On screen only: the chat's width, and a character's portrait at full size.
 SET_PANEL_WIDTH = "set_panel_width"
 SHOW_PORTRAIT = "show_portrait"
+# Maps (ADR-0043): show a map, or fill a marker's link for the GM to save.
+OPEN_MAP = "open_map"
+LINK_MARKER = "link_marker"
 
 UI_TOOLS = frozenset(
     {
@@ -38,6 +41,8 @@ UI_TOOLS = frozenset(
         OPEN_REPLAY,
         SET_PANEL_WIDTH,
         SHOW_PORTRAIT,
+        OPEN_MAP,
+        LINK_MARKER,
     }
 )
 

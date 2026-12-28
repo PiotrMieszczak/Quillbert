@@ -131,7 +131,9 @@ v1 shipped. Not a play surface: no tokens, grid, fog of war or player view.
   notes, icon and colour
 - Free tags on a marker, picked from those already used or typed new; the viewer filters
   by tag
-- A marker links to one character, faction or other map
+- A marker links to one region, character, faction or other map, and opens it; a linked
+  region's summary shows beside the marker's own text
+- Quillbert can open a map and fill in a marker's link for the GM to save (ADR-0043)
 - Marker titles, tags and descriptions are a campaign source the assistant cites (ADR-0034)
 
 ### NPCs, Players, Factions — Full
