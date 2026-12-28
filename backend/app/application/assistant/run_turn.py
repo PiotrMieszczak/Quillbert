@@ -9,11 +9,14 @@ from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.tools import (
+    CRUCIBLE_TOOLS,
+    NO_PACK,
     OPEN_CHARACTER_DRAFT,
     OPEN_ENCOUNTER_DRAFT,
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
     OPEN_SESSION_DRAFT,
+    SET_POSTURE,
     draft_name,
     fit_draft,
     offered,
@@ -32,6 +35,7 @@ from app.application.dto import (
     TurnTruncated,
 )
 from app.domain.assistant import Citation, Message, Role, Trace
+from app.domain.combat import pack_for
 from app.domain.regions import RegionKind
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
@@ -229,6 +233,12 @@ class RunAssistantTurn:
         documents = len({hit.document_id for hit in hits})
         searched = f"Searched {_plural(documents, 'document')}"
         campaign_id, owner_id, system_id = reach
+        pack = pack_for(system_id)
+        if pack is not None and not pack.postures:
+            tools -= {SET_POSTURE}
+        elif pack is None and tools & CRUCIBLE_TOOLS and system_id:
+            tools -= CRUCIBLE_TOOLS
+            screen = (NO_PACK,)
         sheet = (
             self._sheets.get(system_id)
             if tools and self._sheets is not None and system_id is not None
@@ -262,6 +272,7 @@ class RunAssistantTurn:
             session_id=f"conversation-{conversation_id}",
             tools=tools,
             sheet=sheet,
+            fight_rules=pack.rules if pack else None,
             cast=self._cast(campaign_id) if tools else (),
             quests=self._quest_titles(campaign_id) if tools else (),
             places=self._places(campaign_id) if tools else (),

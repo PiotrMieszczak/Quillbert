@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePortrait } from "../../cast";
 import { fetchSheet, useCast } from "../api/crucible";
 import { fromCharacter, missing } from "../model/prefill";
 import { edit, setPostureByHand, useCrucible } from "../model/store";
@@ -6,11 +7,16 @@ import {
   POSTURES,
   POSTURE_HINT,
   POSTURE_LABEL,
+  STATS,
+  UNTRAINED,
   blankFighter,
   headcount,
+  missingStats,
   validDamage,
   type Combatant,
   type Side,
+  type TravellerStats,
+  type Weapon,
 } from "../model/types";
 import styles from "./Crucible.module.css";
 
@@ -24,11 +30,26 @@ const initials = (c: Combatant) => {
   return c.count > 1 ? `${letters[0] ?? "?"}×${c.count}` : letters || "?";
 };
 
+const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+
+const travellerSummary = ({ weapons, protection, ...stats }: TravellerStats) => {
+  const weapon = weapons[0];
+  return [
+    ...STATS.map(([key, label]) => (stats[key] === null ? `${label} missing` : `${label} ${stats[key]}`)),
+    protection ? `Protection ${protection}` : null,
+    weapon ? `${weapon.name || "Weapon"} ${signed(weapon.skill)}, ${weapon.damage || "damage missing"}` : "bare hands, 1D",
+  ].filter(Boolean).join(" · ");
+};
+
 const summary = (c: Combatant) => {
+  if (c.traveller) return travellerSummary(c.traveller);
   const attack = c.attacks[0];
   const attackText = attack ? `${attack.name} ${attack.toHit >= 0 ? "+" : ""}${attack.toHit}, ${attack.damage}` : c.spells.length ? c.spells.slice(0, 2).join(", ") : "attack missing";
-  return [c.isPc && c.level ? `Level ${c.level}` : null, `AC ${c.ac}`, `${c.hp} HP`, attackText].filter(Boolean).join(" · ");
+  return [c.isPc && c.level ? `Level ${c.level}` : null, c.ac === null ? "AC missing" : `AC ${c.ac}`, c.hp === null ? "HP missing" : `${c.hp} HP`, attackText].filter(Boolean).join(" · ");
 };
+
+/** What the row's gold tag asks for: the first thing that keeps this fighter out of the fight. */
+const lacks = (c: Combatant) => missingStats(c)[0] ?? missing(c);
 
 const TAG: Record<Combatant["source"], [string, string]> = {
   sheet: ["Player", styles.tag],
@@ -40,8 +61,10 @@ const TAG: Record<Combatant["source"], [string, string]> = {
 /** One encounter's two sides and the party's posture (docs/design/overview.md → Crucible). */
 export function Setup({ campaignId }: { campaignId: string }) {
   const draft = useCrucible((state) => state.draft)!;
+  const rules = useCrucible((state) => state.rules);
   const fromChat = useCrucible((state) => state.fromChat);
   const [open, setOpen] = useState<string | null>(null);
+  const cast = useCast(campaignId).data;
   const change = (key: string, next: Partial<Combatant>) =>
     edit((d) => ({ ...d, combatants: d.combatants.map((c) => (c.key === key ? { ...c, ...next } : c)) }));
   const remove = (key: string) => {
@@ -78,19 +101,23 @@ export function Setup({ campaignId }: { campaignId: string }) {
                   <Editor key={c.key} fighter={c} onChange={(next) => change(c.key, next)} onRemove={() => remove(c.key)} onClose={() => setOpen(null)} />
                 ) : (
                   <button key={c.key} type="button" className={styles.row} onClick={() => setOpen(c.key)} aria-label={`Edit ${c.name}`}>
-                    <span className={side === "party" ? styles.ring : `${styles.ring} ${styles.ringFoes}`} aria-hidden="true">
-                      {initials(c)}
-                    </span>
+                    <Token fighter={c} portraitUrl={cast?.find((member) => Number(member.id) === c.characterId)?.portraitUrl ?? null} />
                     <span className={styles.rowText}>
                       <span className={styles.rowName}>{c.count > 1 ? `${c.name} ×${c.count}` : c.name}</span>
-                      <span className={styles.rowMeta}>{summary(c)}</span>
+                      <span className={c.traveller ? `${styles.rowMeta} ${styles.rowMetaFull}` : styles.rowMeta}>{summary(c)}</span>
                     </span>
-                    {missing(c) ? <span className={styles.tagWarn}>Fill attack</span> : <span className={TAG[c.source][1]}>{TAG[c.source][0]}</span>}
+                    {lacks(c) ? (
+                      <span className={styles.tagWarn}>Fill {lacks(c)}</span>
+                    ) : c.traveller?.weapons.length === 0 ? (
+                      <span className={styles.tagWarn}>No weapon</span>
+                    ) : (
+                      <span className={TAG[c.source][1]}>{TAG[c.source][0]}</span>
+                    )}
                   </button>
                 ),
               )}
             <AddFighters campaignId={campaignId} side={side} onAdd={add} />
-            {side === "party" && (
+            {side === "party" && rules !== "traveller" && (
               <div className={styles.field} style={{ marginTop: 12 }}>
                 <span className={styles.label}>How the party plays</span>
                 <div className={styles.segment} role="radiogroup" aria-label="Party posture">
@@ -110,9 +137,20 @@ export function Setup({ campaignId }: { campaignId: string }) {
   );
 }
 
+/** The fighter's portrait in its side's ring, or its initials. A group keeps its ×n beside it. */
+function Token({ fighter, portraitUrl }: { fighter: Combatant; portraitUrl: string | null }) {
+  const portrait = usePortrait(portraitUrl).data;
+  return (
+    <span className={fighter.side === "party" ? styles.ring : `${styles.ring} ${styles.ringFoes}`} aria-hidden="true">
+      {portrait ? <img src={portrait} alt="" /> : initials(fighter)}
+    </span>
+  );
+}
+
 function AddFighters({ campaignId, side, onAdd }: { campaignId: string; side: Side; onAdd: (fighter: Combatant) => void }) {
   const cast = useCast(campaignId);
   const draft = useCrucible((state) => state.draft)!;
+  const rules = useCrucible((state) => state.rules);
   const [picking, setPicking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const taken = draft.combatants.map((c) => c.key);
@@ -121,7 +159,7 @@ function AddFighters({ campaignId, side, onAdd }: { campaignId: string; side: Si
   const pick = async (id: string) => {
     setError(null);
     try {
-      onAdd(fromCharacter(await fetchSheet(campaignId, id), side, taken));
+      onAdd(fromCharacter(await fetchSheet(campaignId, id), side, taken, rules));
       setPicking(false);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Couldn’t load that character.");
@@ -133,7 +171,7 @@ function AddFighters({ campaignId, side, onAdd }: { campaignId: string; side: Si
         <button type="button" className={styles.button} onClick={() => setPicking(!picking)} aria-expanded={picking}>
           {side === "party" ? "Add from Players" : "Add from NPCs"}
         </button>
-        <button type="button" className={styles.button} onClick={() => onAdd(blankFighter(side, side === "party" ? "New character" : "New foe", taken))}>
+        <button type="button" className={styles.button} onClick={() => onAdd(blankFighter(side, side === "party" ? "New character" : "New foe", taken, rules))}>
           Quick stat line
         </button>
       </div>
@@ -163,6 +201,28 @@ const number = (text: string, fallback: number) => {
 };
 
 function Editor({ fighter, onChange, onRemove, onClose }: { fighter: Combatant; onChange: (next: Partial<Combatant>) => void; onRemove: () => void; onClose: () => void }) {
+  return (
+    <div className={styles.editor}>
+      <div className={styles.editorHead}>
+        <input className={styles.input} aria-label="Name" value={fighter.name} maxLength={120} onChange={(e) => onChange({ name: e.target.value })} style={{ fontWeight: 600 }} />
+        {fighter.source === "idea" && <span className={styles.tagIdea}>Idea: not from your notes</span>}
+      </div>
+      {fighter.traveller ? <TravellerFields fighter={fighter} stats={fighter.traveller} onChange={onChange} /> : <DndFields fighter={fighter} onChange={onChange} />}
+      <div className={styles.actions}>
+        <button type="button" className={styles.button} onClick={onClose}>
+          Done
+        </button>
+        <button type="button" className={styles.danger} onClick={onRemove}>
+          Remove {fighter.side === "party" ? "from the party" : "foe"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type Change = (next: Partial<Combatant>) => void;
+
+function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change }) {
   const attack = fighter.attacks[0] ?? { name: "", toHit: 0, damage: "" };
   const setAttack = (next: Partial<typeof attack>) => {
     const merged = { ...attack, ...next };
@@ -171,11 +231,7 @@ function Editor({ fighter, onChange, onRemove, onClose }: { fighter: Combatant; 
   const caster = fighter.spells.length > 0;
   const badDamage = attack.damage !== "" && !validDamage(attack.damage);
   return (
-    <div className={styles.editor}>
-      <div className={styles.editorHead}>
-        <input className={styles.input} aria-label="Name" value={fighter.name} maxLength={120} onChange={(e) => onChange({ name: e.target.value })} style={{ fontWeight: 600 }} />
-        {fighter.source === "idea" && <span className={styles.tagIdea}>Idea: not from your notes</span>}
-      </div>
+    <>
       <div className={styles.fields}>
         <Num label="AC" value={fighter.ac} min={0} max={40} onChange={(ac) => onChange({ ac })} />
         <Num label="HP" value={fighter.hp} min={1} max={2000} onChange={(hp) => onChange({ hp })} />
@@ -231,19 +287,72 @@ function Editor({ fighter, onChange, onRemove, onClose }: { fighter: Combatant; 
         )}
       </div>
       {badDamage && <p className={styles.error}>Damage is dice such as 1d6+2, or a number.</p>}
-      <div className={styles.actions}>
-        <button type="button" className={styles.button} onClick={onClose}>
-          Done
-        </button>
-        <button type="button" className={styles.danger} onClick={onRemove}>
-          Remove {fighter.side === "party" ? "from the party" : "foe"}
-        </button>
-      </div>
-    </div>
+    </>
   );
 }
 
-function Num({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+/** A Traveller fighter: characteristics take the place of AC and HP, and each weapon carries the
+ *  wielder's skill with it. */
+function TravellerFields({ fighter, stats, onChange }: { fighter: Combatant; stats: TravellerStats; onChange: Change }) {
+  const setStats = (next: Partial<TravellerStats>) => onChange({ traveller: { ...stats, ...next } });
+  const setWeapon = (at: number, next: Partial<Weapon>) => setStats({ weapons: stats.weapons.map((w, n) => (n === at ? { ...w, ...next } : w)) });
+  const badDamage = stats.weapons.some((w) => w.damage !== "" && !validDamage(w.damage, "traveller"));
+  return (
+    <>
+      <div className={styles.fields}>
+        {STATS.map(([key, label]) => (
+          <Num key={key} label={label} value={stats[key]} min={key === "endurance" ? 0 : 1} max={50} onChange={(n) => setStats({ [key]: n })} />
+        ))}
+        <Num label="Protection" value={stats.protection} min={0} max={50} onChange={(protection) => setStats({ protection })} />
+        <Num label="Unarmed skill" value={stats.unarmed} min={UNTRAINED} max={10} onChange={(unarmed) => setStats({ unarmed })} />
+        {fighter.side === "foes" && <Num label="How many" value={fighter.count} min={1} max={20} onChange={(count) => onChange({ count })} />}
+      </div>
+      {stats.weapons.map((weapon, at) => (
+        <div key={at} className={`${styles.fields} ${styles.weapon}`} role="group" aria-label={weapon.name || `Weapon ${at + 1}`}>
+          <label className={`${styles.field} ${styles.fieldWide}`}>
+            <span className={styles.label}>Weapon</span>
+            <input className={styles.input} value={weapon.name} maxLength={120} placeholder={weapon.melee ? "Blade" : "Autopistol"} onChange={(e) => setWeapon(at, { name: e.target.value })} />
+          </label>
+          <label className={styles.field}>
+            <span className={styles.label}>Damage</span>
+            <input
+              className={styles.input}
+              value={weapon.damage}
+              maxLength={40}
+              placeholder={weapon.melee ? "2D" : "3D-3"}
+              aria-invalid={!validDamage(weapon.damage, "traveller")}
+              onChange={(e) => setWeapon(at, { damage: e.target.value })}
+            />
+          </label>
+          <Num label="Skill" value={weapon.skill} min={UNTRAINED} max={10} onChange={(skill) => setWeapon(at, { skill })} />
+          <div className={`${styles.actions} ${styles.weaponEnd}`}>
+            <div className={styles.segment} role="radiogroup" aria-label="How it is used">
+              {[false, true].map((melee) => (
+                <button key={String(melee)} type="button" role="radio" aria-checked={weapon.melee === melee} className={weapon.melee === melee ? styles.segOn : styles.seg} onClick={() => setWeapon(at, { melee })}>
+                  {melee ? "Melee" : "Ranged"}
+                </button>
+              ))}
+            </div>
+            <button type="button" className={styles.link} aria-label={`Remove ${weapon.name || "weapon"}`} onClick={() => setStats({ weapons: stats.weapons.filter((_, n) => n !== at) })}>
+              Remove weapon
+            </button>
+          </div>
+        </div>
+      ))}
+      {badDamage && <p className={styles.error}>Damage is Traveller dice such as 3D-3 or 2D, or a number.</p>}
+      <span className={styles.meta}>{stats.weapons.length ? "A skill of −3 is untrained." : "With no weapon, this fighter uses bare hands for 1D."}</span>
+      {stats.weapons.length < 6 && (
+        <div className={styles.actions}>
+          <button type="button" className={styles.button} onClick={() => setStats({ weapons: [...stats.weapons, { name: "", skill: 0, melee: false, damage: "" }] })}>
+            Add weapon
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Num({ label, value, min, max, onChange }: { label: string; value: number | null; min: number; max: number; onChange: (n: number) => void }) {
   return (
     <label className={styles.field}>
       <span className={styles.label}>{label}</span>
@@ -251,10 +360,12 @@ function Num({ label, value, min, max, onChange }: { label: string; value: numbe
         className={styles.input}
         type="number"
         inputMode="numeric"
-        value={value}
+        value={value ?? ""}
+        placeholder="—"
+        aria-invalid={value === null}
         min={min}
         max={max}
-        onChange={(e) => onChange(Math.max(min, Math.min(max, number(e.target.value, value))))}
+        onChange={(e) => onChange(Math.max(min, Math.min(max, number(e.target.value, value ?? min))))}
       />
     </label>
   );

@@ -13,6 +13,7 @@ import {
   enterCampaign,
   forgetDeleted,
   isUnsaved,
+  missingStats,
   markSaved,
   openNew,
   openSaved,
@@ -43,11 +44,12 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
   const state = useCrucible();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const fights = campaign.crucible !== null;
   useEffect(() => {
-    enterCampaign(campaign.id);
+    enterCampaign(campaign.id, campaign.crucible ?? undefined);
     setMounted(true);
     return () => setMounted(false);
-  }, [campaign.id]);
+  }, [campaign.id, campaign.crucible]);
 
   const unsaved = isUnsaved(state);
   const refresh = () => queryClient.invalidateQueries({ queryKey: encountersKey(campaign.id) });
@@ -64,7 +66,7 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
       setSaving(false);
     }
   };
-  const available: Record<CrucibleTab, boolean> = { list: true, setup: !!state.draft, forecast: !!state.forecast, replay: !!state.replay };
+  const available: Record<CrucibleTab, boolean> = { list: true, setup: fights && !!state.draft, forecast: fights && !!state.forecast, replay: fights && !!state.replay };
   const tab = available[state.tab] ? state.tab : "list";
   const subtitle = {
     list: "Forecast a fight before the table plays it.",
@@ -96,11 +98,18 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
       )}
       {tab === "list" && (
         <>
+          {!fights && (
+            <p className={styles.banner} role="status">
+              Crucible can’t fight {campaign.system} yet. It has no rules for that system, so any numbers here would be wrong for this campaign.
+            </p>
+          )}
           <div className={styles.actions}>
-            <button type="button" className={page.add} onClick={openNew}>
-              New encounter
-            </button>
-            {state.draft && unsaved && (
+            {fights && (
+              <button type="button" className={page.add} onClick={openNew}>
+                New encounter
+              </button>
+            )}
+            {fights && state.draft && unsaved && (
               <button type="button" className={styles.button} onClick={() => showTab("setup")}>
                 Back to {state.draft.name || "the open encounter"}
               </button>
@@ -115,7 +124,7 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
           ) : (
             <EncounterList
               encounters={encounters.data}
-              onOpen={(e) => {
+              onOpen={!fights ? null : (e) => {
                 if (state.draft && unsaved && state.saved?.id !== e.id) {
                   setSaveError("Save or discard the open encounter first.");
                   showTab("setup");
@@ -147,7 +156,7 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
                 Discard changes
               </button>
             )}
-            <button type="button" className={styles.button} disabled={saving || !unsaved || !state.draft?.name.trim()} onClick={() => void save()}>
+            <button type="button" className={styles.button} disabled={saving || !unsaved || !state.draft?.name.trim() || state.draft.combatants.some((c) => missingStats(c).length > 0)} onClick={() => void save()}>
               {saving ? "Saving…" : state.saved && !unsaved ? "Saved" : "Save encounter"}
             </button>
             <button type="button" className={styles.primary} disabled={state.running || blocked.length > 0} onClick={() => void run()}>

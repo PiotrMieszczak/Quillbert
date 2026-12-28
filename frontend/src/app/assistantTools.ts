@@ -1,7 +1,7 @@
 import type { Citation, RunTool } from "../domains/assistant";
 import { parseAssistantDraft, putInChat } from "../domains/cast";
 import { parseQuestDraft, putQuestInChat } from "../domains/quests";
-import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat } from "../domains/crucible";
+import { openEncounterDraft, replayFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat } from "../domains/regions";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat } from "../domains/sessions";
 
@@ -29,7 +29,7 @@ const WHAT: Record<string, string> = {
   open_replay: "replay",
 };
 
-const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ text: string; failed: boolean }>> = {
+const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
   set_posture: async (_, args) => setPostureFromChat(args),
   run_forecast: () => runFromChat(),
@@ -39,8 +39,9 @@ const CRUCIBLE: Record<string, (campaignId: string, args: unknown) => Promise<{ 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
  *  place draft, a session to open, draft or change, or a change to the Crucible page (ADR-0040).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
- *  shows that page, a session tool the Sessions page, and nothing is saved until the GM clicks. */
-export function assistantTools(campaignId: string | null, showPage: (view: "crucible" | "sessions") => void = () => {}): RunTool {
+ *  shows that page, in the stat block of the campaign's `rules`, a session tool the Sessions page,
+ *  and nothing is saved until the GM clicks. */
+export function assistantTools(campaignId: string | null, showPage: (view: "crucible" | "sessions") => void = () => {}, rules?: Rules): RunTool {
   return (call, citations) => {
     const what = WHAT[call.name];
     if (!what) return { text: `Quillbert asked for an action this app doesn’t have (${call.name}).`, failed: true };
@@ -53,7 +54,7 @@ export function assistantTools(campaignId: string | null, showPage: (view: "cruc
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
-      return CRUCIBLE[call.name](campaignId, args).then((result) => {
+      return CRUCIBLE[call.name](campaignId, args, rules).then((result) => {
         if (!result.failed) showPage("crucible");
         return result;
       });

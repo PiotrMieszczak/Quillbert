@@ -34,6 +34,15 @@ UI_TOOLS = frozenset(
     }
 )
 
+CRUCIBLE_TOOLS = frozenset(
+    {OPEN_ENCOUNTER_DRAFT, SET_POSTURE, RUN_FORECAST, OPEN_REPLAY}
+)
+# Takes the place of the Crucible view where the campaign's system has no rules pack.
+NO_PACK = (
+    "Crucible has no rules for this campaign's game system yet, so no fight can be "
+    "set up or run here. If asked for one, say so in plain words without [Crucible]."
+)
+
 _LABEL = re.compile(r"^S\d+$")
 
 
