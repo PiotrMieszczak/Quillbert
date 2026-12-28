@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.14.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.13.1...v1.14.0) (2026-12-28)
+
+
+### Features
+
+* **crucible:** fight Traveller 2e and D&D 2014 ([#287](https://github.com/PiotrMieszczak/Quillbert/issues/287)) ([ccb7d32](https://github.com/PiotrMieszczak/Quillbert/commit/ccb7d326d64f4422c721ab5be0c01e393b388837)), closes [#284](https://github.com/PiotrMieszczak/Quillbert/issues/284)
+* **maps:** link markers to regions ([#288](https://github.com/PiotrMieszczak/Quillbert/issues/288)) ([ff2bad0](https://github.com/PiotrMieszczak/Quillbert/commit/ff2bad00807e6f33a55cce935262f41d78a64024)), closes [#182](https://github.com/PiotrMieszczak/Quillbert/issues/182)
+* **sessions:** draft a summary from the log ([#289](https://github.com/PiotrMieszczak/Quillbert/issues/289)) ([569e161](https://github.com/PiotrMieszczak/Quillbert/commit/569e161ee8eef23bc41ba42877b615d98ccd78a0)), closes [#277](https://github.com/PiotrMieszczak/Quillbert/issues/277)
+* **sessions:** session log Quillbert can cite ([#278](https://github.com/PiotrMieszczak/Quillbert/issues/278)) ([725a322](https://github.com/PiotrMieszczak/Quillbert/commit/725a322f18ba6f303b38417be03ebdbf6f364df5)), closes [#276](https://github.com/PiotrMieszczak/Quillbert/issues/276)
+* **ui:** wider chat, portrait viewer and notices ([#282](https://github.com/PiotrMieszczak/Quillbert/issues/282)) ([f7e4d5a](https://github.com/PiotrMieszczak/Quillbert/commit/f7e4d5a8e7a2b881b1071785f83727183e1c396d)), closes [#224](https://github.com/PiotrMieszczak/Quillbert/issues/224) [#241](https://github.com/PiotrMieszczak/Quillbert/issues/241) [#54](https://github.com/PiotrMieszczak/Quillbert/issues/54) [#274](https://github.com/PiotrMieszczak/Quillbert/issues/274) [#226](https://github.com/PiotrMieszczak/Quillbert/issues/226) [#281](https://github.com/PiotrMieszczak/Quillbert/issues/281) [#286](https://github.com/PiotrMieszczak/Quillbert/issues/286)
+
+
+### Bug Fixes
+
+* **crucible:** no stand-in stats from a sheet ([#285](https://github.com/PiotrMieszczak/Quillbert/issues/285)) ([ddda06d](https://github.com/PiotrMieszczak/Quillbert/commit/ddda06d95be87345dca124478e86112fc325a68e)), closes [#283](https://github.com/PiotrMieszczak/Quillbert/issues/283)
+* **maps:** show a new image or name at once ([#280](https://github.com/PiotrMieszczak/Quillbert/issues/280)) ([590ee4f](https://github.com/PiotrMieszczak/Quillbert/commit/590ee4f7ecc11c3cc9613865021a8bef5ccd4313)), closes [#279](https://github.com/PiotrMieszczak/Quillbert/issues/279)
+
 ## [1.13.1](https://github.com/PiotrMieszczak/Quillbert/compare/v1.13.0...v1.13.1) (2026-12-27)
 
 
