@@ -44,3 +44,19 @@ class SessionOut(BaseModel):
     tags: list[str]
     summary: str | None
     log: str | None
+
+
+class LogLineOut(BaseModel):
+    number: int
+    text: str
+
+
+class SummaryPartOut(BaseModel):
+    """`sources` are the log's lines the text rests on; none means it is an idea."""
+
+    text: str
+    sources: list[LogLineOut]
+
+
+class SummaryDraftOut(BaseModel):
+    parts: list[SummaryPartOut]

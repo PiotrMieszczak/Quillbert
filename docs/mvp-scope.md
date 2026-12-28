@@ -30,7 +30,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Regions | Built | #250 (under #215) |
 | Adventures | Planned | #219 |
 | Quests | Built | #249 (under #215) |
-| Sessions | Partial | #276: log, summary written by hand, both a source; Quillbert drafts a log from the chat. Planned: summary drafted from the log (#277) |
+| Sessions | Built | Log and summary, both a source (#276); Quillbert drafts a log from the chat, and a summary from the whole log (#277, ADR-0042) |
 | Knowledge Graph | Planned | Not in the MVP focus below |
 
 ### MVP focus (2026-12-12)
@@ -171,7 +171,7 @@ The entities a GM needs to *build* a campaign, not only run one.
 - Plain-text log and summary side by side (DEC-019)
 - Saved text is indexed alongside documents and becomes retrievable material
 - Quillbert opens a session, drafts a new log and fills in changes; the GM saves
-- A summary drafted from the log (#277, Planned)
+- A summary drafted from the whole log, each statement tied to its line (AC-012, ADR-0042)
 
 ### Knowledge Graph — Read-only
 

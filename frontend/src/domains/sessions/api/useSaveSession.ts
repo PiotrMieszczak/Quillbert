@@ -2,8 +2,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { campaignsKey } from "../../campaign";
 import { documentsKey } from "../../library";
-import { deskOf, forgetSession, markSaved } from "../model/store";
-import { deleteSession, saveSession, sessionsKey } from "./sessions";
+import { deskOf, dropSummary, forgetSession, markSaved } from "../model/store";
+import { deleteSession, saveSession, saveSummary, sessionsKey } from "./sessions";
 import type { SessionDraft } from "../model/types";
 
 /** Everything a saved or deleted session changes on screen: the list, the campaign's session
@@ -42,11 +42,22 @@ export function useCreateSession(campaignId: string) {
   };
 }
 
+/** Saves a drafted summary, at the GM's click. */
+export function useSaveSummary(campaignId: string) {
+  const refresh = useRefresh(campaignId);
+  return async (id: string, summary: string) => {
+    await saveSummary(campaignId, id, summary);
+    await refresh();
+    dropSummary(campaignId, id);
+  };
+}
+
 export function useDeleteSession(campaignId: string) {
   const refresh = useRefresh(campaignId);
   return async (id: string) => {
     await deleteSession(campaignId, id);
     forgetSession(campaignId);
+    dropSummary(campaignId, id);
     await refresh();
   };
 }

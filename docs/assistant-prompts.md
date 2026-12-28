@@ -199,9 +199,9 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a weapon, with no posture (ADR-0041; both versions are in the hash). Ten tools are built,
+Protection and a weapon, with no posture (ADR-0041; both versions are in the hash). Eleven tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
-`open_session_draft` and `edit_session_draft` (ADR-0037), and
+`open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), and
 Crucible's `open_encounter_draft`, `set_posture`, `run_forecast` and `open_replay`
 (ADR-0040), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
@@ -230,7 +230,9 @@ source `GM`, shown on the card as *From your message*, and a field with no sourc
 as an idea. `open_session` shows a session. `open_session_draft` draws a card for a new one.
 `edit_session_draft` fills title, date, length and tags on the Sessions page and **adds** to
 the end of the log; it can't rewrite the log, because the model never sees the whole of it.
-Both page tools refuse while the GM has unsaved writing there, and nothing is saved until
+`summarise_session` opens a session and starts its summary draft there, a separate call that
+reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no summary.
+The page tools refuse while the GM has unsaved writing there, and nothing is saved until
 the GM clicks.
 
 `propose_memory` is planned with #91:
@@ -605,3 +607,13 @@ body and gear only, with the species made unmistakable from the Sources. It read
 character's labelled fields (never GM notes) and up to four passages found for
 "<species> appearance". It runs on the chat model and endpoint (BND-002). The GM edits the
 result before any image is made (ADR-0036).
+
+## Summary prompt
+
+A session's summary ([ADR-0042](adr/adr-0042-session-summary-from-whole-log.md), #277) is one
+non-streaming call, `LLMProvider.summarise`, with its own prompt in
+`backend/app/adapters/llm/prompts/summary.py`. It gets the session's title and every line of
+its log, numbered `[L1]`, `[L2]`… inside a fence with a random key, and nothing else from the
+campaign. Every paragraph ends with the lines it rests on; one opening idea may follow,
+marked "Idea:". The server drops line numbers the log does not have, and a paragraph left
+with none is an idea. Model, endpoint, token ceiling and effort are the chat's.

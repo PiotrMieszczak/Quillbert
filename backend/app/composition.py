@@ -140,6 +140,7 @@ from app.application.regions import (
 from app.application.sessions import (
     CreateSession,
     DeleteSession,
+    DraftSessionSummary,
     ListSessions,
     UpdateSession,
 )
@@ -182,6 +183,8 @@ MAX_MAP_IMAGE_BYTES = 25 * 1024 * 1024
 
 # "Test connection" makes the server dial a GM-chosen host: a few tries a minute.
 CONNECTION_TESTS_PER_MINUTE = 5
+# A summary sends a whole log to the model (ADR-0042): enough to redraft a few times.
+SUMMARIES_PER_MINUTE = 6
 
 
 @dataclass(frozen=True)
@@ -229,6 +232,8 @@ class UseCases:
     list_sessions: ListSessions
     update_session: UpdateSession
     delete_session: DeleteSession
+    draft_session_summary: DraftSessionSummary
+    summary_limit: RateLimit
     atlas: Atlas
     get_sheet: GetSheet
     save_sheet: SaveSheet
@@ -489,6 +494,8 @@ def build_use_cases(
         list_sessions=ListSessions(session_repo),
         update_session=UpdateSession(session_repo, source),
         delete_session=DeleteSession(session_repo, source),
+        draft_session_summary=DraftSessionSummary(session_repo, provider),
+        summary_limit=RateLimit(time, limit=SUMMARIES_PER_MINUTE, window_s=60),
         atlas=Atlas(
             map_repo,
             store,
@@ -613,6 +620,8 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.list_sessions = cases.list_sessions
     app.state.update_session = cases.update_session
     app.state.delete_session = cases.delete_session
+    app.state.draft_session_summary = cases.draft_session_summary
+    app.state.summary_limit = cases.summary_limit
     app.state.get_profile = cases.get_profile
     app.state.update_profile = cases.update_profile
     app.state.set_avatar = cases.set_avatar

@@ -2,19 +2,23 @@ import dataclasses
 
 from fastapi import APIRouter, Depends, Request, Response
 
+from app.application.connections import RateLimit
 from app.application.sessions import (
     CreateSession,
     DeleteSession,
+    DraftSessionSummary,
     ListSessions,
     UpdateSession,
 )
 from app.domain.sessions import GameSession
-from app.entrypoints.http.auth import require_campaign
+from app.entrypoints.http.auth import require_campaign, require_identity
 from app.entrypoints.http.schemas.sessions import (
     CreateSessionBody,
     SessionOut,
+    SummaryDraftOut,
     UpdateSessionBody,
 )
+from app.ports.auth import Identity
 
 router = APIRouter(
     prefix="/api/v1/campaigns/{campaign_id}", dependencies=[Depends(require_campaign)]
@@ -56,6 +60,23 @@ def update_session(
         changes["tags"] = tuple(changes["tags"])
     return _out(
         update.execute(campaign_id=campaign_id, session_id=session_id, changes=changes)
+    )
+
+
+@router.post("/sessions/{session_id}/summary-draft", response_model=SummaryDraftOut)
+def draft_summary(
+    campaign_id: str,
+    session_id: int,
+    request: Request,
+    identity: Identity = Depends(require_identity),
+) -> SummaryDraftOut:
+    """A draft from the whole saved log; nothing is stored (ADR-0042)."""
+    limit: RateLimit = request.app.state.summary_limit
+    limit.hit(identity.user_id)
+    draft: DraftSessionSummary = request.app.state.draft_session_summary
+    parts = draft.execute(campaign_id=campaign_id, session_id=session_id)
+    return SummaryDraftOut.model_validate(
+        {"parts": [dataclasses.asdict(part) for part in parts]}
     )
 
 

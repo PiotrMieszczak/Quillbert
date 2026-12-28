@@ -13,6 +13,7 @@ OPEN_REGION_DRAFT = "open_region_draft"
 OPEN_SESSION = "open_session"
 OPEN_SESSION_DRAFT = "open_session_draft"
 EDIT_SESSION_DRAFT = "edit_session_draft"
+SUMMARISE_SESSION = "summarise_session"
 # Crucible (ADR-0040): each changes only what is on screen.
 OPEN_ENCOUNTER_DRAFT = "open_encounter_draft"
 SET_POSTURE = "set_posture"
@@ -27,6 +28,7 @@ UI_TOOLS = frozenset(
         OPEN_SESSION,
         OPEN_SESSION_DRAFT,
         EDIT_SESSION_DRAFT,
+        SUMMARISE_SESSION,
         OPEN_ENCOUNTER_DRAFT,
         SET_POSTURE,
         RUN_FORECAST,

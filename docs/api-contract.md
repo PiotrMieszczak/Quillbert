@@ -505,6 +505,7 @@ here is indexed or cited (BND-008). Kept fights: Typical, Worst, Best, First dea
 | `POST` | `/campaigns/{cid}/sessions` | Create |
 | `PATCH` | `/campaigns/{cid}/sessions/{id}` | Update |
 | `DELETE` | `/campaigns/{cid}/sessions/{id}` | Delete |
+| `POST` | `/campaigns/{cid}/sessions/{id}/summary-draft` | Draft a summary from the saved log; stores nothing |
 
 ```jsonc
 { "id": 7, "title": "The Vaults Below", "playedOn": "2026-12-18", "duration": "3h 40m",
@@ -518,6 +519,12 @@ here is indexed or cited (BND-008). Kept fights: Typical, Worst, Best, First dea
 - Saving writes the text to a generated campaign document, so past sessions are cited
   alongside uploads (ADR-0034 method, [data-model.md](data-model.md#session)); deleting a
   session deletes that document. The document shows on the Documents list.
+- `summary-draft` takes no body and reads the whole saved log
+  ([ADR-0042](adr/adr-0042-session-summary-from-whole-log.md)). It answers
+  `{"parts": [{"text": "They beat three wights.", "sources": [{"number": 2, "text": "Three ash wights…"}]}]}`:
+  `sources` are the log's lines a part rests on, and a part with none is an idea. No log, or
+  one over 60,000 characters, is a `400` that says so; a model failure is a `502`; six a
+  minute per GM, then `429`. The GM saves with an ordinary `PATCH` of `summary`.
 
 ## Assistant
 
@@ -534,7 +541,7 @@ it reads **only the content of the last user message** and ignores client-sent h
 and `state`. Of `tools` it reads only the names: a name on the server's UI tool list
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
 `open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`, `open_session`,
-`open_session_draft`, `edit_session_draft`) is offered to the
+`open_session_draft`, `edit_session_draft`, `summarise_session`) is offered to the
 model with the server's own description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads two entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last

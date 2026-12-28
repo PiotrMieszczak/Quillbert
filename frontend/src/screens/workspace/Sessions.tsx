@@ -4,6 +4,8 @@ import {
   SessionPage,
   SessionStrip,
   discardWriting,
+  draftSummary,
+  dropSummary,
   emptySession,
   errorMessage,
   openSession,
@@ -12,7 +14,9 @@ import {
   useDeleteSession,
   useDesk,
   useSaveSession,
+  useSaveSummary,
   useSessions,
+  useSummaries,
   writeSession,
 } from "../../domains/sessions";
 import { PageTitle } from "../../ui/components";
@@ -26,6 +30,8 @@ export function Sessions({ campaign }: { campaign: Campaign }) {
   const sessions = useSessions(campaign.id);
   const desk = useDesk(campaign.id);
   const save = useSaveSession(campaign.id);
+  const saveSummary = useSaveSummary(campaign.id);
+  const summaryOf = useSummaries(campaign.id);
   const remove = useDeleteSession(campaign.id);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -61,7 +67,7 @@ export function Sessions({ campaign }: { campaign: Campaign }) {
         <PageTitle>Sessions</PageTitle>
         {(all.length > 0 || desk.creating) && newSession}
       </div>
-      {all.length > 0 && <SessionStrip sessions={all} currentId={current?.id ?? null} onOpen={(id) => go(openSession(campaign.id, id))} />}
+      {all.length > 0 && <SessionStrip sessions={all} currentId={current?.id ?? null} inDraft={(id) => summaryOf(id)?.status === "ready"} onOpen={(id) => go(openSession(campaign.id, id))} />}
       {notice && desk.draft && (
         <p className={styles.notice} role="status">
           {notice}
@@ -82,6 +88,10 @@ export function Sessions({ campaign }: { campaign: Campaign }) {
           onSave={() => save(orphan)}
           onDiscard={() => discardWriting(campaign.id)}
           onDelete={() => remove(current!.id)}
+          summary={desk.creating || orphan ? undefined : summaryOf(current?.id)}
+          onSummarise={() => void draftSummary(campaign.id, current!.id)}
+          onSaveSummary={(text) => saveSummary(current!.id, text)}
+          onDropSummary={() => dropSummary(campaign.id, current!.id)}
         />
       ) : (
         <div className={styles.empty}>

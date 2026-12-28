@@ -5,26 +5,35 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assistantTools } from "../../app/assistantTools";
 import type { Campaign } from "../../domains/campaign";
 import { SessionCard, anyUnsaved, dropChatDrafts, hasChatDraft, resetSessions, useReplySessions, useSessionStore } from "../../domains/sessions";
+import { ApiError } from "../../lib/api";
 import { Sessions } from "./Sessions";
 
 const api = vi.hoisted(() => ({ apiFetch: vi.fn(), apiBlob: vi.fn() }));
-vi.mock("../../lib/api", () => ({ ...api, ApiError: class extends Error {} }));
+vi.mock("../../lib/api", () => ({ ...api, ApiError: class extends Error { constructor(_status: number, message: string) { super(message); } } }));
 
 const dto = (id: number, title: string, playedOn: string, extra: object = {}) => ({ id, title, playedOn, duration: null, tags: [], summary: null, log: null, ...extra });
 type Dto = ReturnType<typeof dto>;
 
 let rows: Dto[];
+/** What the server answers a summary request with. */
+let drafted: () => Promise<unknown>;
+const PARTS = [
+  { text: "They beat three wights.", sources: [{ number: 1, text: "Three wights." }] },
+  { text: "Open on the stair.", sources: [] },
+];
 const writes = () => api.apiFetch.mock.calls.filter(([, init]) => init?.method);
 const body = (call = writes().at(-1)!) => JSON.parse(String(call[1].body));
 
 beforeEach(() => {
   resetSessions();
+  drafted = async () => ({ parts: PARTS });
   rows = [
     dto(2, "The Vaults Below", "2026-07-05", { log: "Three wights.", duration: "3h 40m", tags: ["Combat"] }),
     dto(1, "Smoke over Riverside", "2026-06-28", { summary: "A fire at Ansel's shop." }),
   ];
   api.apiFetch.mockReset();
   api.apiFetch.mockImplementation(async (path: string, init?: RequestInit) => {
+    if (path.endsWith("/summary-draft")) return { status: 200, data: await drafted() };
     const id = Number(path.split("/sessions/")[1]);
     if (init?.method === "DELETE") {
       rows = rows.filter((row) => row.id !== id);
@@ -243,5 +252,67 @@ describe("Sessions from the chat (ADR-0037, BND-007)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByRole("alert").textContent).toMatch(/written more since/);
     expect(field(page, "Log").value).toBe("Three wights. And more of mine");
+  });
+
+  it("drafts a summary from the saved log, and saves its facts only at the click", async () => {
+    show();
+    const page = await screen.findByRole("region", { name: "The Vaults Below" });
+    fireEvent.click(within(page).getByRole("button", { name: "Summarise the log" }));
+    expect(within(page).getByText(/reading the whole log/)).toBeTruthy();
+    const draft = await within(page).findByRole("group", { name: "Drafted summary" });
+    expect(draft.textContent).toContain("Idea, not from your log");
+    expect(rows.find((row) => row.id === 2)!.summary).toBeNull();
+    expect(anyUnsaved()).toBe(true);
+
+    // A citation shows its line in the log.
+    fireEvent.click(within(draft).getByRole("button", { name: "Show line 1 in the log" }));
+    const log = field(page, "Log");
+    expect(document.activeElement).toBe(log);
+    expect(log.value.slice(log.selectionStart, log.selectionEnd)).toBe("Three wights.");
+
+    fireEvent.click(within(page).getByRole("button", { name: "Save summary" }));
+    await waitFor(() => expect(field(page, "Summary").value).toBe("They beat three wights."));
+    // The summary alone: no other field goes along.
+    expect(body()).toEqual({ summary: "They beat three wights." });
+    expect(anyUnsaved()).toBe(false);
+  });
+
+  it("moves a drafted summary into the field to edit, unsaved", async () => {
+    show();
+    const page = await screen.findByRole("region", { name: "The Vaults Below" });
+    fireEvent.click(within(page).getByRole("button", { name: "Summarise the log" }));
+    fireEvent.click(await within(page).findByRole("button", { name: "Edit" }));
+    expect(field(page, "Summary").value).toBe("They beat three wights.");
+    // Quillbert reads the saved log, so it waits for the GM's save.
+    expect((within(page).getByRole("button", { name: "Summarise the log" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(writes().every(([path]) => path.endsWith("/summary-draft"))).toBe(true);
+  });
+
+  it("says why a summary could not be drafted, and keeps the field", async () => {
+    drafted = async () => {
+      throw new ApiError(400, "This log is too long.");
+    };
+    show();
+    const page = await screen.findByRole("region", { name: "The Vaults Below" });
+    fireEvent.click(within(page).getByRole("button", { name: "Summarise the log" }));
+    expect((await within(page).findByRole("alert")).textContent).toBe("This log is too long.");
+    expect(field(page, "Summary")).toBeTruthy();
+  });
+
+  it("starts a summary from the chat, but never over unsaved writing", async () => {
+    show();
+    const page = await screen.findByRole("region", { name: "The Vaults Below" });
+    const showPage = vi.fn();
+    expect(await tool("summarise_session", { sessionId: 1 }, showPage)).toMatchObject({ failed: true, text: expect.stringContaining("no log") });
+    fireEvent.change(field(page, "Log"), { target: { value: "Mine" } });
+    expect(await tool("summarise_session", { sessionId: 2 }, showPage)).toMatchObject({ failed: true, text: expect.stringContaining("unsaved writing") });
+    expect(writes()).toEqual([]);
+    expect(showPage).not.toHaveBeenCalled();
+    fireEvent.click(within(page).getByRole("button", { name: "Discard" }));
+
+    expect(await tool("summarise_session", { sessionId: 2 }, showPage)).toMatchObject({ failed: false });
+    expect(showPage).toHaveBeenCalledWith("sessions");
+    expect(await within(page).findByRole("group", { name: "Drafted summary" })).toBeTruthy();
+    expect(writes().map(([path]) => path)).toEqual(["/campaigns/c1/sessions/2/summary-draft"]);
   });
 });

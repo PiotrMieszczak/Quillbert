@@ -1,3 +1,4 @@
+import { draftSummary } from "../api/draftSummary";
 import { fetchSessions } from "../api/sessions";
 import { findSession, parseSessionDraft, parseSessionEdit, sessionIdIn } from "./assistantDraft";
 import { errorMessage } from "./errorMessage";
@@ -42,6 +43,17 @@ export async function openSessionFromChat(campaignId: string, args: unknown): Pr
   // The GM may have started writing while the list loaded.
   if (!openSession(campaignId, session.id)) return failed("You started writing on the Sessions page, so nothing changed.");
   return { text: `Opened ${session.title}.`, failed: false };
+}
+
+/** `summarise_session`: opens a session and starts drafting its summary there. The draft, or
+ *  why there is none, shows on the page; the chat does not wait for it. */
+export async function summariseFromChat(campaignId: string, args: unknown): Promise<Result> {
+  const session = await target(campaignId, args);
+  if ("failed" in session) return session;
+  if (!session.log.trim()) return failed(`${session.title} has no log yet, so there is nothing to summarise.`);
+  if (!openSession(campaignId, session.id)) return failed("You started writing on the Sessions page, so nothing changed.");
+  void draftSummary(campaignId, session.id);
+  return { text: `Drafting the summary of ${session.title} on the Sessions page. You save it there.`, failed: false };
 }
 
 /** `edit_session_draft`: fills changes into a session on the page, unsaved. */

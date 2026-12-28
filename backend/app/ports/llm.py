@@ -84,6 +84,12 @@ class LLMProvider(Protocol):
         portrait, grounded in `hits` about its species (#234). Raises LLMError."""
         ...
 
+    def summarise(self, *, title: str, lines: Sequence[str]) -> str:
+        """A short summary of one played session from every line of its log, each
+        paragraph citing lines as [L1].. in the order given (ADR-0042). Raises
+        LLMError, also when the reply was cut short."""
+        ...
+
     def stream(
         self,
         *,
