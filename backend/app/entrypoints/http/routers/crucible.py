@@ -15,7 +15,7 @@ from app.application.crucible import (
     ReplayEncounterFight,
     UpdateEncounter,
 )
-from app.domain.combat import Encounter, Fight, Forecast
+from app.domain.combat import Encounter, Fight, Forecast, require_pack
 from app.entrypoints.http.auth import require_campaign
 from app.entrypoints.http.schemas.crucible import (
     CombatantStateOut,
@@ -39,6 +39,17 @@ from app.ports.auth import Identity
 router = APIRouter(
     prefix="/api/v1/campaigns/{campaign_id}", dependencies=[Depends(require_campaign)]
 )
+
+
+def _fightable(
+    request: Request, _identity: Identity = Depends(require_campaign)
+) -> None:
+    """Refuses a run in a campaign whose system has no rules pack (400)."""
+    system = request.state.campaign.system
+    require_pack(system.id, system.name)
+
+
+RUNS = [Depends(_fightable)]
 
 
 def _encounter(e: Encounter) -> EncounterOut:
@@ -160,7 +171,9 @@ def delete_encounter(campaign_id: str, encounter_id: int, request: Request) -> R
     return Response(status_code=204)
 
 
-@router.post("/encounters/{encounter_id}/forecast", response_model=ForecastOut)
+@router.post(
+    "/encounters/{encounter_id}/forecast", response_model=ForecastOut, dependencies=RUNS
+)
 def forecast_encounter(
     campaign_id: str,
     encounter_id: int,
@@ -174,7 +187,9 @@ def forecast_encounter(
     return _forecast(result, encounter.engine_version)
 
 
-@router.post("/encounters/{encounter_id}/replay", response_model=FightOut)
+@router.post(
+    "/encounters/{encounter_id}/replay", response_model=FightOut, dependencies=RUNS
+)
 def replay_encounter(
     campaign_id: str, encounter_id: int, body: ReplayBody, request: Request
 ) -> FightOut:
@@ -186,7 +201,7 @@ def replay_encounter(
     )
 
 
-@router.post("/crucible/forecast", response_model=ForecastOut)
+@router.post("/crucible/forecast", response_model=ForecastOut, dependencies=RUNS)
 def forecast_draft(
     campaign_id: str,
     body: DraftBody,
@@ -204,7 +219,7 @@ def forecast_draft(
     )
 
 
-@router.post("/crucible/replay", response_model=FightOut)
+@router.post("/crucible/replay", response_model=FightOut, dependencies=RUNS)
 def replay_draft(campaign_id: str, body: DraftReplayBody, request: Request) -> FightOut:
     replay: ReplayDraftFight = request.app.state.replay_draft
     return _fight(

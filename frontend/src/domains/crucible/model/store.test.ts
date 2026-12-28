@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fromCharacter } from "./prefill";
+import { fromCharacter, type SheetStats } from "./prefill";
+import { problems } from "./types";
 import { crucibleView, edit, openNew, parseEncounterDraft, resetCrucible, setMounted, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
 
 vi.mock("../api/crucible", () => ({
@@ -67,6 +68,32 @@ describe("prefill", () => {
       [],
     );
     expect(fighter).toMatchObject({ ac: 13, hp: 27, saves: { WIS: 4 }, attacks: [{ name: "Dagger", toHit: 5, damage: "1d4+3" }], characterId: 4, source: "sheet" });
+  });
+});
+
+describe("prefill from the shipped D&D 2024 sheet", () => {
+  const wizard = {
+    abilities: { INT: 18, DEX: 14 },
+    saves: { INT: 7, WIS: 4 },
+    combat: { ac: 13, hp_max: 27, hp_current: 9, initiative: 2, attacks: [{ name: "Dagger", bonus: 5, damage: "1d4 + 2 piercing" }] },
+    spellcasting: { ability: "Intelligence", save_dc: 15, attack_bonus: 7, slots: "4/3/2", spells: [{ name: "Fire Bolt", level: 0 }, { name: "Fireball", level: 3, prepared: "yes" }, { name: "Shatter", level: 2, prepared: "no" }] },
+  };
+  const from = (stats: SheetStats) => fromCharacter({ id: "5", name: "Oriel", level: 5, isPlayer: true, stats }, "party", []);
+
+  it("reads saves, initiative and spellcasting too", () => {
+    expect(from(wizard)).toMatchObject({
+      ac: 13, hp: 27, initiative: 2, saves: { INT: 7, WIS: 4 }, attacks: [{ name: "Dagger", toHit: 5, damage: "1d4+2" }],
+      spells: ["Fire Bolt", "Fireball"], spellAttack: 7, spellDc: 15, spellMod: 4, slots: { "1": 4, "2": 3, "3": 2 },
+    });
+    expect(from({ spellcasting: { slots: "1st: 4, 2nd: 3" } }).slots).toEqual({ "1": 4, "2": 3 });
+    expect(from({ spellcasting: { slots: "ask me" } }).slots).toEqual({});
+  });
+
+  it("leaves a missing AC or HP missing, and that blocks the run", () => {
+    const { hp_max: _hp, hp_current: _now, ...combat } = wizard.combat;
+    const fighter = from({ ...wizard, combat });
+    expect(fighter).toMatchObject({ ac: 13, hp: null });
+    expect(problems({ name: "x", posture: "steady", baseSeed: 1, combatants: [fighter] })).toContain("Oriel has no HP.");
   });
 });
 

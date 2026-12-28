@@ -7,6 +7,7 @@ export const CAMPAIGN: Campaign = {
   id: "ashfall",
   name: "The Ashfall Compact",
   system: "D&D 2024",
+  crucible: true,
   tint: "#E8B87A",
   imageUrl: null,
   sessionCount: 14,

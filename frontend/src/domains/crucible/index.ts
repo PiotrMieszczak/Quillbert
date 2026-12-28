@@ -21,4 +21,4 @@ export {
   useCrucible,
   type CrucibleTab,
 } from "./model/store";
-export { problems, type Encounter } from "./model/types";
+export { missingStats, problems, type Encounter } from "./model/types";

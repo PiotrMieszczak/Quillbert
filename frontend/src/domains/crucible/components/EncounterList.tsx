@@ -2,11 +2,13 @@ import { useState } from "react";
 import { POSTURE_LABEL, headcount, type Encounter } from "../model/types";
 import styles from "./Crucible.module.css";
 
-/** Saved encounters. Delete asks once, on the row itself. */
-export function EncounterList({ encounters, onOpen, onDelete }: { encounters: Encounter[]; onOpen: (encounter: Encounter) => void; onDelete: (encounter: Encounter) => Promise<void> }) {
+/** Saved encounters. Delete asks once, on the row itself. No Open where the campaign's system has
+ *  no rules pack. */
+export function EncounterList({ encounters, onOpen, onDelete }: { encounters: Encounter[]; onOpen: ((encounter: Encounter) => void) | null; onDelete: (encounter: Encounter) => Promise<void> }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  if (!encounters.length && !onOpen) return null;
   if (!encounters.length) return <p className={styles.empty}>No saved encounters yet. Start one with New encounter, or ask Quillbert to set one up.</p>;
   return (
     <>
@@ -47,9 +49,11 @@ export function EncounterList({ encounters, onOpen, onDelete }: { encounters: En
               </div>
             ) : (
               <div className={styles.actions}>
-                <button type="button" className={styles.button} onClick={() => onOpen(e)}>
-                  Open
-                </button>
+                {onOpen && (
+                  <button type="button" className={styles.button} onClick={() => onOpen(e)}>
+                    Open
+                  </button>
+                )}
                 <button type="button" className={styles.link} onClick={() => setConfirming(e.id)} aria-label={`Delete ${e.name}`}>
                   Delete
                 </button>

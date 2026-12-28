@@ -110,7 +110,7 @@ type StatBlockProps = {
   stats: Stats;
   onChange: (stats: Stats) => void;
   /** Hide sections with nothing in them behind an Add button, so the block shows only what the
-   *  record has. Off for a new record, where every section is a place to type. */
+   *  record has, and always its weapons or attacks. Off for a new record, where every section is a place to type. */
   hideEmpty?: boolean;
   /** The modifier a tile's score gives, such as a D&D ability's; shown above the score.
    *  null for a tile that has none. */
@@ -192,7 +192,9 @@ export function StatBlock({ sheet, stats, onChange, hideEmpty = false, modifier 
   };
   const filled = (key: string) =>
     Object.values(valuesOf(key)).some((value) => (Array.isArray(value) ? value.length > 0 : has(value)));
-  const shown = sheet.sections.filter((section) => !hideEmpty || filled(section.key) || opened.includes(section.key));
+  // Weapons and attacks: an empty table there says the character cannot fight yet.
+  const armed = (section: Sheet["sections"][number]) => section.fields.some((field) => field.itemFields?.some((column) => column.key === "damage"));
+  const shown = sheet.sections.filter((section) => !hideEmpty || armed(section) || filled(section.key) || opened.includes(section.key));
   const hidden = sheet.sections.filter((section) => !shown.includes(section));
   return (
     <article className={styles.block} aria-label="Stat block">

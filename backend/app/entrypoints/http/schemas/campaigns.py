@@ -6,6 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class SystemOut(BaseModel):
     id: str
     name: str
+    # Crucible has a rules pack for it (ADR-0038 decision 5).
+    crucible: bool
 
 
 class CreateCampaignBody(BaseModel):

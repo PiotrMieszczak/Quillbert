@@ -9,6 +9,8 @@ from app.application.campaigns import (
     SetCampaignImage,
 )
 from app.application.dto import CampaignView
+from app.domain.campaigns import System
+from app.domain.combat import can_fight
 from app.entrypoints.http.auth import require_identity
 from app.entrypoints.http.schemas.campaigns import (
     CampaignOut,
@@ -21,6 +23,10 @@ PREFIX = "/api/v1"
 router = APIRouter(prefix=PREFIX)
 
 
+def _system(system: System) -> SystemOut:
+    return SystemOut(id=system.id, name=system.name, crucible=can_fight(system.id))
+
+
 def _out(view: CampaignView) -> CampaignOut:
     image_url = (
         None
@@ -31,7 +37,7 @@ def _out(view: CampaignView) -> CampaignOut:
     return CampaignOut(
         id=view.id,
         name=view.name,
-        system=SystemOut(id=view.system.id, name=view.system.name),
+        system=_system(view.system),
         tint=view.tint,
         imageUrl=image_url,
         sessionCount=view.session_count,
@@ -44,7 +50,7 @@ def list_systems(
     request: Request, _identity: Identity = Depends(require_identity)
 ) -> list[SystemOut]:
     systems: ListSystems = request.app.state.list_systems
-    return [SystemOut(id=s.id, name=s.name) for s in systems.execute()]
+    return [_system(s) for s in systems.execute()]
 
 
 @router.get("/campaigns", response_model=list[CampaignOut])

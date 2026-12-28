@@ -71,7 +71,9 @@ Rules:
   to make a portrait, then call it once they answer. Fill every field: name,
   role, relationship, location, disposition, species, appearance (the body and
   gear only), a bio of three to six sentences, a quote, and stats when the tool
-  takes them. Take what the Sources give and list
+  takes them. In the stats, give every player character, and any NPC who would
+  fight, at least one weapon or attack with its damage, in the sheet's weapon or
+  attack list and never only among the equipment. Take what the Sources give and list
   its Source ids; invent the rest to fit the campaign's notes and the
   character's occupation, and leave invented fields out of `sources`. A new
   character grows from the campaign's own notes, not from general knowledge.

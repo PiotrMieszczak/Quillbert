@@ -33,8 +33,9 @@ export type Combatant = {
   side: Side;
   /** Identical foes, numbered Goblin 1 to Goblin 4 by the engine. */
   count: number;
-  ac: number;
-  hp: number;
+  /** null when the sheet it came from has none: setup asks for it, never fills in a guess. */
+  ac: number | null;
+  hp: number | null;
   attacks: Attack[];
   multiattack: number;
   initiative: number;
@@ -132,6 +133,9 @@ export const emptyEncounter = (): EncounterDraft => ({ name: "New encounter", po
 export const headcount = (combatants: Combatant[], side: Side) =>
   combatants.filter((c) => c.side === side).reduce((sum, c) => sum + c.count, 0);
 
+/** AC and HP the fighter still lacks; it cannot be saved or run without them. */
+export const missingStats = (c: Combatant) => [c.ac === null && "AC", c.hp === null && "HP"].filter((label): label is string => !!label);
+
 /** What setup still lacks before a run, in the GM's words; empty when it can run. */
 export function problems(draft: EncounterDraft): string[] {
   const found: string[] = [];
@@ -139,6 +143,8 @@ export function problems(draft: EncounterDraft): string[] {
   if (!headcount(draft.combatants, "foes")) found.push("Add at least one foe.");
   if (draft.combatants.reduce((sum, c) => sum + c.count, 0) > MAX_FIGHTERS) found.push(`At most ${MAX_FIGHTERS} fighters.`);
   for (const c of draft.combatants) {
+    const absent = missingStats(c);
+    if (absent.length) found.push(`${c.name} has no ${absent.join(" or ")}.`);
     if (!c.attacks.length && !c.spells.length) found.push(`${c.name} has no attack.`);
   }
   return found;
