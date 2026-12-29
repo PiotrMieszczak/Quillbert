@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.15.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.14.1...v1.15.0) (2026-12-29)
+
+
+### Features
+
+* **assistant:** know the open page and record ([#308](https://github.com/PiotrMieszczak/Quillbert/issues/308)) ([b51a021](https://github.com/PiotrMieszczak/Quillbert/commit/b51a02153ed11d787c7bb53827600dc67053e8e3)), closes [#303](https://github.com/PiotrMieszczak/Quillbert/issues/303)
+* **campaign:** connect records to each other ([#310](https://github.com/PiotrMieszczak/Quillbert/issues/310)) ([acf7057](https://github.com/PiotrMieszczak/Quillbert/commit/acf7057e016d7db7253dcda5f167483f2eaf20ba)), closes [#151](https://github.com/PiotrMieszczak/Quillbert/issues/151)
+* **crucible:** cast high-level spells by slot ([#311](https://github.com/PiotrMieszczak/Quillbert/issues/311)) ([ada6a4e](https://github.com/PiotrMieszczak/Quillbert/commit/ada6a4e4b3467dda6101d0f997b573831410d13c)), closes [#295](https://github.com/PiotrMieszczak/Quillbert/issues/295)
+
+
+### Bug Fixes
+
+* **crucible:** keep results in Quillbert's view ([#306](https://github.com/PiotrMieszczak/Quillbert/issues/306)) ([c6e84fe](https://github.com/PiotrMieszczak/Quillbert/commit/c6e84fe6599f6da4a03c25ba32abb8e56aec4d70)), closes [#302](https://github.com/PiotrMieszczak/Quillbert/issues/302)
+* **crucible:** read D&D sheets in full ([#300](https://github.com/PiotrMieszczak/Quillbert/issues/300)) ([ffedff2](https://github.com/PiotrMieszczak/Quillbert/commit/ffedff28a3ab657d30d51af3d283017b15be0de9)), closes [#294](https://github.com/PiotrMieszczak/Quillbert/issues/294)
+
 ## [1.14.1](https://github.com/PiotrMieszczak/Quillbert/compare/v1.14.0...v1.14.1) (2026-12-29)
 
 
