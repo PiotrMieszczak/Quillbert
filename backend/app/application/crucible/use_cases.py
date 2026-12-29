@@ -60,6 +60,7 @@ def _forecast(
     pack: Pack,
 ) -> Forecast:
     setup = setup_from(combatants, posture, pack)
+    pack.check(setup)
     with _one_at_a_time(owner_id):
         deadline = time.monotonic() + TIME_CAP_S
         return run(setup, seed, stop=lambda: time.monotonic() > deadline, pack=pack)
@@ -73,6 +74,7 @@ def _replay(
     pack: Pack,
 ) -> Fight:
     setup = setup_from(combatants, posture, pack)
+    pack.check(setup)
     return pack.simulate(setup, fight_seed(seed, index))
 
 

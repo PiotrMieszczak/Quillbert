@@ -50,6 +50,8 @@ class CombatantIn(BaseModel):
     hp: int | None = Field(None, ge=1, le=2000)
     attacks: list[AttackIn] = Field(default_factory=list, max_length=6)
     multiattack: int = Field(1, ge=1, le=6)
+    # What `multiattack` was worked out from ("Wojownik 17"); empty when typed.
+    multiattack_from: str = Field("", alias="multiattackFrom", max_length=80)
     initiative: int = Field(0, ge=-5, le=20)
     saves: dict[str, int] = Field(default_factory=dict)
     spell_attack: int = Field(0, alias="spellAttack", ge=-5, le=30)
@@ -156,6 +158,8 @@ class ForecastOut(BaseModel):
     kept: list[KeptOut]
     not_modelled: list[str] = Field(alias="notModelled")
     assumptions: list[str]
+    # Party members fought without some of their spells: the odds may read low.
+    left_out: list[str] = Field(alias="leftOut")
     spent: dict[str, float]
 
 

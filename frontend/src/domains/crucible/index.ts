@@ -12,6 +12,7 @@ export {
   openNew,
   openSaved,
   replayFromChat,
+  rereadFromChat,
   resetCrucible,
   run,
   runFromChat,

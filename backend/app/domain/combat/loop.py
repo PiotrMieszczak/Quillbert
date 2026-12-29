@@ -10,7 +10,7 @@ from typing import Any
 from app.domain.combat.dice import Roller
 from app.domain.combat.model import Setup, Side
 
-ENGINE_VERSION = "0.1"
+ENGINE_VERSION = "0.2"
 MAX_ROUNDS = 20
 TOP_OPTIONS = 3
 

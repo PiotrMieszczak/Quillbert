@@ -446,10 +446,11 @@ can always be listed and deleted.
 ```jsonc
 // EncounterOut; the draft routes take { combatants, posture, seed } (+ index to replay)
 { "id": 4, "name": "Goblin ambush at the bridge", "posture": "conserve",
-  "baseSeed": 31415, "engineVersion": "0.1",
+  "baseSeed": 31415, "engineVersion": "0.2",
   "combatants": [
     { "key": "maren", "name": "Maren", "side": "party", "count": 1, "ac": 18, "hp": 38,
       "attacks": [{ "name": "Mace", "toHit": 5, "damage": "1d6+2" }], "multiattack": 1,
+      "multiattackFrom": "",             // "Fighter 17" when worked out, not typed
       "initiative": 0, "saves": { "WIS": 7 }, "spellAttack": 7, "spellDc": 15,
       "spellMod": 4, "level": 5, "spells": ["Sacred Flame", "Healing Word"],
       "slots": { "1": 4, "2": 3 }, "isPc": true, "features": [],
@@ -466,7 +467,7 @@ can always be listed and deleted.
     "weapons": [{ "name": "Rifle", "skill": 1, "melee": false, "damage": "3D" }] } }
 
 // ForecastOut
-{ "baseSeed": 31415, "fights": 1000, "engineVersion": "0.1", "engineChanged": false,
+{ "baseSeed": 31415, "fights": 1000, "engineVersion": "0.2", "engineChanged": false,
   "pack": "dnd5e-2024-slim", "wins": 994, "deaths": 38,
   "counts": { "clean": { "n": 588, "low": 0.557, "high": 0.618 }, "drop": {…},
               "death": {…}, "tpk": {…}, "stalled": {…} },
@@ -474,6 +475,7 @@ can always be listed and deleted.
   "medianRounds": 4, "roundsLow": 3, "roundsHigh": 6,
   "kept": [{ "label": "Worst", "index": 417, "seed": 8812, "outcome": "death", "rounds": 6 }],
   "notModelled": ["Grik: Redirect Attack", "opportunity attacks"],
+  "leftOut": ["Ilse"],                       // party members short of some of their spells
   "assumptions": ["Area spells hit up to 3 creatures on the other side."],
   "spent": { "Ilse: Fireball": 1.74 } }      // average uses per fight
 
@@ -488,8 +490,11 @@ can always be listed and deleted.
 ```
 
 `count` (1 to 20) makes identical foes, numbered Goblin 1 to Goblin 4. Up to 24 fighters
-in all. `damage` is a dice expression (`2d8+4`, `1d6-1`, `5`); a bad one, or a die with no sides, is `400`, as is
-a setup with an empty side. `source` (`sheet`, `npc`, `idea`, `manual`) and
+in all. `damage` is a dice expression (`2d8+4`, `1d6-1`, `5`, `3d6+4d6`, and Polish
+`2k6+5`); a bad one, or a die with no sides, is `400`, as is a setup with an empty side.
+Running a D&D fighter who has neither an attack nor a spell the pack can cast is `400` with
+the name ([ADR-0044](adr/adr-0044-crucible-reads-sheets.md)); saving one is allowed.
+`spells` may be in English or Polish. `source` (`sheet`, `npc`, `idea`, `manual`) and
 `characterId` only label where the values came from: saving an encounter never writes
 to a character. Changing an encounter keeps `baseSeed` and moves `engineVersion` to the
 current engine; `engineChanged` says a saved encounter last ran on another one. A
@@ -540,7 +545,7 @@ The send body is AG-UI's `RunAgentInput`, so any AG-UI client can drive the endp
 it reads **only the content of the last user message** and ignores client-sent history
 and `state`. Of `tools` it reads only the names: a name on the server's UI tool list
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
-`open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`, `open_session`,
+`open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`) is offered to the model with the server's own
 description and schema; any other is dropped
@@ -548,8 +553,8 @@ description and schema; any other is dropped
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
 night" gets the right date; any other shape is dropped. The other is
 `{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while
-Crucible is open: encounter name, saved or not, party and foe names, posture, the
-forecast's fights, outcome counts, fights with a PC death (wipes included), median
+Crucible is open: encounter name, saved or not, party and foe names, posture, what
+still keeps it from running (`missing`), the forecast's fights, outcome counts, fights with a PC death (wipes included), median
 rounds, kept fights and Not modelled, and the fight being replayed. The server names
 each outcome in words ("won but a PC died", "total party wipe"), so a reply cannot read
 the death count as every death. Other keys and out-of-range values are dropped, and what is left

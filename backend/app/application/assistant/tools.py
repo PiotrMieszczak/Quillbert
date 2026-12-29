@@ -17,6 +17,7 @@ SUMMARISE_SESSION = "summarise_session"
 # Crucible (ADR-0040): each changes only what is on screen.
 OPEN_ENCOUNTER_DRAFT = "open_encounter_draft"
 SET_POSTURE = "set_posture"
+REREAD_SHEETS = "reread_sheets"
 RUN_FORECAST = "run_forecast"
 OPEN_REPLAY = "open_replay"
 # On screen only: the chat's width, and a character's portrait at full size.
@@ -37,6 +38,7 @@ UI_TOOLS = frozenset(
         SUMMARISE_SESSION,
         OPEN_ENCOUNTER_DRAFT,
         SET_POSTURE,
+        REREAD_SHEETS,
         RUN_FORECAST,
         OPEN_REPLAY,
         SET_PANEL_WIDTH,
@@ -47,7 +49,7 @@ UI_TOOLS = frozenset(
 )
 
 CRUCIBLE_TOOLS = frozenset(
-    {OPEN_ENCOUNTER_DRAFT, SET_POSTURE, RUN_FORECAST, OPEN_REPLAY}
+    {OPEN_ENCOUNTER_DRAFT, SET_POSTURE, REREAD_SHEETS, RUN_FORECAST, OPEN_REPLAY}
 )
 # Takes the place of the Crucible view where the campaign's system has no rules pack.
 NO_PACK = (
@@ -149,10 +151,10 @@ def _count(value: object, top: int = 1000) -> int | None:
     return value if ok else None
 
 
-def _names(value: object) -> list[str]:
+def _names(value: object, most: int = 24) -> list[str]:
     if not isinstance(value, list):
         return []
-    return [n for n in (_text(v) for v in value[:24]) if n]
+    return [n for n in (_text(v) for v in value[:most]) if n]
 
 
 def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
@@ -180,6 +182,9 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
     posture = view.get("posture")
     if posture in _POSTURES:
         lines.append(f"Party posture: {posture}")
+    missing = _names(view.get("missing"))
+    if missing:
+        lines.append(f"Cannot run until filled in: {' '.join(missing)}")
     forecast = view.get("forecast")
     if isinstance(forecast, dict):
         fights = _count(forecast.get("fights"))
@@ -215,9 +220,9 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
                 f"Kept fight {fight['label']}: #{index},"
                 f" {_OUTCOMES[outcome]} in {rounds} rounds"
             )
-        missing = _names(forecast.get("notModelled"))
-        if missing:
-            lines.append(f"Not modelled: {', '.join(missing)}")
+        ignored = _names(forecast.get("notModelled"), 60)
+        if ignored:
+            lines.append(f"Not modelled: {', '.join(ignored)}")
     replay = view.get("replay")
     if isinstance(replay, dict):
         index, rounds = (

@@ -48,7 +48,7 @@ export async function runReplay(campaignId: string, savedId: string | null, draf
 }
 
 /** The campaign's characters, as far as a fight needs them. */
-type CastDto = { id: number; name: string; isPlayer: boolean; level: number | null; role: string | null; portraitUrl: string | null };
+type CastDto = { id: number; name: string; isPlayer: boolean; level: number | null; role: string | null; portraitUrl: string | null; playerProfile?: { class?: string | null } | null };
 export type CastMember = { id: string; name: string; isPlayer: boolean; level: number | null; role: string; portraitUrl: string | null };
 
 export async function fetchCast(campaignId: string): Promise<CastMember[]> {
@@ -58,7 +58,7 @@ export async function fetchCast(campaignId: string): Promise<CastMember[]> {
 
 export async function fetchSheet(campaignId: string, id: string) {
   const { data } = await apiFetch<CastDto & { stats: SheetStats }>(`${base(campaignId)}/characters/${encodeURIComponent(id)}`);
-  return { id: String(data.id), name: data.name, isPlayer: data.isPlayer, level: data.level, stats: data.stats ?? {} };
+  return { id: String(data.id), name: data.name, isPlayer: data.isPlayer, level: data.level, className: data.playerProfile?.class || data.role || "", stats: data.stats ?? {} };
 }
 
 export const castKey = (campaignId: string) => ["crucible", "cast", campaignId] as const;

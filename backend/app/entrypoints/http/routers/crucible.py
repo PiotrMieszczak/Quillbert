@@ -87,6 +87,7 @@ def _forecast(f: Forecast, saved_version: str | None = None) -> ForecastOut:
         ],
         not_modelled=f.not_modelled,
         assumptions=f.assumptions,
+        left_out=f.left_out,
         spent=f.spent,
     )
 

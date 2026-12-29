@@ -312,6 +312,16 @@ _FOE = {
             },
         },
         "multiattack": {"type": "integer", "minimum": 1, "maximum": 6},
+        "initiative": {"type": "integer", "minimum": -5, "maximum": 20},
+        "saves": {
+            "type": "object",
+            "description": "Its saving throw bonuses.",
+            "properties": {
+                ability: {"type": "integer", "minimum": -5, "maximum": 20}
+                for ability in ("STR", "DEX", "CON", "INT", "WIS", "CHA")
+            },
+            "additionalProperties": False,
+        },
     },
     "required": ["name"],
     "additionalProperties": False,
@@ -437,6 +447,23 @@ SET_POSTURE = {
             "type": "object",
             "properties": {"posture": _POSTURE},
             "required": ["posture"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+REREAD_SHEETS = {
+    "type": "function",
+    "function": {
+        "name": "reread_sheets",
+        "description": (
+            "On Crucible's open encounter, take every character's values from "
+            "their sheet again, over the ones in setup. For a sheet that changed "
+            "since, or a saved fight whose values look wrong. Saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {},
             "additionalProperties": False,
         },
     },
@@ -748,6 +775,7 @@ SCHEMAS = {
     "summarise_session": SUMMARISE_SESSION,
     "open_encounter_draft": OPEN_ENCOUNTER_DRAFT,
     "set_posture": SET_POSTURE,
+    "reread_sheets": REREAD_SHEETS,
     "run_forecast": RUN_FORECAST,
     "open_replay": OPEN_REPLAY,
     "set_panel_width": SET_PANEL_WIDTH,

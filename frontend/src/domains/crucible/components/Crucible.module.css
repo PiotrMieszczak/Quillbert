@@ -186,6 +186,13 @@
   border-top: 1px solid var(--border-subtle);
 }
 
+/* A note next to one field, on the line of its input. */
+.beside {
+  grid-column: 2 / -1;
+  align-self: end;
+  padding-bottom: 9px;
+}
+
 .weaponEnd {
   grid-column: 1 / -1;
   justify-content: space-between;

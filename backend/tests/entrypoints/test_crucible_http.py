@@ -69,7 +69,7 @@ def _create(gm: TestClient, campaign: str, **body) -> dict:  # noqa: F811
 def test_create_list_rename_delete(gm: TestClient, campaign: str) -> None:  # noqa: F811
     created = _create(gm, campaign, posture="conserve")
     assert created["posture"] == "conserve"
-    assert created["engineVersion"] == "0.1"
+    assert created["engineVersion"] == "0.2"
     assert created["baseSeed"] >= 1
     assert created["combatants"][2]["count"] == 4
     assert created["combatants"][0]["characterId"] == 3
@@ -123,6 +123,30 @@ def test_bad_setups_are_refused(gm: TestClient, campaign: str) -> None:  # noqa:
         == 400
     )
     assert gm.post(url, json={"name": "x", "posture": "reckless"}).status_code == 422
+
+
+def test_a_caster_with_nothing_to_cast_saves_but_does_not_run(
+    gm: TestClient,  # noqa: F811
+    campaign: str,
+) -> None:
+    mira = PARTY[1] | {"name": "Mira", "attacks": [], "spells": ["Życzenie"]}
+    created = _create(gm, campaign, combatants=[mira, *FOES])
+    refused = gm.post(f"{campaign}/encounters/{created['id']}/forecast")
+    assert refused.status_code == 400
+    assert "Mira has nothing to fight with" in refused.text
+
+
+def test_a_forecast_says_who_fought_without_some_spells(
+    gm: TestClient,  # noqa: F811
+    campaign: str,
+) -> None:
+    maren = PARTY[1] | {"spells": ["Święty płomień", "Życzenie", "Kula ognia"]}
+    body = {"combatants": [PARTY[0], maren, *FOES], "seed": 9}
+    ran = gm.post(f"{campaign}/crucible/forecast", json=body).json()
+    assert ran["leftOut"] == ["Maren"]
+    assert "Maren: Życzenie" in ran["notModelled"]
+    assert "Maren: Kula ognia (no slot for it)" in ran["notModelled"]
+    assert "Maren: Święty płomień" not in ran["notModelled"]
 
 
 def test_another_gm_cannot_reach_it(

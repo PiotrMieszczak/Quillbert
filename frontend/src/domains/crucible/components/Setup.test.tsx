@@ -41,6 +41,43 @@ describe("Setup", () => {
   });
 });
 
+describe("Setup's stat block", () => {
+  beforeEach(() => {
+    resetCrucible();
+    enterCampaign("c1");
+    openNew();
+    edit((draft) => ({ ...draft, combatants: [{ ...blankFighter("party", "Mira", []), characterId: 7, multiattack: 3, multiattackFrom: "Wojownik 17", spells: ["Shield"], attacks: [{ name: "Miecz", toHit: 11, damage: "2d6+5" }, { name: "Kusza", toHit: 8, damage: "" }] }] }));
+    render(<QueryClientProvider client={new QueryClient()}><Setup campaignId="c1" /></QueryClientProvider>);
+    fireEvent.click(screen.getByLabelText("Edit Mira"));
+  });
+  afterEach(cleanup);
+  const mira = () => useCrucible.getState().draft!.combatants[0];
+
+  it("takes spell names typed a key at a time", () => {
+    const box = () => screen.getByLabelText(/^Spells/) as HTMLInputElement;
+    fireEvent.change(box(), { target: { value: "" } });
+    for (const key of "Fire Bolt, Kula ognia") fireEvent.change(box(), { target: { value: box().value + key } });
+    expect(box().value).toBe("Fire Bolt, Kula ognia");
+    expect(mira().spells).toEqual(["Fire Bolt", "Kula ognia"]);
+  });
+
+  it("edits every slot level and every attack", () => {
+    fireEvent.change(screen.getByLabelText("Level 9 slots"), { target: { value: "1" } });
+    expect(mira().slots).toEqual({ "9": 1 });
+    fireEvent.change(screen.getAllByLabelText("Damage")[1], { target: { value: "1d10+2" } });
+    expect(mira().attacks.map((a) => a.damage)).toEqual(["2d6+5", "1d10+2"]);
+    fireEvent.click(screen.getByLabelText("Remove Miecz"));
+    expect(mira().attacks.map((a) => a.name)).toEqual(["Kusza"]);
+  });
+
+  it("says where a worked-out number of attacks comes from, until it is typed over", () => {
+    expect(screen.getByText("Worked out from Wojownik 17.")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Attacks a turn"), { target: { value: "2" } });
+    expect(mira()).toMatchObject({ multiattack: 2, multiattackFrom: "" });
+    expect(screen.queryByText(/Worked out/)).toBeNull();
+  });
+});
+
 describe("Setup in a Traveller campaign", () => {
   beforeEach(() => {
     resetCrucible();

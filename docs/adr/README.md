@@ -51,6 +51,7 @@ knowing why it was made, it belongs in an ADR.
 | [0041](adr-0041-combat-rules-packs.md) | One combat loop, a rules pack per system, each with its own stat block | Accepted |
 | [0042](adr-0042-session-summary-from-whole-log.md) | A session's summary is drafted from its whole log | Accepted |
 | [0043](adr-0043-map-ag-ui-tools.md) | Quillbert opens maps and fills in a marker's link | Accepted |
+| [0044](adr-0044-crucible-reads-sheets.md) | Crucible reads sheets in the GM's language and says what it could not read | Accepted |
 
 ## Format
 

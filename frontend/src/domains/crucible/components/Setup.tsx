@@ -2,7 +2,7 @@ import { useState } from "react";
 import { usePortrait } from "../../cast";
 import { fetchSheet, useCast } from "../api/crucible";
 import { fromCharacter, missing } from "../model/prefill";
-import { edit, setPostureByHand, useCrucible } from "../model/store";
+import { edit, rereadSheets, setPostureByHand, useCrucible } from "../model/store";
 import {
   POSTURES,
   POSTURE_HINT,
@@ -13,6 +13,7 @@ import {
   headcount,
   missingStats,
   validDamage,
+  type Attack,
   type Combatant,
   type Side,
   type TravellerStats,
@@ -87,6 +88,7 @@ export function Setup({ campaignId }: { campaignId: string }) {
         <span className={styles.label}>Encounter name</span>
         <input className={styles.input} value={draft.name} maxLength={200} onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))} />
       </label>
+      {draft.combatants.some((c) => c.characterId !== null) && <ReadSheets />}
       <div className={styles.sides}>
         {(["party", "foes"] as Side[]).map((side) => (
           <section key={side} className={styles.card} aria-label={side === "party" ? "Party" : "Foes"}>
@@ -134,6 +136,27 @@ export function Setup({ campaignId }: { campaignId: string }) {
         ))}
       </div>
     </>
+  );
+}
+
+/** Takes the characters' values from their sheets again, for a sheet that changed since or was read wrong. */
+function ReadSheets() {
+  const [state, setState] = useState<{ busy: boolean; said: string | null }>({ busy: false, said: null });
+  const read = async () => {
+    setState({ busy: true, said: null });
+    const { read, failed } = await rereadSheets();
+    const done = read ? `Read ${read === 1 ? "1 sheet" : `${read} sheets`}.` : "Nothing was changed.";
+    setState({ busy: false, said: failed.length ? `${done} Couldn’t read ${failed.join(", ")}.` : done });
+  };
+  return (
+    <div className={styles.actions}>
+      <button type="button" className={styles.button} disabled={state.busy} onClick={() => void read()}>
+        {state.busy ? "Reading…" : "Read the sheets again"}
+      </button>
+      <span className={styles.meta} role="status">
+        {state.said ?? "Replaces what is here with each character’s own sheet."}
+      </span>
+    </div>
   );
 }
 
@@ -223,13 +246,9 @@ function Editor({ fighter, onChange, onRemove, onClose }: { fighter: Combatant; 
 type Change = (next: Partial<Combatant>) => void;
 
 function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change }) {
-  const attack = fighter.attacks[0] ?? { name: "", toHit: 0, damage: "" };
-  const setAttack = (next: Partial<typeof attack>) => {
-    const merged = { ...attack, ...next };
-    onChange({ attacks: merged.name || merged.damage ? [merged, ...fighter.attacks.slice(1)] : fighter.attacks.slice(1) });
-  };
+  const setAttack = (at: number, next: Partial<Attack>) => onChange({ attacks: fighter.attacks.map((a, n) => (n === at ? { ...a, ...next } : a)) });
   const caster = fighter.spells.length > 0;
-  const badDamage = attack.damage !== "" && !validDamage(attack.damage);
+  const badDamage = fighter.attacks.some((a) => a.damage !== "" && !validDamage(a.damage));
   return (
     <>
       <div className={styles.fields}>
@@ -241,39 +260,42 @@ function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change
           <Num label="Level" value={fighter.level} min={1} max={20} onChange={(level) => onChange({ level })} />
         )}
         <Num label="Initiative" value={fighter.initiative} min={-5} max={20} onChange={(initiative) => onChange({ initiative })} />
-        <label className={`${styles.field} ${styles.fieldWide}`}>
-          <span className={styles.label}>Attack</span>
-          <input className={styles.input} value={attack.name} maxLength={120} placeholder="Scimitar" onChange={(e) => setAttack({ name: e.target.value })} />
-        </label>
-        <Num label="To hit" value={attack.toHit} min={-5} max={30} onChange={(toHit) => setAttack({ toHit })} />
-        <label className={styles.field}>
-          <span className={styles.label}>Damage</span>
-          <input className={styles.input} value={attack.damage} maxLength={40} placeholder="1d6+2" aria-invalid={badDamage} onChange={(e) => setAttack({ damage: e.target.value })} />
-        </label>
-        <Num label="Attacks a turn" value={fighter.multiattack} min={1} max={6} onChange={(multiattack) => onChange({ multiattack })} />
-        <label className={`${styles.field} ${styles.fieldWide}`} style={{ gridColumn: "span 3" }}>
-          <span className={styles.label}>Spells (SRD names, comma separated)</span>
-          <input
-            className={styles.input}
-            value={fighter.spells.join(", ")}
-            placeholder="Fire Bolt, Fireball"
-            onChange={(e) =>
-              onChange({
-                spells: e.target.value
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean)
-                  .slice(0, 30),
-              })
-            }
-          />
-        </label>
+        <Num label="Attacks a turn" value={fighter.multiattack} min={1} max={6} onChange={(multiattack) => onChange({ multiattack, multiattackFrom: "" })} />
+        {fighter.multiattackFrom && <span className={`${styles.meta} ${styles.beside}`}>Worked out from {fighter.multiattackFrom}.</span>}
+      </div>
+      {fighter.attacks.map((attack, at) => (
+        <div key={at} className={`${styles.fields} ${styles.weapon}`} role="group" aria-label={attack.name || `Attack ${at + 1}`}>
+          <label className={`${styles.field} ${styles.fieldWide}`}>
+            <span className={styles.label}>Attack</span>
+            <input className={styles.input} value={attack.name} maxLength={120} placeholder="Scimitar" onChange={(e) => setAttack(at, { name: e.target.value })} />
+          </label>
+          <Num label="To hit" value={attack.toHit} min={-5} max={30} onChange={(toHit) => setAttack(at, { toHit })} />
+          <label className={styles.field}>
+            <span className={styles.label}>Damage</span>
+            <input className={styles.input} value={attack.damage} maxLength={40} placeholder="1d6+2" aria-invalid={!validDamage(attack.damage)} onChange={(e) => setAttack(at, { damage: e.target.value })} />
+          </label>
+          <div className={`${styles.actions} ${styles.weaponEnd}`}>
+            <button type="button" className={styles.link} aria-label={`Remove ${attack.name || "attack"}`} onClick={() => onChange({ attacks: fighter.attacks.filter((_, n) => n !== at) })}>
+              Remove attack
+            </button>
+          </div>
+        </div>
+      ))}
+      {fighter.attacks.length < 6 && (
+        <div className={styles.actions}>
+          <button type="button" className={styles.button} onClick={() => onChange({ attacks: [...fighter.attacks, { name: "", toHit: 0, damage: "" }] })}>
+            Add attack
+          </button>
+        </div>
+      )}
+      <div className={`${styles.fields} ${styles.weapon}`}>
+        <SpellList spells={fighter.spells} onChange={(spells) => onChange({ spells })} />
         {caster && (
           <>
             <Num label="Spell attack" value={fighter.spellAttack} min={-5} max={30} onChange={(spellAttack) => onChange({ spellAttack })} />
             <Num label="Save DC" value={fighter.spellDc} min={0} max={40} onChange={(spellDc) => onChange({ spellDc })} />
             <Num label="Spell mod" value={fighter.spellMod} min={-5} max={15} onChange={(spellMod) => onChange({ spellMod })} />
-            {[1, 2, 3].map((level) => (
+            {SLOT_LEVELS.map((level) => (
               <Num
                 key={level}
                 label={`Level ${level} slots`}
@@ -288,6 +310,36 @@ function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change
       </div>
       {badDamage && <p className={styles.error}>Damage is dice such as 1d6+2, or a number.</p>}
     </>
+  );
+}
+
+const SLOT_LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+const split = (text: string) =>
+  text
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 30);
+
+/** The box keeps what is typed, spaces and commas included, while the fighter gets the names in it. */
+function SpellList({ spells, onChange }: { spells: string[]; onChange: (spells: string[]) => void }) {
+  const [typed, setTyped] = useState(spells.join(", "));
+  // Changed from outside the box, e.g. by reading the sheet again.
+  const value = split(typed).join("\n") === spells.join("\n") ? typed : spells.join(", ");
+  return (
+    <label className={styles.field} style={{ gridColumn: "1 / -1" }}>
+      <span className={styles.label}>Spells, comma separated (English or Polish names)</span>
+      <input
+        className={styles.input}
+        value={value}
+        placeholder="Fire Bolt, Fireball"
+        onChange={(e) => {
+          setTyped(e.target.value);
+          onChange(split(e.target.value));
+        }}
+      />
+    </label>
   );
 }
 

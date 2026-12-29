@@ -208,7 +208,7 @@ saved fight. No forecast table: the forecast is recomputed from `base_seed` (DEC
 | `posture` | enum | `steady` \| `conserve` \| `blaze`, the party's |
 | `base_seed` | bigint | fight *i* uses `fight_seed(base_seed, i)`; kept on every change |
 | `engine_version` | text | the engine the encounter last ran on |
-| `combatants` | jsonb | both sides as a snapshot: `key, name, side, count, ac, hp, attacks[{name,to_hit,damage}], multiattack, initiative, saves, spell_attack, spell_dc, spell_mod, level, spells, slots, is_pc, features, source, character_id`. In a Traveller campaign `ac` and `hp` are null and `traveller` holds `strength, dexterity, endurance, intellect, protection, unarmed, weapons[{name,skill,melee,damage}]` ([ADR-0041](adr/adr-0041-combat-rules-packs.md)) |
+| `combatants` | jsonb | both sides as a snapshot: `key, name, side, count, ac, hp, attacks[{name,to_hit,damage}], multiattack, multiattack_from, initiative, saves, spell_attack, spell_dc, spell_mod, level, spells, slots, is_pc, features, source, character_id`. In a Traveller campaign `ac` and `hp` are null and `traveller` holds `strength, dexterity, endurance, intellect, protection, unarmed, weapons[{name,skill,melee,damage}]` ([ADR-0041](adr/adr-0041-combat-rules-packs.md)) |
 | `updated_at` | timestamptz | orders the list |
 
 Never indexed (BND-008).

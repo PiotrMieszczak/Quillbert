@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { fetchCast, fetchSheet, runForecast, runReplay } from "../api/crucible";
-import { fromCharacter } from "./prefill";
+import { dice, fromCharacter } from "./prefill";
 import {
   KEPT_LABELS,
   NO_STATS,
@@ -128,6 +128,25 @@ async function refill(encounterId: string, rows: Combatant[]) {
   set({ draft: { ...draft, combatants: draft.combatants.map((c) => ({ ...c, traveller: filled.get(c.key) ?? c.traveller })) } });
 }
 
+/** Reads the sheets of the open encounter's characters again, over the values it holds for them. It
+ *  changes setup on screen only. What a sheet lacks, or a sheet that cannot be read, keeps the value in setup. */
+export async function rereadSheets(): Promise<{ read: number; failed: string[] }> {
+  const { campaignId, draft, rules, handEdits } = get();
+  const rows = draft?.combatants.filter((c) => c.characterId !== null) ?? [];
+  if (!campaignId || !rows.length) return { read: 0, failed: [] };
+  const sheets = await Promise.all(rows.map((c) => fetchSheet(campaignId, String(c.characterId)).catch(() => null)));
+  const fresh = new Map<string, Combatant>();
+  rows.forEach((c, at) => {
+    const sheet = sheets[at];
+    if (sheet) fresh.set(c.key, refreshed(c, fromCharacter(sheet, c.side, [], rules), typeof sheet.stats.combat?.protection === "number"));
+  });
+  const now = get();
+  // Another encounter was opened, or the GM began to edit this one, while the sheets loaded.
+  if (now.campaignId !== campaignId || now.draft?.baseSeed !== draft?.baseSeed || now.handEdits !== handEdits) return { read: 0, failed: [] };
+  if (fresh.size) edit((d) => ({ ...d, combatants: d.combatants.map((c) => fresh.get(c.key) ?? c) }));
+  return { read: fresh.size, failed: rows.filter((c) => !fresh.has(c.key)).map((c) => c.name) };
+}
+
 /** The GM's own edit in setup. */
 export function edit(change: (draft: EncounterDraft) => EncounterDraft) {
   const { draft } = get();
@@ -216,7 +235,10 @@ const int = (value: unknown, low: number, high: number) =>
   typeof value === "number" && Number.isInteger(value) && value >= low && value <= high ? value : null;
 const text = (value: unknown, limit: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : null);
 
-type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attacks: Combatant["attacks"]; multiattack: number };
+type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attacks: Combatant["attacks"]; multiattack: number; initiative: number; saves: Combatant["saves"] };
+
+const foeSaves = (value: unknown): Combatant["saves"] =>
+  Object.fromEntries(Object.entries(record(value) ?? {}).filter(([key, bonus]) => /^(STR|DEX|CON|INT|WIS|CHA)$/.test(key) && int(bonus, -5, 20) !== null)) as Combatant["saves"];
 
 /** A Traveller foe line; a characteristic Quillbert left out is an average 7. */
 function travellerFoe(foe: Record<string, unknown>): TravellerStats {
@@ -280,6 +302,22 @@ function mergeRepeats(rows: { foe: FoeArgs; nameOnly: boolean }[]): FoeArgs[] {
 }
 const arms = (foe: FoeArgs) => JSON.stringify([foe.attacks, foe.traveller?.weapons]);
 
+/** A row with its sheet's values, and its own where the sheet has none. */
+function refreshed(row: Combatant, sheet: Combatant, armoured: boolean): Combatant {
+  const next: Combatant = {
+    ...sheet,
+    key: row.key,
+    count: row.count,
+    ac: sheet.ac ?? row.ac,
+    hp: sheet.hp ?? row.hp,
+    attacks: sheet.attacks.length ? sheet.attacks : row.attacks,
+    traveller: sheet.traveller && (row.traveller ? mixed(sheet.traveller, row.traveller, armoured) : sheet.traveller),
+  };
+  const kept = next.ac !== sheet.ac || next.hp !== sheet.hp || next.attacks !== sheet.attacks || JSON.stringify(next.traveller) !== JSON.stringify(sheet.traveller);
+  // A value of Quillbert's that stays keeps its mark (BND-008).
+  return kept && row.source === "idea" ? { ...next, source: "idea" } : next;
+}
+
 /** Checks `open_encounter_draft`'s arguments against the schema the server offered. */
 export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { name: string; posture: Posture; party: string[]; foes: FoeArgs[] } | { error: string } {
   const given = record(args);
@@ -298,7 +336,8 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
       const attack = record(raw);
       const damage = text(attack?.damage, 20);
       const toHit = int(attack?.toHit, -2, 20);
-      return damage && validDamage(damage) && toHit !== null ? [{ name: text(attack?.name, 60) ?? "Attack", toHit, damage }] : [];
+      // Damage that is no dice stays empty, and setup asks for it.
+      return damage && toHit !== null ? [{ name: text(attack?.name, 60) ?? "Attack", toHit, damage: dice(damage) }] : [];
     });
     const nameOnly = Object.keys(foe).every((key) => key === "name" || key === "count");
     foes.push({ nameOnly, foe: {
@@ -309,6 +348,8 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
       hp: int(foe.hp, 1, 700),
       attacks,
       multiattack: int(foe.multiattack, 1, 6) ?? 1,
+      initiative: int(foe.initiative, -5, 20) ?? 0,
+      saves: foeSaves(foe.saves),
     } });
   }
   return { name, posture, party, foes: mergeRepeats(foes) };
@@ -375,6 +416,8 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
       hp: rules === "traveller" ? null : foe.hp,
       attacks: rules === "traveller" ? [] : foe.attacks,
       multiattack: foe.multiattack,
+      initiative: foe.initiative,
+      saves: foe.saves,
       traveller: foe.traveller,
       source: "idea",
     });
@@ -393,6 +436,17 @@ export function setPostureFromChat(args: unknown): ToolResult {
   if (handEdits) return no(UNSAVED);
   set({ draft: { ...draft, posture: posture as Posture }, tab: get().tab === "list" ? "setup" : get().tab });
   return ok(`Switched the party to ${posture}.`);
+}
+
+export async function rereadFromChat(): Promise<ToolResult> {
+  const { draft, handEdits } = get();
+  if (!draft) return no("Open an encounter in Crucible first.");
+  if (handEdits) return no(UNSAVED);
+  const { read, failed } = await rereadSheets();
+  if (!read) return no(failed.length ? `Couldn’t read the sheets of ${failed.join(", ")}.` : "Nobody in this fight comes from a character sheet.");
+  // The change is Quillbert's, not the GM's hand edit, so it may go on to run the fight.
+  set({ handEdits: false, tab: "setup" });
+  return ok(`Read ${read === 1 ? "1 sheet" : `${read} sheets`} again.${failed.length ? ` Couldn’t read: ${failed.join(", ")}.` : ""}`);
 }
 
 export async function runFromChat(): Promise<ToolResult> {
@@ -433,6 +487,8 @@ export function crucibleView(): { description: string; value: string }[] {
     party: sideNames(state.draft.combatants, "party"),
     foes: sideNames(state.draft.combatants, "foes"),
     posture: state.rules === "traveller" ? null : state.draft.posture,
+    // What still keeps it from running, in setup's words.
+    missing: problems(state.draft),
     forecast: forecast && {
       fights: forecast.fights,
       counts: Object.fromEntries(Object.entries(forecast.counts).map(([k, c]) => [k, c.n])),

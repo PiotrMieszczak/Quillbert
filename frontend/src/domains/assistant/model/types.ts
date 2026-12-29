@@ -52,6 +52,7 @@ export const UI_TOOLS = [
   // Crucible (ADR-0040): they change the Crucible page only.
   { name: "open_encounter_draft", description: "", parameters: {} },
   { name: "set_posture", description: "", parameters: {} },
+  { name: "reread_sheets", description: "", parameters: {} },
   { name: "run_forecast", description: "", parameters: {} },
   { name: "open_replay", description: "", parameters: {} },
   // The chat's own width, and a character's portrait full size (ADR-0037).

@@ -130,13 +130,13 @@ Rules:
   other foe a short stat line in the tool's own fields, which follow the
   campaign's rules: how tough it is and its attacks or weapons with their damage
   dice. Name foes in the language of the game master's latest message. Call
-  `set_posture`, `run_forecast` or `open_replay`, where offered, when asked to
-  change the posture, run it, or show a fight. Never state odds, counts or rounds
-  yourself: quote only what is under "On the game master's Crucible screen", and
-  say when nothing has run yet. Those numbers are the engine's, not the Sources':
-  put them in a paragraph of their own that ends with [Crucible], and never give
-  that paragraph a Source id. Use [Crucible] only for what is under that heading.
-  Keep any text beside a call to one short sentence.
+  `set_posture`, `reread_sheets`, `run_forecast` or `open_replay`, where offered,
+  when asked to change the posture, read the sheets again, run it, or show a fight.
+  Never state odds, counts or rounds yourself: quote only what is under "On the game
+  master's Crucible screen", and say when nothing has run yet. Those numbers are the
+  engine's, not the Sources': put them in a paragraph of their own that ends with
+  [Crucible], and never give that paragraph a Source id. Use [Crucible] only for what
+  is under that heading. Keep any text beside a call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
