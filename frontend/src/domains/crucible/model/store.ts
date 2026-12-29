@@ -256,10 +256,24 @@ const int = (value: unknown, low: number, high: number) =>
   typeof value === "number" && Number.isInteger(value) && value >= low && value <= high ? value : null;
 const text = (value: unknown, limit: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : null);
 
-type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attacks: Combatant["attacks"]; multiattack: number; initiative: number; saves: Combatant["saves"] };
+type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attacks: Combatant["attacks"]; multiattack: number; initiative: number; saves: Combatant["saves"]; magic: Magic | null };
+/** A foe's spellcasting; a foe without any has none of the fields to overwrite. */
+type Magic = Pick<Combatant, "level" | "spells" | "slots" | "spellDc" | "spellAttack" | "spellMod">;
 
 const foeSaves = (value: unknown): Combatant["saves"] =>
   Object.fromEntries(Object.entries(record(value) ?? {}).filter(([key, bonus]) => /^(STR|DEX|CON|INT|WIS|CHA)$/.test(key) && int(bonus, -5, 20) !== null)) as Combatant["saves"];
+
+/** What a foe casts with. Its attack bonus and modifier follow from the DC and level, as the rules
+ *  have them: DC = 8 + proficiency + modifier. */
+function foeMagic(foe: Record<string, unknown>): Magic | null {
+  const spells = (Array.isArray(foe.spells) ? foe.spells : []).map((name) => text(name, 60)).filter((name): name is string => !!name).slice(0, 12);
+  if (!spells.length) return null;
+  const level = int(foe.casterLevel, 1, 20) ?? 1;
+  const proficiency = 2 + Math.floor((level - 1) / 4);
+  const spellDc = int(foe.saveDc, 8, 30) ?? 8 + proficiency + 3;
+  const slots = Object.fromEntries(Object.entries(record(foe.slots) ?? {}).filter(([key, n]) => /^[1-9]$/.test(key) && int(n, 1, 9) !== null)) as Magic["slots"];
+  return { level, spells, slots, spellDc, spellAttack: spellDc - 8, spellMod: Math.max(-5, spellDc - 8 - proficiency) };
+}
 
 /** A Traveller foe line; a characteristic Quillbert left out is an average 7. */
 function travellerFoe(foe: Record<string, unknown>): TravellerStats {
@@ -318,6 +332,7 @@ function mergeRepeats(rows: { foe: FoeArgs; nameOnly: boolean }[]): FoeArgs[] {
       count: largest === 1 ? alike : largest,
       attacks: distinct(same.flatMap((foe) => foe.attacks)).slice(0, 6),
       traveller: first.traveller && { ...first.traveller, weapons },
+      magic: same.find((foe) => foe.magic)?.magic ?? null,
     };
   });
 }
@@ -374,6 +389,7 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
       multiattack: int(foe.multiattack, 1, 6) ?? 1,
       initiative: int(foe.initiative, -5, 20) ?? 0,
       saves: foeSaves(foe.saves),
+      magic: rules === "traveller" ? null : foeMagic(foe),
     } });
   }
   return { name, posture, party, foes: mergeRepeats(foes) };
@@ -422,9 +438,10 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
           continue;
         }
         const attacks = fighter.attacks.length ? fighter.attacks : foe.attacks;
-        const filled = { ...fighter, count: foe.count, attacks, ac: fighter.ac ?? foe.ac, hp: fighter.hp ?? foe.hp };
+        const magic = fighter.spells.length ? null : foe.magic;
+        const filled = { ...fighter, count: foe.count, attacks, ac: fighter.ac ?? foe.ac, hp: fighter.hp ?? foe.hp, ...magic, level: fighter.level || (magic?.level ?? 0) };
         // A value the sheet lacked is Quillbert's, so the row says so (BND-008).
-        const idea = attacks.length !== fighter.attacks.length || filled.ac !== fighter.ac || filled.hp !== fighter.hp;
+        const idea = magic !== null || attacks.length !== fighter.attacks.length || filled.ac !== fighter.ac || filled.hp !== fighter.hp;
         combatants.push(idea ? { ...filled, source: "idea" } : filled);
         continue;
       } catch {
@@ -442,6 +459,7 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
       multiattack: foe.multiattack,
       initiative: foe.initiative,
       saves: foe.saves,
+      ...foe.magic,
       traveller: foe.traveller,
       source: "idea",
     });

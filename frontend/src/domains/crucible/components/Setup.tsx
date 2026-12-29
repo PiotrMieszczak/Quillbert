@@ -292,6 +292,7 @@ function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change
         <SpellList spells={fighter.spells} onChange={(spells) => onChange({ spells })} />
         {caster && (
           <>
+            {fighter.side === "foes" && <Num label="Caster level" value={fighter.level} min={1} max={20} onChange={(level) => onChange({ level })} />}
             <Num label="Spell attack" value={fighter.spellAttack} min={-5} max={30} onChange={(spellAttack) => onChange({ spellAttack })} />
             <Num label="Save DC" value={fighter.spellDc} min={0} max={40} onChange={(spellDc) => onChange({ spellDc })} />
             <Num label="Spell mod" value={fighter.spellMod} min={-5} max={15} onChange={(spellMod) => onChange({ spellMod })} />

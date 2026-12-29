@@ -270,9 +270,9 @@ class _Fight(FightLoop):
         return ", ".join(changes)
 
 
-def simulate(setup: Setup, seed: int) -> Fight:
+def simulate(setup: Setup, seed: int, record: bool = True) -> Fight:
     """One fight. The same setup and seed always give the same `Fight`."""
-    return _Fight(setup, seed).run()
+    return _Fight(setup, seed, record).run()
 
 
 def not_modelled(setup: Setup) -> list[str]:

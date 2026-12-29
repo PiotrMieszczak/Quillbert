@@ -69,7 +69,7 @@ def _create(gm: TestClient, campaign: str, **body) -> dict:  # noqa: F811
 def test_create_list_rename_delete(gm: TestClient, campaign: str) -> None:  # noqa: F811
     created = _create(gm, campaign, posture="conserve")
     assert created["posture"] == "conserve"
-    assert created["engineVersion"] == "0.2"
+    assert created["engineVersion"] == "0.3"
     assert created["baseSeed"] >= 1
     assert created["combatants"][2]["count"] == 4
     assert created["combatants"][0]["characterId"] == 3

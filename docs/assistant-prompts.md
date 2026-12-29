@@ -216,7 +216,7 @@ browser matches the name to a record; no match, or two places of that name, leav
 draft at the top and says so on the card. The map tools name a map and a marker from "Existing maps" (map names with their marker
 titles, listed only when one of those tools is offered); `link_marker` fills the marker's
 form, which the GM saves. The Crucible tools draw nothing as a card
-(`open_encounter_draft` takes each kind of foe once with a `count` and a list of its attacks or weapons, in D&D its saves and initiative too, and the page merges
+(`open_encounter_draft` takes each kind of foe once with a `count` and a list of its attacks or weapons, in D&D its saves, initiative and, for a caster, `spells`, `saveDc`, `casterLevel` and `slots` too (ADR-0047), and the page merges
 repeats of one foe, a second weapon included, #292): each
 changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
 campaign's system has no rules pack, the server withholds these five and tells the model so

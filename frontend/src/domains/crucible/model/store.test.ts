@@ -73,6 +73,18 @@ describe("Crucible from the chat", () => {
     expect(useCrucible.getState().draft!.combatants[0]).toMatchObject({ ac: null, hp: null, source: "idea" });
   });
 
+  it("gives a foe the spells Quillbert listed, and works out the rest of its casting", async () => {
+    const magic = { spells: ["Fire Bolt", "Fireball", 7, ""], saveDc: 17, casterLevel: 18, slots: { "3": 3, "5": 2, "9": 40, x: 1 } };
+    await openEncounterDraft("c1", { name: "Tower", foes: [{ name: "Archmage", ac: 17, hp: 170, ...magic }, { name: "Archmage" }, { name: "Grik", ...magic }, { name: "Ogre", ac: 11, hp: 60, saveDc: 17 }] });
+    const [mage, grik, ogre] = useCrucible.getState().draft!.combatants;
+    // DC 17 at level 18: proficiency +6 and a modifier of +3.
+    expect(mage).toMatchObject({ level: 18, spells: ["Fire Bolt", "Fireball"], slots: { "3": 3, "5": 2 }, spellDc: 17, spellAttack: 9, spellMod: 3 });
+    // The sheet gives Grik no spells, so these are Quillbert's idea (BND-008).
+    expect(grik).toMatchObject({ ac: 17, spells: ["Fire Bolt", "Fireball"], level: 18, source: "idea" });
+    // No spells: a DC alone makes nobody a caster.
+    expect(ogre).toMatchObject({ spells: [], level: 0, spellDc: 10 });
+  });
+
   it("never acts over the GM's unsaved edits", async () => {
     openNew();
     edit((draft) => ({ ...draft, name: "Mine" }));

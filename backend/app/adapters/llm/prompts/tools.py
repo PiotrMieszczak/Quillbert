@@ -322,6 +322,39 @@ _FOE = {
             },
             "additionalProperties": False,
         },
+        "spells": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {"type": "string", "maxLength": 60},
+            "description": (
+                "Only for a foe that casts: the English names of its damage and "
+                "healing spells, cantrips included."
+            ),
+        },
+        "saveDc": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 30,
+            "description": "Its spell save DC. Give it with `spells`.",
+        },
+        "casterLevel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "The level it casts at. Give it with `spells`.",
+        },
+        "slots": {
+            "type": "object",
+            "description": (
+                "How many times it can cast at each spell level. A spell it can cast "
+                "twice a day counts as 2 at that spell's level."
+            ),
+            "properties": {
+                str(level): {"type": "integer", "minimum": 0, "maximum": 9}
+                for level in range(1, 10)
+            },
+            "additionalProperties": False,
+        },
     },
     "required": ["name"],
     "additionalProperties": False,
