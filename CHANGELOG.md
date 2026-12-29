@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.18.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.17.0...v1.18.0) (2026-12-29)
+
+
+### Features
+
+* **adventures:** draft a whole adventure from chat ([#328](https://github.com/PiotrMieszczak/Quillbert/issues/328)) ([0861fd7](https://github.com/PiotrMieszczak/Quillbert/commit/0861fd7395a370ac521292d4b1f19103d54d70af))
+* **shell:** show the running version ([#331](https://github.com/PiotrMieszczak/Quillbert/issues/331)) ([63d0ec0](https://github.com/PiotrMieszczak/Quillbert/commit/63d0ec08ac93f744680dcfbf1661e10fa4fe2fc5))
+
+
+### Bug Fixes
+
+* **assistant:** ask before drafting an adventure ([#332](https://github.com/PiotrMieszczak/Quillbert/issues/332)) ([433449c](https://github.com/PiotrMieszczak/Quillbert/commit/433449c0269903bbe0aedc25b180dc075548191f))
+
 ## [1.17.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.16.0...v1.17.0) (2026-12-29)
 
 
