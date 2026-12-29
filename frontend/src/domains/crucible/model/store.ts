@@ -220,8 +220,13 @@ type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; 
 
 /** A Traveller foe line; a characteristic Quillbert left out is an average 7. */
 function travellerFoe(foe: Record<string, unknown>): TravellerStats {
-  const damage = text(foe.damage, 20);
-  const name = text(foe.weaponName, 60);
+  const listed = Array.isArray(foe.weapons) ? foe.weapons.slice(0, 4).map(record).filter((w) => !!w) : [];
+  const weapons = listed.flatMap((w) => {
+    const damage = text(w.damage, 20);
+    const name = text(w.name, 60);
+    // A weapon named without usable dice stays, and setup asks for its damage.
+    return name || damage ? [{ name: name ?? "Weapon", skill: int(w.skill, -3, 6) ?? 0, melee: w.melee === true, damage: damage && validDamage(damage, "traveller") ? damage : "" }] : [];
+  });
   return {
     ...NO_STATS,
     strength: int(foe.strength, 1, 30) ?? 7,
@@ -229,8 +234,7 @@ function travellerFoe(foe: Record<string, unknown>): TravellerStats {
     endurance: int(foe.endurance, 1, 30) ?? 7,
     protection: int(foe.protection, 0, 50) ?? 0,
     unarmed: 0,
-    // A weapon named without usable dice stays, and setup asks for its damage.
-    weapons: name || damage ? [{ name: name ?? "Weapon", skill: int(foe.weaponSkill, -3, 6) ?? 0, melee: foe.melee === true, damage: damage && validDamage(damage, "traveller") ? damage : "" }] : [],
+    weapons,
   };
 }
 

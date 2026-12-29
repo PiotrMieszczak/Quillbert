@@ -356,18 +356,33 @@ _TRAVELLER_FOE = {
             "maximum": 50,
             "description": "The armour's Protection, 0 without armour.",
         },
-        "weaponName": {"type": "string", "maxLength": 60},
-        "weaponSkill": {
-            "type": "integer",
-            "minimum": -3,
-            "maximum": 6,
-            "description": "Skill level with that weapon; -3 is untrained.",
-        },
-        "melee": {"type": "boolean", "description": "True for a melee weapon."},
-        "damage": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Dice such as 3D-3 or 2D.",
+        "weapons": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Every weapon this foe carries; empty for bare hands.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "maxLength": 60},
+                    "skill": {
+                        "type": "integer",
+                        "minimum": -3,
+                        "maximum": 6,
+                        "description": "Skill level with it; -3 is untrained.",
+                    },
+                    "melee": {
+                        "type": "boolean",
+                        "description": "True for a melee weapon.",
+                    },
+                    "damage": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "description": "Dice such as 3D-3 or 2D.",
+                    },
+                },
+                "required": ["name", "damage"],
+                "additionalProperties": False,
+            },
         },
     },
     "required": ["name"],

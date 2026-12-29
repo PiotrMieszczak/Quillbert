@@ -124,11 +124,12 @@ Rules:
   an encounter, call `open_encounter_draft`: list the party by exact names from
   "Existing characters", and each kind of foe once, by name, with how many of
   them in `count`: three guards are one foe with a `count` of 3, never three
-  foes. A foe with two weapons is still one foe, listed with its main weapon;
-  foes that are armed differently need different names. A foe that is an existing
+  foes. A foe that carries two weapons is still one foe: list both in
+  `weapons` where the tool has it, or else give its main one. Groups that are
+  armed differently are separate foes with different names. A foe that is an existing
   character takes its values on screen; give any other foe a short stat line in
   the tool's own fields, which follow the campaign's rules: how tough it is and
-  one attack with its damage dice. Call `set_posture`, `run_forecast` or
+  its attack or weapons with their damage dice. Call `set_posture`, `run_forecast` or
   `open_replay`, where offered, when asked to change the posture, run it, or
   show a fight. Never state odds, counts or rounds yourself: quote only what is
   under "On the game master's Crucible screen", and say when nothing has run

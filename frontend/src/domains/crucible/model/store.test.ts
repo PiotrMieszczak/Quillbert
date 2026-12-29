@@ -28,7 +28,7 @@ describe("Crucible from the chat", () => {
   it("reads only the fields the server's schema offers", () => {
     expect(parseEncounterDraft({ name: "Bridge", foes: [] })).toEqual({ error: "The encounter had no foes." });
     expect(parseEncounterDraft({ foes: [{ name: "Ogre" }] })).toEqual({ error: "The encounter had no name." });
-    const boarder = { name: "Pirate", strength: 7, weaponName: "Cutlass", damage: "3D" };
+    const boarder = { name: "Pirate", strength: 7, weapons: [{ name: "Cutlass", melee: true, damage: "2D" }] };
     const counts = (foes: object[]) => {
       const draft = parseEncounterDraft({ name: "Boarding", foes }, "traveller");
       return "error" in draft ? draft.error : draft.foes.map((f) => f.count);
@@ -39,9 +39,11 @@ describe("Crucible from the chat", () => {
     // The two shapes the real model sent (#292): a bare name, and a second weapon as a second foe.
     expect(counts([{ ...boarder, count: 3 }, { name: "Pirate" }])).toEqual([3]);
     expect(counts([{ name: "Pirate" }, boarder, { name: "Pirate" }])).toEqual([3]);
-    const armed = parseEncounterDraft({ name: "Boarding", foes: [{ ...boarder, count: 3 }, { ...boarder, weaponName: "Pistol", damage: "3D-3", count: 1 }] }, "traveller");
+    const armed = parseEncounterDraft({ name: "Boarding", foes: [{ ...boarder, count: 3 }, { ...boarder, weapons: [{ name: "Pistol", damage: "3D-3" }], count: 1 }] }, "traveller");
     expect("error" in armed ? armed : armed.foes.map((f) => [f.count, f.traveller?.weapons.map((w) => w.name)])).toEqual([[3, ["Cutlass", "Pistol"]]]);
-    expect(counts([boarder, { ...boarder, weaponName: "Pistol" }])).toEqual([1]);
+    expect(counts([boarder, { ...boarder, weapons: [{ name: "Pistol", damage: "3D-3" }] }])).toEqual([1]);
+    const both = parseEncounterDraft({ name: "Boarding", foes: [{ ...boarder, count: 3, weapons: [...boarder.weapons, { name: "Pistol", skill: 1, damage: "3D-3" }] }] }, "traveller");
+    expect("error" in both ? both : both.foes[0].traveller?.weapons).toEqual([{ name: "Cutlass", skill: 0, melee: true, damage: "2D" }, { name: "Pistol", skill: 1, melee: false, damage: "3D-3" }]);
     // Another name or other stats is another foe.
     expect(counts([{ ...boarder, count: 2 }, { ...boarder, strength: 12, count: 1 }, { ...boarder, name: "Captain" }])).toEqual([2, 1, 1]);
     const ogres = parseEncounterDraft({ name: "Ford", foes: [{ name: "Ogre", ac: 11, hp: 68, toHit: 6, damage: "2d8+4", count: 2 }, { name: "Ogre" }, { name: "Goblin", count: 4 }] });
@@ -179,7 +181,7 @@ describe("Traveller", () => {
   });
 
   it("opens Quillbert's encounter in the system's own stat block", async () => {
-    const args = { name: "Paal", posture: "blaze", party: ["Lena"], foes: [{ name: "Voss", dexterity: 8, endurance: 6, protection: 4, weaponName: "Autopistol", damage: "3D-3" }, { name: "Raider", count: 3, strength: 8, protection: 5, ac: 15, toHit: 4, damage: "1d8" }] };
+    const args = { name: "Paal", posture: "blaze", party: ["Lena"], foes: [{ name: "Voss", dexterity: 8, endurance: 6, protection: 4, weapons: [{ name: "Autopistol", damage: "3D-3" }] }, { name: "Raider", count: 3, strength: 8, protection: 5, ac: 15, toHit: 4, weapons: [{ damage: "1d8" }] }] };
     expect((await openEncounterDraft("c1", args, "traveller")).failed).toBe(false);
     const { combatants } = useCrucible.getState().draft!;
     expect(combatants.map((c) => [c.name, c.source, c.ac, c.attacks.length])).toEqual([["Lena", "sheet", null, 0], ["Voss", "idea", null, 0], ["Raider", "idea", null, 0]]);
