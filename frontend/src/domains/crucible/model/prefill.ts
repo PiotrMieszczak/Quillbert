@@ -104,7 +104,10 @@ function spellcasting(stats: SheetStats): Partial<Combatant> {
     // A sheet may list a whole spellbook; one marked "no" is not ready for this fight.
     return typeof name === "string" && name.trim() && !NOT_PREPARED.test(String(prepared ?? "")) ? [name.trim().slice(0, 120)] : [];
   });
-  const given: Partial<Combatant> = { spells: spells.slice(0, 30), slots: slots(section.slots) };
+  const given: Partial<Combatant> = {};
+  if (rows.length) given.spells = spells.slice(0, 30);
+  const listed = slots(section.slots);
+  if (Object.keys(listed).length) given.slots = listed;
   const mod = typeof section.ability === "string" ? modifiers(stats)[abilityOf(section.ability) ?? ""] : undefined;
   const proficiency = stats.combat?.proficiency_bonus;
   const worked = mod !== undefined && typeof proficiency === "number" ? mod + proficiency : null;
@@ -280,6 +283,12 @@ export function fromCharacter(
     characterId: Number(character.id),
   };
   if (rules === "traveller") return { ...fighter, traveller: travellerStats(character.stats) };
+  return { ...fighter, ac: null, hp: null, level: 0, ...sheetValues(character) };
+}
+
+/** The D&D values a sheet gives, and only those: one it says nothing about is left out, so reading a
+ *  sheet again never wipes what the GM typed in setup. */
+export function sheetValues(character: { level: number | null; isPlayer: boolean; className?: string; stats: SheetStats }): Partial<Combatant> {
   const { stats } = character;
   const level = character.level || levelFromHitDice(stats);
   const listed = features(stats);
@@ -292,17 +301,18 @@ export function fromCharacter(
     ...read.unread,
     ...listed.map((f) => f.name).filter((name) => turn.multiattack === 1 || !(EXTRA_ATTACK.test(plain(name)) || MULTIATTACK.test(plain(name)))),
   ];
+  const [ac, hp] = [find(stats, AC), find(stats, HP)];
+  const initiative = find(stats, INITIATIVE) ?? modifiers(stats).DEX;
   return {
-    ...fighter,
-    ac: find(stats, AC),
-    hp: find(stats, HP),
-    level,
-    initiative: find(stats, INITIATIVE) ?? modifiers(stats).DEX ?? 0,
+    ...(ac !== null && { ac }),
+    ...(hp !== null && { hp }),
+    ...(level > 0 && { level }),
+    ...(initiative !== undefined && { initiative }),
     ...spellcasting(stats),
-    ...turn,
+    ...(turn.multiattackFrom && turn),
     saves: saves(stats),
-    attacks: read.attacks,
-    features: ignored.slice(0, 30),
+    ...(read.attacks.length > 0 && { attacks: read.attacks }),
+    ...(ignored.length > 0 && { features: ignored.slice(0, 30) }),
   };
 }
 

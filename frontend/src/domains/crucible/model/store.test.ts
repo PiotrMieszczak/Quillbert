@@ -108,6 +108,14 @@ describe("reading the sheets again", () => {
     expect([draft!.posture, draft!.baseSeed, saved!.combatants[0].hp, handEdits]).toEqual(["blaze", 5, 1, true]);
   });
 
+  it("keeps every value the sheet says nothing about", async () => {
+    const typed = { level: 9, initiative: 3, saves: { WIS: 6 }, multiattack: 2, multiattackFrom: "", spells: ["Fireball"], slots: { "3": 2 }, spellAttack: 8, spellDc: 16, spellMod: 4, features: ["Lucky"] };
+    open(typed);
+    await rereadSheets();
+    // Bram's sheet has only AC, HP and a level.
+    expect(useCrucible.getState().draft!.combatants[0]).toMatchObject({ ...typed, ac: 18, hp: 44, level: 5 });
+  });
+
   it("works from the chat, but never over the GM's unsaved edits", async () => {
     open();
     expect(await rereadFromChat()).toEqual({ failed: false, text: "Read 1 sheet again." });

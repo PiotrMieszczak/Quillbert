@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { fetchCast, fetchSheet, runForecast, runReplay } from "../api/crucible";
-import { dice, fromCharacter } from "./prefill";
+import { dice, fromCharacter, sheetValues } from "./prefill";
 import {
   KEPT_LABELS,
   NO_STATS,
@@ -156,7 +156,7 @@ export async function rereadSheets(): Promise<{ read: number; failed: string[] }
   const fresh = new Map<string, Combatant>();
   rows.forEach((c, at) => {
     const sheet = sheets[at];
-    if (sheet) fresh.set(c.key, refreshed(c, fromCharacter(sheet, c.side, [], rules), typeof sheet.stats.combat?.protection === "number"));
+    if (sheet) fresh.set(c.key, refreshed(c, sheet, rules));
   });
   const now = get();
   // Another encounter was opened, or the GM began to edit this one, while the sheets loaded.
@@ -324,17 +324,20 @@ function mergeRepeats(rows: { foe: FoeArgs; nameOnly: boolean }[]): FoeArgs[] {
 const arms = (foe: FoeArgs) => JSON.stringify([foe.attacks, foe.traveller?.weapons]);
 
 /** A row with its sheet's values, and its own where the sheet has none. */
-function refreshed(row: Combatant, sheet: Combatant, armoured: boolean): Combatant {
-  const next: Combatant = {
-    ...sheet,
-    key: row.key,
-    count: row.count,
-    ac: sheet.ac ?? row.ac,
-    hp: sheet.hp ?? row.hp,
-    attacks: sheet.attacks.length ? sheet.attacks : row.attacks,
-    traveller: sheet.traveller && (row.traveller ? mixed(sheet.traveller, row.traveller, armoured) : sheet.traveller),
-  };
-  const kept = next.ac !== sheet.ac || next.hp !== sheet.hp || next.attacks !== sheet.attacks || JSON.stringify(next.traveller) !== JSON.stringify(sheet.traveller);
+function refreshed(row: Combatant, character: Awaited<ReturnType<typeof fetchSheet>>, rules: Rules): Combatant {
+  const sheet = fromCharacter(character, row.side, [], rules);
+  const same = { key: row.key, count: row.count };
+  let next: Combatant;
+  if (sheet.traveller) {
+    const armoured = typeof character.stats.combat?.protection === "number";
+    next = { ...sheet, ...same, traveller: row.traveller ? mixed(sheet.traveller, row.traveller, armoured) : sheet.traveller };
+  } else {
+    const values = sheetValues(character);
+    // A number of attacks worked out from the old sheet goes with it; one the GM typed stays.
+    const turn = row.multiattackFrom ? { multiattack: 1, multiattackFrom: "" } : {};
+    next = { ...row, ...turn, name: sheet.name, isPc: sheet.isPc, source: sheet.source, ...values, saves: { ...row.saves, ...values.saves } };
+  }
+  const kept = (Object.keys(sheet) as (keyof Combatant)[]).some((field) => !(field in same) && JSON.stringify(next[field]) !== JSON.stringify(sheet[field]));
   // A value of Quillbert's that stays keeps its mark (BND-008).
   return kept && row.source === "idea" ? { ...next, source: "idea" } : next;
 }
