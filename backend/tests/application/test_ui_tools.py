@@ -684,6 +684,11 @@ def test_the_party_budget_reaches_the_model_and_a_missing_level_is_asked_for(
     assert "high over 14,400 up to 23,400" in prompt
     assert "No level on the sheet, ask for it: Tomas" in prompt
 
+    # A long campaign's budget leaves nobody out.
+    for n in range(20):
+        player(f"Guest {n}", level=1)
+    assert "Guest 19 (level 1)" in _fight_prompt(use_cases, fake_llm, "dnd-2024")
+
     other = _fight_prompt(use_cases, fake_llm, "dnd-2014")
     assert "This game system has no encounter budget here." in other
     assert "17: 4500/7200/11700" not in other

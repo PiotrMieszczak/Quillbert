@@ -77,9 +77,7 @@ MAX_DRAFTS = 10
 # Existing characters, quests, places and sessions, named to the model when it may
 # draft one.
 _CAST_LIMIT = 200
-# Player characters whose levels size a fight, and passages searched for the GM's own
-# encounter rules (ADR-0049).
-_PARTY_LIMIT = 12
+# Passages searched for the GM's own encounter rules (ADR-0049).
 _RULE_HITS = 3
 # Tools that name a map or a marker (ADR-0043).
 MAP_TOOLS = {OPEN_MAP, LINK_MARKER}
@@ -450,7 +448,7 @@ class RunAssistantTurn:
                 relationship=None,
                 name_contains=None,
                 after=None,
-                limit=_PARTY_LIMIT,
+                limit=_CAST_LIMIT,
             )
             if self._characters is not None
             else []
