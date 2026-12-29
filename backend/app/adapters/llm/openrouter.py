@@ -154,6 +154,7 @@ class OpenRouterChat:
         places: Sequence[str] = (),
         maps: Sequence[str] = (),
         screen: Sequence[str] = (),
+        page: str | None = None,
         sessions: Sequence[str] = (),
         today: date | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
@@ -166,6 +167,7 @@ class OpenRouterChat:
             places,
             maps,
             screen,
+            page,
             sessions,
             today,
         )

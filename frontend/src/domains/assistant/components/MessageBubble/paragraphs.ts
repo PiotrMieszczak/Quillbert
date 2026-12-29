@@ -4,9 +4,11 @@ const CITE_GROUP = /\[(S\d+(?:[,\s]+S\d+)*)\]/g;
 // put right under a cited line is still its own block, never part of the cited one.
 const PARAGRAPH_BREAK = /\n\s*\n|\n(?=[ \t]*idea:)/i;
 const IDEA = /^idea:/i;
-// Quillbert's mark on a paragraph that quotes Crucible's screen (ADR-0040).
+// Quillbert's marks on a paragraph that quotes Crucible's numbers (ADR-0040) or the page the GM
+// has open (ADR-0046).
 const CRUCIBLE = /\[crucible\]/i;
-const CRUCIBLE_MARKS = /\s*\[crucible\]/gi;
+const SCREEN = /\[screen\]/i;
+const MARKS = /\s*\[(?:crucible|screen)\]/gi;
 
 const HEADING_MARKS = /^#{1,6}\s+/;
 const TITLE_WORDS = 8;
@@ -28,12 +30,14 @@ function isTitle(text: string, cited: ReadonlySet<string>) {
   return wordsOf(text).every((word) => LABEL_WORDS.has(word) || cited.has(word));
 }
 
-type Block = { text: string; idea: boolean; crucible: boolean; title?: boolean };
+/** `from`: what a paragraph with no source label rests on instead. */
+type Block = { text: string; idea: boolean; from?: "crucible" | "screen"; title?: boolean };
 
 /** Blank-line-separated blocks; a block with no label the reply resolved is the
  *  assistant's own idea (ADR-0026 decision 2), and so is one that opens with "Idea:".
  *  The server keeps only labels it showed. A block marked [Crucible] quotes the
- *  Crucible engine's numbers: neither a cited fact nor an idea. A title line right above
+ *  Crucible engine's numbers and one marked [Screen] the record on the open page: neither a
+ *  cited fact nor an idea. A title line right above
  *  a cited block makes no claim, so it is no idea either (#226). */
 export function paragraphs(content: string, resolved: ReadonlySet<string>): Block[] {
   const blocks: Block[] = content
@@ -43,20 +47,21 @@ export function paragraphs(content: string, resolved: ReadonlySet<string>): Bloc
       const labels = [...text.matchAll(CITE_GROUP)].flatMap((group) => group[1].match(LABELS) ?? []);
       // A paragraph the model opened with "Idea:" is an idea even if it cited something.
       const said = IDEA.test(text.trim());
-      if (!said && CRUCIBLE.test(text)) {
-        // The engine's numbers, not the material's: no source label shows beside
-        // them, since the server resolves none there.
-        const bare = text.replace(CRUCIBLE_MARKS, "").replace(CITE_GROUP, "").replace(/[ \t]+$/gm, "");
-        return { text: bare.trim(), idea: false, crucible: true };
+      const from = CRUCIBLE.test(text) ? "crucible" : SCREEN.test(text) ? "screen" : undefined;
+      if (!said && from) {
+        // Not the material's: no source label shows beside it, since the server
+        // resolves none there.
+        const bare = text.replace(MARKS, "").replace(CITE_GROUP, "").replace(/[ \t]+$/gm, "");
+        return { text: bare.trim(), idea: false, from };
       }
       // A stray marker on an idea is dropped, never shown as text.
-      const shown = text.replace(CRUCIBLE_MARKS, "").trim();
-      return { text: shown, idea: said || !labels.some((label) => resolved.has(label)), crucible: false };
+      const shown = text.replace(MARKS, "").trim();
+      return { text: shown, idea: said || !labels.some((label) => resolved.has(label)) };
     });
-  const cited = new Set(blocks.filter((block) => !block.idea && !block.crucible).flatMap((block) => wordsOf(block.text)));
+  const cited = new Set(blocks.filter((block) => !block.idea && !block.from).flatMap((block) => wordsOf(block.text)));
   return blocks.map((block, index) => {
     const next = blocks[index + 1];
-    const titles = block.idea && next && !next.idea && !next.crucible && isTitle(block.text, cited);
-    return titles ? { text: block.text.replace(HEADING_MARKS, ""), idea: false, crucible: false, title: true } : block;
+    const titles = block.idea && next && !next.idea && !next.from && isTitle(block.text, cited);
+    return titles ? { text: block.text.replace(HEADING_MARKS, ""), idea: false, title: true } : block;
   });
 }

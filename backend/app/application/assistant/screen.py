@@ -1,0 +1,313 @@
+"""What the GM has on screen, for the prompt (ADR-0046). The browser says which page and
+which record id; the record itself is read here, from the campaign being asked about, so
+no text of the browser's reaches the model."""
+
+import json
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from app.domain.cast import Relationship
+from app.domain.documents import Shelf
+from app.domain.quests import QuestStatus
+from app.ports.repositories import (
+    CharacterRepo,
+    DocumentRepo,
+    FactionRepo,
+    MapRepo,
+    QuestRepo,
+    RegionRepo,
+    SessionRepo,
+)
+
+SCREEN_VIEW = "screen_view"
+_PAGES = {
+    "npcs": "NPCs",
+    "players": "Party (the player characters)",
+    "factions": "Factions",
+    "quests": "Quest Log",
+    "regions": "Regions",
+    "maps": "Maps",
+    "sessions": "Sessions",
+    "documents": "Document Library",
+    "crucible": "Crucible (fight forecasts)",
+}
+# What each page's list can be narrowed to; any other filter is dropped.
+_FILTERS = {
+    "npcs": {r.value for r in Relationship},
+    "quests": {s.value for s in QuestStatus},
+    "documents": {"campaign", "library"},
+}
+# Longest text one field, and one session log, may add to the prompt.
+_FIELD = 2000
+_LOG = 8000
+_LIST = 60
+
+
+@dataclass(frozen=True)
+class ScreenView:
+    page: str
+    record_id: int | None = None
+    # The marker selected on the open map.
+    marker_id: int | None = None
+    # A new record is being written in place of a saved one.
+    creating: bool = False
+    # The open record has writing that is not saved.
+    unsaved: bool = False
+    filter: str | None = None
+
+
+def screen_view(context: list[tuple[str, str]]) -> ScreenView | None:
+    """The client's `screen_view` entry against its fixed schema, or None. `context` is
+    (description, value) pairs; unknown keys and ill-typed values are dropped."""
+    raw = next((value for name, value in context if name == SCREEN_VIEW), None)
+    try:
+        view = json.loads(raw) if raw else None
+    except ValueError:
+        return None
+    if not isinstance(view, dict):
+        return None
+    page = view.get("page")
+    if not isinstance(page, str) or page not in _PAGES:
+        return None
+    chosen = view.get("filter")
+    known = isinstance(chosen, str) and chosen in _FILTERS.get(page, ())
+    return ScreenView(
+        page,
+        _id(view.get("recordId")),
+        _id(view.get("markerId")),
+        view.get("creating") is True,
+        view.get("unsaved") is True,
+        chosen if known else None,
+    )
+
+
+def _id(value: object) -> int | None:
+    # Past a 64-bit id the database would raise, not miss.
+    ok = isinstance(value, int) and not isinstance(value, bool) and 0 < value < 2**31
+    return value if ok else None
+
+
+def _cut(value: object, limit: int = _FIELD) -> str:
+    text = str(value).strip()
+    return text if len(text) <= limit else f"{text[:limit]} (cut here, it goes on)"
+
+
+def _fields(*pairs: tuple[str, object]) -> list[str]:
+    return [f"{label}: {_cut(value)}" for label, value in pairs if value]
+
+
+def _names(label: str, names: Iterable[str]) -> list[str]:
+    every = list(names)
+    if not every:
+        return [f"{label}: none yet"]
+    more = f", and {len(every) - _LIST} more" if len(every) > _LIST else ""
+    return [f"{label}: {', '.join(every[:_LIST])}{more}"]
+
+
+class ScreenReader:
+    """Reads what a `ScreenView` points at. GM notes and secrets are never read out
+    (DEC-004)."""
+
+    def __init__(
+        self,
+        characters: CharacterRepo,
+        factions: FactionRepo,
+        quests: QuestRepo,
+        regions: RegionRepo,
+        maps: MapRepo,
+        sessions: SessionRepo,
+        documents: DocumentRepo,
+    ) -> None:
+        self._characters = characters
+        self._factions = factions
+        self._quests = quests
+        self._regions = regions
+        self._maps = maps
+        self._sessions = sessions
+        self._documents = documents
+
+    def read(self, view: ScreenView, campaign_id: str, owner_id: str | None) -> str:
+        lines = [f"Page: {_PAGES[view.page]}"]
+        if view.creating:
+            lines.append(
+                "A new record is being written there. It is not saved, so you cannot "
+                "see what it says"
+            )
+            return "\n".join(lines)
+        record = self._record(view, campaign_id) if view.record_id else None
+        if record is None:
+            return "\n".join([*lines, *self._list(view, campaign_id, owner_id)])
+        lines.append("Open on it:")
+        lines += record
+        if view.unsaved:
+            lines.append(
+                "It has changes that are not saved. You see the saved version only"
+            )
+        return "\n".join(lines)
+
+    def _record(self, view: ScreenView, campaign_id: str) -> list[str] | None:
+        read = {
+            "npcs": self._character,
+            "players": self._character,
+            "factions": self._faction,
+            "quests": self._quest,
+            "regions": self._region,
+            "sessions": self._session,
+        }.get(view.page)
+        if view.page == "maps":
+            return self._map(campaign_id, view.record_id or 0, view.marker_id)
+        return read(campaign_id, view.record_id or 0) if read else None
+
+    def _character(self, campaign_id: str, ident: int) -> list[str] | None:
+        c = self._characters.get(campaign_id, ident)
+        if c is None:
+            return None
+        p = c.player_profile
+        return _fields(
+            ("Player character" if c.is_player else "NPC", c.name),
+            ("Role", c.role),
+            ("Level", c.level),
+            ("Relationship to the party", Relationship(c.relationship).value),
+            ("Location", c.location),
+            ("Disposition", c.disposition),
+            ("Species", c.species),
+            ("Appearance", c.appearance),
+            ("Last seen", c.last_seen),
+            ("Tags", ", ".join(c.tags)),
+            ("Quote", c.quote),
+            ("Bio", c.bio),
+            ("Player", p and p.player_name),
+            ("Class", p and p.character_class),
+            ("Race", p and p.race),
+            ("Background", p and p.background),
+            ("XP", p and p.xp),
+            ("Pronouns", p and p.pronouns),
+            ("Bonds", p and p.bonds),
+            ("Stats", c.stats and json.dumps(c.stats, ensure_ascii=False)),
+        )
+
+    def _faction(self, campaign_id: str, ident: int) -> list[str] | None:
+        f = self._factions.get(campaign_id, ident)
+        return f and _fields(
+            ("Faction", f.name),
+            ("Type", f.type),
+            ("Relationship to the party", Relationship(f.relationship).value),
+            ("Influence", f.influence),
+            ("Reach", f.reach),
+            ("Motto", f.motto),
+            ("Goal", f.goal),
+        )
+
+    def _quest(self, campaign_id: str, ident: int) -> list[str] | None:
+        q = self._quests.get(campaign_id, ident)
+        if q is None:
+            return None
+        parent = q.parent_quest_id and self._quests.get(campaign_id, q.parent_quest_id)
+        giver = q.giver_character_id and self._characters.get(
+            campaign_id, q.giver_character_id
+        )
+        return _fields(
+            ("Quest", q.title),
+            ("Status", QuestStatus(q.status).value),
+            ("Steps done", q.steps_total and f"{q.steps_done} of {q.steps_total}"),
+            ("Subquest of", parent and parent.title),
+            ("Given by", giver and giver.name),
+            ("Where", self._place(campaign_id, q.region_id)),
+            ("Summary", q.summary),
+            ("What the party knows", q.description),
+            ("Reward", q.reward),
+        )
+
+    def _place(self, campaign_id: str, ident: int | None) -> str | None:
+        region = ident and self._regions.get(campaign_id, ident)
+        return region.name if region else None
+
+    def _region(self, campaign_id: str, ident: int) -> list[str] | None:
+        r = self._regions.get(campaign_id, ident)
+        if r is None:
+            return None
+        inside = [
+            other.name
+            for other in self._regions.list(campaign_id)
+            if other.parent_region_id == r.id
+        ]
+        return _fields(
+            ("Place", r.name),
+            ("Kind", r.kind.value),
+            ("Notable", r.is_notable and "yes"),
+            ("Inside", self._place(campaign_id, r.parent_region_id)),
+            ("Summary", r.summary),
+            ("What the party sees", r.description),
+            ("Read aloud", r.read_aloud),
+            ("Places in it", ", ".join(inside[:_LIST])),
+            ("Tags", ", ".join(r.tags)),
+        )
+
+    def _map(
+        self, campaign_id: str, ident: int, marker_id: int | None
+    ) -> list[str] | None:
+        maps = {m.id: m for m in self._maps.list_maps(campaign_id)}
+        if ident not in maps:
+            return None
+        markers = self._maps.list_markers(campaign_id, ident)
+        lines = _fields(("Map", maps[ident].name))
+        lines += _names("Markers", (m.title for m in markers))
+        chosen = next((m for m in markers if m.id == marker_id), None)
+        if chosen:
+            lines += _fields(
+                ("Selected marker", chosen.title),
+                ("Its text", chosen.description),
+                ("Its tags", ", ".join(chosen.tags)),
+            )
+        return lines
+
+    def _session(self, campaign_id: str, ident: int) -> list[str] | None:
+        s = self._sessions.get(campaign_id, ident)
+        return s and [
+            *_fields(
+                ("Session", s.title),
+                ("Played on", s.played_on.isoformat()),
+                ("Length", s.duration),
+                ("Tags", ", ".join(s.tags)),
+                ("Summary", s.summary),
+            ),
+            f"Log: {_cut(s.log, _LOG)}" if s.log else "Log: empty",
+        ]
+
+    def _list(
+        self, view: ScreenView, campaign_id: str, owner_id: str | None
+    ) -> list[str]:
+        """The names on a page with no record open."""
+        page = view.page
+        if page in ("npcs", "players"):
+            cast = self._characters.page(
+                campaign_id,
+                is_player=page == "players",
+                relationship=Relationship(view.filter) if view.filter else None,
+                name_contains=None,
+                after=None,
+                limit=200,
+            )
+            shown = f" ({view.filter} only)" if view.filter else ""
+            return _names(f"Listed{shown}", (c.name for c in cast))
+        if page == "factions":
+            return _names("Listed", (f.name for f in self._factions.list(campaign_id)))
+        if page == "quests":
+            status = QuestStatus(view.filter) if view.filter else None
+            quests = self._quests.list(campaign_id, status)
+            shown = f" ({view.filter} only)" if view.filter else ""
+            return _names(f"Listed{shown}", (q.title for q in quests))
+        if page == "regions":
+            return _names("Listed", (r.name for r in self._regions.list(campaign_id)))
+        if page == "maps":
+            return _names("Listed", (m.name for m in self._maps.list_maps(campaign_id)))
+        if page == "sessions":
+            headings = self._sessions.headings(campaign_id, _LIST)
+            return _names("Listed", (f"{title} ({day})" for _, day, title in headings))
+        if page == "documents":
+            library = view.filter == "library" and owner_id
+            shelf = Shelf.gm(owner_id) if library else Shelf.campaign(campaign_id)
+            tab = "My library" if library else "This campaign"
+            files = self._documents.list_shelf(shelf)
+            return [f"Tab: {tab}", *_names("Files", (d.filename for d in files))]
+        return []

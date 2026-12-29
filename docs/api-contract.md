@@ -542,11 +542,26 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
 `open_encounter_draft`, `set_posture`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
-`show_portrait`, `open_map`, `link_marker`) is offered to the model with the server's own
+`show_portrait`, `open_map`, `link_marker`, `open_page`) is offered to the model with the server's own
 description and schema; any other is dropped
-([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads two entries.
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads three entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
-night" gets the right date; any other shape is dropped. The other is
+night" gets the right date; any other shape is dropped.
+`{"description": "screen_view", "value": "<JSON>"}` says what the GM has open
+([ADR-0046](adr/adr-0046-screen-awareness.md)):
+
+```jsonc
+{ "page": "npcs",        // npcs | players | factions | quests | regions | maps | sessions | documents | crucible
+  "recordId": 7,         // the open saved record, or null for the list
+  "markerId": null,      // maps: the selected marker
+  "creating": false,     // a new record is being written there
+  "unsaved": false,      // the open record has unsaved changes
+  "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | library
+```
+
+It carries ids and known words only; anything else is dropped. The server reads the record
+from the path's campaign, without GM notes (DEC-004), and an id the campaign does not have
+adds nothing. The third entry is
 `{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while
 Crucible is open: encounter name, saved or not, party and foe names, posture, the
 forecast's fights, outcome counts, fights with a PC death (wipes included), median

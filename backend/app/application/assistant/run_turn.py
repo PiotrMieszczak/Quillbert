@@ -8,6 +8,7 @@ from datetime import date
 from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
+from app.application.assistant.screen import ScreenReader, ScreenView
 from app.application.assistant.tools import (
     CRUCIBLE_TOOLS,
     LINK_MARKER,
@@ -59,7 +60,8 @@ logger = logging.getLogger(__name__)
 
 # [S1], [S2] and [S1, S2]; an id the model made up is dropped later.
 _CITE = re.compile(r"\[(S\d+(?:[,\s]+S\d+)*)\]")
-_CRUCIBLE = re.compile(r"\[Crucible\]", re.IGNORECASE)
+# Paragraphs that rest on the engine's numbers or on the open page, not on a passage.
+_UNSOURCED = re.compile(r"\[(?:Crucible|Screen)\]", re.IGNORECASE)
 # The panel's blocks (paragraphs.ts): a blank line, or a line that opens "Idea:".
 _PARAGRAPH = re.compile(r"\n\s*\n|\n(?=[ \t]*idea:)", re.IGNORECASE)
 # Drafts one reply may make, one card each (ADR-0037 dec. 4).
@@ -121,6 +123,7 @@ class RunAssistantTurn:
         regions: RegionRepo | None = None,
         maps: MapRepo | None = None,
         sessions: SessionRepo | None = None,
+        reader: ScreenReader | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -137,6 +140,7 @@ class RunAssistantTurn:
         self._regions = regions
         self._maps = maps
         self._sessions = sessions
+        self._reader = reader
 
     def execute(
         self,
@@ -148,13 +152,15 @@ class RunAssistantTurn:
         system_id: str | None = None,
         tools: list[str] | None = None,
         screen: list[str] | None = None,
+        view: ScreenView | None = None,
         today: date | None = None,
     ) -> Generator[TurnEvent, None, None]:
         """`owner_id` and `system_id` are the campaign's: they reach the GM's library
         documents for that system (ADR-0027). `tools` are the UI tool names the
         browser offers; only known ones reach the model (ADR-0037). `screen` is what the
-        GM's Crucible view shows, already cut to its fixed schema (ADR-0040); `today`
-        is the date where the GM is."""
+        GM's Crucible view shows, already cut to its fixed schema (ADR-0040); `view`
+        is the page and record they have open (ADR-0046); `today` is the date where
+        the GM is."""
         text = content.strip()
         if not text:
             raise ValidationFailed("content is required")
@@ -191,6 +197,7 @@ class RunAssistantTurn:
                 run_id,
                 offered(tools or []),
                 tuple(screen or ()),
+                view,
                 today,
             )
         except LLMError:
@@ -209,6 +216,7 @@ class RunAssistantTurn:
         run_id: str,
         tools: frozenset[str],
         screen: tuple[str, ...] = (),
+        view: ScreenView | None = None,
         today: date | None = None,
     ) -> Iterator[TurnEvent]:
         started = time.monotonic()
@@ -285,6 +293,7 @@ class RunAssistantTurn:
             places=self._places(campaign_id) if tools else (),
             maps=self._atlas(campaign_id) if tools & MAP_TOOLS else (),
             screen=screen,
+            page=self._page(view, campaign_id, owner_id),
             sessions=self._session_titles(campaign_id) if tools else (),
             today=today if tools else None,
         )
@@ -361,6 +370,13 @@ class RunAssistantTurn:
         yield TurnFinished(
             conversation_id=conversation_id, run_id=run_id, message_id=assistant_id
         )
+
+    def _page(
+        self, view: ScreenView | None, campaign_id: str, owner_id: str | None
+    ) -> str | None:
+        if self._reader is None or view is None:
+            return None
+        return self._reader.read(view, campaign_id, owner_id)
 
     def _cast(self, campaign_id: str) -> list[str]:
         """ "Name, role" for the campaign's characters, so a draft does not repeat
@@ -453,10 +469,11 @@ class RunAssistantTurn:
     def _citations(reply: str, hits: list[Hit]) -> tuple[Citation, ...]:
         labels = source_labels(hits)
         seen: dict[str, Hit] = {}
-        # A paragraph of Crucible's numbers rests on the engine, never on a passage,
-        # so a label there would be a false citation (ADR-0026, ADR-0040).
+        # A paragraph of Crucible's numbers rests on the engine, and one from the open
+        # page on that record, never on a passage: a label there would be a false
+        # citation (ADR-0026, ADR-0040, ADR-0046).
         sourced = "\n\n".join(
-            block for block in _PARAGRAPH.split(reply) if not _CRUCIBLE.search(block)
+            block for block in _PARAGRAPH.split(reply) if not _UNSOURCED.search(block)
         )
         for group in _CITE.findall(sourced):
             for label in re.findall(r"S\d+", group):
