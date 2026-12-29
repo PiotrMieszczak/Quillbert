@@ -240,7 +240,7 @@ frontend/
 │   ├── app/                       # composition root
 │   │   ├── routes.tsx             # every address and what it shows (ADR-0052)
 │   │   ├── pages.tsx              # sign-in gate, and the pages outside a campaign
-│   │   ├── CampaignRoute.tsx      # /c/:campaignId/:view, the shell around one page
+│   │   ├── CampaignRoute.tsx      # /c/:campaignId/:view/:id, the shell around one page
 │   │   ├── leaving.ts             # the guard for unsaved writing
 │   │   └── shell/                 # one folder per piece; index.ts is the import
 │   │       ├── Header/
@@ -297,6 +297,8 @@ frontend/
 │   │       └── index.ts
 │   ├── styles/                    # tokens.css, reset, global
 │   └── lib/                       # http client, SSE reader, hooks, utils
+│       ├── place.ts               # going to a page or record by its address
+│       ├── PlaceLink.tsx          # a link to one
 │       └── api/                   # schema.d.ts generated from openapi.json; typed client
 │
 ├── tests/
@@ -318,6 +320,10 @@ frontend/
 | `domains/x` | `domains/y` (public API), `ui`, `lib` | `screens`, `app`, deep paths |
 | `ui` | `lib`, `styles` | `domains`, `screens` |
 | `lib` | third-party | `domains`, `screens`, `ui` |
+
+**A new workspace page needs an address.** Add it to `navItems.ts` and to `VIEWS` in
+`app/CampaignRoute.tsx` (ADR-0052 IMP-002). It takes the open record from its address as
+`record`, and links with `PlaceLink`. A page whose store outlives it uses `useStorePlace`.
 
 Deep imports are what turn a domain split into a ball of mud. With this many
 cross-referencing entities it happens within a month unenforced, so the barrel file is not

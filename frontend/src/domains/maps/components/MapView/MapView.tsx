@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { KeepScale, TransformComponent, TransformWrapper, type ReactZoomPanPinchRef } from "react-zoom-pan-pinch";
 import { ApiError } from "../../../../lib/api";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { Combobox } from "../../../../ui/components";
 import {
   deleteMap,
@@ -15,7 +16,7 @@ import {
   useTags,
 } from "../../api/maps";
 import { ICONS } from "../../model/icons";
-import { openMapAt, setMarkerUnsaved, takeMarkerLink, useMapInbox, type MarkerLink } from "../../model/inbox";
+import { setMarkerUnsaved, takeMarkerLink, useMapInbox, type MarkerLink } from "../../model/inbox";
 import {
   MAP_IMAGE_MAX_BYTES,
   MAP_IMAGE_TYPES,
@@ -29,15 +30,17 @@ import {
 import styles from "./MapView.module.css";
 
 /** A record a marker may link to, from the screen. `preview` is shown under the field while it is picked. */
-export type LinkOption = { type: TargetType; id: number; name: string; preview?: ReactNode };
+export type LinkOption = { type: TargetType; id: number; name: string; /** Its own page. */ place: string; preview?: ReactNode };
 
 type Props = {
   campaignId: string;
   map: MapSummary;
   links: LinkOption[];
-  /** Opens the record a marker links to, on its own page. */
-  onOpenLink: (link: LinkOption) => void;
-  onClose: () => void;
+  /** The open marker, by the address. */
+  selected: number | null;
+  /** `dropped`: the GM closed or deleted the open marker, so its form has nothing to ask about. */
+  onSelect: (markerId: number | null, dropped?: boolean) => void;
+  onDeleted: () => void;
 };
 
 // Plain class the pan-zoom library matches to leave pins alone; CSS-module names are hashed.
@@ -59,16 +62,13 @@ const Icon = ({ name }: { name: string | null }) => (
 
 const message = (error: unknown) => (error instanceof ApiError ? error.message : "Check your connection and try again.");
 
-export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) {
+export function MapView({ campaignId, map, links, selected, onSelect, onDeleted }: Props) {
   const queryClient = useQueryClient();
   const markers = useMarkers(campaignId, map.id);
   const known = useTags(campaignId);
   const image = useMapImage(map.imageUrl);
-  // Kept outside the page, so coming back from a linked record finds the same marker open.
-  const at = useMapInbox((state) => (state.open?.mapId === map.id ? state.open : null));
+  const at = useMapInbox((state) => state.at);
   const proposed = useMapInbox((state) => state.link);
-  const selected = at?.markerId ?? null;
-  const setSelected = (id: number | null) => openMapAt(campaignId, map.id, id);
   const [placing, setPlacing] = useState(false);
   const [filter, setFilter] = useState<Set<string>>(new Set());
   // The pin being dragged, drawn here until the server has its new place.
@@ -96,7 +96,7 @@ export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) 
   const found = markers.data?.some((marker) => marker.id === selected) ?? false;
   useEffect(() => {
     if (found) reveal();
-  }, [at?.at, found]);
+  }, [at, selected, found]);
 
   // `deleted` names a map just deleted: its markers must not refetch, they would 404.
   // Otherwise everything does: the map list's own key has no third part, so it must not be compared.
@@ -120,7 +120,7 @@ export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) 
   const place = async (clientX: number, clientY: number) => {
     setPlacing(false);
     const created = await run(() => saveMarker(campaignId, map.id, null, { ...fractionAt(clientX, clientY), title: "New marker" }));
-    if (created) setSelected(created.id);
+    if (created) onSelect(created.id);
   };
 
   const placeAtCentre = (event: KeyboardEvent) => {
@@ -146,7 +146,7 @@ export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) 
 
   const remove = async () => {
     if (!window.confirm(`Delete the map "${map.name}" and its markers?`)) return;
-    if ((await run(() => deleteMap(campaignId, map.id), map.id)) !== undefined) onClose();
+    if ((await run(() => deleteMap(campaignId, map.id), map.id)) !== undefined) onDeleted();
   };
 
   const mapTags = [...new Set((markers.data ?? []).flatMap((marker) => marker.tags))].sort();
@@ -193,7 +193,7 @@ export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) 
         return;
       }
       // Pressing the open marker's own pin must not drop what is typed in its form.
-      if (marker.id !== selected) setSelected(marker.id);
+      if (marker.id !== selected) onSelect(marker.id);
     },
     onKeyDown: (event: KeyboardEvent) => {
       const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
@@ -214,9 +214,9 @@ export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) 
   return (
     <div className={styles.view}>
       <header className={styles.header}>
-        <button type="button" className={styles.ghost} onClick={onClose}>
+        <PlaceLink to="maps" className={styles.ghost}>
           All maps
-        </button>
+        </PlaceLink>
         <input
           key={map.name}
           className={styles.name}
@@ -324,15 +324,16 @@ export function MapView({ campaignId, map, links, onOpenLink, onClose }: Props) 
         <aside className={styles.side}>
           {current ? (
             <MarkerEditor
-              key={`${current.id}:${at?.at}`}
-              proposed={proposed}
+              key={`${current.id}:${at}`}
+              proposed={proposed?.markerId === current.id ? proposed : null}
               marker={current}
               known={known.data ?? []}
               links={links}
-              onOpenLink={onOpenLink}
-              onClose={() => setSelected(null)}
+              onClose={() => onSelect(null, true)}
               onSave={(fields) => run(() => saveMarker(campaignId, map.id, current.id, fields))}
-              onDelete={() => run(() => deleteMarker(campaignId, map.id, current.id))}
+              onDelete={async () => {
+                if ((await run(() => deleteMarker(campaignId, map.id, current.id))) !== undefined) onSelect(null, true);
+              }}
             />
           ) : (
             <TagFilter
@@ -358,7 +359,6 @@ type EditorProps = {
   /** Tags already used in the campaign, offered while typing. */
   known: string[];
   links: LinkOption[];
-  onOpenLink: (link: LinkOption) => void;
   onClose: () => void;
   onSave: (fields: Partial<Omit<Marker, "id">>) => Promise<Marker | undefined>;
   onDelete: () => Promise<unknown>;
@@ -374,12 +374,11 @@ const editable = ({ id: _id, x: _x, y: _y, ...fields }: Marker) => ({
 });
 const sameFields = (a: Marker, b: Marker) => JSON.stringify(editable(a)) === JSON.stringify(editable(b));
 
-function MarkerEditor({ marker, proposed, known, links, onOpenLink, onClose, onSave, onDelete }: EditorProps) {
+function MarkerEditor({ marker, proposed, known, links, onClose, onSave, onDelete }: EditorProps) {
   const [draft, setDraft] = useState<Marker>(() => (proposed ? { ...marker, targetType: proposed.type, targetId: proposed.id } : marker));
   // What the server last said, to tell the GM's edits from a change made elsewhere.
   const [saved, setSaved] = useState(marker);
   const [tag, setTag] = useState("");
-  const [notice, setNotice] = useState(false);
   const set = (fields: Partial<Marker>) => setDraft({ ...draft, ...fields });
   if (marker !== saved) {
     setSaved(marker);
@@ -413,7 +412,6 @@ function MarkerEditor({ marker, proposed, known, links, onOpenLink, onClose, onS
     const sent = { ...draft, tags: withTag(draft.tags, tag) };
     setDraft(sent);
     setTag("");
-    setNotice(false);
     const stored = await onSave(editable(sent));
     // The server tidies text; show that, unless the GM has typed on meanwhile.
     if (stored) setDraft((now) => (now === sent ? stored : now));
@@ -526,14 +524,9 @@ function MarkerEditor({ marker, proposed, known, links, onOpenLink, onClose, onS
       {linked && (
         <div className={styles.linked}>
           {linked.preview}
-          <button type="button" className={styles.ghost} onClick={() => (dirty ? setNotice(true) : onOpenLink(linked))}>
+          <PlaceLink to={linked.place} className={styles.ghost}>
             {LINK_GROUPS.find(({ type }) => type === linked.type)!.open}
-          </button>
-          {notice && dirty && (
-            <p role="status" className={styles.notice}>
-              Save this marker first, or close it to drop your changes.
-            </p>
-          )}
+          </PlaceLink>
         </div>
       )}
       <div className={styles.actions}>

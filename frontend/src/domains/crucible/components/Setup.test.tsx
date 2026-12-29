@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { edit, enterCampaign, openNew, resetCrucible, useCrucible } from "../model/store";
 import { blankFighter } from "../model/types";
+import { inCampaign } from "../../../lib/inCampaign";
 import { EncounterList } from "./EncounterList";
 import { Setup } from "./Setup";
 
@@ -113,7 +114,7 @@ describe("EncounterList", () => {
   afterEach(cleanup);
   it("offers only Delete where the system has no rules pack", () => {
     const encounter = { id: "1", name: "Paal", posture: "steady" as const, baseSeed: 1, engineVersion: "0.1", combatants: [] };
-    render(<EncounterList encounters={[encounter]} onOpen={null} onDelete={async () => {}} />);
+    render(<EncounterList encounters={[encounter]} canOpen={false} onDelete={async () => {}} />);
     expect(screen.queryByText("Open")).toBeNull();
     expect(screen.getByLabelText("Delete Paal")).toBeTruthy();
   });
@@ -122,7 +123,7 @@ describe("EncounterList", () => {
     const encounter = { id: "1", name: "Paal", posture: "steady" as const, baseSeed: 1, engineVersion: "0.1", combatants: [] };
     resetCrucible();
     enterCampaign("c1", "traveller");
-    const list = <EncounterList encounters={[encounter]} onOpen={() => {}} onDelete={async () => {}} />;
+    const list = inCampaign(<EncounterList encounters={[encounter]} canOpen onDelete={async () => {}} />);
     render(list);
     expect(screen.queryByText(/Steady/)).toBeNull();
     cleanup();

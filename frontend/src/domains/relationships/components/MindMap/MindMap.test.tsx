@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { useDraftInbox } from "../../../cast";
 import { screenView } from "../../../../lib/screenView";
 import { useConnectionForms } from "../../model/form";
@@ -67,15 +69,18 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const onNavigate = vi.fn();
-const show = () => {
-  onNavigate.mockClear();
-  return render(
+/** The address, as a page would have it. */
+const At = () => {
+  const { pathname, search } = useLocation();
+  return <output>{pathname + search}</output>;
+};
+const address = () => screen.getAllByRole("status").find((node) => node.tagName === "OUTPUT")!.textContent;
+const show = (at = "mindmap") =>
+  render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MindMap campaignId="c1" onNavigate={onNavigate} />
+      {inCampaign(<><MindMap campaignId="c1" /><At /></>, at)}
     </QueryClientProvider>,
   );
-};
 const card = (name: RegExp) => screen.findByRole("button", { name });
 
 describe("the mind map on a wide screen", () => {
@@ -96,7 +101,7 @@ describe("the mind map on a wide screen", () => {
     fireEvent.click(within(side).getByRole("button", { name: "What Bites at Night Quest · gave it" }));
     // Picking a neighbour stays on the map.
     expect(await screen.findByRole("complementary", { name: "About What Bites at Night" })).toBeTruthy();
-    expect(onNavigate).not.toHaveBeenCalled();
+    expect(address()).toBe("/c/c1/mindmap?focus=quest:1");
     expect(screenView()).toMatchObject({ page: "mindmap", recordId: "1", recordType: "quest", filter: null });
   });
 

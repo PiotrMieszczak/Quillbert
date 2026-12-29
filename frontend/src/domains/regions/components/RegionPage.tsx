@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { PlaceLink } from "../../../lib/PlaceLink";
 import { Combobox } from "../../../ui/components";
 import { errorMessage } from "../model/errorMessage";
 import { childrenOf, descendantsOf, KIND_LABEL, notableUnder, REGION_KINDS, toDraft, type Region, type RegionDraft, type RegionKind } from "../model/types";
@@ -17,16 +18,14 @@ type RegionPageProps = {
   onDelete: () => Promise<unknown>;
   /** A new place was created, or the GM backed out of one. */
   onDone: (savedId: string | null) => void;
-  onOpen: (id: string) => void;
-  onAddInside: (parent: Region) => void;
-  /** Reported so the tree can refuse to switch away from unsaved work. */
+  /** Reported so leaving can ask first. */
   onDirty: (dirty: boolean) => void;
 };
 
 /** One place's page, the hub of layout B (docs/design/overview.md §4): edited in place like
  *  the NPC page, with the notable places under it one tap away. Everything saves with Save. */
 export function RegionPage(props: RegionPageProps) {
-  const { region, start, all, onSave, onDelete, onDone, onOpen, onAddInside, onDirty, connections } = props;
+  const { region, start, all, onSave, onDelete, onDone, onDirty, connections } = props;
   const isNew = region === null;
   const [draft, setDraftState] = useState<RegionDraft | null>(isNew ? start : null);
   const [busy, setBusy] = useState(false);
@@ -56,8 +55,9 @@ export function RegionPage(props: RegionPageProps) {
   const save = () =>
     void run(async () => {
       const result = await onSave(shown);
-      setDraft(null);
+      // A new one keeps its form until its address opens.
       if (isNew) onDone(result.id);
+      else setDraft(null);
     });
 
   const below = region ? new Set(descendantsOf(all, region.id).map((other) => other.id)) : new Set<string>();
@@ -148,7 +148,7 @@ export function RegionPage(props: RegionPageProps) {
           <ul className={styles.strip}>
             {notable.map(({ region: place, within }) => (
               <li key={place.id}>
-                <button type="button" className={styles.card} onClick={() => onOpen(place.id)}>
+                <PlaceLink to={`regions/${place.id}`} className={styles.card}>
                   <span className={styles.cardTop}>
                     <RegionTile kind={place.kind} />
                     <span className={styles.cardName}>{place.name}</span>
@@ -158,7 +158,7 @@ export function RegionPage(props: RegionPageProps) {
                     {within && ` · in ${within.name}`}
                   </span>
                   {place.summary && <span className={styles.cardSummary}>{place.summary}</span>}
-                </button>
+                </PlaceLink>
               </li>
             ))}
           </ul>
@@ -202,9 +202,9 @@ export function RegionPage(props: RegionPageProps) {
                 <span className={styles.label}>
                   In {region.name} <span className={styles.count}>· {kids.length}</span>
                 </span>
-                <button type="button" className={styles.quiet} onClick={() => onAddInside(region)}>
+                <PlaceLink to={`regions/new?parent=${region.id}`} className={styles.quiet}>
                   + Add a place
-                </button>
+                </PlaceLink>
               </div>
               {kids.length === 0 ? (
                 <p className={styles.none}>Nothing inside yet.</p>
@@ -214,7 +214,7 @@ export function RegionPage(props: RegionPageProps) {
                     const inside = childrenOf(all, kid.id).length;
                     return (
                       <li key={kid.id}>
-                        <button type="button" className={styles.kid} onClick={() => onOpen(kid.id)}>
+                        <PlaceLink to={`regions/${kid.id}`} className={styles.kid}>
                           <RegionTile kind={kid.kind} />
                           <span className={styles.kidText}>
                             <span className={styles.cardName}>
@@ -225,7 +225,7 @@ export function RegionPage(props: RegionPageProps) {
                               {inside > 0 && ` · ${inside} inside`}
                             </span>
                           </span>
-                        </button>
+                        </PlaceLink>
                       </li>
                     );
                   })}

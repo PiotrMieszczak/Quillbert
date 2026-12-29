@@ -15,16 +15,17 @@ type DraftCardProps = {
   systemId: string | undefined;
   /** Where the draft came from: the reply and its tool call (draftOrigin). */
   origin: string;
-  /** Show the NPC list or the party, where an opened draft or a created character is. */
-  onShowList: (isPlayer: boolean) => void;
-  onOpen: (id: string, isPlayer: boolean) => void;
+  /** Shows the form, where the opened draft is. */
+  onShowForm: (isPlayer: boolean) => void;
+  /** The GM follows a link out of the chat. */
+  onLeave: () => void;
 };
 
 /** A character Quillbert drafted, shown under the reply that drafted it (ADR-0037, AG-UI
  *  generative UI). Every field shows its source or an Idea mark. Nothing is saved until the GM
  *  clicks Create, which is the ordinary create call (BND-007); "Edit on page" opens the full form.
  *  Once created, the card becomes the created-character card. */
-export function DraftCard({ campaignId, systemId, origin, onShowList, onOpen }: DraftCardProps) {
+export function DraftCard({ campaignId, systemId, origin, onShowForm, onLeave }: DraftCardProps) {
   const drafted = useDraftInbox((state) => state.chat[origin]);
   const created = useDraftInbox((state) => state.created[origin]);
   const sheet = useSheet(systemId).data;
@@ -33,7 +34,7 @@ export function DraftCard({ campaignId, systemId, origin, onShowList, onOpen }: 
   const [error, setError] = useState<string | null>(null);
 
   if (created || !drafted || drafted.campaignId !== campaignId) {
-    return <CreatedCard campaignId={campaignId} origin={origin} onOpen={onOpen} />;
+    return <CreatedCard campaignId={campaignId} origin={origin} onLeave={onLeave} />;
   }
   const { draft, sources } = drafted;
   const kind = draft.isPlayer ? "player character" : "NPC";
@@ -56,7 +57,7 @@ export function DraftCard({ campaignId, systemId, origin, onShowList, onOpen }: 
       setError("Save or discard the record you’re editing first.");
       return;
     }
-    onShowList(draft.isPlayer);
+    onShowForm(draft.isPlayer);
   };
 
   return (

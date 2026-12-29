@@ -2,14 +2,14 @@ import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
-import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDifficultyFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
+import { cruciblePlace, openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDifficultyFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
 import { draftConnectionsFromChat, editConnectionFromChat, mindMapFromChat, type FindNamed } from "../domains/relationships";
 import { openPageFromChat, UNSAVED } from "./openPage";
 import { leavingLosesWork, screenView } from "../lib/screenView";
 import { openTalkFromChat } from "./openTalk";
 import { setPanelSizeFromChat } from "./shell";
-import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
+import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, sessionPlace, summariseFromChat } from "../domains/sessions";
 
 /** How a source reads beside a drafted field: "Paal.pdf, p. 4, “Port Authority”". */
 const sourceName = (citations: Citation[]) => (label: string) => {
@@ -99,14 +99,14 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     if (call.name === "show_portrait") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       if (leavingLosesWork()) return { text: UNSAVED, failed: true };
-      return showPortraitFromChat(campaignId, args, (isPlayer) => showView(isPlayer ? "players" : "npcs"));
+      return showPortraitFromChat(campaignId, args, (id, isPlayer) => showView(`${isPlayer ? "players" : "npcs"}/${id}`));
     }
     if (call.name === "open_map" || call.name === "link_marker") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       // The map itself says which marker is unsaved.
       if (leavingLosesWork() && screenView()?.page !== "maps") return { text: UNSAVED, failed: true };
-      return mapToolFromChat(call.name, campaignId, args, findRecord(campaignId)).then((result) => {
-        if (!result.failed) showView("maps");
+      return mapToolFromChat(call.name, campaignId, args, findRecord(campaignId)).then(({ place, ...result }) => {
+        if (place) showView(place);
         return result;
       });
     }
@@ -132,7 +132,7 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       return CRUCIBLE[call.name](campaignId, args, rules).then((result) => {
-        if (!result.failed) showView("crucible");
+        if (!result.failed) showView(cruciblePlace());
         return result;
       });
     }
@@ -150,7 +150,7 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
             ? summariseFromChat(campaignId, args)
             : editSessionFromChat(campaignId, args, sourceName(citations), call.messageId, call.id);
       return done.then((result) => {
-        if (!result.failed) showView("sessions");
+        if (!result.failed) showView(sessionPlace(campaignId));
         return result;
       });
     }

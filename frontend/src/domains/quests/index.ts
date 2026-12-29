@@ -9,7 +9,6 @@ export {
   putQuestInChat,
   recordQuestCreated,
   setQuestsUnsaved,
-  showQuest,
   takeQuestInbox,
   useQuestInbox,
   useReplyQuestDrafts,

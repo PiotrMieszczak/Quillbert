@@ -1,20 +1,21 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { RecordPage } from "../RecordPage";
 import { portraitFileName } from "./fileName";
 
 const noop = () => {};
 const page = (portrait: { src: string | null; generated?: boolean; startOpen?: boolean }) =>
-  render(
+  render(inCampaign(
     <RecordPage
-      listLabel="NPCs" name="Madame Vespera Vale" onName={noop} namePlaceholder="Name" subtitle="" onSubtitle={noop} subtitlePlaceholder="Role"
+      listLabel="NPCs" list="npcs" name="Madame Vespera Vale" onName={noop} namePlaceholder="Name" subtitle="" onSubtitle={noop} subtitlePlaceholder="Role"
       relationship="neutral" onRelationship={noop} isNew={false} dirty={false} busy={false} canSave saveLabel="Save changes" error={null}
-      onClose={noop} onSave={noop} onDiscard={noop} onRemove={noop}
+      onSave={noop} onDiscard={noop} onRemove={noop}
       portrait={{ accept: ["image/png"], onPick: noop, ...portrait }}
       tabs={[{ key: "sheet", label: "Sheet", content: null }]}
     />,
-  );
+  ));
 
 beforeEach(() => {
   // jsdom has no modal dialogs.

@@ -1,32 +1,19 @@
 import { useEffect } from "react";
-import { useBlocker } from "react-router";
+import { useBlocker, type Location } from "react-router";
 import { isUnsaved, useCrucible } from "../domains/crucible";
 import { anyUnsaved } from "../domains/sessions";
+import { alreadyAsked, LEAVE_QUESTION } from "../lib/place";
 import { leavingLosesWork } from "../lib/screenView";
 
-const QUESTION = "Leave without saving your changes?";
-
-/** True when nothing would be lost, or the GM says to go on. */
-export const confirmLeave = () => !leavingLosesWork() || window.confirm(QUESTION);
-
-let asked = false;
-
-/** Goes to another address after `confirmLeave`, without asking a second time. */
-export function withoutAsking(go: () => void) {
-  asked = true;
-  try {
-    go();
-  } finally {
-    asked = false;
-  }
-}
+/** What an address has open. An NPC's talks are part of the NPC's page. */
+const openAt = ({ pathname, search }: Location) => pathname.replace(/\/talks(\/\d+)?$/, "") + search;
 
 /** The one guard for unsaved writing: a link, Back, a tool and a reload all pass it (ADR-0052). */
 export function useLeaveGuard() {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => !asked && currentLocation.pathname !== nextLocation.pathname && leavingLosesWork());
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => !alreadyAsked() && openAt(currentLocation) !== openAt(nextLocation) && leavingLosesWork());
   useEffect(() => {
     if (blocker.state !== "blocked") return;
-    if (window.confirm(QUESTION)) blocker.proceed();
+    if (window.confirm(LEAVE_QUESTION)) blocker.proceed();
     else blocker.reset();
   }, [blocker]);
 

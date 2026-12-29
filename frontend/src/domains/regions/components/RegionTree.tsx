@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PlaceLink } from "../../../lib/PlaceLink";
 import { ancestorsOf, childrenOf, type Region } from "../model/types";
 import { Star } from "./RegionBits";
 import styles from "./Regions.module.css";
@@ -6,12 +7,11 @@ import styles from "./Regions.module.css";
 type RegionTreeProps = {
   regions: Region[];
   currentId: string | null;
-  onOpen: (id: string) => void;
 };
 
 /** Every place, nested, for jumping anywhere. The current place's branch opens by itself.
- *  Plain lists of buttons, not an ARIA tree: Tab reaches every row. */
-export function RegionTree({ regions, currentId, onOpen }: RegionTreeProps) {
+ *  Plain lists of links, not an ARIA tree: Tab reaches every row. */
+export function RegionTree({ regions, currentId }: RegionTreeProps) {
   // Branches the GM opened or closed by hand; the rest follow the current place.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   // The current place's own branch opens too, so what is inside it shows.
@@ -38,10 +38,10 @@ export function RegionTree({ regions, currentId, onOpen }: RegionTreeProps) {
                 ) : (
                   <span className={styles.caretSpace} />
                 )}
-                <button type="button" className={styles.rowName} aria-current={region.id === currentId ? "page" : undefined} onClick={() => onOpen(region.id)}>
+                <PlaceLink to={`regions/${region.id}`} className={styles.rowName} aria-current={region.id === currentId ? "page" : undefined}>
                   <span className={styles.rowText}>{region.name}</span>
                   {region.isNotable && <Star label="Notable" />}
-                </button>
+                </PlaceLink>
               </div>
               {open && branch(region.id, depth + 1)}
             </li>

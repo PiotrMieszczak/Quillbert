@@ -2,8 +2,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../lib/inCampaign";
 import type { Campaign } from "../../domains/campaign";
-import { closeMap } from "../../domains/maps";
+import { clearMapInbox } from "../../domains/maps";
 import { Maps } from "./Maps";
 
 // The real map screen and queries over a one-map server: what a GM sees after each change.
@@ -44,17 +45,17 @@ beforeEach(async () => {
   URL.createObjectURL = (blob) => `blob:${(blob as File).name}`;
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Maps campaign={{ id: "c1" } as Campaign} onNavigate={() => {}} />
+      {inCampaign((record) => <Maps campaign={{ id: "c1" } as Campaign} record={record} />, "maps")}
     </QueryClientProvider>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: /Realm/ }));
+  fireEvent.click(await screen.findByRole("link", { name: /Realm/ }));
   await waitFor(() => expect(server.calls).toContain("GET /campaigns/c1/maps/1/markers"));
   server.calls = [];
 });
 
 afterEach(() => {
   cleanup();
-  closeMap(); // Maps reopens on the map it was left on.
+  clearMapInbox();
   vi.restoreAllMocks();
 });
 
@@ -72,8 +73,8 @@ describe("Maps after a change", () => {
     const name = screen.getByLabelText("Map name");
     fireEvent.change(name, { target: { value: "Hesperia" } });
     fireEvent.blur(name);
-    fireEvent.click(screen.getByRole("button", { name: "All maps" }));
-    expect(await screen.findByRole("button", { name: /Hesperia/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("link", { name: "All maps" }));
+    expect(await screen.findByRole("link", { name: /Hesperia/ })).toBeTruthy();
   });
 
   it("drops a deleted map without asking for its markers again", async () => {

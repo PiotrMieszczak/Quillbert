@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useDraftInbox, useFactionInbox } from "../domains/cast";
-import { useQuestInbox } from "../domains/quests";
+import { useDraftInbox } from "../domains/cast";
 import { screenView, screenViewContext, useScreenView, type ScreenView } from "../lib/screenView";
 import { assistantTools } from "./assistantTools";
 
@@ -44,8 +43,6 @@ describe("open_page", () => {
   beforeEach(() => {
     showView.mockClear();
     useDraftInbox.setState({ show: null, unsaved: false });
-    useFactionInbox.setState({ show: null });
-    useQuestInbox.setState({ show: null, unsaved: false });
     vi.stubGlobal("fetch", async (url: string) => {
       const body = String(url).includes("/characters")
         ? { items: characters, nextCursor: null }
@@ -59,19 +56,21 @@ describe("open_page", () => {
   it("opens a page, or a record on it by name", async () => {
     expect(await open({ page: "documents" })).toEqual({ text: "Opened Documents.", failed: false });
     expect(await open({ page: "npcs", name: "yae" })).toMatchObject({ failed: false });
-    expect(useDraftInbox.getState().show).toMatchObject({ id: "7", isPlayer: false });
     expect(await open({ page: "factions", name: "The Vales" })).toMatchObject({ failed: false });
-    expect(useFactionInbox.getState().show).toBe("4");
     expect(await open({ page: "quests", name: "The Drowned Bell" })).toMatchObject({ failed: false });
-    expect(useQuestInbox.getState().show).toMatchObject({ id: "5" });
-    expect(showView.mock.calls.flat()).toEqual(["documents", "npcs", "factions", "quests"]);
+    expect(showView.mock.calls.flat()).toEqual(["documents", "npcs/7", "factions/4", "quests/5"]);
+  });
+
+  it("opens a player looked for among the NPCs, and the other way round", async () => {
+    expect(await open({ page: "npcs", name: "Bram" })).toMatchObject({ failed: false });
+    expect(await open({ page: "players", name: "Yae" })).toMatchObject({ failed: false });
+    expect(showView.mock.calls.flat()).toEqual(["players/8", "npcs/7"]);
   });
 
   it.each([
     ["an unknown page", { page: "admin" }],
     ["a hidden page", { page: "graph" }],
     ["a name nobody has", { page: "npcs", name: "Nobody" }],
-    ["a player looked for among NPCs", { page: "npcs", name: "Bram" }],
     ["a name two records share", { page: "npcs", name: "Twin" }],
   ])("opens nothing for %s", async (_, args) => {
     expect(await open(args)).toMatchObject({ failed: true });

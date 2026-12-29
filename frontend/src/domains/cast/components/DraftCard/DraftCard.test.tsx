@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { parseAssistantDraft, putInChat, useDraftInbox } from "../../model/assistantDraft";
 import { DraftCard } from "./DraftCard";
 
@@ -28,7 +29,7 @@ function show(args: object) {
   putInChat(parsed, "c1", "57", "call_1");
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DraftCard campaignId="c1" systemId={undefined} origin="57/call_1" onShowList={() => {}} onOpen={() => {}} />
+      {inCampaign(<DraftCard campaignId="c1" systemId={undefined} origin="57/call_1" onShowForm={() => {}} onLeave={() => {}} />)}
     </QueryClientProvider>,
   );
 }

@@ -52,6 +52,12 @@ export const useDesk = (campaignId: string): Desk => useSessionStore((state) => 
 
 const setDesk = (campaignId: string, desk: Partial<Desk>) => set((state) => ({ desks: { ...state.desks, [campaignId]: { ...(state.desks[campaignId] ?? EMPTY), ...desk } } }));
 
+/** Where the Sessions page is now. */
+export function sessionPlace(campaignId: string) {
+  const { creating, openId } = deskOf(campaignId);
+  return creating ? "sessions/new" : openId ? `sessions/${openId}` : "sessions";
+}
+
 export const hasUnsaved = (campaignId: string) => deskOf(campaignId).draft !== null;
 /** Writing that closing the tab or signing out would lose, a draft card in the chat and a
  *  drafted summary included. */

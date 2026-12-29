@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { Badge } from "../../../../ui/components";
 import { RELATIONSHIP_TONE, type Faction } from "../../model/types";
 import styles from "./FactionCard.module.css";
 
-/** With `onOpen` the card is one button into the faction's detail view. */
-export function FactionCard({ faction, onOpen }: { faction: Faction; onOpen?: () => void }) {
+/** With `to` the card is one link to the faction's own page. */
+export function FactionCard({ faction, to }: { faction: Faction; to?: string }) {
   const tone = RELATIONSHIP_TONE[faction.relationship];
   const facts = [
     ["Influence", faction.influence],
@@ -14,11 +15,11 @@ export function FactionCard({ faction, onOpen }: { faction: Faction; onOpen?: ()
     <article className={styles.card} style={{ "--tone": tone } as CSSProperties}>
       <header className={styles.head}>
         <h3 className={styles.name}>
-          {onOpen ? (
+          {to ? (
             // Its ::after covers the card, so the whole card opens the detail view.
-            <button type="button" className={styles.open} onClick={onOpen}>
+            <PlaceLink to={to} className={styles.open}>
               {faction.name}
-            </button>
+            </PlaceLink>
           ) : (
             faction.name
           )}

@@ -2,8 +2,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { useDraftInbox } from "../../../cast";
-import { useQuestInbox } from "../../../quests";
 import { useConnectionForms } from "../../model/form";
 import type { RefType } from "../../model/types";
 import { Connections } from "./Connections";
@@ -29,7 +29,6 @@ HTMLElement.prototype.scrollIntoView = (async () => {}) as unknown as typeof HTM
 beforeEach(() => {
   useConnectionForms.setState({ forms: {} });
   useDraftInbox.setState({ show: null, unsaved: false });
-  useQuestInbox.setState({ show: null, unsaved: false });
   saved = [{ id: 9, source: VESPERA, target: MALREC, kind: "enemy", label: "rivals" }];
   refuse = null;
   api.apiFetch.mockReset();
@@ -47,15 +46,15 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const onNavigate = vi.fn();
 function show(type: RefType = "character", id = "1") {
-  onNavigate.mockClear();
   const submit = vi.fn((event) => event.preventDefault());
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <form onSubmit={submit}>
-        <Connections campaignId="c1" type={type} id={id} onNavigate={onNavigate} />
-      </form>
+      {inCampaign(
+        <form onSubmit={submit}>
+          <Connections campaignId="c1" type={type} id={id} />
+        </form>,
+      )}
     </QueryClientProvider>,
   );
   return submit;
@@ -67,28 +66,18 @@ describe("Connections", () => {
     ["2", "Vespera Vale"],
   ])("shows the connection on both records' pages", async (id, other) => {
     show("character", id);
-    fireEvent.click(await screen.findByRole("button", { name: `${other} NPC · enemy · rivals` }));
-    expect(useDraftInbox.getState().show).toMatchObject({ id: id === "1" ? "2" : "1", isPlayer: false });
-    expect(onNavigate).toHaveBeenCalledWith("npcs");
+    const link = await screen.findByRole("link", { name: `${other} NPC · enemy · rivals` });
+    expect(link.getAttribute("href")).toBe(`/c/c1/npcs/${id === "1" ? 2 : 1}`);
   });
 
   it("lists the quests a character gave and a place holds, without offering to change them", async () => {
     show();
-    fireEvent.click(await screen.findByRole("button", { name: /What Bites at Night/ }));
-    expect(useQuestInbox.getState().show).toMatchObject({ id: "1" });
+    expect((await screen.findByRole("link", { name: /What Bites at Night/ })).getAttribute("href")).toBe("/c/c1/quests/1");
     expect(screen.getAllByRole("button", { name: /^Change the connection/ })).toHaveLength(1);
     cleanup();
     show("region");
-    expect(await screen.findByRole("button", { name: "The Old Debt Quest · set here" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /What Bites/ })).toBeNull();
-  });
-
-  it("does not leave a page with unsaved work", async () => {
-    useDraftInbox.setState({ unsaved: true });
-    show();
-    fireEvent.click(await screen.findByRole("button", { name: /^Malrec Thorne/ }));
-    expect(screen.getByRole("alert").textContent).toMatch(/Save or discard/);
-    expect(onNavigate).not.toHaveBeenCalled();
+    expect(await screen.findByRole("link", { name: "The Old Debt Quest · set here" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /What Bites/ })).toBeNull();
   });
 
   it("connects to any record not connected yet, and Enter saves only the connection", async () => {

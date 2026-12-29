@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { regionsKey, saveRegion, useRegions } from "../../api/regions";
 import {
   REGION_DRAFT_LABELS,
@@ -23,16 +24,17 @@ type RegionDraftCardProps = {
   campaignId: string;
   /** Where the draft came from: the reply and its tool call. */
   origin: string;
-  /** Show the Regions page, where an opened draft is. */
-  onShowRegions: () => void;
-  onOpen: (id: string) => void;
+  /** Shows the form, where the opened draft is. */
+  onShowForm: () => void;
+  /** The GM follows a link out of the chat. */
+  onLeave: () => void;
 };
 
 /** A place Quillbert drafted, under the reply that drafted it (ADR-0037, AG-UI generative UI).
  *  Every field shows its source or an Idea mark. Nothing is saved until the GM clicks Create,
  *  the ordinary create call (BND-007); "Edit on page" opens the Regions page's create state.
  *  Once created, the card shows the saved place. */
-export function RegionDraftCard({ campaignId, origin, onShowRegions, onOpen }: RegionDraftCardProps) {
+export function RegionDraftCard({ campaignId, origin, onShowForm, onLeave }: RegionDraftCardProps) {
   const drafted = useRegionInbox((state) => state.chat[origin]);
   const createdId = useRegionInbox((state) => state.created[origin]);
   const query = useRegions(campaignId);
@@ -42,16 +44,6 @@ export function RegionDraftCard({ campaignId, origin, onShowRegions, onOpen }: R
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  /** The Regions page never loses unsaved writing, so say why nothing happens. */
-  const open = (id: string) => {
-    if (useRegionInbox.getState().unsaved) {
-      setError("Save or discard the place you’re writing first.");
-      return;
-    }
-    setError(null);
-    onOpen(id);
-  };
 
   if (createdId || !drafted || drafted.campaignId !== campaignId) {
     const region = regions.find((candidate) => candidate.id === createdId);
@@ -68,15 +60,10 @@ export function RegionDraftCard({ campaignId, origin, onShowRegions, onOpen }: R
           </div>
         </div>
         {region.summary && <p className={styles.summary}>{region.summary}</p>}
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
         <div className={styles.actions}>
-          <button type="button" className={styles.secondary} onClick={() => open(region.id)}>
+          <PlaceLink to={`regions/${region.id}`} className={styles.secondary} onClick={onLeave}>
             Open {region.name}
-          </button>
+          </PlaceLink>
         </div>
       </article>
     );
@@ -101,7 +88,7 @@ export function RegionDraftCard({ campaignId, origin, onShowRegions, onOpen }: R
       setError("Save or discard the place you’re writing first.");
       return;
     }
-    onShowRegions();
+    onShowForm();
   };
   const nameSources = drafted.sources.name ?? [];
 

@@ -22,7 +22,7 @@ type DocumentRowProps = {
   /** A stored document: delete it and its file, after the user confirms. */
   onRemove?: () => Promise<void>;
   /** Set (to a new value each time) to scroll this row into view and flash it. */
-  flash?: number;
+  flash?: string;
 };
 
 export function DocumentRow({ document, tags, onDismiss, onCancel, onRemove, flash }: DocumentRowProps) {

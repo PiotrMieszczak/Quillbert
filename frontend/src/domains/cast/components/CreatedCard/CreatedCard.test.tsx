@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { useDraftInbox } from "../../model/assistantDraft";
 import { CreatedCard } from "./CreatedCard";
 
@@ -25,7 +26,7 @@ afterEach(cleanup);
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CreatedCard campaignId="c1" origin="57" onOpen={() => {}} />
+      {inCampaign(<CreatedCard campaignId="c1" origin="57" onLeave={() => {}} />)}
     </QueryClientProvider>,
   );
 

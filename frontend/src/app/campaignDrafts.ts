@@ -1,6 +1,6 @@
 import type { createBrowserRouter } from "react-router";
 import { clearDraft } from "../domains/cast";
-import { closeMap } from "../domains/maps";
+import { clearMapInbox } from "../domains/maps";
 import { clearQuestDrafts } from "../domains/quests";
 import { clearRegionDrafts } from "../domains/regions";
 import { clearConnectionDrafts } from "../domains/relationships";
@@ -13,7 +13,7 @@ export function clearCampaignDrafts() {
   clearQuestDrafts();
   clearRegionDrafts();
   clearConnectionDrafts();
-  closeMap();
+  clearMapInbox();
 }
 
 /** A draft belongs to the campaign it was made in, so opening another one clears them. This

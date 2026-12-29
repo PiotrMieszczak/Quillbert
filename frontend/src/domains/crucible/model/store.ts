@@ -122,6 +122,12 @@ export const resetCrucible = () => set(initial);
 export const setMounted = (mounted: boolean) => set({ mounted });
 export const showTab = (tab: CrucibleTab) => set({ tab });
 
+/** Where the Crucible page is now. */
+export function cruciblePlace() {
+  const { tab, draft, saved } = get();
+  return tab === "list" || !draft ? "crucible" : `crucible/${saved?.id ?? "new"}`;
+}
+
 const RAN_KEPT = 20;
 
 /** The setup changed to `draft`: if that one already ran, its own results come back (the engine

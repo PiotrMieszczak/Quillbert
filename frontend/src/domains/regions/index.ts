@@ -8,7 +8,6 @@ export {
   putRegionInChat,
   recordRegionCreated,
   setRegionsUnsaved,
-  showRegion,
   takeRegionInbox,
   useRegionInbox,
   useReplyRegionDrafts,

@@ -1,12 +1,12 @@
 import { charactersByName } from "../api/characters";
-import { showCharacter } from "./assistantDraft";
+import { showPortrait, useDraftInbox } from "./assistantDraft";
 
 /** Quillbert's `show_portrait` tool (ADR-0037): opens the named character's page with the
  *  portrait full size. `onShow` brings that page on screen. Changes and saves nothing. */
 export async function showPortraitFromChat(
   campaignId: string,
   args: unknown,
-  onShow: (isPlayer: boolean) => void,
+  onShow: (id: string, isPlayer: boolean) => void,
 ): Promise<{ text: string; failed: boolean }> {
   const given = (args as { name?: unknown } | null)?.name;
   const name = typeof given === "string" ? given.trim() : "";
@@ -21,8 +21,9 @@ export async function showPortraitFromChat(
   const character = found.find((candidate) => candidate.portraitUrl !== null);
   if (!character) return { text: `${name} has no portrait yet.`, failed: true };
   const isPlayer = character.player !== null;
-  if (!showCharacter(character.id, isPlayer, true))
+  if (useDraftInbox.getState().unsaved)
     return { text: "The open page has unsaved changes. Save or discard them, then ask again.", failed: true };
-  onShow(isPlayer);
+  showPortrait(character.id);
+  onShow(character.id, isPlayer);
   return { text: `Opened ${character.name}’s portrait.`, failed: false };
 }

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as mount, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import type { Message } from "../../model/types";
 import { MessageBubble } from "./MessageBubble";
 import { paragraphs } from "./paragraphs";
 
 afterEach(cleanup);
+
+const render = (node: React.ReactNode) => mount(inCampaign(node));
 
 const reply = (changes: Partial<Message>): Message => ({
   id: "57",
@@ -19,7 +22,7 @@ const reply = (changes: Partial<Message>): Message => ({
 describe("MessageBubble", () => {
   it("names each draft while the reply writes it", () => {
     const live = reply({ content: "", phase: "streaming", drafting: ["Yae", "a character"] });
-    render(<MessageBubble message={live} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+    render(<MessageBubble message={live} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
 
     expect(screen.getByText("Drafted Yae")).toBeTruthy();
     expect(screen.getByText("Drafting a character…")).toBeTruthy();
@@ -29,7 +32,7 @@ describe("MessageBubble", () => {
   it("says which draft is on its way under text already written", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     const live = reply({ content: "Here they are.", phase: "streaming", drafting: ["Eihei"] });
-    render(<MessageBubble message={live} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+    render(<MessageBubble message={live} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
 
     expect(screen.getByText("Drafting Eihei…")).toBeTruthy();
     vi.unstubAllGlobals();
@@ -37,7 +40,7 @@ describe("MessageBubble", () => {
 
   it("offers next steps under a refused reply", () => {
     const onAddDocuments = vi.fn();
-    render(<MessageBubble message={reply({ refused: true })} onOpenSource={vi.fn()} onAddDocuments={onAddDocuments} />);
+    render(<MessageBubble message={reply({ refused: true })} onLeave={vi.fn()} onAddDocuments={onAddDocuments} />);
 
     expect(screen.getByText("Searched 2 documents · 0 passages")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add documents" }));
@@ -45,28 +48,28 @@ describe("MessageBubble", () => {
   });
 
   it("shows no next steps under an answer", () => {
-    render(<MessageBubble message={reply({ content: "A grapple is… [S1]" })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+    render(<MessageBubble message={reply({ content: "A grapple is… [S1]" })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
 
     expect(screen.queryByRole("button", { name: "Add documents" })).toBeNull();
   });
 
   it("says when the length limit cut the reply", () => {
     render(
-      <MessageBubble message={reply({ content: "Idea: the gate opens onto", truncated: true })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />,
+      <MessageBubble message={reply({ content: "Idea: the gate opens onto", truncated: true })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />,
     );
 
     expect(screen.getByText(/Cut off at the length limit/)).toBeTruthy();
   });
 
   it("says nothing about length under a finished reply", () => {
-    render(<MessageBubble message={reply({ content: "A grapple is… [S1]" })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+    render(<MessageBubble message={reply({ content: "A grapple is… [S1]" })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
 
     expect(screen.queryByText(/Cut off/)).toBeNull();
   });
 
   it("names a citation marker for screen readers", () => {
     const { container } = render(
-      <MessageBubble message={reply({ content: "A grapple is… [S2]" })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />,
+      <MessageBubble message={reply({ content: "A grapple is… [S2]" })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />,
     );
 
     expect(container.querySelector("sup")?.textContent).toBe("source 2");
@@ -80,7 +83,7 @@ describe("MessageBubble", () => {
           content: "Grappling uses Athletics. [S1]\n\nIdea: let the ogre grapple twice.\n\nSee also [S9].",
           citations: [citation],
         })}
-        onOpenSource={vi.fn()}
+        onLeave={vi.fn()}
         onAddDocuments={vi.fn()}
       />,
     );
@@ -93,7 +96,7 @@ describe("MessageBubble", () => {
     render(
       <MessageBubble
         message={reply({ content: "The party wins 592 of 1,000 fights. [S1] [Crucible]", citations: [] })}
-        onOpenSource={vi.fn()}
+        onLeave={vi.fn()}
         onAddDocuments={vi.fn()}
       />,
     );
@@ -104,7 +107,7 @@ describe("MessageBubble", () => {
   });
 
   it("labels what comes from the open page, not as an idea", () => {
-    render(<MessageBubble message={reply({ content: "Yae wants the bell. [Screen]", citations: [] })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+    render(<MessageBubble message={reply({ content: "Yae wants the bell. [Screen]", citations: [] })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
 
     expect(screen.getByText("From your screen")).toBeTruthy();
     expect(screen.getByText("Yae wants the bell.")).toBeTruthy();
@@ -115,7 +118,7 @@ describe("MessageBubble", () => {
     render(
       <MessageBubble
         message={reply({ refused: true, content: "Not in your material.\n\nIdea: about 400 people." })}
-        onOpenSource={vi.fn()}
+        onLeave={vi.fn()}
         onAddDocuments={vi.fn()}
       />,
     );
@@ -175,5 +178,18 @@ describe("paragraphs", () => {
     expect(only("- Selma, secretly a spy\n\nShe runs the port. [S1]").idea).toBe(true);
     expect(only("Idea: a spy ring\n\nShe runs the port. [S1]").idea).toBe(true);
     expect(only("Paal NPC page\n\nSelma is a spy.").idea).toBe(true);
+  });
+
+  it("links a cited document to its address, but not a passage from outside the campaign", () => {
+    const citation = { label: "S1", documentId: "7", filename: "SRD.pdf", page: 177, heading: null, attribution: null };
+    const outside = { ...citation, label: "S2", filename: "Rules.pdf", attribution: "The GM’s library" };
+    const onLeave = vi.fn();
+    render(<MessageBubble message={reply({ content: "Athletics. [S1] [S2]", citations: [citation, outside] })} onLeave={onLeave} onAddDocuments={vi.fn()} />);
+
+    const link = screen.getByRole("link", { name: /SRD.pdf/ });
+    expect(link.getAttribute("href")).toBe("/c/c1/documents/7");
+    fireEvent.click(link);
+    expect(onLeave).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("link", { name: /Rules.pdf/ })).toBeNull();
   });
 });

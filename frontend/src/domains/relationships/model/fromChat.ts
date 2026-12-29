@@ -1,12 +1,11 @@
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
-import { screenView } from "../../../lib/screenView";
+import { leavingLosesWork, screenView } from "../../../lib/screenView";
 import { RELATIONSHIPS, type Relationship } from "../../cast";
 import { listConnections } from "../api/connections";
 import { editForm, hasTypedForm, setForm, useConnectionForms } from "./form";
-import { bringToMap, MIND_MAP, resetMindMap } from "./mindMap";
-import { showRecord } from "./showRecord";
-import { between, MAX_LABEL, REF_TYPES, recordWord, sameRef, type NamedRecord, type RefType } from "./types";
+import { bringToMap, mapPlaceOf, MIND_MAP, resetMindMap } from "./mindMap";
+import { between, MAX_LABEL, placeOf, REF_TYPES, recordWord, sameRef, type NamedRecord, type RefType } from "./types";
 
 /** A connection Quillbert drafted. `sources` holds where each filled field came from, as the GM
  *  reads it; an empty list is an idea (ADR-0026). */
@@ -132,13 +131,12 @@ export async function editConnectionFromChat(campaignId: string, args: unknown, 
     if (!saved) return parsed.kind ? await draftOne(campaignId, args, find, place) : fail(`${from.name} and ${to.name} are not connected yet.`);
     if (hasTypedForm(from)) return fail(`You have an unsaved connection on ${from.name}. Save or cancel it, then ask again.`);
     const onMap = screenView()?.page === MIND_MAP;
+    if (leavingLosesWork()) return fail("The open page has unsaved changes. Save or discard them, then ask again.");
     if (onMap) bringToMap(from);
-    const view = onMap ? MIND_MAP : showRecord(from);
-    if (!view) return fail("The open page has unsaved changes. Save or discard them, then ask again.");
     const { kind, label } = parsed;
     const form = editForm(saved, { ...(kind && { kind }), ...(label !== undefined && { label }) });
     setForm(from, form);
-    showView(view);
+    showView(onMap ? mapPlaceOf(from) : placeOf(from));
     return { text: form.dirty ? `Filled in the change to ${from.name} and ${to.name}. Press Save to keep it.` : `Opened the connection between ${from.name} and ${to.name}.`, failed: false };
   } catch {
     return fail(OFFLINE);

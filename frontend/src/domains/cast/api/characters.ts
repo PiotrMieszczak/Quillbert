@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiBlob, apiFetch } from "../../../lib/api";
+import { ApiError, apiBlob, apiFetch } from "../../../lib/api";
 import {
   PROFILE_FIELDS,
   type Character,
@@ -146,8 +146,13 @@ export function useCharacter(campaignId: string, id: string | null) {
     queryKey: [...charactersKey(campaignId), "one", id],
     queryFn: async () => toDetail((await apiFetch<CharacterDetailDto>(characterPath(campaignId, id!))).data),
     enabled: id !== null,
+    // Asking again does not bring back a deleted character.
+    retry: (failures, error) => failures < 3 && !isMissing(error),
   });
 }
+
+/** The address names a character that is not in this campaign. */
+export const isMissing = (error: unknown) => error instanceof ApiError && error.status === 404;
 
 /** Creates the character when `id` is null, otherwise replaces its editable fields. `keepStats`
  *  leaves stats out of an edit that did not touch them, so stats saved under an older sheet do not

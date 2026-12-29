@@ -10,11 +10,13 @@ type FactionPageProps = {
   campaignId: string;
   /** null creates a new faction. */
   factionId: string | null;
-  onClose: () => void;
+  /** A new faction was saved. */
+  onCreated: (id: string) => void;
+  onRemoved: () => void;
 };
 
 /** One faction, in the same frame as a character (docs/design/overview.md §4 → Detail views). */
-export function FactionPage({ campaignId, factionId, onClose, connections }: FactionPageProps) {
+export function FactionPage({ campaignId, factionId, onCreated, onRemoved, connections }: FactionPageProps) {
   const isNew = factionId === null;
   const queryClient = useQueryClient();
   const factions = useFactions(campaignId);
@@ -25,11 +27,7 @@ export function FactionPage({ campaignId, factionId, onClose, connections }: Fac
 
   const saved = factions.data?.find((faction) => faction.id === factionId);
   const shown = draft ?? saved;
-  if (!shown) {
-    // Loaded but absent: it was deleted elsewhere.
-    const problem = factions.error ? errorMessage(factions.error) : factions.data ? "This faction no longer exists." : null;
-    return <RecordMessage listLabel="Factions" onClose={onClose} error={problem} />;
-  }
+  if (!shown) return <RecordMessage listLabel="Factions" list="factions" error={factions.error && errorMessage(factions.error)} />;
 
   const set = <K extends keyof FactionDraft>(key: K, value: FactionDraft[K]) => setDraft({ ...shown, [key]: value });
   const text = (key: Exclude<keyof FactionDraft, "relationship">) => ({
@@ -37,13 +35,13 @@ export function FactionPage({ campaignId, factionId, onClose, connections }: Fac
     onChange: (value: string) => set(key, value),
   });
 
-  const run = async (action: () => Promise<unknown>, done: () => void) => {
+  const run = async <T,>(action: () => Promise<T>, done: (result: T) => void) => {
     setBusy(true);
     setError(null);
     try {
-      await action();
+      const result = await action();
       await queryClient.invalidateQueries({ queryKey: factionsKey(campaignId) });
-      done();
+      done(result);
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
@@ -54,6 +52,7 @@ export function FactionPage({ campaignId, factionId, onClose, connections }: Fac
   return (
     <RecordPage
       listLabel="Factions"
+      list="factions"
       name={shown.name}
       onName={(value) => set("name", value)}
       namePlaceholder="Name this faction"
@@ -69,13 +68,12 @@ export function FactionPage({ campaignId, factionId, onClose, connections }: Fac
       canSave={shown.name.trim() !== ""}
       saveLabel={isNew ? "Create faction" : "Save changes"}
       error={error}
-      onClose={onClose}
-      onSave={() => void run(() => saveFaction(campaignId, factionId, shown), () => (isNew ? onClose() : setDraft(null)))}
+      onSave={() => void run(() => saveFaction(campaignId, factionId, shown), (stored) => (isNew ? onCreated(stored.id) : setDraft(null)))}
       onDiscard={() => {
         setDraft(null);
         setError(null);
       }}
-      onRemove={() => void run(() => deleteFaction(campaignId, factionId!), onClose)}
+      onRemove={() => void run(() => deleteFaction(campaignId, factionId!).then(onRemoved), () => {})}
       tabs={[
         {
           key: "overview",
