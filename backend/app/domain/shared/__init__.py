@@ -1,4 +1,5 @@
 from app.domain.shared.errors import (
+    Conflict,
     DomainError,
     FileTooLarge,
     NotFound,
@@ -8,6 +9,7 @@ from app.domain.shared.errors import (
 )
 
 __all__ = [
+    "Conflict",
     "DomainError",
     "FileTooLarge",
     "NotFound",

@@ -55,6 +55,7 @@ knowing why it was made, it belongs in an ADR.
 | [0045](adr-0045-stale-forecast-in-view.md) | The Crucible view sends an out-of-date forecast, marked | Accepted |
 | [0046](adr-0046-screen-awareness.md) | Quillbert knows the open page and record, read by the server from an id | Accepted |
 | [0047](adr-0047-crucible-spellcasting.md) | Crucible casts from the SRD's own figures, by slot, with one concentration | Accepted |
+| [0048](adr-0048-record-connections.md) | Connections between any two records, stored once, changed by the GM | Accepted |
 
 ## Format
 

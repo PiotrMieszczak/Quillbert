@@ -34,6 +34,12 @@ export function useScreenView(view: ScreenView) {
 
 export const screenView = () => current;
 
+// Their writing outlives the page, so leaving them loses nothing.
+const KEEPS_WRITING = new Set(["sessions", "crucible"]);
+
+/** The open page has unsaved writing that going to another record would drop. */
+export const leavingLosesWork = () => Boolean(current?.unsaved) && !KEEPS_WRITING.has(current?.page ?? "");
+
 /** The AG-UI context entry, or nothing when no workspace page is open. */
 export function screenViewContext(): { description: string; value: string }[] {
   if (!current) return [];

@@ -11,15 +11,18 @@ from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.screen import ScreenReader, ScreenView
 from app.application.assistant.tools import (
     CRUCIBLE_TOOLS,
+    EDIT_CONNECTION,
     LINK_MARKER,
     NO_PACK,
     OPEN_CHARACTER_DRAFT,
+    OPEN_CONNECTION_DRAFT,
     OPEN_ENCOUNTER_DRAFT,
     OPEN_MAP,
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
     OPEN_SESSION_DRAFT,
     SET_POSTURE,
+    connection_names,
     draft_name,
     fit_draft,
     offered,
@@ -37,6 +40,7 @@ from app.application.dto import (
     TurnToolCall,
     TurnTruncated,
 )
+from app.application.relationships import ConnectionLines
 from app.domain.assistant import Citation, Message, Role, Trace
 from app.domain.combat import pack_for
 from app.domain.regions import RegionKind
@@ -47,6 +51,7 @@ from app.ports.llm import LLMError, LLMProvider, ToolCall, Usage, source_labels
 from app.ports.repositories import (
     CharacterRepo,
     ConversationRepo,
+    FactionRepo,
     MapRepo,
     ProfileRepo,
     QuestRepo,
@@ -71,6 +76,8 @@ MAX_DRAFTS = 10
 _CAST_LIMIT = 200
 # Tools that name a map or a marker (ADR-0043).
 MAP_TOOLS = {OPEN_MAP, LINK_MARKER}
+# Tools that name the two ends of a connection (ADR-0048).
+CONNECTION_TOOLS = {OPEN_CONNECTION_DRAFT, EDIT_CONNECTION}
 # What the chip calls a draft whose name or title is unreadable.
 _UNNAMED = {
     OPEN_CHARACTER_DRAFT: ("name", "an NPC"),
@@ -124,6 +131,8 @@ class RunAssistantTurn:
         maps: MapRepo | None = None,
         sessions: SessionRepo | None = None,
         reader: ScreenReader | None = None,
+        factions: FactionRepo | None = None,
+        connections: ConnectionLines | None = None,
     ) -> None:
         self._repo = repo
         self._llm = llm
@@ -141,6 +150,8 @@ class RunAssistantTurn:
         self._maps = maps
         self._sessions = sessions
         self._reader = reader
+        self._factions = factions
+        self._connections = connections
 
     def execute(
         self,
@@ -296,6 +307,12 @@ class RunAssistantTurn:
             page=self._page(view, campaign_id, owner_id),
             sessions=self._session_titles(campaign_id) if tools else (),
             today=today if tools else None,
+            factions=self._faction_names(campaign_id)
+            if tools & CONNECTION_TOOLS
+            else (),
+            connections=self._connections.every(campaign_id, _CAST_LIMIT)
+            if tools & CONNECTION_TOOLS and self._connections
+            else (),
         )
         with closing(deltas):
             for item in deltas:
@@ -327,10 +344,17 @@ class RunAssistantTurn:
             # Its own block, so a Crucible paragraph above cannot swallow it.
             cited += "\n\n" + "".join(f"[{label}]" for label in labels)
         names = [
-            draft_name(draft.arguments, _UNNAMED[draft.name][0])
-            or _UNNAMED[draft.name][1]
+            name
             for draft in drafts
-            if draft.name in _UNNAMED
+            if draft.name in _UNNAMED or draft.name == OPEN_CONNECTION_DRAFT
+            for name in (
+                connection_names(draft.arguments)
+                if draft.name == OPEN_CONNECTION_DRAFT
+                else [
+                    draft_name(draft.arguments, _UNNAMED[draft.name][0])
+                    or _UNNAMED[draft.name][1]
+                ]
+            )
         ]
         if names:
             searched += f" · Drafted {', '.join(names)}"
@@ -418,6 +442,12 @@ class RunAssistantTurn:
                 line += f", in {names[region.parent_region_id]}"
             lines.append(line)
         return lines
+
+    def _faction_names(self, campaign_id: str) -> list[str]:
+        """The campaign's factions, so a connection can name one exactly."""
+        if self._factions is None:
+            return []
+        return [f.name for f in self._factions.list(campaign_id)[:_CAST_LIMIT]]
 
     def _atlas(self, campaign_id: str) -> list[str]:
         """The campaign's maps with their marker titles, so a map tool can name one

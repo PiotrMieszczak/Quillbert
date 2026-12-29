@@ -12,6 +12,7 @@ from app.adapters.persistence.sqlalchemy.repositories.conversations import (
     SqlConversationRepo,
 )
 from app.adapters.persistence.sqlalchemy.repositories.documents import SqlDocumentRepo
+from app.adapters.persistence.sqlalchemy.repositories.edges import SqlEdgeRepo
 from app.adapters.persistence.sqlalchemy.repositories.encounters import (
     SqlEncounterRepo,
 )
@@ -30,6 +31,7 @@ __all__ = [
     "SqlConnectionRepo",
     "SqlConversationRepo",
     "SqlDocumentRepo",
+    "SqlEdgeRepo",
     "SqlEncounterRepo",
     "SqlFactionRepo",
     "SqlQuestRepo",

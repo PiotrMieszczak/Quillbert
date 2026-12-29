@@ -45,6 +45,8 @@ erDiagram
 
     CHARACTER ||--o{ RELATIONSHIP : "source of"
     FACTION   ||--o{ RELATIONSHIP : "source of"
+    QUEST     ||--o{ RELATIONSHIP : "source of"
+    REGION    ||--o{ RELATIONSHIP : "source of"
 
     QUEST ||--o{ QUEST : "parent of"
     CONVERSATION ||--o{ MESSAGE : contains
@@ -155,21 +157,25 @@ prototype stores members as names; real storage uses references so renames propa
 
 ### Relationship
 
-Polymorphic edges powering the knowledge graph and the "Connections" lists on detail
-pages. Characters and factions both participate.
+Built (#151, [ADR-0048](adr/adr-0048-record-connections.md)). Polymorphic edges behind the
+"Connections" lists on record pages and, later, the mind map (#304). Any two characters,
+factions, quests or places of one campaign can be connected.
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | int PK | |
 | `campaign_id` | text FK | |
-| `source_type` | enum | `character` \| `faction` |
+| `source_type` | enum | `character` \| `faction` \| `quest` \| `region` |
 | `source_id` | int | |
-| `target_type` | enum | `character` \| `faction` |
+| `target_type` | enum | same four values |
 | `target_id` | int | |
 | `kind` | enum | `ally` \| `enemy` \| `family` \| `professional` \| `neutral` |
+| `label` | text? | The GM's few words, up to 120 characters: "owes her 200 gold" |
 
-Edges are treated as **undirected** for graph rendering; store one row per pair and
-resolve in both directions on read.
+Edges are **undirected**: one row per pair, with the two ends kept in a fixed order and the
+pair unique, resolved in both directions on read. A record is never connected to itself.
+Deleting a record deletes its rows, in the use case; there is no foreign key to do it.
+A quest's giver, place and parent and a region's parent are fields, never rows here.
 
 ### Quest
 
@@ -245,8 +251,8 @@ A region cannot sit inside itself or anything under it. Deleting a region moves 
 inside it up to its parent, as subquests move up (DEC-017), and clears `quest.region_id`.
 
 Planned: regions link to characters (`character.region_id`, replacing the free-text
-`location`) and participate in `relationship` edges, so a faction can control a district and the graph shows
-it.
+`location`). A region already takes part in `relationship` edges, so a faction can be connected
+to the district it controls.
 
 ### Map and Map marker
 

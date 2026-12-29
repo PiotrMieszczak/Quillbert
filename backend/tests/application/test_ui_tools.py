@@ -19,6 +19,7 @@ from app.composition import UseCases
 from app.domain.assistant import Mode
 from app.domain.cast import Relationship
 from app.domain.combat import Rules
+from app.domain.relationships import End, EndType
 from app.domain.sheets import Sheet
 from app.ports.llm import ToolCall
 from tests.conftest import index_document
@@ -750,3 +751,115 @@ def test_a_marker_link_offers_every_link_type() -> None:
     (schema,) = schemas(["link_marker"], None)
     target = schema["function"]["parameters"]["properties"]["targetType"]
     assert target["enum"] == ["character", "faction", "map", "region"]
+
+
+CONNECT = "open_connection_draft"
+
+
+def test_existing_connections_reach_the_model_only_for_the_connection_tools(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    def person(campaign_id: str, name: str) -> End:
+        made = use_cases.create_character.execute(
+            campaign_id=campaign_id,
+            system_id="dnd-2024",
+            name=name,
+            is_player=False,
+            relationship=Relationship.NEUTRAL,
+            notes="Secretly a lich.",
+        )
+        return End(EndType.CHARACTER, made.id)
+
+    court = use_cases.create_faction.execute(
+        campaign_id="ashfall", name="Pale Court", relationship=Relationship.ENEMY
+    )
+    vespera, malrec = person("ashfall", "Vespera Vale"), person("ashfall", "Malrec")
+    connect = use_cases.create_relationship.execute
+    connect(
+        campaign_id="ashfall",
+        source=malrec,
+        target=vespera,
+        kind=Relationship.ENEMY,
+        label="rivals",
+    )
+    connect(
+        campaign_id="ashfall", source=vespera, target=End(EndType.FACTION, court.id)
+    )
+    theirs = [person("other", name) for name in ("Hidden Hand", "Other Hand")]
+    connect(campaign_id="other", source=theirs[0], target=theirs[1])
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+
+    def ask(tools: list[str]) -> str:
+        list(
+            use_cases.run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content="Connect Vespera with Malrec",
+                tools=tools,
+            )
+        )
+        return fake_llm.calls[-1].messages[-1]["content"]
+
+    told = ask([CONNECT])
+    assert (
+        "Existing factions (data):\n- Pale Court\n\n"
+        "Existing connections (data):\n"
+        "- Vespera Vale and Malrec: enemy, rivals\n"
+        "- Vespera Vale and Pale Court: neutral"
+    ) in told
+    assert "lich" not in told and "Hidden Hand" not in told
+    assert "Existing connections" in ask(["edit_connection"])
+    assert "Existing connections" not in ask([DRAFT])
+
+
+def test_a_drafted_connection_is_named_in_the_chip_and_cites_its_fields(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    list_messages: ListMessages,
+    document_repo: InMemoryDocumentRepo,
+    fake_llm: FakeLLM,
+) -> None:
+    index_document(
+        document_repo, "ashfall", "Log.md", "Selma Varde came.", "Selma Varde left."
+    )
+    ends = {
+        "fromType": "character",
+        "fromName": "Vespera",
+        "toType": "character",
+        "toName": "Malrec",
+    }
+    draft = _args(
+        connections=[
+            {**ends, "kind": "enemy", "sources": {"kind": ["S2"], "label": ["GM"]}},
+            {**ends, "toName": "Edda", "kind": "ally", "sources": "S1"},
+            "Vespera",
+        ]
+    )
+    fake_llm.tool_calls = [
+        ToolCall("call-1", CONNECT, draft),
+        ToolCall("call-2", CONNECT, _args(kind="ally")),
+    ]
+    conversation_id, events = _ask(run_turn, start, [CONNECT])
+    assert [e.name for e in events if isinstance(e, TurnToolCall)] == [CONNECT] * 2
+    _, assistant = list_messages.execute(
+        campaign_id="ashfall", conversation_id=conversation_id
+    )
+    assert assistant.tool_label.endswith(
+        " · Drafted Vespera with Malrec, Vespera with Edda, a connection, a connection"
+    )
+    assert [c.label for c in assistant.citations] == ["S1", "S2"]
+
+
+def test_the_connection_tools_take_every_end_type_and_the_edit_needs_no_change() -> (
+    None
+):
+    draft, edit = schemas([CONNECT, "edit_connection"], None)
+    listed = draft["function"]["parameters"]["properties"]["connections"]["items"]
+    for parameters in (listed, edit["function"]["parameters"]):
+        ends = parameters["properties"]
+        for key in ("fromType", "toType"):
+            assert ends[key]["enum"] == ["character", "faction", "quest", "region"]
+    required = edit["function"]["parameters"]["required"]
+    assert "kind" not in required and "label" not in required

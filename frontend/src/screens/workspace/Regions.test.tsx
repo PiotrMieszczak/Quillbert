@@ -14,6 +14,8 @@ HTMLElement.prototype.showPopover = function () {
 const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock("../../lib/api", () => ({ apiFetch: api.apiFetch, ApiError: class extends Error {} }));
+// The Connections section has its own tests.
+vi.mock("../../domains/relationships", () => ({ Connections: () => null }));
 
 const dto = (id: number, name: string, kind: string, parentRegionId: number | null, extra: object = {}) => ({
   id,
@@ -51,7 +53,7 @@ const show = () => {
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Regions campaign={{ id: "c1" } as Campaign} />
+      <Regions campaign={{ id: "c1" } as Campaign} onNavigate={() => {}} />
     </QueryClientProvider>,
   );
 };
@@ -112,7 +114,7 @@ describe("Regions", () => {
     api.apiFetch.mockResolvedValue({ status: 200, data: [] });
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <Regions campaign={{ id: "c1" } as Campaign} />
+        <Regions campaign={{ id: "c1" } as Campaign} onNavigate={() => {}} />
       </QueryClientProvider>,
     );
     expect(await screen.findByText(/No places in this campaign yet/)).toBeTruthy();

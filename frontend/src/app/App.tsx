@@ -8,6 +8,7 @@ import { crucibleView, resetCrucible } from "../domains/crucible";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
 import { closeMap } from "../domains/maps";
 import { clearRegionDrafts, showRegion } from "../domains/regions";
+import { clearConnectionDrafts } from "../domains/relationships";
 import { anyUnsaved, dropChatDrafts, hasChatDraft, localDay, openSession, resetSessions } from "../domains/sessions";
 import { CampaignPicker } from "../screens/campaigns/CampaignPicker";
 import { MyLibrary } from "../screens/library/MyLibrary";
@@ -100,6 +101,7 @@ function Screen() {
     clearDraft();
     clearQuestDrafts();
     clearRegionDrafts();
+    clearConnectionDrafts();
     resetSessions();
     resetCrucible();
     closeMap();
@@ -141,6 +143,7 @@ function Screen() {
         clearDraft();
         clearQuestDrafts();
         clearRegionDrafts();
+        clearConnectionDrafts();
         closeMap();
         // Session writing and draft cards stay, for when they come back to this campaign.
         setCampaign(null);
@@ -171,6 +174,10 @@ function Screen() {
             if (!showCharacter(id, isPlayer)) return;
             closePanel();
             setView(isPlayer ? "players" : "npcs");
+          }}
+          onNavigate={(id) => {
+            closePanel();
+            setView(id);
           }}
           onShowQuests={() => {
             closePanel();

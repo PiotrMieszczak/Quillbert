@@ -1,10 +1,12 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { deleteFaction, factionsKey, saveFaction, useFactions } from "../../api/factions";
 import { emptyFaction, type FactionDraft } from "../../model/types";
 import { errorMessage, Fields, Panel, Prose, RecordMessage, RecordPage, Row, Secret } from "../RecordPage";
 
 type FactionPageProps = {
+  /** Beside a saved record: how it is connected to others (ADR-0048). */
+  connections?: ReactNode;
   campaignId: string;
   /** null creates a new faction. */
   factionId: string | null;
@@ -12,7 +14,7 @@ type FactionPageProps = {
 };
 
 /** One faction, in the same frame as a character (docs/design/overview.md §4 → Detail views). */
-export function FactionPage({ campaignId, factionId, onClose }: FactionPageProps) {
+export function FactionPage({ campaignId, factionId, onClose, connections }: FactionPageProps) {
   const isNew = factionId === null;
   const queryClient = useQueryClient();
   const factions = useFactions(campaignId);
@@ -91,7 +93,12 @@ export function FactionPage({ campaignId, factionId, onClose }: FactionPageProps
         },
       ]}
       pills={[shown.influence && `Influence: ${shown.influence}`, shown.reach && `Reach: ${shown.reach}`]}
-      aside={<Secret {...text("notes")} />}
+      aside={
+        <>
+          <Secret {...text("notes")} />
+          {!isNew && connections}
+        </>
+      }
     />
   );
 }

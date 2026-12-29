@@ -21,13 +21,14 @@ import {
   type Region,
   type RegionDraft,
 } from "../../domains/regions";
+import { Connections } from "../../domains/relationships";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Regions.module.css";
 
 /** Regions, layout B (docs/design/overview.md §4): one place's page at a time, with breadcrumbs
  *  over it and the whole tree in a column beside it. On a phone the tree is a view of its own. */
-export function Regions({ campaign }: { campaign: Campaign }) {
+export function Regions({ campaign, onNavigate }: { campaign: Campaign; onNavigate: (view: string) => void }) {
   const queryClient = useQueryClient();
   const regions = useRegions(campaign.id);
   const [picked, setPicked] = useState<string | null>(null);
@@ -145,6 +146,7 @@ export function Regions({ campaign }: { campaign: Campaign }) {
             )}
             {creating || current ? (
               <RegionPage
+                connections={!creating && current && <Connections campaignId={campaign.id} type="region" id={current.id} onNavigate={onNavigate} />}
                 key={creating ? "new" : current!.id}
                 region={creating ? null : current}
                 start={creating ?? emptyRegion()}

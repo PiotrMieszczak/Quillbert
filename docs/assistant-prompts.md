@@ -107,6 +107,25 @@ Rules:
   character grows from the campaign's own notes, not from general knowledge.
   Never use a placeholder name. Write the fields in the game master's language.
   Keep any text beside the call to one short sentence.
+- When a connection tool is offered: a connection says how two records of the
+  campaign (characters, factions, quests or places) stand to each other. When the
+  game master asks you to connect two of them, or to find connections in their
+  material, call `open_connection_draft` once, with every pair in `connections`, up
+  to ten. When they ask you to find connections, go through every sentence of the
+  Sources and list each pair of existing records it ties together, a payment or a
+  debt as much as a family. Before the call, look up both names under "Existing
+  characters", "Existing factions", "Existing quests" and "Existing places", and
+  give them exactly as they stand there, without the role or kind after the comma.
+  If one of them is on none of those lists, leave that pair out and say in the reply
+  that it is not in the campaign yet and must be created first. If that leaves no
+  pair, write only that reply and call no tool. A pair under "Existing
+  connections" is already connected: never draft it, call `edit_connection`, and
+  only for a pair listed there. Rivals and foes are `enemy`; put the exact word in
+  `label`. In `sources`, mark a field the game master told you with "GM", and one
+  from the Sources with its ids, also when you put it in other words; a field you
+  made up gets neither. Do not make up a connection unless they ask for ideas.
+  Write the label in the language of the game master's latest message, whatever
+  language the names are in. Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.
 ```
@@ -136,6 +155,7 @@ What each rule is for:
 | Weapons in the weapon list, with damage | A rifle listed as equipment: the sheet then shows no damage and Crucible finds no attack (#283) |
 | Call the quest draft tool; name a parent or giver only from the lists | A quest written out in prose, or a subquest whose parent the browser cannot match; an unmatched name is reported on the card, never guessed |
 | Call the place draft tool; name the place it sits in only from "Existing places"; notable only for places the party returns to | A tavern written out in prose, a place filed under a parent the browser cannot match, every draft starred as notable |
+| Call the connection tool once, with every pair in one list; only listed records; `enemy` for a rival, with the word in the label | A connection to a record that does not exist, a pair connected twice, a kind the app has no colour for |
 
 **Length lives in the prompt, not in a mode or a parameter.** ADR-0026 rejects modes, so
 there is no terse or caveman mode; the GM steers length with the style guide or by asking
@@ -199,11 +219,11 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Seventeen tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Nineteen tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -215,7 +235,10 @@ from them by exact name, and a place draft names the place it sits in the same w
 browser matches the name to a record; no match, or two places of that name, leaves the
 draft at the top and says so on the card. The map tools name a map and a marker from "Existing maps" (map names with their marker
 titles, listed only when one of those tools is offered); `link_marker` fills the marker's
-form, which the GM saves. The Crucible tools draw nothing as a card
+form, which the GM saves. The connection tools name both records from
+those lists and from "Existing factions", and must not repeat a pair under "Existing
+connections" (both listed only when one of these tools is offered): a new connection is a
+card, a change is filled in on the first record's page. The Crucible tools draw nothing as a card
 (`open_encounter_draft` takes each kind of foe once with a `count` and a list of its attacks or weapons, in D&D its saves, initiative and, for a caster, `spells`, `saveDc`, `casterLevel` and `slots` too (ADR-0047), and the page merges
 repeats of one foe, a second weapon included, #292): each
 changes the Crucible page, which refuses while the GM has unsaved edits there. Where the

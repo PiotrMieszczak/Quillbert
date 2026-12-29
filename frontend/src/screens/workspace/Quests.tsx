@@ -23,13 +23,14 @@ import {
   type QuestStatus,
 } from "../../domains/quests";
 import { useRegions } from "../../domains/regions";
+import { Connections } from "../../domains/relationships";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Quests.module.css";
 
 /** The Quest Log: status tabs over the tab's quests, the selected one open beside them
  *  (layout C, docs/design/overview.md §4). On a phone the open quest fills the view. */
-export function Quests({ campaign }: { campaign: Campaign }) {
+export function Quests({ campaign, onNavigate }: { campaign: Campaign; onNavigate: (view: string) => void }) {
   const queryClient = useQueryClient();
   const quests = useQuests(campaign.id);
   const npcs = useCharacters(campaign.id, { isPlayer: false });
@@ -188,6 +189,7 @@ export function Quests({ campaign }: { campaign: Campaign }) {
           <div className={styles.paneCol}>
             {(creating || selected) && (
               <QuestPane
+                connections={!creating && selected && <Connections campaignId={campaign.id} type="quest" id={selected.id} onNavigate={onNavigate} />}
                 key={creating ? "new" : selected!.id}
                 quest={creating ? null : selected}
                 start={creating ?? emptyQuest()}

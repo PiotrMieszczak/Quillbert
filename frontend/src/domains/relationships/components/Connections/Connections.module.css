@@ -1,0 +1,270 @@
+/* Beside the GM secret on every record page; the same box without the violet. */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 16px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-tile);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+}
+
+.title {
+  margin: 0;
+  color: var(--text-primary);
+  font: 600 13px/1.3 var(--font-body);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.open {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 8px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.open:hover {
+  background: var(--surface-hover);
+}
+
+.dot,
+.ring {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.dot {
+  background: var(--tone);
+}
+
+/* A link kept by the quest itself: no kind, so no colour. */
+.ring {
+  border: 1.5px solid var(--text-muted);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.how,
+.none {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.edit {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.edit:hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0;
+  padding: 10px 8px 12px;
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+}
+
+.list .form {
+  margin: 4px 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field label {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.field > input,
+.field > select {
+  width: 100%;
+  min-width: 0;
+  padding: 7px 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-input);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.field > input::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.field > input:focus,
+.field > select:focus {
+  border-color: var(--accent);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.quiet,
+.save,
+.danger {
+  padding: 6px 11px;
+  border-radius: var(--radius-lg);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.quiet {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-emphasis);
+  color: var(--text-primary);
+}
+
+.quiet:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.save {
+  background: var(--accent);
+  border: 0;
+  color: var(--surface-app);
+  font-weight: 600;
+}
+
+.save:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.danger {
+  margin-right: auto;
+  padding-inline: 4px;
+  background: none;
+  border: 0;
+  color: var(--rel-enemy);
+}
+
+.danger:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quiet:disabled,
+.save:disabled,
+.danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.open:focus-visible,
+.edit:focus-visible,
+.quiet:focus-visible,
+.save:focus-visible,
+.danger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0;
+  color: var(--rel-enemy);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+@media (pointer: coarse) {
+  .edit {
+    width: 44px;
+    height: 44px;
+  }
+
+  .open {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 900px) {
+  .section {
+    /* Room to scroll the last row clear of the round chat button. */
+    margin-bottom: 56px;
+  }
+
+  .form {
+    /* Clear of the bottom bar and the chat button when it opens. */
+    scroll-margin-bottom: 150px;
+  }
+}

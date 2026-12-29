@@ -10,6 +10,10 @@ class ValidationFailed(DomainError):
     pass
 
 
+class Conflict(DomainError):
+    """What the request would create already exists (409)."""
+
+
 class UnsupportedFileType(DomainError):
     """The file's extension or content is not one the library accepts (415)."""
 

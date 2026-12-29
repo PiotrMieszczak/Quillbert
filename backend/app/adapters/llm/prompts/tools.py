@@ -8,10 +8,12 @@ saved, adds a `stats` property (ADR-0030); it is data an admin wrote, not prompt
 import copy
 from typing import Any
 
+from app.domain.cast import Relationship
 from app.domain.combat import Rules
 from app.domain.maps import TargetType
 from app.domain.quests import MAX_STEPS, QuestStatus
 from app.domain.regions import RegionKind
+from app.domain.relationships import MAX_LABEL, EndType
 from app.domain.sessions import MAX_DURATION
 from app.domain.sheets import Sheet, SheetField
 
@@ -842,6 +844,132 @@ OPEN_PAGE = {
     },
 }
 
+_END_TYPE = {"type": "string", "enum": [end.value for end in EndType]}
+_END_NAME = {"type": "string", "maxLength": 120}
+_FROM_TO = {
+    "fromType": _END_TYPE
+    | {"description": "What the first one is; a place is a region."},
+    "fromName": _END_NAME | {"description": "The first one's exact existing name."},
+    "toType": _END_TYPE | {"description": "What the second one is."},
+    "toName": _END_NAME | {"description": "The second one's exact existing name."},
+}
+_CONNECTION_FACTS = {
+    "kind": {
+        "type": "string",
+        "enum": [kind.value for kind in Relationship],
+        "description": (
+            "How the two stand to each other, not to the party. Rivals are enemy; "
+            "neutral when none of the others fits."
+        ),
+    },
+    "label": {
+        "type": "string",
+        "maxLength": MAX_LABEL,
+        "description": (
+            'A few words on it, e.g. "rivals" or "owes her 200 gold", in the '
+            "language of the game master's latest message. Leave it out when it "
+            "would only repeat the kind."
+        ),
+    },
+}
+
+OPEN_CONNECTION_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_connection_draft",
+        "description": (
+            "Show the game master new, unsaved connections between existing records, "
+            "each as a card in the chat that they create or discard. Call it when "
+            "they ask to connect two of them, or to find connections in their "
+            "material, and only for records on the lists of existing ones. It saves "
+            "nothing, so never say they are connected now. Not for who gave a quest, "
+            "where it happens, a subquest's parent, or a place inside another: those "
+            "are set on the quest or the place."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "connections": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": (
+                        "Every pair to connect, one item each. When asked to find "
+                        "connections, one item for each pair the Sources tie together."
+                    ),
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            **_FROM_TO,
+                            **_CONNECTION_FACTS,
+                            "sources": {
+                                "type": "object",
+                                "description": (
+                                    "For `kind` and `label`, the Sources ids each "
+                                    'came from, or "GM" when the game master said '
+                                    'it, e.g. {"kind": ["S2"]}. Leave one out when '
+                                    "it is your own idea."
+                                ),
+                                "properties": {
+                                    field: {
+                                        "type": "array",
+                                        "items": {"type": "string"},
+                                    }
+                                    for field in _CONNECTION_FACTS
+                                },
+                                "additionalProperties": False,
+                            },
+                        },
+                        "required": [
+                            "fromType",
+                            "fromName",
+                            "toType",
+                            "toName",
+                            "kind",
+                        ],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["connections"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+EDIT_CONNECTION = {
+    "type": "function",
+    "function": {
+        "name": "edit_connection",
+        "description": (
+            "Open a saved connection on the first record's page with a change filled "
+            "in. Call it when the game master asks to change a connection under "
+            '"Existing connections". It saves nothing: they check it and press Save, '
+            "so never say it is changed. To remove one, call it without a change: "
+            "they press Remove there. One connection per reply. It refuses while "
+            "they have unsaved changes."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                **_FROM_TO,
+                "kind": _CONNECTION_FACTS["kind"]
+                | {"description": "The new kind. Leave it out to keep it."},
+                "label": _CONNECTION_FACTS["label"]
+                | {
+                    "description": (
+                        "The new words, in the language of the game master's latest "
+                        "message. Leave it out to keep them, or when they would only "
+                        "repeat the kind."
+                    )
+                },
+            },
+            "required": ["fromType", "fromName", "toType", "toName"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
@@ -860,6 +988,8 @@ SCHEMAS = {
     "open_map": OPEN_MAP,
     "link_marker": LINK_MARKER,
     "open_page": OPEN_PAGE,
+    "open_connection_draft": OPEN_CONNECTION_DRAFT,
+    "edit_connection": EDIT_CONNECTION,
 }
 
 _STATS_TEXT = (

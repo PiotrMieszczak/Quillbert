@@ -1,7 +1,7 @@
 export { charactersByName, useCharacters, usePortrait } from "./api/characters";
 export { factionsByName, useFactions } from "./api/factions";
 export { CardGrid, CharacterCard, CharacterPage, CreatedCard, DraftCard, FactionCard, FactionPage, RelationshipFilter } from "./components";
-export type { Character, Faction, Relationship } from "./model/types";
+export { RELATIONSHIP_TONE, RELATIONSHIPS, type Character, type Faction, type Relationship } from "./model/types";
 export {
   clearDraft,
   offerDraft,
