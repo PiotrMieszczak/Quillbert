@@ -270,7 +270,8 @@ _FOE = {
             "maxLength": 120,
             "description": (
                 'A foe\'s name. An exact name from "Existing characters" takes that '
-                "character's values on screen."
+                "character's values on screen. Any other name is in the language of "
+                "the game master's latest message."
             ),
         },
         "count": {
@@ -279,8 +280,18 @@ _FOE = {
             "maximum": 20,
             "description": "How many of this foe fight, 1 when left out.",
         },
-        "ac": {"type": "integer", "minimum": 5, "maximum": 30},
-        "hp": {"type": "integer", "minimum": 1, "maximum": 700},
+        "ac": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 30,
+            "description": "Always give it, unless the foe is an existing character.",
+        },
+        "hp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 700,
+            "description": "Always give it, unless the foe is an existing character.",
+        },
         "attacks": {
             "type": "array",
             "maxItems": 4,

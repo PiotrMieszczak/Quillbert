@@ -370,8 +370,9 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
     combatants.push({
       ...fighter,
       count: foe.count,
-      ac: rules === "traveller" ? null : (foe.ac ?? fighter.ac),
-      hp: rules === "traveller" ? null : (foe.hp ?? fighter.hp),
+      // Left out by Quillbert: setup asks for it, never a stand-in (#283).
+      ac: rules === "traveller" ? null : foe.ac,
+      hp: rules === "traveller" ? null : foe.hp,
       attacks: rules === "traveller" ? [] : foe.attacks,
       multiattack: foe.multiattack,
       traveller: foe.traveller,

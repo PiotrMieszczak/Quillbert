@@ -67,6 +67,9 @@ describe("Crucible from the chat", () => {
       ["Goblin", "foes", "idea", 15, 10, 4],
     ]);
     expect(draft!.combatants[2].attacks.map((a) => a.name)).toEqual(["Scimitar", "Shortbow"]);
+    // Values Quillbert left out are asked for, never made up.
+    await openEncounterDraft("c1", { name: "Ford", foes: [{ name: "Ogre", attacks: [{ name: "Club", toHit: 6, damage: "2d8+4" }] }] });
+    expect(useCrucible.getState().draft!.combatants[0]).toMatchObject({ ac: null, hp: null, source: "idea" });
   });
 
   it("never acts over the GM's unsaved edits", async () => {
