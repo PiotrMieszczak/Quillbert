@@ -281,12 +281,24 @@ _FOE = {
         },
         "ac": {"type": "integer", "minimum": 5, "maximum": 30},
         "hp": {"type": "integer", "minimum": 1, "maximum": 700},
-        "attackName": {"type": "string", "maxLength": 60},
-        "toHit": {"type": "integer", "minimum": -2, "maximum": 20},
-        "damage": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Dice such as 1d6+2.",
+        "attacks": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Every weapon or natural attack this foe has.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "maxLength": 60},
+                    "toHit": {"type": "integer", "minimum": -2, "maximum": 20},
+                    "damage": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "description": "Dice such as 1d6+2.",
+                    },
+                },
+                "required": ["name", "toHit", "damage"],
+                "additionalProperties": False,
+            },
         },
         "multiattack": {"type": "integer", "minimum": 1, "maximum": 6},
     },

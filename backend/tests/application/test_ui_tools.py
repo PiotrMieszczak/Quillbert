@@ -579,9 +579,9 @@ def test_a_traveller_foe_is_drafted_in_its_own_stat_block() -> None:
     assert {"strength", "dexterity", "endurance", "protection", "weapons"} <= foe(
         Rules.TRAVELLER
     )
-    assert not {"ac", "hp", "toHit"} & foe(Rules.TRAVELLER)
+    assert not {"ac", "hp", "attacks"} & foe(Rules.TRAVELLER)
     assert "posture" not in properties(Rules.TRAVELLER)
-    assert {"ac", "hp", "toHit"} <= foe(Rules.DND5E)
+    assert {"ac", "hp", "attacks"} <= foe(Rules.DND5E)
     assert "posture" in properties(Rules.DND5E)
 
 

@@ -267,13 +267,13 @@ function mergeRepeats(rows: { foe: FoeArgs; nameOnly: boolean }[]): FoeArgs[] {
   return [...groups.values()].map((same) => {
     const [first] = same;
     const largest = Math.max(...same.map((foe) => foe.count));
-    const weapons = distinct(same.flatMap((foe) => foe.traveller?.weapons ?? []));
+    const weapons = distinct(same.flatMap((foe) => foe.traveller?.weapons ?? [])).slice(0, 6);
     // Only rows that name the same weapon stand for one foe each; another weapon is the same foe's.
     const alike = Math.max(...distinct(same.map((foe) => arms(foe))).map((key) => same.filter((foe) => arms(foe) === key).length));
     return {
       ...first,
       count: largest === 1 ? alike : largest,
-      attacks: distinct(same.flatMap((foe) => foe.attacks)),
+      attacks: distinct(same.flatMap((foe) => foe.attacks)).slice(0, 6),
       traveller: first.traveller && { ...first.traveller, weapons },
     };
   });
@@ -294,8 +294,12 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
     const foe = record(raw);
     const foeName = foe && text(foe.name, 120);
     if (!foe || !foeName) return { error: "A foe had no name." };
-    const damage = text(foe.damage, 20);
-    const toHit = int(foe.toHit, -2, 20);
+    const attacks = (Array.isArray(foe.attacks) ? foe.attacks.slice(0, 4) : []).flatMap((raw) => {
+      const attack = record(raw);
+      const damage = text(attack?.damage, 20);
+      const toHit = int(attack?.toHit, -2, 20);
+      return damage && validDamage(damage) && toHit !== null ? [{ name: text(attack?.name, 60) ?? "Attack", toHit, damage }] : [];
+    });
     const nameOnly = Object.keys(foe).every((key) => key === "name" || key === "count");
     foes.push({ nameOnly, foe: {
       name: foeName,
@@ -303,7 +307,7 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
       traveller: rules === "traveller" ? travellerFoe(foe) : null,
       ac: int(foe.ac, 5, 30),
       hp: int(foe.hp, 1, 700),
-      attacks: damage && validDamage(damage) && toHit !== null ? [{ name: text(foe.attackName, 60) ?? "Attack", toHit, damage }] : [],
+      attacks,
       multiattack: int(foe.multiattack, 1, 6) ?? 1,
     } });
   }

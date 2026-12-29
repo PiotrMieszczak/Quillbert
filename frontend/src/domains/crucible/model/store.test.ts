@@ -46,9 +46,9 @@ describe("Crucible from the chat", () => {
     expect("error" in both ? both : both.foes[0].traveller?.weapons).toEqual([{ name: "Cutlass", skill: 0, melee: true, damage: "2D" }, { name: "Pistol", skill: 1, melee: false, damage: "3D-3" }]);
     // Another name or other stats is another foe.
     expect(counts([{ ...boarder, count: 2 }, { ...boarder, strength: 12, count: 1 }, { ...boarder, name: "Captain" }])).toEqual([2, 1, 1]);
-    const ogres = parseEncounterDraft({ name: "Ford", foes: [{ name: "Ogre", ac: 11, hp: 68, toHit: 6, damage: "2d8+4", count: 2 }, { name: "Ogre" }, { name: "Goblin", count: 4 }] });
+    const ogres = parseEncounterDraft({ name: "Ford", foes: [{ name: "Ogre", ac: 11, hp: 68, attacks: [{ toHit: 6, damage: "2d8+4" }], count: 2 }, { name: "Ogre" }, { name: "Goblin", count: 4 }] });
     expect("error" in ogres ? ogres : ogres.foes.map((f) => [f.name, f.count, f.attacks.length])).toEqual([["Ogre", 2, 1], ["Goblin", 4, 0]]);
-    const parsed = parseEncounterDraft({ name: "Bridge", posture: "reckless", foes: [{ name: "Ogre", ac: 11, hp: 68, toHit: 6, damage: "2d8+4", count: 99 }] });
+    const parsed = parseEncounterDraft({ name: "Bridge", posture: "reckless", foes: [{ name: "Ogre", ac: 11, hp: 68, attacks: [{ toHit: 6, damage: "2d8+4" }], count: 99 }] });
     expect(parsed).toMatchObject({ posture: "steady", foes: [{ name: "Ogre", count: 1, ac: 11, attacks: [{ name: "Attack", toHit: 6, damage: "2d8+4" }] }] });
   });
 
@@ -56,7 +56,7 @@ describe("Crucible from the chat", () => {
     const result = await openEncounterDraft("c1", {
       name: "Bridge",
       party: ["Bram", "Nobody"],
-      foes: [{ name: "Grik" }, { name: "Goblin", count: 4, ac: 15, hp: 10, toHit: 4, damage: "1d6+2" }],
+      foes: [{ name: "Grik" }, { name: "Goblin", count: 4, ac: 15, hp: 10, attacks: [{ name: "Scimitar", toHit: 4, damage: "1d6+2" }, { name: "Shortbow", toHit: 4, damage: "1d6+2" }] }],
     });
     expect(result).toEqual({ failed: false, text: "Set up Bridge in Crucible. Not in Players: Nobody." });
     const { draft, saved, fromChat, tab } = useCrucible.getState();
@@ -66,6 +66,7 @@ describe("Crucible from the chat", () => {
       ["Grik", "foes", "npc", 17, 21, 1],
       ["Goblin", "foes", "idea", 15, 10, 4],
     ]);
+    expect(draft!.combatants[2].attacks.map((a) => a.name)).toEqual(["Scimitar", "Shortbow"]);
   });
 
   it("never acts over the GM's unsaved edits", async () => {
