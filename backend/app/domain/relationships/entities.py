@@ -9,7 +9,7 @@ MAX_LABEL = 120
 
 
 class EndType(StrEnum):
-    """What a connection may join (ADR-0047)."""
+    """What a connection may join (ADR-0048)."""
 
     CHARACTER = "character"
     FACTION = "faction"

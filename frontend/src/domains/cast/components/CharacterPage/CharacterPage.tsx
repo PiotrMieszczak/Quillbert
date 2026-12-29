@@ -18,7 +18,7 @@ import { dndModifier, StatBlock } from "../StatBlock";
 import styles from "./CharacterPage.module.css";
 
 type CharacterPageProps = {
-  /** Beside a saved record: how it is connected to others (ADR-0047). */
+  /** Beside a saved record: how it is connected to others (ADR-0048). */
   connections?: ReactNode;
   campaignId: string;
   /** The campaign's system; undefined while the systems list loads. */

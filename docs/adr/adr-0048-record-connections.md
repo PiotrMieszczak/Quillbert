@@ -1,5 +1,5 @@
 ---
-title: "ADR-0047: Connections between any two records, stored once, changed by the GM"
+title: "ADR-0048: Connections between any two records, stored once, changed by the GM"
 status: "Accepted"
 date: "2026-12-29"
 authors: "Piotr Mieszczak"
@@ -8,7 +8,7 @@ supersedes: ""
 superseded_by: ""
 ---
 
-# ADR-0047: Connections between any two records, stored once, changed by the GM
+# ADR-0048: Connections between any two records, stored once, changed by the GM
 
 ## Status
 

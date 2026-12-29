@@ -1,4 +1,4 @@
-"""Connections between two records of a campaign (#151, ADR-0047)
+"""Connections between two records of a campaign (#151, ADR-0048)
 
 Revision ID: 0028
 Revises: 0027

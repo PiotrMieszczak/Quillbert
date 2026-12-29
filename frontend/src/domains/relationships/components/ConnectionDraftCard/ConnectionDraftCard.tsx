@@ -16,7 +16,7 @@ type ConnectionDraftCardProps = {
   onNavigate: (view: string) => void;
 };
 
-/** A connection Quillbert drafted, under its reply (ADR-0047). Nothing is saved until the GM
+/** A connection Quillbert drafted, under its reply (ADR-0048). Nothing is saved until the GM
  *  presses Create; then the card shows the saved one. */
 export function ConnectionDraftCard({ campaignId, origin, onNavigate }: ConnectionDraftCardProps) {
   const draft = useConnectionInbox((state) => state.drafts[origin]);

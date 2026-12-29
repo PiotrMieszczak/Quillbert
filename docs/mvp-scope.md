@@ -30,7 +30,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Regions | Built | #250 (under #215) |
 | Adventures | Planned | #219 |
 | Quests | Built | #249 (under #215) |
-| Connections | Built | Between characters, factions, quests and places, on their pages and from the chat (#151, ADR-0047) |
+| Connections | Built | Between characters, factions, quests and places, on their pages and from the chat (#151, ADR-0048) |
 | Sessions | Built | Log and summary, both a source (#276); Quillbert drafts a log from the chat, and a summary from the whole log (#277, ADR-0042) |
 | Knowledge Graph | Planned | The mind map page, in the MVP since 2026-12-28 (#304) |
 

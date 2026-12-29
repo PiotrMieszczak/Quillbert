@@ -116,7 +116,7 @@ def test_not_modelled_lists_features_and_unknown_spells():
     items = not_modelled(spike_setup())
     assert "Grik: Redirect Attack" in items
     assert "Ilse: Shield" in items
-    assert "Maren: Spiritual Weapon" in items
+    assert "Maren: Spiritual Weapon" not in items
     assert "opportunity attacks" in items
 
 

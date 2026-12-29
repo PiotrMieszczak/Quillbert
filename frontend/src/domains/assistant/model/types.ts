@@ -63,7 +63,7 @@ export const UI_TOOLS = [
   { name: "link_marker", description: "", parameters: {} },
   // Any page, or a record on it by name (ADR-0046).
   { name: "open_page", description: "", parameters: {} },
-  // Connections (ADR-0047): a draft card, or a saved one opened with a change filled in.
+  // Connections (ADR-0048): a draft card, or a saved one opened with a change filled in.
   { name: "open_connection_draft", description: "", parameters: {} },
   { name: "edit_connection", description: "", parameters: {} },
 ];

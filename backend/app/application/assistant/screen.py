@@ -159,7 +159,7 @@ class ScreenReader:
         return "\n".join(lines)
 
     def _connected(self, view: ScreenView, campaign_id: str) -> list[str]:
-        """The connections shown on the open record's page (ADR-0047)."""
+        """The connections shown on the open record's page (ADR-0048)."""
         end = _ENDS.get(view.page)
         if end is None or self._connections is None:
             return []

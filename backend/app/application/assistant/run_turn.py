@@ -76,7 +76,7 @@ MAX_DRAFTS = 10
 _CAST_LIMIT = 200
 # Tools that name a map or a marker (ADR-0043).
 MAP_TOOLS = {OPEN_MAP, LINK_MARKER}
-# Tools that name the two ends of a connection (ADR-0047).
+# Tools that name the two ends of a connection (ADR-0048).
 CONNECTION_TOOLS = {OPEN_CONNECTION_DRAFT, EDIT_CONNECTION}
 # What the chip calls a draft whose name or title is unreadable.
 _UNNAMED = {

@@ -157,7 +157,7 @@ prototype stores members as names; real storage uses references so renames propa
 
 ### Relationship
 
-Built (#151, [ADR-0047](adr/adr-0047-record-connections.md)). Polymorphic edges behind the
+Built (#151, [ADR-0048](adr/adr-0048-record-connections.md)). Polymorphic edges behind the
 "Connections" lists on record pages and, later, the mind map (#304). Any two characters,
 factions, quests or places of one campaign can be connected.
 

@@ -187,7 +187,7 @@ class RegionRepo(Protocol):
 
 
 class EdgeRepo(Protocol):
-    """Connections between two records (ADR-0047). Every read takes the campaign id, as
+    """Connections between two records (ADR-0048). Every read takes the campaign id, as
     CharacterRepo does (DEC-005)."""
 
     def next_edge_id(self) -> int: ...

@@ -25,7 +25,7 @@ const groupOf = ({ type, isPlayer }: NamedRecord) => GROUP[type === "character" 
 const reason = (failure: unknown) => (failure instanceof ApiError ? failure.message : "Check your connection and try again.");
 const NEW: ConnectionForm = { connectionId: null, other: "", kind: "neutral", label: "", dirty: false };
 
-/** How one record is connected to others (ADR-0047), beside its page. Each connection is saved by
+/** How one record is connected to others (ADR-0048), beside its page. Each connection is saved by
  *  its own form, apart from the page's Save. Quests a character gave, or that are set in a place,
  *  are listed too: those are fields of the quest, changed there. */
 export function Connections({ campaignId, type, id, onNavigate }: ConnectionsProps) {

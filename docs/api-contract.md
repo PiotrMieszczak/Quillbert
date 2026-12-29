@@ -378,7 +378,7 @@ characters. A connection has no direction: the reply may give the ends the other
 A record cannot be connected to itself (`400`), and a pair that is connected already is a
 `409`. `PATCH` changes only the fields sent; `null` clears `label` and is refused for `kind`
 (`400`), and the ends cannot be changed. Deleting a record deletes its connections
-([ADR-0047](adr/adr-0047-record-connections.md)).
+([ADR-0048](adr/adr-0048-record-connections.md)).
 
 ```jsonc
 // Planned: GET /campaigns/ashfall/graph — nodes and edges ready to render
@@ -460,7 +460,7 @@ can always be listed and deleted.
 ```jsonc
 // EncounterOut; the draft routes take { combatants, posture, seed } (+ index to replay)
 { "id": 4, "name": "Goblin ambush at the bridge", "posture": "conserve",
-  "baseSeed": 31415, "engineVersion": "0.2",
+  "baseSeed": 31415, "engineVersion": "0.3",
   "combatants": [
     { "key": "maren", "name": "Maren", "side": "party", "count": 1, "ac": 18, "hp": 38,
       "attacks": [{ "name": "Mace", "toHit": 5, "damage": "1d6+2" }], "multiattack": 1,
@@ -481,16 +481,16 @@ can always be listed and deleted.
     "weapons": [{ "name": "Rifle", "skill": 1, "melee": false, "damage": "3D" }] } }
 
 // ForecastOut
-{ "baseSeed": 31415, "fights": 1000, "engineVersion": "0.2", "engineChanged": false,
+{ "baseSeed": 31415, "fights": 1000, "engineVersion": "0.3", "engineChanged": false,
   "pack": "dnd5e-2024-slim", "wins": 994, "deaths": 38,
   "counts": { "clean": { "n": 588, "low": 0.557, "high": 0.618 }, "drop": {…},
               "death": {…}, "tpk": {…}, "stalled": {…} },
   "outcomes": ["clean", "drop", …],          // one per fight, in fight order
   "medianRounds": 4, "roundsLow": 3, "roundsHigh": 6,
   "kept": [{ "label": "Worst", "index": 417, "seed": 8812, "outcome": "death", "rounds": 6 }],
-  "notModelled": ["Grik: Redirect Attack", "opportunity attacks"],
+  "notModelled": ["Ilse: Wish", "opportunity attacks"],
   "leftOut": ["Ilse"],                       // party members short of some of their spells
-  "assumptions": ["Area spells hit up to 3 creatures on the other side."],
+  "assumptions": ["Nobody harms a character who is already down."],
   "spent": { "Ilse: Fireball": 1.74 } }      // average uses per fight
 
 // FightOut (replay)
@@ -508,7 +508,10 @@ in all. `damage` is a dice expression (`2d8+4`, `1d6-1`, `5`, `3d6+4d6`, and Pol
 `2k6+5`); a bad one, or a die with no sides, is `400`, as is a setup with an empty side.
 Running a D&D fighter who has neither an attack nor a spell the pack can cast is `400` with
 the name ([ADR-0044](adr/adr-0044-crucible-reads-sheets.md)); saving one is allowed.
-`spells` may be in English or Polish. `source` (`sheet`, `npc`, `idea`, `manual`) and
+`spells` may be in English or Polish; those the campaign's edition of the SRD has are cast,
+by either side, from `slots`, and a foe's cantrips grow with its `level`
+([ADR-0047](adr/adr-0047-crucible-spellcasting.md)). An event's `kind` is `action`, `heal`,
+`down`, `death`, `fled`, `save`, `stable` or `ended` (a spell that stops). `source` (`sheet`, `npc`, `idea`, `manual`) and
 `characterId` only label where the values came from: saving an encounter never writes
 to a character. Changing an encounter keeps `baseSeed` and moves `engineVersion` to the
 current engine; `engineChanged` says a saved encounter last ran on another one. A
@@ -701,7 +704,7 @@ generated portraits (open at once when the draft had `portrait: true`) through t
 `…/portrait/prompt`, `…/portrait/generate` and `…/portrait` calls above; the link between reply and character
 lives in the browser for the session only.
 
-**Connections use two UI tools** ([ADR-0047](adr/adr-0047-record-connections.md)).
+**Connections use two UI tools** ([ADR-0048](adr/adr-0048-record-connections.md)).
 `open_connection_draft` takes `connections`, a list of up to ten, each with `fromType`,
 `fromName`, `toType`, `toName` and `kind` (required), `label`, and `sources` for `kind` and
 `label` (`S` labels, or `GM` for what the GM said); each shows a card whose Create is

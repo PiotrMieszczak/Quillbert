@@ -1,7 +1,7 @@
 import type { Relationship } from "../../cast";
 
 export const REF_TYPES = ["character", "faction", "quest", "region"] as const;
-/** What a connection may join (ADR-0047). A region is a "place" to the GM. */
+/** What a connection may join (ADR-0048). A region is a "place" to the GM. */
 export type RefType = (typeof REF_TYPES)[number];
 export type Ref = { type: RefType; id: string };
 export type NamedRecord = Ref & { name: string; isPlayer?: boolean };

@@ -6,7 +6,7 @@ import { RegionTile, Star } from "./RegionBits";
 import styles from "./Regions.module.css";
 
 type RegionPageProps = {
-  /** Beside a saved record: how it is connected to others (ADR-0047). */
+  /** Beside a saved record: how it is connected to others (ADR-0048). */
   connections?: ReactNode;
   /** The saved place, or null for a new one started from `start`. */
   region: Region | null;

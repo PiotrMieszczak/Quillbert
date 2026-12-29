@@ -5,7 +5,7 @@ import { emptyFaction, type FactionDraft } from "../../model/types";
 import { errorMessage, Fields, Panel, Prose, RecordMessage, RecordPage, Row, Secret } from "../RecordPage";
 
 type FactionPageProps = {
-  /** Beside a saved record: how it is connected to others (ADR-0047). */
+  /** Beside a saved record: how it is connected to others (ADR-0048). */
   connections?: ReactNode;
   campaignId: string;
   /** null creates a new faction. */

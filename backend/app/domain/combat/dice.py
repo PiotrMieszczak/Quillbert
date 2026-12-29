@@ -55,6 +55,24 @@ class Dice:
         dice = ((self.count, self.sides), *self.more)
         return sum(n * (sides + 1) / 2 for n, sides in dice) + self.bonus
 
+    def plus(self, other: "Dice", times: int = 1) -> "Dice":
+        """These dice and `times` of `other`, dice of one size counted together."""
+        if times < 1:
+            return self
+        dice = {self.sides: self.count}
+        for n, sides in self.more:
+            dice[sides] = dice.get(sides, 0) + n
+        for n, sides in ((other.count, other.sides), *other.more):
+            dice[sides] = dice.get(sides, 0) + n * times
+        dice = {sides: n for sides, n in dice.items() if n}
+        (sides, count), *more = dice.items() or ((0, 0),)
+        return Dice(
+            count,
+            sides,
+            self.bonus + other.bonus * times,
+            tuple((n, d) for d, n in more),
+        )
+
     def __str__(self) -> str:
         parts = ((self.count, self.sides), *self.more)
         dice = "+".join(f"{n}d{sides}" for n, sides in parts if n)

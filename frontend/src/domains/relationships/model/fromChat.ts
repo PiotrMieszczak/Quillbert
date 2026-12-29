@@ -79,7 +79,7 @@ async function findEnds(ends: Parsed["ends"], find: FindNamed): Promise<[NamedRe
 /** Where a draft's card goes, and how its sources read. */
 export type DraftPlace = { sourceName: (label: string) => string | undefined; messageId: string | undefined; callId: string };
 
-/** Quillbert's `open_connection_draft` tool (ADR-0047): a card under the reply for each connection
+/** Quillbert's `open_connection_draft` tool (ADR-0048): a card under the reply for each connection
  *  listed. One that cannot open is reported and the others still do. Nothing is saved until the GM
  *  presses Create. */
 export async function draftConnectionsFromChat(campaignId: string, args: unknown, find: FindNamed, place: DraftPlace): Promise<Result> {
@@ -115,7 +115,7 @@ async function draftOne(campaignId: string, args: unknown, find: FindNamed, { so
   }
 }
 
-/** Quillbert's `edit_connection` tool (ADR-0047, on the ADR-0043 rule): opens the saved connection
+/** Quillbert's `edit_connection` tool (ADR-0048, on the ADR-0043 rule): opens the saved connection
  *  on the first record's page with the change filled in, for the GM to save. A pair that is not
  *  connected yet gets a draft card instead: the model mixes up the two tools. */
 export async function editConnectionFromChat(campaignId: string, args: unknown, find: FindNamed, showView: (view: string) => void, place: DraftPlace): Promise<Result> {

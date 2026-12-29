@@ -10,7 +10,7 @@ export type Person = { id: string; name: string };
 export type Place = { id: string; name: string };
 
 type QuestPaneProps = {
-  /** Beside a saved record: how it is connected to others (ADR-0047). */
+  /** Beside a saved record: how it is connected to others (ADR-0048). */
   connections?: ReactNode;
   /** The saved quest, or null for a new one started from `start`. */
   quest: Quest | null;

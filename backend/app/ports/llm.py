@@ -129,7 +129,7 @@ class LLMProvider(Protocol):
         `sessions` lists the played sessions, newest first, each with the
         id a session tool names it by; `today` is the date where the GM is.
         `connections` lists how its records are already connected and `factions` its
-        factions, which the connection tools name (ADR-0047).
+        factions, which the connection tools name (ADR-0048).
         `session_id` groups one conversation's calls at the provider. Raises
         LLMError. Closing the generator abandons the upstream call."""
         ...

@@ -1,6 +1,8 @@
 """The Traveller pack against fights worked out by hand: the dice are scripted, so each
 number below can be followed with the rules open (#284)."""
 
+import re
+
 import pytest
 from app.domain.combat import Dice, Outcome, Setup, Side, run
 from app.domain.combat.engine import simulate as simulate_5e
@@ -180,4 +182,4 @@ def test_d_and_d_2014_heals_less_and_2024_is_unchanged() -> None:
         if "Healing Word" in event.text
     ]
     assert healed
-    assert all(dice.startswith("1d4") for dice in healed)
+    assert all(re.match(r"\dd4\+4 =", dice) for dice in healed)
