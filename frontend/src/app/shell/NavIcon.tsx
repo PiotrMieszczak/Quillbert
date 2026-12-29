@@ -62,7 +62,7 @@ const PATHS: Record<string, ReactNode> = {
       <path d="M10 7.4L14.4 3H17v2.6L12.6 10M7.4 10l-2.1 2.1M10 12.6l-2.1 2.1M4.6 11.4l4 4M6.6 13.4L3 17" />
     </g>
   ),
-  graph: (
+  mindmap: (
     <g strokeLinecap="round">
       <circle cx={5} cy={6} r={2} />
       <circle cx={15} cy={5} r={2} />

@@ -3,13 +3,13 @@ import { apiFetch } from "../../../lib/api";
 import type { Relationship } from "../../cast";
 import type { Connection, Ref, RefType } from "../model/types";
 
-type EndDto = { type: RefType; id: number };
+export type EndDto = { type: RefType; id: number };
 /** The backend's relationship (docs/api-contract.md → Relationships). Stays inside api/ (ADR-0015).
  *  shortcut: written by hand; generate it from openapi.json once the type generator lands (#153). */
-type ConnectionDto = { id: number; source: EndDto; target: EndDto; kind: Relationship; label: string | null };
+export type ConnectionDto = { id: number; source: EndDto; target: EndDto; kind: Relationship; label: string | null };
 
-const toRef = ({ type, id }: EndDto): Ref => ({ type, id: String(id) });
-const toConnection = (dto: ConnectionDto): Connection => ({
+export const toRef = ({ type, id }: EndDto): Ref => ({ type, id: String(id) });
+export const toConnection = (dto: ConnectionDto): Connection => ({
   id: String(dto.id),
   source: toRef(dto.source),
   target: toRef(dto.target),

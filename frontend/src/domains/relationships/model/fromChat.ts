@@ -1,8 +1,10 @@
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import { screenView } from "../../../lib/screenView";
 import { RELATIONSHIPS, type Relationship } from "../../cast";
 import { listConnections } from "../api/connections";
 import { editForm, hasTypedForm, setForm, useConnectionForms } from "./form";
+import { bringToMap, MIND_MAP, resetMindMap } from "./mindMap";
 import { showRecord } from "./showRecord";
 import { between, MAX_LABEL, REF_TYPES, recordWord, sameRef, type NamedRecord, type RefType } from "./types";
 
@@ -116,8 +118,9 @@ async function draftOne(campaignId: string, args: unknown, find: FindNamed, { so
 }
 
 /** Quillbert's `edit_connection` tool (ADR-0048, on the ADR-0043 rule): opens the saved connection
- *  on the first record's page with the change filled in, for the GM to save. A pair that is not
- *  connected yet gets a draft card instead: the model mixes up the two tools. */
+ *  on the first record's page, or on the mind map when that is open, with the change filled in,
+ *  for the GM to save. A pair that is not connected yet gets a draft card instead: the model mixes
+ *  up the two tools. */
 export async function editConnectionFromChat(campaignId: string, args: unknown, find: FindNamed, showView: (view: string) => void, place: DraftPlace): Promise<Result> {
   const parsed = parse(args);
   if (typeof parsed === "string") return fail(`Quillbert’s change couldn’t open: ${parsed}`);
@@ -127,8 +130,10 @@ export async function editConnectionFromChat(campaignId: string, args: unknown, 
     const [from, to] = ends;
     const saved = between(await listConnections(campaignId), from, to);
     if (!saved) return parsed.kind ? await draftOne(campaignId, args, find, place) : fail(`${from.name} and ${to.name} are not connected yet.`);
-    if (hasTypedForm(from)) return fail(`You have an unsaved connection on ${from.name}’s page. Save or cancel it, then ask again.`);
-    const view = showRecord(from);
+    if (hasTypedForm(from)) return fail(`You have an unsaved connection on ${from.name}. Save or cancel it, then ask again.`);
+    const onMap = screenView()?.page === MIND_MAP;
+    if (onMap) bringToMap(from);
+    const view = onMap ? MIND_MAP : showRecord(from);
     if (!view) return fail("The open page has unsaved changes. Save or discard them, then ask again.");
     const { kind, label } = parsed;
     const form = editForm(saved, { ...(kind && { kind }), ...(label !== undefined && { label }) });
@@ -157,8 +162,9 @@ export function dropConnectionDraft(origin: string, createdId?: string) {
   });
 }
 
-/** Drops every draft and open form, e.g. when the GM leaves the campaign. */
+/** Drops every draft and open form, and the mind map's view, e.g. when the GM leaves the campaign. */
 export function clearConnectionDrafts() {
   useConnectionInbox.setState({ drafts: {}, created: {} });
   useConnectionForms.setState({ forms: {} });
+  resetMindMap();
 }

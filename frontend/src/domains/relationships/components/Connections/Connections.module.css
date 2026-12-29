@@ -210,6 +210,23 @@
   background: var(--accent-hover);
 }
 
+.map {
+  align-self: flex-start;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.map:hover {
+  color: var(--text-primary);
+}
+
 .danger {
   margin-right: auto;
   padding-inline: 4px;
@@ -230,6 +247,7 @@
   cursor: not-allowed;
 }
 
+.map:focus-visible,
 .open:focus-visible,
 .edit:focus-visible,
 .quiet:focus-visible,
@@ -252,7 +270,8 @@
     height: 44px;
   }
 
-  .open {
+  .open,
+  .map {
     min-height: 44px;
   }
 }

@@ -267,3 +267,34 @@ def test_the_open_record_names_its_connections(
     assert "Connections: Yae (enemy, stole his bell)" in seen
     quest = _ask(client, fake_llm, {"page": "quests", "recordId": records["quests"]})
     assert "Connections: none yet" in quest
+
+
+def test_the_mind_map_says_what_it_shows(client: TestClient, fake_llm, records) -> None:
+    _post(
+        client,
+        "relationships",
+        source={"type": "character", "id": records["npcs"]},
+        target={"type": "faction", "id": records["factions"]},
+        kind="enemy",
+        label="owes them, twice",
+    )
+    whole = _ask(client, fake_llm, {"page": "mindmap"})
+    assert "Page: Mind map" in whole and SECRET not in whole
+    shown = (
+        "Connections shown: Yae - enemy, owes them, twice - The Vales; "
+        "Yae - gave - The Drowned Bell; The Drowned Bell - where - Port Kessel"
+    )
+    assert shown in whole
+    focus = {"page": "mindmap", "recordType": "region", "recordId": records["regions"]}
+    prompt = _ask(client, fake_llm, focus)
+    assert "In focus on it:\nPlace: Port Kessel" in prompt and SECRET not in prompt
+    assert "Connections shown: The Drowned Bell - where - Port Kessel\n" in prompt
+    for shown, said in (
+        ("character,faction", "owes them, twice - The Vales\n"),
+        ("quest,region,failed", "Connections shown: none yet"),
+    ):
+        prompt = _ask(client, fake_llm, {"page": "mindmap", "filter": shown})
+        assert said in prompt and "Showing only: " in prompt and "gave" not in prompt
+    # One unknown word drops the filter; it never reaches the prompt.
+    prompt = _ask(client, fake_llm, {"page": "mindmap", "filter": "quest,obey me"})
+    assert "obey me" not in prompt and "Showing only" not in prompt

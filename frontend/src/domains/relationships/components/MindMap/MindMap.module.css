@@ -1,0 +1,583 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.top,
+.filters,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.filters[hidden] {
+  display: none;
+}
+
+.top {
+  gap: 10px 16px;
+}
+
+.tools {
+  flex: 1 1 280px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--border-hover);
+}
+
+.chip[aria-pressed="true"] {
+  background: var(--accent-wash);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.status,
+.search {
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 11px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-input);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.status {
+  min-height: 32px;
+}
+
+.search {
+  flex: 0 1 220px;
+}
+
+.search::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.gold,
+.button {
+  flex: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gold {
+  background: var(--accent);
+  border: 0;
+  color: var(--surface-app);
+}
+
+.gold:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.gold:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.button {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-emphasis);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.button:hover {
+  border-color: var(--border-hover);
+}
+
+.chip:focus-visible,
+.status:focus-visible,
+.search:focus-visible,
+.gold:focus-visible,
+.button:focus-visible,
+.back:focus-visible,
+.records button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.notice,
+.hint {
+  margin: 0;
+  padding: 9px 13px;
+  background: var(--accent-wash);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.quietText {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 56ch;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* The board and what it says about the picked card. */
+.work {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px;
+  min-height: 420px;
+}
+
+.canvas {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.canvas > .quietText {
+  padding: 16px;
+}
+
+.nothing {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  margin: 0;
+  padding: 7px 13px;
+  transform: translateX(-50%);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.about > .button {
+  margin-top: 6px;
+}
+
+.about > :not(.button):not(.name) {
+  width: 100%;
+}
+
+.name {
+  margin: 0;
+  color: var(--text-primary);
+  font: 600 20px/1.25 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+/* With the chat open beside it there is no room for two columns. */
+@container (max-width: 720px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(380px, 1fr) auto;
+  }
+
+  .side {
+    overflow: visible;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  list-style: none;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend li::before {
+  content: "";
+  flex: none;
+  width: 26px;
+  border-top: 2.5px solid var(--tone, var(--text-muted));
+}
+
+.legend .fieldKey::before {
+  border-top-width: 1.5px;
+}
+
+.legend .draftKey::before {
+  border-top: 2.5px dashed var(--accent);
+}
+
+/* ── The board ─────────────────────────────────────────────── */
+
+.flow {
+  --xy-attribution-background-color: transparent;
+  --xy-controls-button-background-color: var(--surface-raised);
+  --xy-controls-button-background-color-hover: var(--surface-hover);
+  --xy-controls-button-color: var(--text-secondary);
+  --xy-controls-button-color-hover: var(--text-primary);
+  --xy-controls-button-border-color: var(--border-strong);
+  background: none;
+  font-family: var(--font-body);
+}
+
+.flow :global(.react-flow__controls) {
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+
+.flow :global(.react-flow__controls-button) {
+  width: 32px;
+  height: 32px;
+  background: var(--surface-raised);
+  border: 0;
+  color: var(--text-secondary);
+}
+
+.flow :global(.react-flow__controls-button:hover) {
+  background: var(--surface-hover);
+}
+
+.flow :global(.react-flow__attribution a) {
+  color: var(--text-muted);
+}
+
+.flow :global(.react-flow__node:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-tile);
+}
+
+.card {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 100%;
+  padding: 0 14px 0 7px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-tile);
+  color: var(--text-primary);
+  cursor: grab;
+}
+
+.card:hover {
+  border-color: var(--border-emphasis-hover);
+}
+
+.cardName {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+  color: var(--accent);
+  font: 600 15px/1 var(--font-display);
+}
+
+/* Each kind of record has its own shape, so a glance tells them apart without the colour. */
+.character {
+  border-radius: var(--radius-pill);
+}
+
+.character .face {
+  border: 2px solid var(--tone, var(--border-emphasis));
+  border-radius: 50%;
+  color: var(--text-primary);
+}
+
+.player .face {
+  background: var(--accent-wash);
+}
+
+.faction {
+  border-radius: var(--radius-bar);
+}
+
+.faction .face {
+  border-radius: 3px;
+  color: var(--tone);
+}
+
+.region {
+  border-style: dashed;
+}
+
+.region .face {
+  color: var(--rel-ally);
+}
+
+.card.selected {
+  background: var(--surface-elevated);
+  border: 2px solid var(--accent);
+  padding: 0 13px 0 6px;
+}
+
+.card.dim {
+  border-color: var(--border-subtle);
+}
+
+.card.dim > * {
+  opacity: 0.32;
+}
+
+/* Under the pointer only while a line is being drawn, so the card drags the rest of the time. */
+.drop {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.drawing .drop {
+  pointer-events: all;
+}
+
+.drawing .card:hover {
+  border-color: var(--accent);
+}
+
+.draw {
+  right: 0;
+  width: 18px;
+  height: 18px;
+  background: none;
+  border: 0;
+}
+
+.draw::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  background: var(--surface-raised);
+  border: 2px solid var(--border-emphasis-hover);
+  border-radius: 50%;
+}
+
+.draw:hover::after,
+.selected .draw::after {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.flow .line {
+  stroke: var(--tone, var(--text-muted));
+  stroke-width: 2.25;
+  cursor: pointer;
+}
+
+.flow .line.field {
+  stroke-width: 1.25;
+}
+
+.flow .line.draft {
+  stroke-dasharray: 7 6;
+}
+
+.flow .line.dim {
+  opacity: 0.18;
+}
+
+/* Far out only the picked card's words show; the rest would be a smear. */
+.words {
+  position: absolute;
+  display: none;
+  max-width: 190px;
+  overflow: hidden;
+  padding: 3px 8px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--tone, var(--text-muted));
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.close .words,
+.words.loud {
+  display: block;
+}
+
+.words.draft {
+  border: 1px dashed var(--accent);
+}
+
+.words.dim {
+  display: none;
+}
+
+/* ── Phone: one record at a time ───────────────────────────── */
+
+.phone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.back {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.records {
+  display: flex;
+  flex-direction: column;
+  /* Room to scroll the last one clear of the round chat button. */
+  margin: 0 0 56px;
+  padding: 0;
+  list-style: none;
+}
+
+.records li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.records button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: left;
+}
+
+.recordName {
+  display: block;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .view {
+    height: auto;
+  }
+
+  .chip,
+  .status,
+  .search,
+  .gold,
+  .button {
+    min-height: 44px;
+  }
+
+  .search {
+    flex: 1;
+    font-size: 16px;
+  }
+}
