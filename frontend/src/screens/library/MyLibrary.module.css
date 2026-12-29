@@ -11,6 +11,8 @@
 }
 
 .back {
+  display: inline-flex;
+  align-items: center;
   height: 40px;
   padding: 0 14px;
   background: var(--surface-raised);
@@ -19,6 +21,7 @@
   color: var(--text-muted);
   font-size: 12.5px;
   font-weight: 600;
+  text-decoration: none;
 }
 
 .back:hover {

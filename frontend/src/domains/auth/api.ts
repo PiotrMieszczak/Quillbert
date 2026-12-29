@@ -2,6 +2,15 @@ import { supabase } from "../../lib/supabase";
 
 const redirectTo = () => window.location.origin;
 
+const RETURN_KEY = "qb-return-to";
+
+/** Google sends the GM back to the start address, so the page they were on is kept in this tab. */
+const rememberPath = () => sessionStorage.setItem(RETURN_KEY, window.location.pathname + window.location.search);
+
+/** The page to go on to after Google, or null. */
+export const returnPath = () => sessionStorage.getItem(RETURN_KEY);
+export const forgetReturnPath = () => sessionStorage.removeItem(RETURN_KEY);
+
 /** Each throws the Supabase error message on failure. */
 async function check({ error }: { error: { message: string } | null }) {
   if (error) throw new Error(error.message);
@@ -20,8 +29,10 @@ export const signUp = async (email: string, password: string) => {
 export const resendConfirmation = (email: string) =>
   supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: redirectTo() } }).then(check);
 
-export const signInWithGoogle = () =>
-  supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } }).then(check);
+export const signInWithGoogle = () => {
+  rememberPath();
+  return supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } }).then(check);
+};
 
 export const requestPasswordReset = (email: string) =>
   supabase.auth.resetPasswordForEmail(email, { redirectTo: redirectTo() }).then(check);
@@ -47,8 +58,10 @@ export async function changePassword(email: string, current: string, next: strin
 
 /** Sends the GM to Google; they come back signed in with Google linked. Needs Manual
  *  linking on in Supabase Auth (docs/setup-guide.md). */
-export const connectGoogle = () =>
-  supabase.auth.linkIdentity({ provider: "google", options: { redirectTo: `${redirectTo()}/#security` } }).then(check);
+export const connectGoogle = () => {
+  rememberPath();
+  return supabase.auth.linkIdentity({ provider: "google", options: { redirectTo: redirectTo() } }).then(check);
+};
 
 export async function disconnectGoogle() {
   const { data, error } = await supabase.auth.getUserIdentities();

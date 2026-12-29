@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { ApiError } from "../../../../lib/api";
+import { useUnsavedForm } from "../../../../lib/screenView";
 import { Card, SectionTitle } from "../../../../ui/components";
 import form from "../../../../ui/form/form.module.css";
 import {
@@ -95,6 +96,7 @@ function NamesCard({ profile }: { profile: Profile }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dirty = displayName.trim() !== profile.displayName || tableName.trim() !== (profile.tableName ?? "");
+  useUnsavedForm(dirty);
   const valid = displayName.trim().length > 0;
 
   const save = async (event: FormEvent) => {

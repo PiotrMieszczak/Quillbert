@@ -168,7 +168,8 @@ openship deployment list --project proj_cGL8BrBLA8VtUdF5
 **Supabase dashboard, once (Authentication)**
 - URL Configuration → **Site URL** and **Redirect URLs**: `https://quillbert.app` (plus
   `https://quillbert.app/**`, and `http://localhost:8080` for local compose). Sign-in with Google and password-reset links
-  return there; anything not listed is refused.
+  return there; anything not listed is refused. They return to `/`, and the
+  app then opens the page the GM asked for (ADR-0052).
 - Providers → **Google**: enable it with a Google OAuth client whose redirect URI is
   `<SUPABASE_URL>/auth/v1/callback`.
 - **Sign-in and security** (Settings tab, #191) relies on these. Providers → Email →

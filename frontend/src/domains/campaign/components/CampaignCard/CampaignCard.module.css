@@ -8,6 +8,7 @@
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-panel);
   text-align: left;
+  text-decoration: none;
   transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
   transition:
     transform 0.5s var(--ease-spring),
