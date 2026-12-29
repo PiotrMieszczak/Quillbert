@@ -226,16 +226,16 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-five tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-six tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `open_adventure_draft` for a whole new one (ADR-0055), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044, ADR-0049), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
 are hashed into the prompt version. When a tool is offered, the last user message also
-lists the campaign's characters ("Existing characters"), quest titles ("Existing
+lists the campaign's characters ("Existing characters", players' marked), quest titles ("Existing
 quests") and places with their kind and the place they sit in ("Existing places"), never
 GM notes or secrets: a draft must not repeat them, a quest draft names its parent and giver
 from them by exact name, and a place draft names the place it sits in the same way. The
@@ -292,6 +292,9 @@ reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no
 `review_document` starts the check of a whole file on the Adventures page (see
 [Review prompt](#review-prompt)), and the reply lists no findings of its own; once they are on
 screen they come with each message, numbered, and `show_finding` opens one.
+`open_adventure_draft` shows the outline of a new adventure as one card, after at most three
+questions when the GM has not said what it is about. It holds no read-aloud text or GM notes; those
+come scene by scene (`evals/adventure_draft.py` checks it on the real model, ADR-0055).
 `edit_adventure_draft` fills changes into the form of a written adventure: scenes added after a
 named one, changed, moved or removed, hooks, endings, who is in it. It names the adventure and
 its scenes from "Existing adventures" (the 20 newest, each with its scene titles), and can only
@@ -386,8 +389,8 @@ allowed providers, which act as a ceiling on every request.
 `data_collection: "deny"`, `allow_fallbacks: false`, **`require_parameters: true`** (a
 parameter the endpoint cannot honour is an error, not a silent strip), `usage.include`,
 `reasoning.effort` from config, `session_id`. `tools` + `tool_choice: "auto"` arrive with the first tool (Planned).
-`chat_max_tokens` (3000) is a ceiling that stops a runaway reply, not a style: the prompt
-sets length. It must cover reasoning tokens: GLM-5.3, Haiku 5.5 and Kimi K3 returned
+`chat_max_tokens` (8000) is a ceiling that stops a runaway reply, not a style: the prompt
+sets length. The longest thing it must hold is a whole adventure's outline (ADR-0055). It must cover reasoning tokens: GLM-5.3, Haiku 5.5 and Kimi K3 returned
 empty text at 1500 with default reasoning; luna used 150 to 180 at low effort. A reply the
 ceiling cut ends with `finish_reason: "length"`; the Gateway records it on the message and
 the panel says the reply was cut off. Not used: `:nitro`, `:floor`, the `models`

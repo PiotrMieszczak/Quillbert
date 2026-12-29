@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { anyUnsavedAdventure, closeDesk, deskOf, formView, NEW, openDesk, resetDesks, showAdventure, undoFill, write } from "./desk";
+import { parseAdventureDraft, putAdventureInChat, type ChatAdventure } from "./draftFromChat";
 import { editAdventureFromChat } from "./editFromChat";
 import { emptyAdventure, newScene, type Adventure } from "./written";
 
@@ -130,5 +131,24 @@ describe("the form sent with a message", () => {
     expect(JSON.parse(value)).toMatchObject({ title: "Low Tide", hooks: ["A widow asks"], openScene: 2, scenes: [{ title: "The pier" }, { summary: "Rocks fall." }, {}] });
     closeDesk("c1", "7");
     expect(formView()).toEqual([]);
+  });
+
+  it.each([
+    ["all of it", { title: "The snare", after: "The ambush", purpose: "Setback", gmNotes: "He lies." }],
+    ["its place in the line", { after: "The ambush", addScenes: [{ title: "The snare", purpose: "Setback", gmNotes: "He lies." }] }],
+  ])("takes a new scene sent beside the list, %s, without renaming the adventure", async (_, args) => {
+    expect((await ask(args)).failed).toBe(false);
+    expect(titles()).toEqual(["The pier", "The ambush", "The snare", "The bell"]);
+    expect(deskOf("c1", "7")!.draft).toMatchObject({ title: "Low Tide", scenes: [{}, {}, { purpose: "Setback", gmNotes: "He lies." }, {}] });
+  });
+
+  it("leaves out the word that opens an idea in the chat", async () => {
+    await ask({ changeScenes: [{ scene: "The pier", readAloud: "Idea: Salt on the wind.", addToGmNotes: "Idea: he lies." }] });
+    expect(deskOf("c1", "7")!.draft.scenes[0]).toMatchObject({ readAloud: "Salt on the wind.", gmNotes: "he lies." });
+  });
+
+  it("says when the adventure is still a draft in the chat", async () => {
+    putAdventureInChat(parseAdventureDraft({ title: "Red Moon", scenes: [{ title: "One" }] }, () => undefined) as ChatAdventure, "c1", "57", "call_1");
+    expect((await ask({ adventure: "red moon", title: "X" })).text).toMatch(/still a draft in this chat/);
   });
 });

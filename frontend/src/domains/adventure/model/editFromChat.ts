@@ -1,6 +1,7 @@
 import { fetchAdventures } from "../api/adventures";
 import { deskOf, draftOf, fill, NEW } from "./desk";
-import { ADVENTURE_STATUSES, emptyAdventure, HOOK_KINDS, isSavedId, MOST, newHook, newScene, sceneName, type AdventureDraft, type WrittenHook, type WrittenScene } from "./written";
+import { waitsInChat } from "./draftFromChat";
+import { ADVENTURE_STATUSES, emptyAdventure, HOOK_KINDS, isSavedId, MOST, newHook, newScene, sceneName, withoutIdeaWord, type AdventureDraft, type WrittenHook, type WrittenScene } from "./written";
 
 type Result = { text: string; failed: boolean };
 const failed = (text: string): Result => ({ text, failed: true });
@@ -72,7 +73,7 @@ const given = (from: Fields, keys: readonly string[]): Record<string, string & b
   const set: Record<string, unknown> = {};
   for (const key of keys) {
     const value = from[key];
-    if (typeof value === "string" ? value.trim() : typeof value === "boolean") set[key] = typeof value === "string" ? value.trim() : value;
+    if (typeof value === "string" ? value.trim() : typeof value === "boolean") set[key] = typeof value === "string" ? withoutIdeaWord(value) : value;
   }
   // Checked against EDIT, so each field has its own type.
   return set as Record<string, string & boolean>;
@@ -114,7 +115,7 @@ async function apply(draft: AdventureDraft, args: Fields, find: FindIds): Promis
     const set: Partial<WrittenScene> = given(change, ["title", "purpose", "summary", "readAloud", "isOptional"]);
     const place = await idFor("region", change.place);
     if (place) set.regionId = place;
-    const note = typeof change.addToGmNotes === "string" ? change.addToGmNotes.trim() : "";
+    const note = typeof change.addToGmNotes === "string" ? withoutIdeaWord(change.addToGmNotes) : "";
     if (note) set.gmNotes = [scenes[at].gmNotes.trim(), note].filter(Boolean).join("\n\n");
     ideas.push(...changedKeys(set, scenes[at]).map((key) => `${id}.${key}`));
     scenes = scenes.with(at, { ...scenes[at], ...set });
@@ -198,9 +199,27 @@ async function apply(draft: AdventureDraft, args: Fields, find: FindIds): Promis
   return { draft: next, ideas, scene: open && scenes.some(({ id }) => id === open) ? open : null, missing };
 }
 
+/** The model sometimes sends a new scene's fields beside `addScenes` instead of in it. Only a new
+ *  scene has an `after`, so with one there they can mean nothing else. */
+function mended(args: unknown): unknown {
+  if (typeof args !== "object" || args === null || !("after" in args)) return args;
+  const { after, ...rest } = args as Fields;
+  if (Array.isArray(rest.addScenes)) {
+    const [first, ...more] = rest.addScenes as Fields[];
+    return first ? { ...rest, addScenes: [{ after, ...first }, ...more] } : args;
+  }
+  const scene: Fields = { after };
+  for (const key of [...Object.keys(SCENE), "gmNotes"]) {
+    if (key in rest) scene[key] = rest[key];
+    delete rest[key];
+  }
+  return { ...rest, addScenes: [scene] };
+}
+
 /** `edit_adventure_draft`: fills changes into a written adventure's form, unsaved. `openId` is
  *  the adventure on screen, or "new" for one being written. */
-export async function editAdventureFromChat(campaignId: string, args: unknown, find: FindIds, openId: string | null, show: (place: string) => void): Promise<Result> {
+export async function editAdventureFromChat(campaignId: string, sent: unknown, find: FindIds, openId: string | null, show: (place: string) => void): Promise<Result> {
+  const args = mended(sent);
   if (!fields(EDIT)(args)) return failed("Quillbert’s changes to the adventure were not what the form takes, so nothing changed. Ask again.");
   const { adventure: name, ...changes } = args as Fields & { adventure?: string };
   if (Object.keys(changes).length === 0) return failed("Quillbert sent no changes to the adventure. Ask again.");
@@ -213,6 +232,7 @@ export async function editAdventureFromChat(campaignId: string, args: unknown, f
       const all = await fetchAdventures(campaignId);
       const titleOf = (one: (typeof all)[number]) => [one.title, deskOf(campaignId, one.id)?.draft.title ?? one.title];
       const found = wanted ? all.filter((one) => titleOf(one).some((title) => same(title, wanted))) : all.filter((one) => one.id === openId);
+      if (found.length === 0 && waitsInChat(campaignId, wanted)) return nothing(`${wanted} is still a draft in this chat. Press Create or Edit on page on its card, then ask again.`);
       if (found.length === 0) return nothing(wanted ? `No written adventure is called ${wanted}.` : "Open one of your written adventures first.");
       // Two of one title: the one on screen is the one meant.
       const one = found.length === 1 ? found[0] : found.find((each) => each.id === openId);

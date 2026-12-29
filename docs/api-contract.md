@@ -649,7 +649,7 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
-`edit_connection`, `review_document`, `show_finding`, `edit_adventure_draft`,
+`edit_connection`, `review_document`, `show_finding`, `open_adventure_draft`, `edit_adventure_draft`,
 `open_mind_map`, `open_talk`) is offered to the model with the server's own
 description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads six entries.
@@ -823,6 +823,15 @@ same pair with the new `kind` or `label`, opens the first record's page with the
 in (on the mind map, when that is open, the panel there), and the GM saves it. The browser matches names exactly, ignoring case; no match, two
 matches, or a drafted pair that is connected already opens nothing and the chat says why; the
 other pairs still open. A change to a pair that is not connected yet opens a draft card instead.
+
+**A whole adventure uses one** ([ADR-0055](adr/adr-0055-adventure-draft-in-one-call.md)).
+`open_adventure_draft` takes `about` (what the GM said it is about) and `language`, which the browser
+ignores, then `title`, `premise`, `background`, `timeline`, `levelRange`, `place`,
+`hooks`, `scenes`, `endings`, `characters` and `factions` (each a `name` and a `role`), with `sources`
+for the texts and a list of `S` labels on each hook and scene. A hook names the
+`playerCharacter` it starts from, or an empty string. It shows a card whose Create is
+`POST …/adventures`; an unknown field, no title or no scene opens nothing. The browser links exact
+names and lists the others as not in the campaign yet.
 
 **The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes a
 `name`, empty for the whole map, with its `type`, and `show`, a list of the kinds to leave on. It opens the page

@@ -1,4 +1,5 @@
 import type { createBrowserRouter } from "react-router";
+import { clearAdventureDrafts } from "../domains/adventure";
 import { clearDraft } from "../domains/cast";
 import { clearMapInbox } from "../domains/maps";
 import { clearQuestDrafts } from "../domains/quests";
@@ -11,6 +12,7 @@ import { campaignIn } from "./paths";
 export function clearCampaignDrafts() {
   clearDraft();
   clearQuestDrafts();
+  clearAdventureDrafts();
   clearRegionDrafts();
   clearConnectionDrafts();
   clearMapInbox();

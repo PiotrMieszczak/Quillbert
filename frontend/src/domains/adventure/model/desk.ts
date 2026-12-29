@@ -15,6 +15,8 @@ export type Desk = {
   scene: string | null;
   /** The id a new adventure was saved under; its page clears this desk once it shows. */
   savedAs: string | null;
+  /** The chat draft it was opened from, so that card shows the adventure once it is saved. */
+  origin: string | null;
 };
 
 type AdventureDesks = {
@@ -48,9 +50,9 @@ export const anyUnsavedAdventure = () => Object.values(get().desks).some(isDirty
 
 export const draftOf = ({ id: _id, sourceId: _source, ...draft }: Adventure): AdventureDraft => draft;
 
-/** Starts writing: from a saved adventure, or from a layout under NEW. */
-export function openDesk(campaignId: string, id: string, from: AdventureDraft): Desk {
-  const desk: Desk = { draft: from, from, ideas: [], undo: null, scene: null, savedAs: null };
+/** Starts writing: from a saved adventure, or under NEW from a layout or a draft from the chat. */
+export function openDesk(campaignId: string, id: string, from: AdventureDraft, filled: Partial<Pick<Desk, "draft" | "ideas" | "origin">> = {}): Desk {
+  const desk: Desk = { draft: from, from, ideas: [], undo: null, scene: null, savedAs: null, origin: null, ...filled };
   put(campaignId, id, desk);
   return desk;
 }

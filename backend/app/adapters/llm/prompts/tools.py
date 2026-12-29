@@ -1052,6 +1052,188 @@ _MEMBER = _item(
     },
 )
 
+_ITEM_SOURCES = {
+    "type": "array",
+    "items": {"type": "string"},
+    "description": (
+        "The Sources ids it was drawn from. Leave it out when it is your own idea."
+    ),
+}
+_CITED = ("premise", "background", "timeline")
+
+OPEN_ADVENTURE_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_adventure_draft",
+        "description": (
+            "Show the game master a draft card in the chat with the whole outline of a "
+            "new, unsaved adventure, which they create, edit or discard. Only for an "
+            "adventure whose subject the game master has given in their own words, now "
+            'or earlier. For a bare "make me an adventure", do not call it: ask what '
+            "it is about. It saves nothing. "
+            "One call carries everything: premise, background, hooks, scenes and "
+            "endings. Never for one that is listed under "
+            '"Existing adventures": that is edit_adventure_draft.'
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "about": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": (
+                        "The game master's own words that say what the adventure is "
+                        "about, copied from their messages. With no such words, do "
+                        "not call this tool."
+                    ),
+                },
+                "language": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": (
+                        "The language of the game master's latest message, such as "
+                        "Polish. The title and every text below are written in it."
+                    ),
+                },
+                "title": _TITLES | {"description": "The adventure's title."},
+                "premise": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": (
+                        "The adventure in two or three sentences, without its secret."
+                    ),
+                },
+                "background": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": (
+                        "What is really going on, GM only: who wants what, and why now."
+                    ),
+                },
+                "timeline": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": (
+                        "What happens, step by step, if nobody steps in. GM only."
+                    ),
+                },
+                "levelRange": {
+                    "type": "string",
+                    "maxLength": MAX_LEVELS,
+                    "description": (
+                        'Such as "3 to 5". Leave it out unless they said it.'
+                    ),
+                },
+                "place": _SCENE_TEXT["place"]
+                | {
+                    "description": (
+                        "Where most of it happens: an exact name from "
+                        '"Existing places", or a new one.'
+                    )
+                },
+                "hooks": _several(
+                    _item(
+                        ["playerCharacter", "text", "kind"],
+                        playerCharacter={
+                            "type": "string",
+                            "maxLength": 120,
+                            "description": (
+                                "The exact name of the player character this hook "
+                                "starts from, whom its text then names. Only a name "
+                                'marked "player character" in "Existing characters", '
+                                "never an NPC such as the one who hires them; an "
+                                "empty string when it is for the whole party. At "
+                                "least one hook has a name here when any are marked."
+                            ),
+                        },
+                        text={
+                            "type": "string",
+                            "maxLength": 2000,
+                            "description": (
+                                "What pulls the party in, in one or two sentences."
+                            ),
+                        },
+                        **_HOOK_FACTS,
+                        sources=_ITEM_SOURCES,
+                    ),
+                    "At least three, of different kinds.",
+                    6,
+                )
+                | {"minItems": 3},
+                "scenes": _several(
+                    _item(
+                        ["title", "purpose", "summary"],
+                        title=_SCENE_TITLE,
+                        purpose=_SCENE_TEXT["purpose"],
+                        summary={
+                            "type": "string",
+                            "maxLength": 2000,
+                            "description": (
+                                "Two or three sentences: what happens, what the party "
+                                "can learn or win there, and how it leads on."
+                            ),
+                        },
+                        place=_SCENE_TEXT["place"]
+                        | {
+                            "description": (
+                                "Where it happens: an exact name from "
+                                '"Existing places", or a new one.'
+                            )
+                        },
+                        isOptional=_SCENE_TEXT["isOptional"],
+                        sources=_ITEM_SOURCES,
+                    ),
+                    "Three to eight, in the order they are likely played.",
+                    8,
+                )
+                | {"minItems": 3},
+                "endings": _several(
+                    {"type": "string", "maxLength": 2000},
+                    "Two or three ways it can end, a bad one among them.",
+                    4,
+                ),
+                "characters": _several(
+                    _MEMBER,
+                    "Everyone with a part in it, player characters a hook is about "
+                    'included: exact names from "Existing characters" wherever one '
+                    "fits, and new names only for parts nobody there can play.",
+                ),
+                "factions": _several(
+                    _MEMBER,
+                    'Factions with a part in it, by exact names from "Existing '
+                    'factions" wherever one fits.',
+                ),
+                "sources": {
+                    "type": "object",
+                    "description": (
+                        "For each of these, the Sources ids it was drawn from, e.g. "
+                        '{"background": ["S2"]}. Leave one out when it is your own '
+                        "idea."
+                    ),
+                    "properties": {
+                        field: {"type": "array", "items": {"type": "string"}}
+                        for field in _CITED
+                    },
+                    "additionalProperties": False,
+                },
+            },
+            "required": [
+                "about",
+                "language",
+                "title",
+                "premise",
+                "background",
+                "timeline",
+                "hooks",
+                "scenes",
+                "endings",
+                "characters",
+            ],
+            "additionalProperties": False,
+        },
+    },
+}
+
 EDIT_ADVENTURE_DRAFT = {
     "type": "function",
     "function": {
@@ -1419,6 +1601,7 @@ SCHEMAS = {
     "edit_connection": EDIT_CONNECTION,
     "review_document": REVIEW_DOCUMENT,
     "show_finding": SHOW_FINDING,
+    "open_adventure_draft": OPEN_ADVENTURE_DRAFT,
     "edit_adventure_draft": EDIT_ADVENTURE_DRAFT,
     "open_mind_map": OPEN_MIND_MAP,
     "open_talk": OPEN_TALK,

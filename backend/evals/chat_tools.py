@@ -194,6 +194,13 @@ CASES = [
         r"sceneOrder.*bell.*ambush",
     ),
     (
+        "write out scene",
+        "Write out scene 2",
+        written,
+        "edit_adventure_draft",
+        r'(?s)changeScenes.*"The ambush".*readAloud',
+    ),
+    (
         "change hook",
         "Make the first hook about greed instead",
         written,

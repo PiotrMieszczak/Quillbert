@@ -1,6 +1,6 @@
 export { adventuresByName, useAdventures, useDeleteAdventure, useSaveAdventure } from "./api/adventures";
 export { checkDocument } from "./api/checkDocument";
-export { AdventureForm, AdventureStory, PageRange, Storyline, type Named, type Records } from "./components";
+export { AdventureDraftCard, AdventureForm, AdventureStory, PageRange, Storyline, type Named, type Records } from "./components";
 export {
   anyUnsavedAdventure,
   closeDesk,
@@ -19,6 +19,7 @@ export {
   write,
   type Desk,
 } from "./model/desk";
+export { clearAdventureDrafts, parseAdventureDraft, putAdventureInChat, recordAdventureCreated, useReplyAdventures } from "./model/draftFromChat";
 export { editAdventureFromChat, type FindIds } from "./model/editFromChat";
 export { reviewFromChat, showFindingFromChat, type NamedFile } from "./model/fromChat";
 export { reviewView } from "./model/reviewView";
