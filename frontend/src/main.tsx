@@ -4,7 +4,10 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import { initAuth } from "./domains/auth";
 import { initTheme } from "./lib/theme";
+import { APP_VERSION } from "./lib/version";
 import "./styles/global.css";
+
+console.info(`Quillbert v${APP_VERSION}`);
 
 initAuth();
 initTheme();

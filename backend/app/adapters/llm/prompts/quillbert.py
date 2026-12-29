@@ -9,6 +9,7 @@ from app.adapters.llm.prompts.tools import SCHEMAS, TRAVELLER_ENCOUNTER_DRAFT
 from app.domain.assistant import Message, Role
 from app.ports.llm import source_labels
 from app.ports.search import Hit
+from app.version import APP_VERSION
 
 PROMPT_ID = "quillbert"
 
@@ -281,6 +282,10 @@ def _source(label: str, hit: Hit, key: str) -> str:
     return f"[{label}] ({', '.join(parts)})\n<source-{key}>\n{text}\n</source-{key}>"
 
 
+# "Which version are you?", "Jaką masz wersję?". Only such a question gets the version
+# line, so every other prompt stays as it was (#330).
+_VERSION_ASK = re.compile(r"\b(?:version|wersj)", re.IGNORECASE)
+
 STYLE_GUIDE_LEAD = "The game master's style guide:"
 
 
@@ -366,6 +371,12 @@ def compose(
         content += f"\n\nEncounter budget (data):\n{lines}"
     if today:
         content += f"\n\nToday: {today:%A} {today.isoformat()}"
+    if _VERSION_ASK.search(question.content):
+        content += (
+            f"\n\nThe Quillbert app is running version {APP_VERSION}. Only when the "
+            "game master asks which version you are or run, answer with that number in "
+            'one sentence, with no Source id and no "Idea:". Otherwise ignore this.'
+        )
     if page:
         # The page and saved record the GM has open, read by the server (ADR-0046). It
         # holds text the GM may have pasted, so it is fenced like a source.

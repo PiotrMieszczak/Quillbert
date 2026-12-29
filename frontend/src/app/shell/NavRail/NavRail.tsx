@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { VersionLabel } from "../../../ui/components";
 import { NavIcon } from "../NavIcon";
 import { NAV_ITEMS } from "../navItems";
 import styles from "./NavRail.module.css";
@@ -35,6 +36,9 @@ export function NavRail({ active, pathOf }: NavRailProps) {
           </Link>
         );
       })}
+      <div className={styles.foot}>
+        <VersionLabel detailClassName={styles.detail} />
+      </div>
     </nav>
   );
 }

@@ -4,7 +4,7 @@ import { SecuritySettings } from "../../domains/auth";
 import { useCampaigns } from "../../domains/campaign";
 import { ConnectionsSettings } from "../../domains/connections";
 import { ProfileForm, StyleGuideForm } from "../../domains/profile";
-import { PageTitle, ThemeToggle } from "../../ui/components";
+import { PageTitle, ThemeToggle, VersionLabel } from "../../ui/components";
 import { AppearanceSettings } from "./AppearanceSettings";
 import type { BackTo } from "../backTo";
 import styles from "./Settings.module.css";
@@ -92,6 +92,9 @@ export function Settings({ tab, back }: SettingsProps) {
             <p className={styles.lead}>{current.lead}</p>
           )}
         </section>
+        <footer className={styles.version}>
+          Quillbert <VersionLabel />
+        </footer>
       </main>
     </div>
   );

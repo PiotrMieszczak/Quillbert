@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { APP_VERSION as version } from "../../lib/version";
 import { Settings } from "./Settings";
 import { settingsTab } from "./tabs";
 
 vi.mock("../../domains/profile", () => ({ ProfileForm: () => <p>profile form</p>, StyleGuideForm: () => <p>style</p> }));
 vi.mock("../../domains/auth", () => ({ SecuritySettings: () => <p>security</p> }));
 vi.mock("../../domains/campaign", () => ({ useCampaigns: () => ({ data: [] }) }));
+vi.mock("../../lib/api", () => ({ apiFetch: () => Promise.reject(new Error("offline")) }));
 vi.mock("../../domains/connections", () => ({ ConnectionsSettings: () => <p>connections</p> }));
 
 afterEach(cleanup);
@@ -17,7 +20,11 @@ const router = (at: string) => createMemoryRouter([{ path: "/settings/:tab", ele
 let open: ReturnType<typeof router>;
 const show = (at = "/settings/profile") => {
   open = router(at);
-  render(<RouterProvider router={open} />);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={open} />
+    </QueryClientProvider>,
+  );
 };
 const address = () => open.state.location.pathname;
 const selected = () => screen.getByRole("tab", { selected: true }).textContent;
@@ -28,6 +35,11 @@ describe("Settings", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(6);
     expect(selected()).toBe("Connections");
     expect(screen.getByRole("link", { name: "← Blackmoor" }).getAttribute("href")).toBe("/c/3/npcs");
+  });
+
+  it("shows the running version, also when the server can't be asked", () => {
+    show();
+    expect(screen.getByText(`v${version}`)).toBeTruthy();
   });
 
   it("moves between tabs with the arrow, Home and End keys", () => {
