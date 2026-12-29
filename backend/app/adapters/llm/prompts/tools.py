@@ -947,7 +947,8 @@ EDIT_CONNECTION = {
             "on the first record's page, with a change filled in. Call it when the "
             "game master tells you to change a connection under "
             '"Existing connections", never for a question about one. It '
-            "saves nothing: they check it and press Save, so never say it is changed. To remove one, call it without a change: "
+            "saves nothing: they check it and press Save, so never say it is "
+            "changed. To remove one, call it without a change: "
             "they press Remove there. One connection per reply. It refuses while "
             "they have unsaved changes."
         ),
