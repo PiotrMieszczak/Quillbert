@@ -181,8 +181,8 @@ def fight_size(arguments: str, levels: Mapping[str, int]) -> FightSize | None:
     note = (
         f"Your draft is too big: {xp:,} XP, and {difficulty} is at most {most:,}. The"
         f" draft: {json.dumps(draft, ensure_ascii=False)}. Changes that fit, make one:"
-        f" {'; '.join(changes) or 'fewer or weaker foes'}. If the game master chose"
-        " these foes' numbers or ratings, send the draft unchanged."
+        f" {'; '.join(changes) or 'fewer or weaker foes'}. Send it unchanged"
+        " only if the game master's message gives how many foes there are, or a CR."
     )
     return FightSize(xp, over, most, note)
 
