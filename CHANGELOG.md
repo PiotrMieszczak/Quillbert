@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.16.0...v1.17.0) (2026-12-29)
+
+
+### Features
+
+* **adventures:** write adventures scene by scene ([#324](https://github.com/PiotrMieszczak/Quillbert/issues/324)) ([d0a3894](https://github.com/PiotrMieszczak/Quillbert/commit/d0a38946cc6a44c86dbcbfe07ba239beb6b675ac))
+
 ## [1.16.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.15.0...v1.16.0) (2026-12-29)
 
 
