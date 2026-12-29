@@ -103,6 +103,14 @@ describe("MessageBubble", () => {
     expect(screen.queryByText("Idea — not from your material")).toBeNull();
   });
 
+  it("labels what comes from the open page, not as an idea", () => {
+    render(<MessageBubble message={reply({ content: "Yae wants the bell. [Screen]", citations: [] })} onOpenSource={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(screen.getByText("From your screen")).toBeTruthy();
+    expect(screen.getByText("Yae wants the bell.")).toBeTruthy();
+    expect(screen.queryByText("Idea — not from your material")).toBeNull();
+  });
+
   it("does not mark a refusal as an idea, only the ideas after it", () => {
     render(
       <MessageBubble
@@ -122,11 +130,11 @@ describe("paragraphs", () => {
     const blocks = paragraphs("A [S1, S2]\n\nB [S3]\n\n  \n\nC\n\nIdea: D [S2]", new Set(["S2"]));
 
     expect(blocks).toEqual([
-      { text: "A [S1, S2]", idea: false, crucible: false },
-      { text: "B [S3]", idea: true, crucible: false },
-      { text: "C", idea: true, crucible: false },
+      { text: "A [S1, S2]", idea: false },
+      { text: "B [S3]", idea: true },
+      { text: "C", idea: true },
       // The model called it an idea; a citation on it does not make it a fact.
-      { text: "Idea: D [S2]", idea: true, crucible: false },
+      { text: "Idea: D [S2]", idea: true },
     ]);
   });
 
@@ -134,31 +142,31 @@ describe("paragraphs", () => {
     const blocks = paragraphs("- The gate is sealed. [S1]\nIdea: Vessa left it open.\n\nThe ring opens it. [S1]", new Set(["S1"]));
 
     expect(blocks).toEqual([
-      { text: "- The gate is sealed. [S1]", idea: false, crucible: false },
-      { text: "Idea: Vessa left it open.", idea: true, crucible: false },
-      { text: "The ring opens it. [S1]", idea: false, crucible: false },
+      { text: "- The gate is sealed. [S1]", idea: false },
+      { text: "Idea: Vessa left it open.", idea: true },
+      { text: "The ring opens it. [S1]", idea: false },
     ]);
   });
 
   it("marks Crucible's numbers as the engine's, without labels", () => {
     const blocks = paragraphs("The party wins 592. [S1] [Crucible]\n\nIdea: Rest first. [Crucible]\n\nGrapples use Athletics. [S1]", new Set(["S1"]));
     expect(blocks).toEqual([
-      { text: "The party wins 592.", idea: false, crucible: true },
-      { text: "Idea: Rest first.", idea: true, crucible: false },
-      { text: "Grapples use Athletics. [S1]", idea: false, crucible: false },
+      { text: "The party wins 592.", idea: false, from: "crucible" },
+      { text: "Idea: Rest first.", idea: true },
+      { text: "Grapples use Athletics. [S1]", idea: false },
     ]);
   });
 
   it("does not split on idea in the middle of a line", () => {
     const blocks = paragraphs("Her idea: keep the ring. [S1]", new Set(["S1"]));
 
-    expect(blocks).toEqual([{ text: "Her idea: keep the ring. [S1]", idea: false, crucible: false }]);
+    expect(blocks).toEqual([{ text: "Her idea: keep the ring. [S1]", idea: false }]);
   });
 
   it("reads a title line above cited text as a title, not an idea (#226)", () => {
     const only = (text: string) => paragraphs(text, new Set(["S1"]))[0];
 
-    expect(only("Paal NPC page\n\nSelma runs the port at Paal. [S1]")).toEqual({ text: "Paal NPC page", idea: false, crucible: false, title: true });
+    expect(only("Paal NPC page\n\nSelma runs the port at Paal. [S1]")).toEqual({ text: "Paal NPC page", idea: false, title: true });
     expect(only("## The people who run the port at Paal\n\nSelma. [S1]").text).toBe("The people who run the port at Paal");
     // A short claim the cited text does not make keeps the label (BND-008).
     expect(only("Selma secretly works for the Vales\n\nSelma runs the port. [S1]").idea).toBe(true);

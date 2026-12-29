@@ -6,9 +6,11 @@ import {
   CharacterPage,
   RelationshipFilter,
   useCharacters,
+  useDraftInbox,
   useOpenRecord,
   type Relationship,
 } from "../../domains/cast";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 
@@ -20,6 +22,8 @@ export function Npcs({ campaign }: { campaign: Campaign }) {
   const npcs = useCharacters(campaign.id, { isPlayer: false, relationship });
   // The campaign carries its system's name, not the id the sheet is keyed by.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
+  const unsaved = useDraftInbox((state) => state.unsaved);
+  useScreenView({ page: "npcs", recordId: open?.id, creating: open !== null && open.id === null, unsaved, filter: relationship });
   if (open)
     return (
       <CharacterPage

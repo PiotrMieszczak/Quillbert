@@ -1,5 +1,6 @@
 import { type Campaign, useSystems } from "../../domains/campaign";
-import { CardGrid, CharacterCard, CharacterPage, useCharacters, useOpenRecord } from "../../domains/cast";
+import { CardGrid, CharacterCard, CharacterPage, useCharacters, useDraftInbox, useOpenRecord } from "../../domains/cast";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 
@@ -10,6 +11,8 @@ export function Players({ campaign }: { campaign: Campaign }) {
   const players = useCharacters(campaign.id, { isPlayer: true });
   // The campaign carries its system's name, not the id the sheet is keyed by.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
+  const unsaved = useDraftInbox((state) => state.unsaved);
+  useScreenView({ page: "players", recordId: open?.id, creating: open !== null && open.id === null, unsaved });
   if (open)
     return (
       <CharacterPage

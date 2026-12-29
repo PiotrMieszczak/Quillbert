@@ -106,6 +106,7 @@ class LLMProvider(Protocol):
         places: Sequence[str] = (),
         maps: Sequence[str] = (),
         screen: Sequence[str] = (),
+        page: str | None = None,
         sessions: Sequence[str] = (),
         today: date | None = None,
     ) -> Generator[str | ToolCall | Usage, None, None]:
@@ -122,7 +123,8 @@ class LLMProvider(Protocol):
         lists its regions, which a region draft may name as the place it sits in.
         `maps` lists its maps with their marker titles, which the map tools name.
         `screen` is what the GM's Crucible view shows (ADR-0040), data the reply
-        may quote. `sessions` lists the played sessions, newest first, each with the
+        may quote; `page` is the page and record they have open (ADR-0046).
+        `sessions` lists the played sessions, newest first, each with the
         id a session tool names it by; `today` is the date where the GM is.
         `session_id` groups one conversation's calls at the provider. Raises
         LLMError. Closing the generator abandons the upstream call."""

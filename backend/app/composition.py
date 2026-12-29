@@ -62,6 +62,7 @@ from app.application.assistant import (
     StartConversation,
 )
 from app.application.assistant.external import ExternalSources
+from app.application.assistant.screen import ScreenReader
 from app.application.campaigns import (
     CreateCampaign,
     GetCampaign,
@@ -541,6 +542,15 @@ def build_use_cases(
             regions=region_repo,
             maps=map_repo,
             sessions=session_repo,
+            reader=ScreenReader(
+                character_repo,
+                faction_repo,
+                quest_repo,
+                region_repo,
+                map_repo,
+                session_repo,
+                document_repo,
+            ),
         ),
         list_messages=ListMessages(conversations, provider),
         upload_document=upload_document,

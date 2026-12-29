@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type Campaign, useSystems } from "../../domains/campaign";
 import { DocumentLibrary } from "../../domains/library";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Documents.module.css";
 
@@ -15,6 +16,8 @@ export function Documents({ campaign, focus }: { campaign: Campaign; focus: Docu
   const setShelf = (next: "campaign" | "library") => setChosen({ shelf: next, at: focus?.at ?? 0 });
   // Files added from a campaign start on its system; the campaign carries the name, not the id.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
+
+  useScreenView({ page: "documents", filter: shelf });
 
   return (
     <div className={styles.view}>

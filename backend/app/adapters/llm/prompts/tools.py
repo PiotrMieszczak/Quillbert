@@ -738,6 +738,48 @@ EDIT_SESSION_DRAFT = {
     },
 }
 
+OPEN_PAGE = {
+    "type": "function",
+    "function": {
+        "name": "open_page",
+        "description": (
+            "Show a page of the app, or one record on it. Call it when the game "
+            "master asks to open, show or go to one. For one map use open_map, and "
+            "for one session open_session. It saves nothing, and refuses while they "
+            "have unsaved changes on screen."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "page": {
+                    "type": "string",
+                    "enum": [
+                        "npcs",
+                        "players",
+                        "factions",
+                        "quests",
+                        "regions",
+                        "maps",
+                        "sessions",
+                        "documents",
+                        "crucible",
+                    ],
+                },
+                "name": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": (
+                        "The exact name of the NPC, player character, faction, quest "
+                        "or place to open there. Leave it out for the page alone."
+                    ),
+                },
+            },
+            "required": ["page"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
@@ -754,6 +796,7 @@ SCHEMAS = {
     "show_portrait": SHOW_PORTRAIT,
     "open_map": OPEN_MAP,
     "link_marker": LINK_MARKER,
+    "open_page": OPEN_PAGE,
 }
 
 _STATS_TEXT = (

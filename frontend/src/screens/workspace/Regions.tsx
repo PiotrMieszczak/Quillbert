@@ -21,6 +21,7 @@ import {
   type Region,
   type RegionDraft,
 } from "../../domains/regions";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Regions.module.css";
 
@@ -43,6 +44,7 @@ export function Regions({ campaign }: { campaign: Campaign }) {
 
   const all = regions.data ?? [];
   const current = creating ? null : (all.find((region) => region.id === picked) ?? all.find((region) => region.parentId === null) ?? all[0] ?? null);
+  useScreenView({ page: "regions", recordId: current?.id, creating: creating !== null, unsaved: dirty || creating !== null });
   const refresh = () => queryClient.invalidateQueries({ queryKey: regionsKey(campaign.id) });
 
   /** Unsaved writing is never thrown away by a click elsewhere. */

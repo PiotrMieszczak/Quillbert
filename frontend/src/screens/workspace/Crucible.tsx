@@ -26,6 +26,7 @@ import {
   useEncounters,
   type CrucibleTab,
 } from "../../domains/crucible";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import page from "./Quests.module.css";
 
@@ -52,6 +53,8 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
   }, [campaign.id, campaign.crucible]);
 
   const unsaved = isUnsaved(state);
+  // Its numbers go in an entry of their own (ADR-0040).
+  useScreenView({ page: "crucible" });
   const refresh = () => queryClient.invalidateQueries({ queryKey: encountersKey(campaign.id) });
   const save = async () => {
     if (!state.draft) return;

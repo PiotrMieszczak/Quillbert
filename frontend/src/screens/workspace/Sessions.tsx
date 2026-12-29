@@ -19,6 +19,7 @@ import {
   useSummaries,
   writeSession,
 } from "../../domains/sessions";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Sessions.module.css";
 
@@ -40,6 +41,8 @@ export function Sessions({ campaign }: { campaign: Campaign }) {
   // The open session was deleted elsewhere: its unsaved text must not land on another one.
   const orphan = !desk.creating && desk.draft !== null && desk.openId !== current?.id;
   const shown = desk.draft ?? (current ? toDraft(current) : emptySession());
+
+  useScreenView({ page: "sessions", recordId: orphan ? null : current?.id, creating: desk.creating || orphan, unsaved: desk.draft !== null });
 
   if (sessions.isPending) return <p className={styles.muted}>Loading sessions…</p>;
   if (sessions.error) {

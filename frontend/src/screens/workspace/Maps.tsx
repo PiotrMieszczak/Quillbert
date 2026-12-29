@@ -5,6 +5,7 @@ import { showCharacter, showFaction, useCharacters, useFactions } from "../../do
 import { MapView, closeMap, createMap, mapsKey, openMapAt, useMapInbox, useMaps, type LinkOption } from "../../domains/maps";
 import { RegionPreview, showRegion, useRegions } from "../../domains/regions";
 import { ApiError } from "../../lib/api";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 import own from "./Maps.module.css";
@@ -23,6 +24,9 @@ export function Maps({ campaign, onNavigate }: { campaign: Campaign; onNavigate:
   const [error, setError] = useState<string | null>(null);
 
   const current = maps.data?.find((map) => map.id === open);
+  const markerId = useMapInbox((state) => state.open?.markerId ?? null);
+  const unsaved = useMapInbox((state) => state.unsaved);
+  useScreenView({ page: "maps", recordId: current?.id, markerId: current ? markerId : null, unsaved });
   if (current) {
     const places = regions.data ?? [];
     const links: LinkOption[] = [
