@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../../../../lib/api";
+import { useUnsavedForm } from "../../../../lib/screenView";
 import { Card, SectionTitle } from "../../../../ui/components";
 import form from "../../../../ui/form/form.module.css";
 import { STYLE_GUIDE_MAX, updateProfile, useProfile, useSetProfile, type Profile } from "../../api/profile";
@@ -29,6 +30,7 @@ function Editor({ profile }: { profile: Profile }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dirty = text.trim() !== saved;
+  useUnsavedForm(dirty);
 
   const save = async (event: FormEvent) => {
     event.preventDefault();

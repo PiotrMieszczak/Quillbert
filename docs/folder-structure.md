@@ -238,8 +238,10 @@ where invariants exist; do not spread it evenly for symmetry.
 frontend/
 ├── src/
 │   ├── app/                       # composition root
-│   │   ├── router.tsx
-│   │   ├── providers.tsx          # Query client, theme, error boundary
+│   │   ├── routes.tsx             # every address and what it shows (ADR-0052)
+│   │   ├── pages.tsx              # sign-in gate, and the pages outside a campaign
+│   │   ├── CampaignRoute.tsx      # /c/:campaignId/:view, the shell around one page
+│   │   ├── leaving.ts             # the guard for unsaved writing
 │   │   └── shell/                 # one folder per piece; index.ts is the import
 │   │       ├── Header/
 │   │       ├── NavRail/

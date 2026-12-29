@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../../lib/api";
 import { profileKey, type Profile } from "../../api/profile";
@@ -26,8 +27,10 @@ const renderForm = () => {
   client.setQueryData(profileKey, PROFILE);
   render(
     <QueryClientProvider client={client}>
-      <UserAvatar email="mira@example.com" onClick={() => {}} />
-      <ProfileForm />
+      <MemoryRouter>
+        <UserAvatar email="mira@example.com" />
+        <ProfileForm />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 };
@@ -48,12 +51,12 @@ describe("ProfileForm", () => {
   it("shows a saved name in the header avatar without a reload", async () => {
     api.updateProfile.mockResolvedValue({ ...PROFILE, displayName: "Vell", tableName: "Ashfall" });
     renderForm();
-    expect(screen.getByRole("button", { name: "Settings" }).textContent).toBe("M");
+    expect(screen.getByRole("link", { name: "Settings" }).textContent).toBe("M");
     fireEvent.change(screen.getByLabelText("Display name"), { target: { value: " Vell " } });
     fireEvent.change(screen.getByLabelText(/Table or group/), { target: { value: "Ashfall" } });
     fireEvent.click(save());
     expect(api.updateProfile).toHaveBeenCalledWith({ displayName: "Vell", tableName: "Ashfall" });
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Settings" }).textContent).toBe("V"));
+    await vi.waitFor(() => expect(screen.getByRole("link", { name: "Settings" }).textContent).toBe("V"));
   });
 
   it("refuses an avatar over 2 MB before sending it", () => {

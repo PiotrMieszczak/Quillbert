@@ -1,13 +1,15 @@
+import { Link } from "react-router";
 import { NavIcon } from "../NavIcon";
 import { NAV_ITEMS } from "../navItems";
 import styles from "./NavRail.module.css";
 
 type NavRailProps = {
   active: string;
-  onNavigate: (id: string) => void;
+  /** The address of a view in the open campaign. */
+  pathOf: (id: string) => string;
 };
 
-export function NavRail({ active, onNavigate }: NavRailProps) {
+export function NavRail({ active, pathOf }: NavRailProps) {
   return (
     <nav className={styles.rail} aria-label="Workspace">
       <div className={styles.brand}>
@@ -19,19 +21,18 @@ export function NavRail({ active, onNavigate }: NavRailProps) {
       {NAV_ITEMS.map((item) => {
         const isActive = item.id === active;
         return (
-          <button
+          <Link
             key={item.id}
-            type="button"
+            to={pathOf(item.id)}
             title={item.label}
             className={[styles.item, isActive && styles.active].filter(Boolean).join(" ")}
             aria-current={isActive ? "page" : undefined}
-            onClick={() => onNavigate(item.id)}
           >
             <span className={styles.glyph}>
               <NavIcon id={item.id} />
             </span>
             <span className={styles.label}>{item.label}</span>
-          </button>
+          </Link>
         );
       })}
     </nav>
