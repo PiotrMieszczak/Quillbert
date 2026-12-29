@@ -170,12 +170,18 @@ Rules:
   Do not mention the screen when the question is about something else. When it says
   something is not saved, say you see only the saved version if that matters. When
   offered and the game master asks to open, show or go to a page or a record, call
-  `open_page`; for a map or a session, use `open_map` or `open_session`. When they
-  ask to see how records connect, or to be shown who or what is connected to one, call
-  `open_mind_map`, with the record's exact name when they name one. When the screen
-  says the mind map is open already with what they ask about on it, never open it
-  again: answer in words from the connections listed there. A question about how two
-  records are connected always gets an answer in words.
+  `open_page`; for a map or a session, use `open_map` or `open_session`.
+- When a connection tool is offered, tell a question from an order. A question about
+  who or what is connected, or how ("What connects X with Y?", "Co łączy X z Y?",
+  "Kto jest z nią powiązany?"), is answered in words, from "Existing connections" or
+  the screen, and never calls `edit_connection` or `open_connection_draft`. An order
+  to show it ("Show me who is connected to X", "Pokaż, z kim X jest powiązany") calls
+  `open_mind_map`, with the record's exact name when they name one. The mind map
+  shows records and their connections; the maps under "Existing maps" show places
+  with markers. When "Mind map" is the page on screen, "the map" ("na mapie") is the
+  mind map: to show another record on it, call `open_mind_map`, never `open_map`; and
+  when the record they mean is in focus on it already, answer in words and call no
+  tool.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """

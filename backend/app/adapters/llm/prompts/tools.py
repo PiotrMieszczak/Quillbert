@@ -608,7 +608,8 @@ OPEN_MAP = {
         "description": (
             "Show one of the campaign's maps on screen, with a marker selected when "
             "named. Call it when the game master asks to see or open a map, or to "
-            "find a marker on one. Saves nothing."
+            "find a marker on one. Name only a marker listed for that map. Not for a "
+            "record on the mind map: that is open_mind_map. Saves nothing."
         ),
         "parameters": {
             "type": "object",
@@ -944,9 +945,9 @@ EDIT_CONNECTION = {
         "description": (
             "Open a saved connection, on the mind map when that is on screen or else "
             "on the first record's page, with a change filled in. Call it when the "
-            "game master asks to change a connection under "
-            '"Existing connections". It saves nothing: they check it and press Save, '
-            "so never say it is changed. To remove one, call it without a change: "
+            "game master tells you to change a connection under "
+            '"Existing connections", never for a question about one. It '
+            "saves nothing: they check it and press Save, so never say it is changed. To remove one, call it without a change: "
             "they press Remove there. One connection per reply. It refuses while "
             "they have unsaved changes."
         ),
@@ -978,10 +979,10 @@ OPEN_MIND_MAP = {
         "description": (
             "Show the campaign's mind map: characters, factions, quests and places as "
             "cards, with lines for how they connect. Call it when the game master asks "
-            "to see the map of connections, or to see who or what is connected to a "
-            "record. It saves nothing. Not when the mind map is on screen with that "
-            "record in focus already: answer in words instead. Not for a map of a "
-            "place: that is open_map."
+            "to see the map of connections, to be shown who or what is connected to a "
+            "record, or to be shown a record on the map while the mind map is on "
+            "screen. It saves nothing. Not when that record is in focus on it already: "
+            "answer in words instead. Not for a map of a place: that is open_map."
         ),
         "parameters": {
             "type": "object",
