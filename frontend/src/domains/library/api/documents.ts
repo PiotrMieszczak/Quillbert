@@ -52,11 +52,13 @@ const moving = (documents: LibraryDocument[] | undefined) =>
     document.status === "Awaiting OCR",
   ) ?? false;
 
+export const fetchDocuments = async (source: DocumentSource) => (await apiFetch<DocumentDto[]>(documentsPath(source))).data.map(toDocument);
+
 /** A shelf's documents. Polls while anything is queued, processing, or awaiting OCR, then stops. */
 export function useDocuments(source: DocumentSource) {
   return useQuery({
     queryKey: documentsKey(source),
-    queryFn: async () => (await apiFetch<DocumentDto[]>(documentsPath(source))).data.map(toDocument),
+    queryFn: () => fetchDocuments(source),
     refetchInterval: (query) => (moving(query.state.data) ? 4000 : false),
   });
 }

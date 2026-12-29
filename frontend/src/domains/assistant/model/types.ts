@@ -67,6 +67,9 @@ export const UI_TOOLS = [
   // Connections (ADR-0048): a draft card, or a saved one opened with a change filled in.
   { name: "open_connection_draft", description: "", parameters: {} },
   { name: "edit_connection", description: "", parameters: {} },
+  // Adventures (ADR-0053): check an uploaded one, or open one of its findings.
+  { name: "review_document", description: "", parameters: {} },
+  { name: "show_finding", description: "", parameters: {} },
 ];
 
 /** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app

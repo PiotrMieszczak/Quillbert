@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState, type ComponentType } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
+import { checkDocument, reviewView } from "../domains/adventure";
 import { setScreenContext } from "../domains/assistant";
 import { useAuthStore } from "../domains/auth";
 import { useCampaigns, type Campaign } from "../domains/campaign";
@@ -9,6 +10,7 @@ import { showQuest } from "../domains/quests";
 import { showRegion } from "../domains/regions";
 import { dropChatDrafts, hasChatDraft, localDay, openSession } from "../domains/sessions";
 import { Message } from "../screens/message/Message";
+import { Adventures } from "../screens/workspace/Adventures";
 import { Crucible } from "../screens/workspace/Crucible";
 import { Documents, type DocumentFocus } from "../screens/workspace/Documents";
 import { Factions } from "../screens/workspace/Factions";
@@ -30,7 +32,7 @@ import { NAV_ITEMS } from "./shell/navItems";
 import { useSignOut } from "./useSignOut";
 
 // Overview is unlisted while it shows fixture data; see navItems `built`.
-const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentFocus | null; onNavigate: (view: string) => void }>> = {
+const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentFocus | null; onNavigate: (view: string) => void; onCheck: (documentId: string) => void }>> = {
   npcs: Npcs,
   players: Players,
   factions: Factions,
@@ -39,21 +41,26 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   maps: Maps,
   crucible: Crucible,
   sessions: Sessions,
+  adventures: Adventures,
   documents: Documents,
 };
 
-// Sent with each turn: the open page and record (ADR-0046), Crucible's numbers (ADR-0040), and
+// Sent with each turn: the open page and record (ADR-0046), Crucible's numbers (ADR-0040),
+// an adventure's findings (ADR-0053), and
 // the GM's date, so "last night" lands on the right day in a session draft.
-setScreenContext(() => [...screenViewContext(), ...crucibleView(), { description: "today", value: localDay() }]);
+setScreenContext(() => [...screenViewContext(), ...crucibleView(), ...reviewView(), { description: "today", value: localDay() }]);
+
+/** A page, or one record on it. Only the check of an adventure has an address of its own yet. */
+const known = (view: string, part?: string, recordId?: string) => Object.hasOwn(VIEWS, view) && (part === undefined || (view === "adventures" && part === "check" && /^\d+$/.test(recordId ?? "")));
 
 /** `/c/:campaignId/:view`. The list holds only the GM's own campaigns, so any other id is "not
  *  found"; the server refuses its data either way (BND-003). */
 export function CampaignRoute() {
-  const { campaignId = "", view } = useParams();
+  const { campaignId = "", view, part, recordId } = useParams();
   const campaigns = useCampaigns();
   const campaign = campaigns.data?.find(({ id }) => id === campaignId);
   if (view === undefined) return <Navigate to={pathOf(campaignId, "documents")} replace />;
-  if (!Object.hasOwn(VIEWS, view)) return <Message title="Page not found" text="Nothing lives at this address." />;
+  if (!known(view, part, recordId)) return <Message title="Page not found" text="Nothing lives at this address." />;
   if (campaign) return <Workspace key={campaign.id} campaign={campaign} view={view} />;
   // A list read before the campaign was made is no proof that it is missing.
   if (campaigns.isFetching) return <Message title="Opening your campaign…" busy />;
@@ -74,7 +81,7 @@ function Workspace({ campaign, view }: { campaign: Campaign; view: string }) {
   const setView = useCallback(
     (place: string) => {
       const path = pathOf(campaignId, place);
-      const here = window.location.pathname;
+      const here = window.location.pathname + window.location.search;
       // Showing the page that is already open is no step to go back from.
       if (path !== here) void navigate(path, { state: { back: { path: here, label: campaignName } } });
     },
@@ -89,6 +96,10 @@ function Workspace({ campaign, view }: { campaign: Campaign; view: string }) {
     if (!confirmLeave()) return;
     setFocus(next);
     withoutAsking(() => setView("documents"));
+  };
+  const checkFile = (documentId: string) => {
+    void checkDocument(campaign.id, documentId);
+    setView(`adventures/check/${documentId}`);
   };
   const openDocument = (documentId: string) => showDocuments({ documentId, at: Date.now() });
   return (
@@ -155,7 +166,7 @@ function Workspace({ campaign, view }: { campaign: Campaign; view: string }) {
         />
       )}
     >
-      <View campaign={campaign} focus={focus} onNavigate={setView} />
+      <View campaign={campaign} focus={focus} onNavigate={setView} onCheck={checkFile} />
       <DocumentToasts
         key={campaign.id}
         campaignId={campaign.id}

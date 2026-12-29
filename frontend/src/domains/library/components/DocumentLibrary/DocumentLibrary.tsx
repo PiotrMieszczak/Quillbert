@@ -25,9 +25,11 @@ type DocumentLibraryProps = {
   /** Scroll to and flash this document, or with no document open the upload popup; `at` changes
    *  on every request, so a repeat flashes again. */
   focus?: { documentId?: string; at: number } | null;
+  /** In a campaign: check a document for plot holes. */
+  onCheck?: (documentId: string) => void;
 };
 
-export function DocumentLibrary({ source, defaultSystem = "", focus }: DocumentLibraryProps) {
+export function DocumentLibrary({ source, defaultSystem = "", focus, onCheck }: DocumentLibraryProps) {
   const documents = useDocuments(source);
   const systems = useSystems();
   // Files wait in the upload popup until the GM adds them; library files also pick a system (ADR-0027).
@@ -194,6 +196,7 @@ export function DocumentLibrary({ source, defaultSystem = "", focus }: DocumentL
               tags={document.systems.map((id) => systems.data?.find((system) => system.id === id)?.name ?? id)}
               flash={focus?.documentId === document.id ? focus.at : undefined}
               onRemove={() => remove(document)}
+              onCheck={onCheck && (() => onCheck(document.id))}
             />
           ))}
           {pending.map((document) => (

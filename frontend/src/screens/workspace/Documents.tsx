@@ -8,7 +8,7 @@ import styles from "./Documents.module.css";
 /** A document to scroll to and highlight, e.g. from a citation chip; without one, the upload zone. */
 export type DocumentFocus = { documentId?: string; at: number };
 
-export function Documents({ campaign, focus }: { campaign: Campaign; focus: DocumentFocus | null }) {
+export function Documents({ campaign, focus, onCheck }: { campaign: Campaign; focus: DocumentFocus | null; onCheck: (documentId: string) => void }) {
   // The GM's library is read by every campaign of theirs (ADR-0027); add to it from here too.
   const [chosen, setChosen] = useState<{ shelf: "campaign" | "library"; at: number }>({ shelf: "campaign", at: 0 });
   // A citation chip or "Add documents" opens This campaign, so a request newer than the tab choice wins.
@@ -49,9 +49,9 @@ export function Documents({ campaign, focus }: { campaign: Campaign; focus: Docu
         ))}
       </div>
       {shelf === "campaign" ? (
-        <DocumentLibrary source={{ campaignId: campaign.id }} focus={focus} />
+        <DocumentLibrary source={{ campaignId: campaign.id }} focus={focus} onCheck={onCheck} />
       ) : (
-        <DocumentLibrary source="library" defaultSystem={systemId} />
+        <DocumentLibrary source="library" defaultSystem={systemId} onCheck={onCheck} />
       )}
     </div>
   );

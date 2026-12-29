@@ -21,11 +21,13 @@ type DocumentRowProps = {
   onCancel?: () => void;
   /** A stored document: delete it and its file, after the user confirms. */
   onRemove?: () => Promise<void>;
+  /** An indexed document: look for plot holes in it, on the Adventures page. */
+  onCheck?: () => void;
   /** Set (to a new value each time) to scroll this row into view and flash it. */
   flash?: number;
 };
 
-export function DocumentRow({ document, tags, onDismiss, onCancel, onRemove, flash }: DocumentRowProps) {
+export function DocumentRow({ document, tags, onDismiss, onCancel, onRemove, onCheck, flash }: DocumentRowProps) {
   const rowRef = useRef<HTMLLIElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -90,6 +92,11 @@ export function DocumentRow({ document, tags, onDismiss, onCancel, onRemove, fla
         </span>
       </span>
 
+      {onCheck && document.status === "Indexed" && !confirming && (
+        <button type="button" className={`${styles.action} ${styles.check}`} title="Quillbert reads it all and shows its hooks and plot holes" aria-label={`Check ${document.name} for plot holes`} onClick={onCheck}>
+          Check for plot holes
+        </button>
+      )}
       {onCancel && (
         <button type="button" className={styles.action} onClick={onCancel}>
           Cancel

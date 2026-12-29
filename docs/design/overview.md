@@ -68,6 +68,7 @@ Every page has an address ([ADR-0052](../adr/adr-0052-page-addresses.md)):
 | `/library` | My library |
 | `/settings/:tab` | Settings on that tab |
 | `/c/:campaignId/:view` | A workspace page; without a view, Documents |
+| `/c/:campaignId/adventures/check/:documentId` | The check of one uploaded adventure; `?finding=hole-2` opens a finding |
 
 Signed out, any address shows sign-in first and then its page. An address that leads nowhere,
 or to a campaign the GM does not own, shows a full page with the Quillbert mark, *Page not
@@ -510,8 +511,8 @@ relationships from the graph is deferred (see [mvp-scope.md](../mvp-scope.md)).
 - **Bottom tab bar** — fixed, `--tabbar-height`, `--surface-tabbar` (no blur), top border `1px --border-subtle`. Five items: Home,
   NPCs, Party, Quests, More. Active `--accent`, inactive `--text-muted`
 - **More sheet** — bottom sheet, `--surface-raised`, rounded top `--radius-rail`, grab
-  handle, `rise` entrance, dimming backdrop. Rows: Factions, Documents, Maps, Knowledge Graph,
-  Sessions
+  handle, `rise` entrance, dimming backdrop. Rows: Factions, Adventures, Documents, Maps, Knowledge
+  Graph, Sessions
 - **AI panel** — a bottom sheet, `--panel-height-mobile` (86vh), rounded top `20px`, grab
   handle, `transform: translateY(105% | 0)` over `--transition-sheet`, with backdrop.
   A 54px round accent ✦ FAB at `bottom: 80px` opens it
@@ -533,6 +534,28 @@ defaults **open on desktop** and **closed on mobile**.
 - **Hover depth** — cards lift border colour toward `--border-emphasis`
 - **Focus** — inputs move their border to `--accent`
 - **Scroll** — 9px custom scrollbar, `--scrollbar-thumb`, transparent track
+
+## Adventures
+
+The page checks an adventure the GM uploaded ([ADR-0053](../adr/adr-0053-adventure-review.md),
+#218). Designed in the Claude Design file as *Storyline*. Writing adventures here comes with #219.
+
+- **Start** — the indexed files of the campaign and of *My library*. *Check for plot holes*
+  on a Documents row starts the check at once
+- **Before a check** — what it looks for, *The whole file* or *Only some pages* (a file with
+  more than one page), and the button. While it runs, the GM can use other pages
+- **Head** — the file's name, the tag *Uploaded file*, which pages were read and how many
+  could not be, the number of plot holes, and *Check again*. Nothing is stored; a reload
+  offers the check again
+- **The storyline** — hooks on the left, the scenes as a numbered line that wraps into rows,
+  endings on the right. A scene with plot holes carries their number in `--rel-enemy`; a hook
+  says what it is missing. A hole that belongs to no scene stands above the line. With no
+  scenes found, the holes are a list, worst first
+- **The open scene** — the scene of the worst hole opens first. Its text from the file, and
+  beside it each hole: its kind, the problem, the quotes with their page, and *Idea for a fix*
+  in a dashed `--accent` box, so an idea never looks like the file's own words
+- **Narrow** — the three columns stack. On a phone (≤900px) the line runs down the page and
+  the open scene sits inside it
 
 ## Adventure Creator
 

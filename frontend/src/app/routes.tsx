@@ -16,7 +16,8 @@ export const routes: RouteObject[] = [
       { path: "campaigns", element: <Campaigns /> },
       { path: "library", element: <Library /> },
       { path: "settings/:tab?", element: <SettingsRoute /> },
-      { path: "c/:campaignId/:view?", element: <CampaignRoute /> },
+      // One route, so the chat stays mounted between a page and what is open on it.
+      { path: "c/:campaignId/:view?/:part?/:recordId?", element: <CampaignRoute /> },
       { path: "*", element: <NotFound /> },
     ],
   },

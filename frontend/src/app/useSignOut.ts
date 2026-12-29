@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { resetChecks } from "../domains/adventure";
 import { signOut } from "../domains/auth";
 import { resetCrucible } from "../domains/crucible";
 import { anyUnsaved, resetSessions } from "../domains/sessions";
@@ -15,6 +16,7 @@ export function useSignOut() {
     clearCampaignDrafts();
     resetSessions();
     resetCrucible();
+    resetChecks();
     withoutAsking(() => void navigate("/campaigns"));
     // Some query keys (the GM's library) carry no user id; the next GM must not see them.
     queryClient.clear();
