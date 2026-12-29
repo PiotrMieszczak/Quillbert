@@ -8,7 +8,8 @@ export async function openTalkFromChat(campaignId: string, args: unknown): Promi
   const name = (args as { name?: unknown } | null)?.name;
   if (typeof name !== "string" || !name.trim()) return { text: "Quillbert asked for a talk without naming the NPC.", failed: true };
   const npcs = (await charactersByName(campaignId, name.trim())).filter((character) => character.player === null);
-  if (npcs.length === 0) return { text: `There is no NPC named ${name.trim()} in this campaign.`, failed: true };
+  if (npcs.length === 0)
+    return { text: `There is no NPC named ${name.trim()} in this campaign. Did you mean another NPC, or should Quillbert create ${name.trim()} first?`, failed: true };
   if (npcs.length > 1) return { text: `${npcs.length} NPCs are named ${name.trim()}. Open the talk from one’s page.`, failed: true };
   const [npc] = npcs;
   const portrait = npc.portraitUrl ? await apiBlob(npc.portraitUrl).then(URL.createObjectURL, () => null) : null;

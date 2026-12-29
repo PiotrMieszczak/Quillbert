@@ -35,8 +35,8 @@ describe("open_talk", () => {
   });
 
   it.each([
-    [{ name: "Vesper" }, "There is no NPC named Vesper in this campaign."],
-    [{ name: "Bram" }, "There is no NPC named Bram in this campaign."],
+    [{ name: "Vesper" }, "There is no NPC named Vesper in this campaign. Did you mean another NPC, or should Quillbert create Vesper first?"],
+    [{ name: "Bram" }, "There is no NPC named Bram in this campaign. Did you mean another NPC, or should Quillbert create Bram first?"],
     [{ name: "Twin" }, "2 NPCs are named Twin. Open the talk from one’s page."],
     [{}, "Quillbert asked for a talk without naming the NPC."],
   ])("opens nothing for %j", async (args, text) => {

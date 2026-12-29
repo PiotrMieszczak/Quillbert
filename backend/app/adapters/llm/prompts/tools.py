@@ -1026,8 +1026,10 @@ OPEN_TALK = {
             "Start an in-character talk with one existing character: the chat "
             "switches to that character, who then answers the game master in their "
             "own voice. Call it when the game master asks you to play, speak as, "
-            "voice or impersonate a character. It saves nothing and creates no "
-            "character."
+            "voice or impersonate a character listed under \"Existing characters\". "
+            "Never call it for a name that is not listed there: ask instead whether "
+            "they meant a listed character or want this one created first. It saves "
+            "nothing and creates no character."
         ),
         "parameters": {
             "type": "object",
