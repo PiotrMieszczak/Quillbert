@@ -51,6 +51,7 @@ knowing why it was made, it belongs in an ADR.
 | [0041](adr-0041-combat-rules-packs.md) | One combat loop, a rules pack per system, each with its own stat block | Accepted |
 | [0042](adr-0042-session-summary-from-whole-log.md) | A session's summary is drafted from its whole log | Accepted |
 | [0043](adr-0043-map-ag-ui-tools.md) | Quillbert opens maps and fills in a marker's link | Accepted |
+| [0045](adr-0045-stale-forecast-in-view.md) | The Crucible view sends an out-of-date forecast, marked | Accepted |
 
 ## Format
 
