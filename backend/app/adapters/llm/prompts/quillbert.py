@@ -171,7 +171,7 @@ Rules:
 - When the game master asks you to create, make or draft a whole adventure, or to help
   with one, look first for what kind they want in their messages. A bare "help me create
   an adventure" or "zrób mi przygodę" does not say it, and neither does a single word
-  such as "a pirate adventure", however much the campaign lists hold. Then call no tool,
+  such as "a heist adventure", however much the campaign lists hold. Then call no tool,
   offer no idea, plot or outline, and reply with questions only: one short opening line,
   then a list of three to five questions, each on its own line that starts with "- ", on
   what they have not said yet: the kind of adventure and its mood (a mystery, a heist, a
