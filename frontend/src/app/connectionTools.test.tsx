@@ -4,8 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Citation } from "../domains/assistant";
 import { useDraftInbox } from "../domains/cast";
-import { clearConnectionDrafts, ConnectionDraftCard, Connections, useReplyConnections } from "../domains/relationships";
-import { useMindMap } from "../domains/relationships/model/mindMap";
+import { clearConnectionDrafts, ConnectionDraftCard, Connections, useMindMap, useReplyConnections } from "../domains/relationships";
 import { useScreenView } from "../lib/screenView";
 import { assistantTools } from "./assistantTools";
 
@@ -155,6 +154,15 @@ describe("edit_connection", () => {
     expect(writes).toEqual([]);
     // A second ask must not drop the first one's unsaved change.
     expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved connection/) });
+  });
+
+  it("fills it in on the open mind map, past a filter that hides the record", async () => {
+    const Map = () => (useScreenView({ page: "mindmap" }), null);
+    show(<Map />);
+    useMindMap.setState({ shown: ["faction"] });
+    expect(await tool("edit_connection", { ...COURT, fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: false });
+    expect(showView).toHaveBeenCalledWith("mindmap");
+    expect(useMindMap.getState()).toMatchObject({ focus: { type: "character", id: "1" }, shown: ["character", "faction"] });
   });
 
   it("changes nothing over unsaved work, or without a kind for a pair that is not connected", async () => {

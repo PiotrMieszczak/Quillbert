@@ -34,6 +34,12 @@ export const toggleShown = (type: RefType) =>
 export const showOnMap = (focus: Ref | null, shown: readonly RefType[] = REF_TYPES) =>
   useMindMap.setState(({ at }) => ({ focus: focus && { type: focus.type, id: focus.id }, shown, status: null, at: at + 1 }));
 
+/** Moves the map to a record, bringing back its kind when a filter hides it. */
+export const bringToMap = (ref: Ref) => {
+  const { shown } = useMindMap.getState();
+  showOnMap(ref, REF_TYPES.filter((type) => shown.includes(type) || type === ref.type));
+};
+
 export const resetMindMap = () => useMindMap.setState(START);
 
 const fail = (text: string) => ({ text, failed: true });

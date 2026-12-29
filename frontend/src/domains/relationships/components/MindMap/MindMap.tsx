@@ -10,7 +10,7 @@ import { useRecords } from "../../api/records";
 import { editForm, hasTypedForm, newForm, setForm, useConnectionForms } from "../../model/form";
 import { useConnectionInbox } from "../../model/fromChat";
 import { connectionWords, linesOf, linksOf, nodeLine, type Graph, type GraphNode, type Line, type Spot } from "../../model/graph";
-import { focusOn, MIND_MAP, showOnMap, toggleShown, useMindMap } from "../../model/mindMap";
+import { bringToMap, focusOn, MIND_MAP, toggleShown, useMindMap } from "../../model/mindMap";
 import { showRecord, UNSAVED } from "../../model/showRecord";
 import { between, kindLabel, REF_TYPES, refKey, sameRef, type Ref, type RefType } from "../../model/types";
 import { Connections } from "../Connections";
@@ -152,7 +152,7 @@ export function MindMap({ campaignId, onNavigate }: MindMapProps) {
           Open page
         </button>
       </div>
-      <Connections key={focusKey} campaignId={campaignId} type={focus.type} id={focus.id} onNavigate={onNavigate} links={linksOf(graph, focus)} onPick={showOnMapPast} />
+      <Connections key={focusKey} campaignId={campaignId} type={focus.type} id={focus.id} onNavigate={onNavigate} links={linksOf(graph, focus)} onPick={bringToMap} />
     </>
   );
   const chooseFirst = (
@@ -170,7 +170,7 @@ export function MindMap({ campaignId, onNavigate }: MindMapProps) {
           const first = graph.nodes.find((node) => refKey(node) === key);
           if (!first) return;
           setStarting(false);
-          showOnMapPast(first);
+          bringToMap(first);
           if (!hasTypedForm(first)) setForm(first, newForm());
         }}
       />
@@ -294,12 +294,6 @@ export function MindMap({ campaignId, onNavigate }: MindMapProps) {
       )}
     </div>
   );
-}
-
-/** Moves the map to a record, bringing back its kind when a filter hides it. */
-function showOnMapPast(ref: Ref) {
-  const { shown } = useMindMap.getState();
-  showOnMap(ref, REF_TYPES.filter((type) => shown.includes(type) || type === ref.type));
 }
 
 function Legend() {
