@@ -55,7 +55,8 @@ function parse(args: unknown): Parsed | string {
   return {
     ends: ends.map(({ type, name }) => ({ type: type as RefType, name: (name as string).trim() })),
     kind: kind as Relationship | undefined,
-    label: (label as string | undefined)?.trim(),
+    // "enemy" on an enemy says nothing, so it counts as no label.
+    label: label === kind ? undefined : (label as string | undefined)?.trim(),
     sources: sources as Record<string, unknown>,
   };
 }
@@ -83,7 +84,8 @@ export type DraftPlace = { sourceName: (label: string) => string | undefined; me
  *  presses Create. */
 export async function draftConnectionsFromChat(campaignId: string, args: unknown, find: FindNamed, place: DraftPlace): Promise<Result> {
   const listed = typeof args === "object" && args !== null ? (args as Record<string, unknown>).connections : undefined;
-  if (!Array.isArray(listed) || listed.length === 0 || listed.length > 10) return fail("Quillbert’s draft couldn’t open: It has no list of one to ten connections.");
+  if (Array.isArray(listed) && listed.length === 0) return fail("Nothing to connect. Both records must be in the campaign first: create the missing one, then ask again.");
+  if (!Array.isArray(listed) || listed.length > 10) return fail("Quillbert’s draft couldn’t open: It has no list of one to ten connections.");
   const results: Result[] = [];
   for (const [index, item] of listed.entries()) results.push(await draftOne(campaignId, item, find, { ...place, callId: `${place.callId}/${index}` }));
   return { text: results.map(({ text }) => text).join(" "), failed: results.some(({ failed }) => failed) };

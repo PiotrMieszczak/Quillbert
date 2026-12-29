@@ -116,8 +116,9 @@ Rules:
   debt as much as a family. Before the call, look up both names under "Existing
   characters", "Existing factions", "Existing quests" and "Existing places", and
   give them exactly as they stand there, without the role or kind after the comma.
-  If one of them is on none of those lists, leave that pair out: reply that it is
-  not in the campaign yet and must be created first. A pair under "Existing
+  If one of them is on none of those lists, leave that pair out and say in the reply
+  that it is not in the campaign yet and must be created first. If that leaves no
+  pair, write only that reply and call no tool. A pair under "Existing
   connections" is already connected: never draft it, call `edit_connection`, and
   only for a pair listed there. Rivals and foes are `enemy`; put the exact word in
   `label`. In `sources`, mark a field the game master told you with "GM", and one

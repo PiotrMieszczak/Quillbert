@@ -70,6 +70,16 @@ describe("open_connection_draft", () => {
     ]);
   });
 
+  it("tells the GM to create the missing record when no pair is left", async () => {
+    expect(await draft()).toMatchObject({ failed: true, text: expect.stringMatching(/must be in the campaign first/) });
+  });
+
+  it("drops a label that only repeats the kind", async () => {
+    await draft({ ...PAIR, kind: "enemy", label: "enemy" });
+    show(<Reply />);
+    expect(screen.queryByText("In a few words")).toBeNull();
+  });
+
   it("discards without saving", async () => {
     await draft({ ...PAIR, kind: "enemy" });
     show(<Reply />);
@@ -103,7 +113,7 @@ describe("several at once", () => {
     expect(screen.getAllByRole("article")).toHaveLength(2);
   });
 
-  it.each([{}, { connections: [] }, { connections: PAIR }, { connections: Array(11).fill(PAIR) }])("opens nothing without a proper list", async (args) => {
+  it.each([{}, { connections: PAIR }, { connections: Array(11).fill(PAIR) }])("opens nothing without a proper list", async (args) => {
     expect(await tool("open_connection_draft", args)).toMatchObject({ failed: true });
   });
 });
