@@ -3,8 +3,17 @@ is not here is ignored; the Gateway writes the schema for each name."""
 
 import json
 import re
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date
 
+from app.domain.combat import (
+    CREATURES,
+    DIFFICULTIES,
+    foes_xp,
+    limits,
+    lower_ratings,
+)
 from app.domain.sheets import Sheet, fit_stats
 
 OPEN_CHARACTER_DRAFT = "open_character_draft"
@@ -121,6 +130,61 @@ def source_labels_in(arguments: str) -> list[str]:
         if label not in labels:
             labels.append(label)
     return labels
+
+
+@dataclass(frozen=True)
+class FightSize:
+    """What a drafted fight is worth against the difficulty the model gave it."""
+
+    xp: int
+    over: int
+    most: int
+    note: str
+
+
+def fight_size(arguments: str, levels: Mapping[str, int]) -> FightSize | None:
+    """The drafted fight's size (ADR-0049), or None when it cannot be told: a party
+    member not in `levels` (by casefolded name), a foe without a CR, no difficulty, or
+    a fight sized by the game master's own rule, which only they can count."""
+    try:
+        draft = json.loads(arguments)
+    except ValueError:
+        return None
+    if not isinstance(draft, dict) or draft.get("rule"):
+        return None
+    party, foes = draft.get("party"), draft.get("foes")
+    difficulty = draft.get("difficulty")
+    if not (isinstance(party, list) and party and isinstance(foes, list) and foes):
+        return None
+    if difficulty not in DIFFICULTIES:
+        return None
+    known = [levels.get(str(name).strip().casefold()) for name in party]
+    counted: list[tuple[str, int]] = []
+    for foe in foes:
+        cr = foe.get("cr") if isinstance(foe, dict) else None
+        count = foe.get("count", 1) if isinstance(foe, dict) else None
+        if not isinstance(cr, str) or cr not in CREATURES:
+            return None
+        if not isinstance(count, int) or count < 1:
+            return None
+        counted.append((cr, count))
+    fighting = [level for level in known if level]
+    if len(fighting) < len(known):
+        return None
+    over, most = limits(fighting, difficulty)
+    xp = foes_xp(counted)
+    changes = [
+        f"{foes[at].get('name')} at CR {cr} instead of {counted[at][0]}, its AC, HP and"
+        " damage lowered to match"
+        for at, cr in lower_ratings(counted, over, most)
+    ]
+    note = (
+        f"Your draft is too big: {xp:,} XP, and {difficulty} is at most {most:,}. The"
+        f" draft: {json.dumps(draft, ensure_ascii=False)}. Changes that fit, make one:"
+        f" {'; '.join(changes) or 'fewer or weaker foes'}. If the game master chose"
+        " these foes' numbers or ratings, send the draft unchanged."
+    )
+    return FightSize(xp, over, most, note)
 
 
 def _connections_in(draft: object) -> list[object]:

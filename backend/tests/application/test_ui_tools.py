@@ -15,14 +15,14 @@ from app.application.assistant.tools import (
     offered,
     source_labels_in,
 )
-from app.application.dto import TurnCited, TurnFinished, TurnToolCall
+from app.application.dto import TurnCited, TurnDelta, TurnFinished, TurnToolCall
 from app.composition import UseCases
 from app.domain.assistant import Mode
 from app.domain.cast import Relationship
 from app.domain.combat import Rules
 from app.domain.relationships import End, EndType
 from app.domain.sheets import Sheet
-from app.ports.llm import ToolCall
+from app.ports.llm import LLMError, ToolCall
 from tests.conftest import index_document
 
 DRAFT = "open_character_draft"
@@ -696,6 +696,84 @@ def test_the_party_budget_reaches_the_model_and_a_missing_level_is_asked_for(
     other = _fight_prompt(use_cases, fake_llm, "dnd-2014")
     assert "This game system has no encounter budget here." in other
     assert "17: 4500/7200/11700" not in other
+
+
+def _fight(cr: str, **values) -> str:
+    """One foe of `cr` and one CR 14 against Borys, who is level 17."""
+    foes = [{"name": "Balor", "cr": cr}, {"name": "Demon", "cr": "14", "count": 1}]
+    draft = {"name": "Otchłań", "party": ["borys"], "difficulty": "high", "foes": foes}
+    return json.dumps(draft | values, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "calls", "kept"),
+    [
+        # Level 17 alone: high is over 7,200 and at most 11,700 XP; CR 14 is 11,500.
+        (_fight("21"), _fight("1/2"), 2, _fight("1/2")),
+        # The second try is still too big, or not a fight for the same budget.
+        (_fight("21"), _fight("20"), 2, _fight("21")),
+        (_fight("21"), _fight("0", difficulty="low"), 2, _fight("21")),
+        (_fight("21"), "not json", 2, _fight("21")),
+        (_fight("21"), None, 2, _fight("21")),
+        # It fits; the game master's rule sized it; a character with no level known.
+        (_fight("1/2"), None, 1, _fight("1/2")),
+        (_fight("21", rule="As big as I like [S1]."), None, 1, None),
+        (_fight("21", party=["Borys", "Nobody"]), None, 1, None),
+        (_fight("99"), None, 1, None),
+    ],
+)
+def test_an_oversized_fight_goes_back_to_the_model_once(
+    use_cases: UseCases,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+    first: str,
+    second: str | None,
+    calls: int,
+    kept: str | None,
+) -> None:
+    use_cases.create_character.execute(
+        campaign_id="ashfall",
+        system_id=None,
+        name="Borys",
+        is_player=True,
+        relationship=Relationship.ALLY,
+        level=17,
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    replies = [first, second]
+    stream = fake_llm.stream
+
+    def scripted(**asked):
+        said = replies[len(fake_llm.calls)]
+        if said is None:
+            fake_llm.calls.append(None)
+            raise LLMError("down")
+        fake_llm.tool_calls = [ToolCall("c", "open_encounter_draft", said)]
+        yield from stream(**asked)
+
+    monkeypatch.setattr(fake_llm, "stream", scripted)
+    events = list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Spore wyzwanie",
+            system_id="dnd-2024",
+            tools=CRUCIBLE,
+        )
+    )
+    (call,) = [e for e in events if isinstance(e, TurnToolCall)]
+    assert json.loads(call.arguments) == json.loads(kept or first)
+    assert isinstance(events[-1], TurnFinished)
+    assert len(fake_llm.calls) == calls
+    if calls == 2 and second is not None:
+        prompt = fake_llm.calls[1].messages[-1]["content"]
+        assert "Your draft is too big: 44,500 XP, and high is at most 11,700" in prompt
+        assert "Balor at CR 1 instead of 21" in prompt
+        # The reply is not said twice.
+        text = "".join(e.text for e in events if isinstance(e, TurnDelta))
+        assert text.count("Scripted reply") == 1
 
 
 def test_the_gms_own_encounter_rule_is_found_for_a_fight_asked_in_other_words(

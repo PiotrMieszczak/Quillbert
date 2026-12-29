@@ -32,16 +32,17 @@ Extends [ADR-0040](adr-0040-crucible-ag-ui-tools.md). It stands.
    SRD creatures of about each rating have. The page and the prompt read the same ones. A model
    never recalls them.
 2. **`open_encounter_draft` gains `difficulty`, `rule` and each foe's `cr`.** The prompt lists the
-   budget for the campaign's player characters, and groups of foes that fit each difficulty,
-   already added up: left to add, the model went over in 4 of 10 fights. A character with no
-   level is asked about.
+   budget for the campaign's player characters. A character with no level is asked about.
 3. **The GM's own rule comes first.** An ask about a fight also searches their documents and
    library for one. Quillbert sizes the fight by it and puts it in `rule` with its Source id,
    which the server turns into the citation. The page names the rule and still shows the SRD's
    count.
 4. **The page counts, not the model.** XP and difficulty follow the foes on screen after every
    edit, with what stands out: a rating above the party's level, a crowd, and a foe of
-   Quillbert's whose values are far from SRD creatures of its rating.
+   Quillbert's whose values are far from SRD creatures of its rating. The server counts first:
+   a draft over the budget of its own `difficulty` goes back to the model once, with the lower
+   ratings that would fit. A second try that fits replaces it. Otherwise the draft stands and
+   the page says it is over. A fight sized by the GM's own rule is never sent back.
 5. **`set_difficulty` changes only how many of each foe there are**, worked out by the page. When
    those foes cannot fit, nothing changes and it says so. The GM saves (ADR-0011).
 6. **Where the system has no budget there is no difficulty field, no CR and no `set_difficulty`.**
@@ -60,7 +61,8 @@ Extends [ADR-0040](adr-0040-crucible-ag-ui-tools.md). It stands.
 - **NEG-002**: Few SRD creatures have a high rating, so ranges there are borrowed from the
   neighbouring ratings and are wide.
 - **NEG-003**: The page cannot check a fight against the GM's own rule. It only names it.
-- **NEG-004**: An ask about a fight costs one more search.
+- **NEG-004**: An ask about a fight costs one more search, and an oversized draft one more
+  model call.
 
 ## Alternatives Considered
 
@@ -69,6 +71,12 @@ Extends [ADR-0040](adr-0040-crucible-ag-ui-tools.md). It stands.
 - **ALT-001**: **Description**: Change the foes until the party wins, say, 7 of 10 fights.
 - **ALT-002**: **Rejection Reason**: It is not the rule the GM knows, takes many runs, and would
   make a simplified engine (ADR-0038 decision 5) the judge of what "hard" means.
+
+### Trust the prompt to keep the model in budget
+
+- **ALT-005**: **Description**: Ask it to add the XP up, or list groups of foes that fit.
+- **ALT-006**: **Rejection Reason**: Tried both with the real model: 6 of 10 fights fitted
+  either time.
 
 ### Correct Quillbert's draft to the budget without asking
 

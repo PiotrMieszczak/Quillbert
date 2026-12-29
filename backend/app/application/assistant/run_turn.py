@@ -1,10 +1,11 @@
 import logging
 import re
 import time
-from collections.abc import Generator, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import closing
 from dataclasses import replace
 from datetime import date
+from functools import partial
 from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
@@ -27,6 +28,7 @@ from app.application.assistant.tools import (
     SET_POSTURE,
     connection_names,
     draft_name,
+    fight_size,
     fit_draft,
     offered,
     source_labels_in,
@@ -114,6 +116,22 @@ def _plural(n: int, noun: str) -> str:
 
 def _ms(start: float, end: float) -> int:
     return round((end - start) * 1000)
+
+
+def _add(first: Usage | None, second: Usage | None) -> Usage | None:
+    """Two calls of one turn as one usage; how the reply itself ended stays."""
+    if first is None or second is None:
+        return first or second
+
+    def total(a, b):
+        return None if a is None and b is None else (a or 0) + (b or 0)
+
+    return replace(
+        first,
+        prompt_tokens=total(first.prompt_tokens, second.prompt_tokens),
+        completion_tokens=total(first.completion_tokens, second.completion_tokens),
+        cost_usd=total(first.cost_usd, second.cost_usd),
+    )
 
 
 class RunAssistantTurn:
@@ -307,13 +325,21 @@ class RunAssistantTurn:
         # offer marked ideas (ADR-0026 decision 1).
         parts: list[str] = []
         drafts: list[ToolCall] = []
-        deltas = self._llm.stream(
+        players = (
+            self._players(campaign_id) if pack and OPEN_ENCOUNTER_DRAFT in tools else []
+        )
+        budget = (
+            self._budget(pack, players)
+            if pack and OPEN_ENCOUNTER_DRAFT in tools
+            else []
+        )
+        ask = partial(
+            self._llm.stream,
             mode=mode,
             history=history,
             hits=hits,
             style_guide=self._style_guide(owner_id),
             session_id=f"conversation-{conversation_id}",
-            tools=tools,
             sheet=sheet,
             fight_rules=pack.rules if pack else None,
             cast=self._cast(campaign_id) if tools else (),
@@ -330,11 +356,8 @@ class RunAssistantTurn:
             connections=self._connections.every(campaign_id, _CAST_LIMIT)
             if tools & CONNECTION_TOOLS and self._connections
             else (),
-            budget=self._budget(campaign_id, pack)
-            if pack and OPEN_ENCOUNTER_DRAFT in tools
-            else (),
         )
-        with closing(deltas):
+        with closing(ask(tools=tools, budget=budget)) as deltas:
             for item in deltas:
                 if isinstance(item, Usage):
                     usage = item
@@ -356,6 +379,25 @@ class RunAssistantTurn:
         reply = "".join(parts)
         if not reply.strip() and not drafts:
             raise LLMError("the model returned no text")
+
+        levels = {name.casefold(): level for name, level in players if level}
+        for at, draft in enumerate(drafts):
+            if draft.name != OPEN_ENCOUNTER_DRAFT:
+                continue
+            size = fight_size(draft.arguments, levels)
+            if size is None or size.xp <= size.most:
+                continue
+            # The model often adds the XP up wrong, so an oversized fight goes back to
+            # it once (ADR-0049 decision 4). A miss keeps the draft: the page says so.
+            again, spent = self._redraft(
+                ask, tools & {OPEN_ENCOUNTER_DRAFT, SET_DIFFICULTY}, budget, size.note
+            )
+            usage = _add(usage, spent)
+            redone = again and fight_size(again.arguments, levels)
+            if again and redone and redone.most == size.most:
+                if redone.over < redone.xp <= redone.most:
+                    drafts[at] = replace(draft, arguments=again.arguments)
+            break
 
         # A draft's field sources resolve like labels in text (ADR-0037 decision 7).
         cited = reply
@@ -437,23 +479,46 @@ class RunAssistantTurn:
         )
         return [f"{c.name}, {c.role}"[:200] if c.role else c.name[:200] for c in cast]
 
-    def _budget(self, campaign_id: str, pack: Pack) -> list[str]:
-        """How to size a fight for this party (ADR-0049): names and levels only."""
-        if pack.difficulty is None:
-            return [NO_BUDGET]
-        players = (
-            self._characters.page(
-                campaign_id,
-                is_player=True,
-                relationship=None,
-                name_contains=None,
-                after=None,
-                limit=_CAST_LIMIT,
-            )
-            if self._characters is not None
-            else []
+    @staticmethod
+    def _redraft(
+        ask: Callable[..., Generator[str | ToolCall | Usage, None, None]],
+        tools: frozenset[str],
+        budget: list[str],
+        note: str,
+    ) -> tuple[ToolCall | None, Usage | None]:
+        """One more call for a fight that was too big, told what would fit. Its text is
+        dropped: the reply is already on the GM's screen."""
+        again: ToolCall | None = None
+        spent: Usage | None = None
+        try:
+            with closing(ask(tools=tools, budget=[*budget, note])) as items:
+                for item in items:
+                    if isinstance(item, Usage):
+                        spent = item
+                    elif isinstance(item, ToolCall) and again is None:
+                        again = item if item.name == OPEN_ENCOUNTER_DRAFT else None
+        except LLMError:
+            logger.warning("the oversized fight was not redrafted", exc_info=True)
+        return again, spent
+
+    def _players(self, campaign_id: str) -> list[tuple[str, int | None]]:
+        """The player characters' names and levels, for a fight's budget."""
+        if self._characters is None:
+            return []
+        players = self._characters.page(
+            campaign_id,
+            is_player=True,
+            relationship=None,
+            name_contains=None,
+            after=None,
+            limit=_CAST_LIMIT,
         )
-        return budget_lines([(c.name, level_of(c.level, c.stats)) for c in players])
+        return [(c.name, level_of(c.level, c.stats)) for c in players]
+
+    @staticmethod
+    def _budget(pack: Pack, players: list[tuple[str, int | None]]) -> list[str]:
+        """How to size a fight for this party (ADR-0049): names and levels only."""
+        return [NO_BUDGET] if pack.difficulty is None else budget_lines(players)
 
     def _quest_titles(self, campaign_id: str) -> list[str]:
         """The campaign's quest titles, so a quest draft can name its parent and

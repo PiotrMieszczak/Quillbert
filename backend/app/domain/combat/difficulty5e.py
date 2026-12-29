@@ -117,49 +117,35 @@ def _per_level(level: int) -> tuple[int, int, int]:
     return BUDGET[min(max(level, 1), 20)]
 
 
-def _fits(over: int, most: int, count: int, below: int, lead: int = 0) -> str | None:
-    """The highest CR, by place in the table and under `below`, at which `count` foes
-    beside a `lead` worth that much XP land over `over` and at most `most`."""
-    ratings = list(CREATURES.items())
-    for cr, creature in reversed(ratings[: max(below, 0)]):
-        if (total := lead + count * creature.xp) <= most:
-            return cr if total > over else None
-    return None
+DIFFICULTIES = ("low", "moderate", "high")
 
 
-def group_lines(levels: Sequence[int]) -> list[str]:
-    """Foes that fit each difficulty for these characters, already added up, since a
-    model often gets the sum wrong. Only a lone foe may outrank the party, and there are
-    at most two foes per character."""
+def limits(levels: Sequence[int], difficulty: str) -> tuple[int, int]:
+    """The XP a fight of this difficulty is over, and the most it may be."""
+    at = DIFFICULTIES.index(difficulty)
+    low = sum(_per_level(level)[at - 1] for level in levels) if at else 0
+    return low, sum(_per_level(level)[at] for level in levels)
+
+
+def foes_xp(foes: Sequence[tuple[str, int]]) -> int:
+    """What foes are worth together, from each one's CR and how many there are."""
+    return sum(CREATURES[cr].xp * count for cr, count in foes)
+
+
+def lower_ratings(
+    foes: Sequence[tuple[str, int]], over: int, most: int
+) -> list[tuple[int, str]]:
+    """For each foe, by place, the highest lower CR that alone brings the fight in."""
     ratings = list(CREATURES)
-    cap = ratings.index(str(min(max(levels), 30))) + 1
-    crowd = min(2 * len(levels), 6)
-    lines = []
-    over = 0
-    for at, name in enumerate(("low", "moderate", "high")):
-        most = sum(_per_level(level)[at] for level in levels)
-        groups = []
-        for count in range(1, crowd + 1):
-            cr = _fits(over, most, count, len(ratings) if count == 1 else cap)
-            if cr:
-                groups.append(f"{count} of CR {cr}")
-        leaders = 0
-        for lead in range(cap - 1, 0, -1):
-            xp = CREATURES[ratings[lead]].xp
-            pairs = [
-                f"{count} of CR {cr}"
-                for count in range(1, min(crowd, 5))
-                if (cr := _fits(over, most, count, lead, xp))
-            ]
-            if pairs:
-                groups.append(f"1 of CR {ratings[lead]} with {' or '.join(pairs)}")
-                leaders += 1
-            if leaders == 3:
+    found = []
+    for at, (cr, count) in enumerate(foes):
+        rest = foes_xp([foe for other, foe in enumerate(foes) if other != at])
+        for lower in reversed(ratings[: ratings.index(cr)]):
+            if (total := rest + CREATURES[lower].xp * count) <= most:
+                if total > over:
+                    found.append((at, lower))
                 break
-        if groups:
-            lines.append(f"Foes that fit {name}, all of them: {'; '.join(groups)}")
-        over = most
-    return lines
+    return found
 
 
 def budget_lines(party: Sequence[tuple[str, int | None]]) -> list[str]:
@@ -176,8 +162,6 @@ def budget_lines(party: Sequence[tuple[str, int | None]]) -> list[str]:
             f" {low:,} up to {moderate:,}, high over {moderate:,} up to {high:,}"
         )
     unknown = [name for name, level in party if not level]
-    if known and not unknown:
-        lines.extend(group_lines([level for _, level in known]))
     if unknown:
         lines.append(f"No level on the sheet, ask for it: {', '.join(unknown)}")
     lines.append(
