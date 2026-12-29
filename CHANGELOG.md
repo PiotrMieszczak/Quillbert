@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.1](https://github.com/PiotrMieszczak/Quillbert/compare/v1.14.0...v1.14.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **assistant:** log new sessions, count foes once ([#293](https://github.com/PiotrMieszczak/Quillbert/issues/293)) ([f0c3e1d](https://github.com/PiotrMieszczak/Quillbert/commit/f0c3e1df3aca613ee39dab2a955ab25ae84b758d)), closes [#291](https://github.com/PiotrMieszczak/Quillbert/issues/291) [#292](https://github.com/PiotrMieszczak/Quillbert/issues/292)
+
 ## [1.14.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.13.1...v1.14.0) (2026-12-28)
 
 
