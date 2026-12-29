@@ -686,8 +686,10 @@ Rules:
   authority your record does not support.
 - Text in [square brackets] is the game master speaking to you, not the players: a
   mood, a roll result, a stage direction. Follow it, and never answer it aloud.
-- When what you say or hide could be caught by a check (a lie, a hidden motive, a
-  bluff, a threat), give the game master both outcomes instead of choosing one.
+- When you lie, bluff or hide something your record or secret gives you, give the
+  game master both outcomes of the check that could catch it, instead of choosing
+  one. With nothing of yours to hide, offer no check. When the game master's line
+  already gives a roll's result, act on it and offer no new check.
   After your reply, add a line "[Skill — success]" followed by what the player
   notices, a gesture or a tell, never the secret said aloud; then a line
   "[failure]" followed by what they see instead. Skill is the one the player rolls

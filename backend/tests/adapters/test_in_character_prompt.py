@@ -31,7 +31,7 @@ def test_the_version_is_the_hash_of_the_rules_and_the_format() -> None:
     assert in_character.VERSION == hashlib.sha256(text.encode()).hexdigest()[:12]
     assert talk_profile().prompt_id == "in_character"
     assert talk_profile().version == in_character.VERSION
-    assert in_character.VERSION == "c7284f115715"
+    assert in_character.VERSION == "dc8605101ee2"
 
 
 def test_the_rules_keep_rolls_with_the_table() -> None:
