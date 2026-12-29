@@ -191,6 +191,7 @@ class OpenRouterChat:
             max_tokens=self._review_max_tokens,
             effort=self._review_effort,
             timeout_s=REVIEW_TIMEOUT_S,
+            is_json=True,
         )
         logger.info(
             "%s of %d passages in %.0f s, %s tokens, cost %s",
@@ -210,6 +211,7 @@ class OpenRouterChat:
         max_tokens: int,
         effort: str | None,
         timeout_s: float = 60,
+        is_json: bool = False,
     ) -> tuple[str, dict]:
         """One whole, non-streaming reply and its usage. A cut reply is a failure:
         half an answer reads as a whole one."""
@@ -222,6 +224,8 @@ class OpenRouterChat:
         }
         if effort:
             body["reasoning"] = {"effort": effort}
+        if is_json:
+            body["response_format"] = {"type": "json_object"}
         try:
             response = self._client.post(
                 URL,

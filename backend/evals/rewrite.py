@@ -41,7 +41,7 @@ AGAIN = {
     "Osric was never there, yet his prints are": r"^contradiction.*(Osric|Osryk)",
     "one page is the only way down": r"^(one_way|dead_end).*(hymn|page|stron|kart)",
     "an hour of air, three hours down": r"^(timing|contradiction).*(\bair\b|powietrz)",
-    "the Bellmouth lets everyone go": r"^motive.*(releas|lets|let go|frees|wypuszcz|uwalnia)",
+    "the Bellmouth lets everyone go": r"^motive.*(Bellmouth|Paszcz).*(releas|lets|let go|wypuszcz)",
     "the coin leads nowhere": r"^dead_end.*(coin|Marrow|monet)",
     "the healer burns the ropes": r"^motive.*(Cael|Kael|healer|uzdrowiciel)",
 }

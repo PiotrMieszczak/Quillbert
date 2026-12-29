@@ -21,10 +21,10 @@ _CHANGES = """\
   takes two parts.
   A deed without a reason: the reason stands in the scene where it is done.
   A story that hung on one clue, roll or person: a second way on that needs no roll and
-  does not hang on winning somebody over, and no part still calls the first
-  the only one.
+  does not hang on winning somebody over, met by a party that never sees the first, even
+  when the picked fix only makes the first easier. No part still says "the only way".
   Too little time, air or money: enough for the whole way with time to spare for what
-  happens on it, never the bare sum.
+  happens on it, never the bare sum. Give the new figure and leave the reckoning out.
   Two statements that disagree: only one is left anywhere.
 - `changes`: the fixes the game master picked, worked in. Use every fix on the list, and
   repair nothing that is not on it, however wrong it looks: leave it as the text has it.

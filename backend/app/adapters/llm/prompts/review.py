@@ -63,7 +63,9 @@ keys in this order:
 - `idea`: one or two sentences with a fix that uses people and places already in the
   text and ends the problem. For a dead_end, say what the party can do with the clue and
   what they gain by it later in the story, not only what it means. For a motive, state
-  the reason.
+  the reason. For a one_way, give a second way to the same place, in another scene or
+  from another person, not an easier roll. Settle on one fix: never offer a choice of
+  two.
 - `endings`: the ways the text says it can end.
 - `ideas`: up to three new hooks, one or two sentences each. Tie each to a player
   character by name when some are listed.
