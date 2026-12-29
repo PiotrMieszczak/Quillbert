@@ -1156,8 +1156,10 @@ OPEN_ADVENTURE_DRAFT = {
                         **_HOOK_FACTS,
                         sources=_ITEM_SOURCES,
                     ),
-                    "At least three, and the first three of three different kinds: one "
-                    "social, one investigation, and one exploration or combat.",
+                    "At least three. The first one starts from a player character, "
+                    "when any are marked, and its text names them. The first three "
+                    "are of three different kinds: social, investigation, and "
+                    "exploration or combat.",
                     6,
                 )
                 | {"minItems": 3},
