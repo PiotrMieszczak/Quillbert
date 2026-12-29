@@ -90,6 +90,9 @@ describe("addresses", () => {
     ["/c/9/npcs", "Campaign not found"],
     ["/c/3/graph", "Page not found"],
     ["/c/3/constructor", "Page not found"],
+    ["/c/3/npcs/check/4", "Page not found"],
+    ["/c/3/adventures/check/four", "Page not found"],
+    ["/c/3/adventures/check", "Page not found"],
     ["/settings/nope", "Page not found"],
     ["/nope", "Page not found"],
   ])("says so when %s leads nowhere", async (address, title) => {

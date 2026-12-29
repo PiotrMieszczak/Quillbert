@@ -235,3 +235,31 @@ def test_systems_read_back(document_repo: DocumentRepo) -> None:
     read = document_repo.get(shelf, added.id)
     assert read.systems == ("dnd-2014", "dnd-2024")
     assert read.shelf == shelf
+
+
+def test_a_documents_text_reads_back_in_order_from_its_own_shelf(
+    document_repo: DocumentRepo,
+) -> None:
+    shelf = Shelf.campaign("ashfall")
+    document = _document(document_repo)
+    chunks = [
+        Chunk(
+            n,
+            f"Part {n}",
+            n + 1,
+            n + 2,
+            "The stair",
+            [1.0] + [0.0] * 1023,
+            "google/gemini-embedding-2",
+        )
+        for n in (2, 0, 1)
+    ]
+    document_repo.index(document, chunks)
+
+    read = document_repo.read_chunks(shelf, document.id)
+
+    assert [c.content for c in read] == ["Part 0", "Part 1", "Part 2"]
+    assert (read[0].page_from, read[0].page_to) == (1, 2)
+    assert (read[0].heading, read[0].embedding) == ("The stair", None)
+    assert document_repo.read_chunks(Shelf.gm("gm-a"), document.id) == []
+    assert document_repo.read_chunks(shelf, document.id + 99) == []

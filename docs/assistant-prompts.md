@@ -230,7 +230,7 @@ Protection and a list of weapons, with no posture (ADR-0041; both versions are i
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044, ADR-0049), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -288,6 +288,9 @@ a session the GM asks to log is always new, even next to existing sessions (#291
 the end of the log; it can't rewrite the log, because the model never sees the whole of it.
 `summarise_session` opens a session and starts its summary draft there, a separate call that
 reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no summary.
+`review_document` starts the check of a whole file on the Adventures page (see
+[Review prompt](#review-prompt)), and the reply lists no findings of its own; once they are on
+screen they come with each message, numbered, and `show_finding` opens one.
 The page tools refuse while the GM has unsaved writing there, and nothing is saved until
 the GM clicks.
 
@@ -737,3 +740,20 @@ its log, numbered `[L1]`, `[L2]`… inside a fence with a random key, and nothin
 campaign. Every paragraph ends with the lines it rests on; one opening idea may follow,
 marked "Idea:". The server drops line numbers the log does not have, and a paragraph left
 with none is an idea. Model, endpoint, token ceiling and effort are the chat's.
+
+## Review prompt
+
+The check of an uploaded adventure ([ADR-0053](adr/adr-0053-adventure-review.md), #218) is one
+non-streaming call, `LLMProvider.review`, with its own prompt in
+`backend/app/adapters/llm/prompts/review.py`. It gets the file's name, every indexed passage
+labelled `[P1] p.3 "heading"`… and one line per player character, each block inside a fence
+with a random key. The answer is one JSON object. Its first two lists, `actions` (who does
+what, and why) and `clues` (where each leads), are the model's notes: writing down that the
+text gives no reason is what makes it report a missing motive. The server reads the rest and
+drops every finding whose quote is not in the file. Model and endpoint are the chat's; the
+token ceiling is `review_max_tokens` (24,000) and the effort `review_reasoning_effort`
+(medium).
+
+`python -m evals.review` runs it on `backend/evals/adventures/`: one invented adventure with six
+planted holes and four hooks, in English and Polish, and a sound one. Run it after changing
+the prompt or the model.

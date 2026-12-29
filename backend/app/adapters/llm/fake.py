@@ -1,3 +1,4 @@
+import json
 from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -6,12 +7,14 @@ from app.adapters.llm.prompts import (
     in_character,
     profile,
     quillbert,
+    review,
     route,
     summary,
     talk_profile,
 )
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
+from app.domain.documents import Passage
 from app.domain.sheets import Sheet
 from app.ports.llm import Pick, Profile, SourceCard, Speaker, ToolCall, Usage
 from app.ports.search import Hit
@@ -44,6 +47,9 @@ class FakeLLM:
         self.routes: list[list[dict[str, str]]] = []
         self.summaries: list[list[dict[str, str]]] = []
         self.summary = "The party went on. [L1]"
+        self.reviews: list[list[dict[str, str]]] = []
+        # The JSON a review answers with; None finds one scene and nothing wrong.
+        self.review_reply: str | None = None
         # In-character turns: the composed messages, and the scripted reply.
         self.talks: list[list[dict]] = []
         self.speech = '*Taps the table.*\n"Speak, then."'
@@ -78,6 +84,20 @@ class FakeLLM:
     def summarise(self, *, title: str, lines: Sequence[str]) -> str:
         self.summaries.append(summary.compose(title, lines))
         return self.summary
+
+    def review(
+        self, *, title: str, passages: Sequence[Passage], party: Sequence[str]
+    ) -> str:
+        self.reviews.append(review.compose(title, passages, party))
+        if self.review_reply is not None:
+            return self.review_reply
+        first = passages[0]
+        scene = {
+            "title": first.heading or title,
+            "passage": first.number,
+            "quote": first.text[:80],
+        }
+        return json.dumps({"scenes": [scene]})
 
     def stream(
         self,

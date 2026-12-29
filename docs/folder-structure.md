@@ -40,7 +40,7 @@ flowchart TB
         direction TB
         FAPP["app/<br/>router · providers · shell"]
         SCR["screens/<br/>login · campaigns · workspace<br/><i>compose domains, own no logic</i>"]
-        DOMS["domains/<br/>auth · campaign · cast · maps<br/>quests · regions · sessions · crucible · library · assistant<br/><b>index.ts = public API</b>"]
+        DOMS["domains/<br/>auth · campaign · cast · maps<br/>quests · regions · sessions · crucible · adventure · library · assistant<br/><b>index.ts = public API</b>"]
         UI["ui/<br/>primitives · components<br/><i>knows no domain</i>"]
         LIB["lib/<br/>http client · SSE reader · utils"]
 
@@ -86,7 +86,7 @@ backend/
 │   │   ├── regions/               # Region (#250)
 │   │   ├── relationships/         # Edge: a connection between two records (ADR-0048)
 │   │   ├── combat/                # Crucible's engine: dice, rules packs, fights, forecasts (ADR-0038)
-│   │   ├── documents/             # Document, Chunk, chunking, file rules
+│   │   ├── documents/             # Document, Chunk, chunking, file rules, review.py (ADR-0053)
 │   │   ├── assistant/             # Conversation, Message, Citation
 │   │   ├── connections/           # a GM's MCP server (ADR-0031)
 │   │   ├── shared/                # domain errors
@@ -113,7 +113,7 @@ backend/
 │   │   ├── relationships/         # connections between records (ADR-0048)
 │   │   ├── crucible/              # encounters, forecasts and replays (#259)
 │   │   ├── sessions/              # played sessions: list, create, update, delete (#276)
-│   │   ├── documents/             # upload, ingest, list, get, delete; generated_source.py
+│   │   ├── documents/             # upload, ingest, list, get, delete, review; generated_source.py
 │   │   ├── assistant/             # run_turn.py (the turn), external.py (MCP sources)
 │   │   ├── connections/           # MCP server use cases, test rate limit
 │   │   └── dto.py                 # command/result shapes crossing the boundary
@@ -276,9 +276,8 @@ frontend/
 │   │   ├── library/
 │   │   ├── assistant/
 │   │   ├── world/                 # (planned)
-│   │   └── adventure/             # (planned)
-│   │       ├── model/
-│   │       │   ├── types.ts
+│   │   └── adventure/             # the check of an uploaded adventure (ADR-0053)
+│   │       ├── model/             # below: planned with #219
 │   │       │   ├── clue-coverage.ts    # the three-clue check
 │   │       │   ├── structure.ts        # beat shapes, template outlines
 │   │       │   └── proposal.ts         # draft vs accepted state machine

@@ -1,4 +1,5 @@
 import { useLocation, useSearchParams } from "react-router";
+import { checkDocument } from "../../domains/adventure";
 import { useSystems } from "../../domains/campaign";
 import { DocumentLibrary } from "../../domains/library";
 import { useGoTo } from "../../lib/place";
@@ -9,6 +10,10 @@ import type { PageProps } from "./page";
 
 export function Documents({ campaign, record }: PageProps) {
   const goTo = useGoTo();
+  const check = (documentId: string) => {
+    void checkDocument(campaign.id, documentId);
+    goTo(`adventures/check/${documentId}`);
+  };
   // The GM's library is read by every campaign of theirs (ADR-0027); add to it from here too.
   const shelf = useSearchParams()[0].get("shelf") === "library" ? "library" : "campaign";
   // An address names the document to scroll to and flash, or "new" for the upload popup. The key
@@ -50,9 +55,9 @@ export function Documents({ campaign, record }: PageProps) {
         ))}
       </div>
       {shelf === "campaign" ? (
-        <DocumentLibrary key="campaign" source={{ campaignId: campaign.id }} focus={focus} onUploadClosed={() => goTo("documents", { replace: true })} />
+        <DocumentLibrary key="campaign" source={{ campaignId: campaign.id }} focus={focus} onCheck={check} onUploadClosed={() => goTo("documents", { replace: true })} />
       ) : (
-        <DocumentLibrary key="library" source="library" defaultSystem={systemId} focus={focus} onUploadClosed={() => goTo("documents?shelf=library", { replace: true })} />
+        <DocumentLibrary key="library" source="library" defaultSystem={systemId} focus={focus} onCheck={check} onUploadClosed={() => goTo("documents?shelf=library", { replace: true })} />
       )}
     </div>
   );

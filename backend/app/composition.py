@@ -117,6 +117,7 @@ from app.application.documents import (
     GetDocument,
     IngestDocument,
     ListDocuments,
+    ReviewDocument,
     UploadDocument,
 )
 from app.application.maps import Atlas
@@ -199,6 +200,8 @@ MAX_MAP_IMAGE_BYTES = 25 * 1024 * 1024
 CONNECTION_TESTS_PER_MINUTE = 5
 # A summary sends a whole log to the model (ADR-0042): enough to redraft a few times.
 SUMMARIES_PER_MINUTE = 6
+# A review sends a whole adventure (ADR-0053).
+REVIEWS_PER_MINUTE = 3
 
 
 @dataclass(frozen=True)
@@ -254,6 +257,8 @@ class UseCases:
     delete_session: DeleteSession
     draft_session_summary: DraftSessionSummary
     summary_limit: RateLimit
+    review_document: ReviewDocument
+    review_limit: RateLimit
     atlas: Atlas
     get_sheet: GetSheet
     save_sheet: SaveSheet
@@ -328,6 +333,8 @@ def _llm(settings: Settings) -> LLMProvider:
             max_tokens=settings.chat_max_tokens,
             reasoning_effort=settings.chat_reasoning_effort or None,
             temperature=settings.chat_temperature,
+            review_max_tokens=settings.review_max_tokens,
+            review_effort=settings.review_reasoning_effort or None,
         )
     logger.warning("OPEN_ROUTER_API_KEY is not set; the assistant is a fake model.")
     return FakeLLM()
@@ -534,6 +541,8 @@ def build_use_cases(
         delete_session=DeleteSession(session_repo, source),
         draft_session_summary=DraftSessionSummary(session_repo, provider),
         summary_limit=RateLimit(time, limit=SUMMARIES_PER_MINUTE, window_s=60),
+        review_document=ReviewDocument(document_repo, character_repo, provider),
+        review_limit=RateLimit(time, limit=REVIEWS_PER_MINUTE, window_s=60),
         atlas=Atlas(
             map_repo,
             store,
@@ -690,6 +699,8 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.delete_session = cases.delete_session
     app.state.draft_session_summary = cases.draft_session_summary
     app.state.summary_limit = cases.summary_limit
+    app.state.review_document = cases.review_document
+    app.state.review_limit = cases.review_limit
     app.state.get_profile = cases.get_profile
     app.state.update_profile = cases.update_profile
     app.state.set_avatar = cases.set_avatar

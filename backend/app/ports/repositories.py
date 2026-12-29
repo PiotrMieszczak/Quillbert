@@ -81,6 +81,11 @@ class DocumentRepo(Protocol):
         """Persist status, progress, page_count, meta and error."""
         ...
 
+    def read_chunks(self, shelf: Shelf, document_id: int) -> list[Chunk]:
+        """The document's indexed text in reading order, without embeddings; none when
+        that shelf has no such id or nothing is indexed yet."""
+        ...
+
     def index(self, document: Document, chunks: Sequence[Chunk]) -> None:
         """Replace the document's chunks and save the document, in one transaction.
 

@@ -60,6 +60,7 @@ knowing why it was made, it belongs in an ADR.
 | [0050](adr-0050-mind-map-page.md) | The mind map is a free board that reads connections and stores only places | Accepted |
 | [0051](adr-0051-npc-talks.md) | The GM talks with an NPC in character, in a talk kept with that NPC | Accepted |
 | [0052](adr-0052-page-addresses.md) | Every page has an address, and an address gives no access | Accepted |
+| [0053](adr-0053-adventure-review.md) | An uploaded adventure is checked whole, in a call of its own, and every finding is quoted | Accepted |
 
 ## Format
 

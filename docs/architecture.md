@@ -260,6 +260,7 @@ server tools yet. Only a drafted fight over its budget is sent back, once
 |------|---------|--------|--------|
 | `search_documents` | Hybrid search over indexed chunks | — | Built, run by the turn, not by the model |
 | `summarise_session` | Starts a summary draft from one session's whole log, on the Sessions page ([ADR-0042](adr/adr-0042-session-summary-from-whole-log.md)) | **Draft only** | Built, run by the browser |
+| `review_document` | Checks one uploaded adventure, read whole, for plot hooks and plot holes, on the Adventures page ([ADR-0053](adr/adr-0053-adventure-review.md)) | — | Built, run by the browser |
 | `get_character`, `get_faction` | Campaign entities | — | Planned (#167) |
 | `propose_character`, `propose_faction` | A draft plus per-field sources | **Draft only** | Planned (#166, #168) |
 | `propose_memory` | A campaign note or a style-guide addition ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)) | **Draft only** | Planned (#91) |

@@ -877,6 +877,7 @@ OPEN_PAGE = {
                         "maps",
                         "sessions",
                         "documents",
+                        "adventures",
                         "crucible",
                         "library",
                         "settings",
@@ -909,6 +910,65 @@ OPEN_PAGE = {
                 },
             },
             "required": ["page"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+REVIEW_DOCUMENT = {
+    "type": "function",
+    "function": {
+        "name": "review_document",
+        "description": (
+            "Check one uploaded adventure for plot holes and plot hooks. It reads the "
+            "whole file and shows every finding with its quote on the Adventures page. "
+            "Call it when the game master asks to check, review or critique an "
+            "uploaded adventure, or to find its plot holes or hooks. It takes a minute "
+            "or more and saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "filename": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": (
+                        "The file, by its name in Sources or as the game master gave "
+                        "it. Leave it out for the file open on the Adventures page."
+                    ),
+                },
+                "pageFrom": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "First page, only when they ask for some pages.",
+                },
+                "pageTo": {"type": "integer", "minimum": 1},
+            },
+            "additionalProperties": False,
+        },
+    },
+}
+
+SHOW_FINDING = {
+    "type": "function",
+    "function": {
+        "name": "show_finding",
+        "description": (
+            "Open one finding of the check on the Adventures page, with its scene and "
+            "quote. Call it when the game master asks to see or go to a plot hole or "
+            "a hook listed on their screen."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": ["hole", "hook"]},
+                "number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Its number in the list on their screen.",
+                },
+            },
+            "required": ["kind", "number"],
             "additionalProperties": False,
         },
     },
@@ -1132,6 +1192,8 @@ SCHEMAS = {
     "open_page": OPEN_PAGE,
     "open_connection_draft": OPEN_CONNECTION_DRAFT,
     "edit_connection": EDIT_CONNECTION,
+    "review_document": REVIEW_DOCUMENT,
+    "show_finding": SHOW_FINDING,
     "open_mind_map": OPEN_MIND_MAP,
     "open_talk": OPEN_TALK,
 }

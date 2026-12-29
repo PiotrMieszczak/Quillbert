@@ -1,0 +1,467 @@
+/* The storyline (docs/design/overview.md → Adventures). Red marks a plot hole, dashed gold an idea. */
+.storyline {
+  container-type: inline-size;
+  display: grid;
+  gap: 22px;
+}
+
+.storyline p,
+.storyline figure,
+.storyline blockquote {
+  margin: 0;
+}
+
+.heading {
+  margin: 0;
+  color: var(--text-secondary);
+  font: 600 14px var(--font-body);
+}
+
+.loose,
+.ideas {
+  display: grid;
+  gap: 10px;
+  max-width: 760px;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) 160px;
+  gap: 20px;
+  align-items: start;
+}
+
+/* Hooks and endings. */
+.cards {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+
+.card,
+.cardOpen {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-input);
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.card:hover {
+  border-color: var(--border-emphasis);
+}
+
+.cardOpen {
+  border-color: var(--accent);
+}
+
+.cardButton {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cardButton b {
+  display: block;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.cardMore {
+  display: grid;
+  gap: 8px;
+  padding: 0 10px 10px;
+}
+
+.cardButton:focus-visible,
+.sceneButton:focus-visible,
+.primary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The numbered line. It wraps into rows, so twenty scenes stay readable. */
+.scenes {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.scenes .heading {
+  text-align: center;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  row-gap: 18px;
+  margin: 0;
+  padding: 8px 0 0;
+  list-style: none;
+}
+
+.scene,
+.sceneOpen {
+  position: relative;
+  min-width: 0;
+}
+
+.scene::before,
+.sceneOpen::before {
+  position: absolute;
+  top: 21px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--border-strong);
+  content: "";
+}
+
+.track > :first-child::before {
+  left: 50%;
+}
+
+.track > :last-child::before {
+  right: 50%;
+}
+
+.track > :only-child::before {
+  content: none;
+}
+
+.sceneButton {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  width: 100%;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: 500 14px/1.3 var(--font-body);
+  text-align: center;
+  cursor: pointer;
+}
+
+.sceneButton:hover .sceneTitle,
+.sceneOpen .sceneTitle {
+  color: var(--text-primary);
+}
+
+.sceneTitle {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font: 600 17px var(--font-display);
+}
+
+.sceneButton:hover .dot {
+  border-color: var(--border-emphasis-hover);
+}
+
+.sceneOpen .dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--surface-app);
+}
+
+.count {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--rel-enemy);
+  border-radius: var(--radius-pill);
+  background: var(--surface-app);
+  color: var(--rel-enemy);
+  font: 600 12px/1 var(--font-body);
+}
+
+/* The open scene. */
+.open {
+  padding-top: 20px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.openTitle {
+  margin: 0 0 12px;
+  color: var(--text-primary);
+  font: 600 23px/1.2 var(--font-display);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 40%);
+  gap: 26px;
+  align-items: start;
+}
+
+.columns .found {
+  order: 1;
+}
+
+.found,
+.inLine {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+.hole,
+.holeNamed,
+.fromFile {
+  display: grid;
+  gap: 7px;
+  padding: 13px 15px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.hole,
+.holeNamed {
+  border-color: var(--rel-enemy);
+  background: color-mix(in srgb, var(--rel-enemy) 9%, var(--surface-app));
+  scroll-margin: 90px;
+}
+
+.holeNamed {
+  outline: 1px solid var(--rel-enemy);
+}
+
+.holeLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--rel-enemy);
+  font: 600 13px var(--font-body);
+}
+
+.fromFileLabel {
+  color: var(--text-secondary);
+  font: 600 13px var(--font-body);
+}
+
+.passage {
+  max-width: 70ch;
+  font: 400 16.5px/1.6 var(--font-display);
+  white-space: pre-line;
+}
+
+.cited {
+  display: grid;
+  gap: 2px;
+}
+
+.cited blockquote {
+  color: var(--text-primary);
+  font: italic 400 15.5px/1.5 var(--font-display);
+}
+
+.source {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.idea {
+  padding: 9px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-app));
+  color: var(--text-primary);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.idea b {
+  display: block;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@container (max-width: 900px) {
+  .line,
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .line .cards {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    align-items: start;
+  }
+
+  .cards .heading {
+    grid-column: 1 / -1;
+  }
+
+  .columns .found {
+    order: 0;
+  }
+}
+
+/* On a phone the line runs down the page and the open scene sits inside it. */
+@media (max-width: 900px) {
+  .line .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .scenes .heading {
+    text-align: left;
+  }
+
+  .track {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .scene,
+  .sceneOpen {
+    padding-bottom: 16px;
+  }
+
+  .track > .scene::before,
+  .track > .sceneOpen::before {
+    top: 44px;
+    right: auto;
+    bottom: 0;
+    left: 21px;
+    width: 2px;
+    height: auto;
+  }
+
+  .track > :last-child::before {
+    content: none;
+  }
+
+  .sceneButton {
+    grid-template-columns: 44px minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    font-size: 15px;
+    text-align: left;
+  }
+
+  .inLine {
+    margin: 10px 0 0 56px;
+  }
+}
+
+/* Starting a check. */
+.start {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.range {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.range legend {
+  padding: 0 0 8px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.range label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.range input {
+  accent-color: var(--accent);
+}
+
+.rangePages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-left: 24px;
+}
+
+.rangePages input {
+  width: 84px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-input);
+  background: var(--surface-sunken);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.rangePages input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.wrong {
+  color: var(--rel-enemy);
+  font-size: 13px;
+}
+
+.primary {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--accent);
+  color: var(--surface-app);
+  font: 600 13.5px var(--font-body);
+  cursor: pointer;
+}
+
+.primary:hover {
+  background: var(--accent-hover);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

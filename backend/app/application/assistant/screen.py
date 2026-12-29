@@ -6,6 +6,7 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from app.application.assistant.review_screen import review_screen
 from app.application.relationships import ConnectionLines, GetGraph, LinkKind
 from app.domain.cast import Relationship
 from app.domain.documents import Shelf
@@ -22,6 +23,7 @@ from app.ports.repositories import (
 )
 
 SCREEN_VIEW = "screen_view"
+_ADVENTURES = "adventures"
 _PAGES = {
     "npcs": "NPCs",
     "players": "Party (the player characters)",
@@ -32,6 +34,7 @@ _PAGES = {
     "mindmap": "Mind map",
     "sessions": "Sessions",
     "documents": "Document Library",
+    _ADVENTURES: "Adventures (the check of an uploaded adventure)",
     "crucible": "Crucible (fight forecasts)",
 }
 # What each page's list can be narrowed to; any other filter is dropped.
@@ -73,6 +76,8 @@ class ScreenView:
     # The open record has writing that is not saved.
     unsaved: bool = False
     filter: str | None = None
+    # What the check on the Adventures page found (ADR-0053).
+    findings: tuple[str, ...] = ()
     # What the record focused on the mind map is; other pages imply it.
     record_type: EndType | None = None
 
@@ -105,6 +110,7 @@ def screen_view(context: list[tuple[str, str]]) -> ScreenView | None:
         view.get("creating") is True,
         view.get("unsaved") is True,
         chosen if known else None,
+        review_screen(context) if page == _ADVENTURES else (),
         ends.get(kind) if isinstance(kind, str) else None,
     )
 
@@ -166,6 +172,8 @@ class ScreenReader:
                 "see what it says"
             )
             return "\n".join(lines)
+        if view.page == _ADVENTURES:
+            return "\n".join([*lines, *self._checked(view, campaign_id, owner_id)])
         if view.page == "mindmap":
             return "\n".join([*lines, *self._mind_map(view, campaign_id)])
         record = self._record(view, campaign_id) if view.record_id else None
@@ -179,6 +187,20 @@ class ScreenReader:
                 "It has changes that are not saved. You see the saved version only"
             )
         return "\n".join(lines)
+
+    def _checked(
+        self, view: ScreenView, campaign_id: str, owner_id: str | None
+    ) -> list[str]:
+        """The file open there, by the server's own name for it, and the findings."""
+        shelves = [Shelf.campaign(campaign_id)]
+        if owner_id:
+            shelves.append(Shelf.gm(owner_id))
+        for shelf in shelves:
+            document = view.record_id and self._documents.get(shelf, view.record_id)
+            if document:
+                found = view.findings or ("It has not been checked yet",)
+                return [*_fields(("File", document.filename)), *found]
+        return ["No file is open there"]
 
     def _connected(self, view: ScreenView, campaign_id: str) -> list[str]:
         """The connections shown on the open record's page (ADR-0048)."""

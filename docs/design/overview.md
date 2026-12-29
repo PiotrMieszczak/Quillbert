@@ -71,6 +71,7 @@ Every page has an address ([ADR-0052](../adr/adr-0052-page-addresses.md)):
 | `/c/:campaignId/:view/:id` | One record on that page: `npcs`, `players`, `factions`, `quests`, `regions`, `maps`, `sessions`, `crucible`, or `documents`, which scrolls to the file and flashes it |
 | `/c/:campaignId/:view/new` | The form for a new one; on `documents`, the upload popup |
 | `/c/:campaignId/npcs/:id/talks/:talkId` | An NPC's Talks tab, with one talk open in the panel |
+| `/c/:campaignId/adventures/check/:documentId` | The check of one uploaded adventure; `?finding=hole-2` opens a finding |
 
 What a page is narrowed to follows a `?`: `npcs?relationship=`, `quests?status=`,
 `documents?shelf=library`, `maps/3?marker=7`, `mindmap?focus=character:4`.
@@ -562,8 +563,8 @@ Layout C, *free board* ([ADR-0050](../adr/adr-0050-mind-map-page.md)).
 - **Bottom tab bar** — fixed, `--tabbar-height`, `--surface-tabbar` (no blur), top border `1px --border-subtle`. Five items: Home,
   NPCs, Party, Quests, More. Active `--accent`, inactive `--text-muted`
 - **More sheet** — bottom sheet, `--surface-raised`, rounded top `--radius-rail`, grab
-  handle, `rise` entrance, dimming backdrop. Rows: Factions, Documents, Maps, Mind map,
-  Sessions
+  handle, `rise` entrance, dimming backdrop. Rows: Factions, Adventures, Documents, Maps,
+  Mind map, Sessions
 - **AI panel** — a bottom sheet, `--panel-height-mobile` (86vh), rounded top `20px`, grab
   handle, `transform: translateY(105% | 0)` over `--transition-sheet`, with backdrop.
   A 54px round accent ✦ FAB at `bottom: 80px` opens it
@@ -585,6 +586,28 @@ defaults **open on desktop** and **closed on mobile**.
 - **Hover depth** — cards lift border colour toward `--border-emphasis`
 - **Focus** — inputs move their border to `--accent`
 - **Scroll** — 9px custom scrollbar, `--scrollbar-thumb`, transparent track
+
+## Adventures
+
+The page checks an adventure the GM uploaded ([ADR-0053](../adr/adr-0053-adventure-review.md),
+#218). Designed in the Claude Design file as *Storyline*. Writing adventures here comes with #219.
+
+- **Start** — the indexed files of the campaign and of *My library*. *Check for plot holes*
+  on a Documents row starts the check at once
+- **Before a check** — what it looks for, *The whole file* or *Only some pages* (a file with
+  more than one page), and the button. While it runs, the GM can use other pages
+- **Head** — the file's name, the tag *Uploaded file*, which pages were read and how many
+  could not be, the number of plot holes, and *Check again*. Nothing is stored; a reload
+  offers the check again
+- **The storyline** — hooks on the left, the scenes as a numbered line that wraps into rows,
+  endings on the right. A scene with plot holes carries their number in `--rel-enemy`; a hook
+  says what it is missing. A hole that belongs to no scene stands above the line. With no
+  scenes found, the holes are a list, worst first
+- **The open scene** — the scene of the worst hole opens first. Its text from the file, and
+  beside it each hole: its kind, the problem, the quotes with their page, and *Idea for a fix*
+  in a dashed `--accent` box, so an idea never looks like the file's own words
+- **Narrow** — the three columns stack. On a phone (≤900px) the line runs down the page and
+  the open scene sits inside it
 
 ## Adventure Creator
 

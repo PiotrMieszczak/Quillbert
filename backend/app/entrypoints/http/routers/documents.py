@@ -1,17 +1,38 @@
-from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
+import logging
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as StillRunning
 
+from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
+from fastapi.responses import StreamingResponse
+
+from app.application.connections import RateLimit
 from app.application.documents import (
     DeleteDocument,
     GetDocument,
     ListDocuments,
+    Reading,
+    ReviewDocument,
     UploadDocument,
 )
 from app.application.dto import DocumentView
-from app.domain.documents import Shelf
+from app.domain.documents import Passage, Quote, Review, Shelf
 from app.domain.shared import ValidationFailed
 from app.entrypoints.http.auth import require_campaign, require_identity
-from app.entrypoints.http.schemas.documents import DocumentOut
+from app.entrypoints.http.schemas.documents import (
+    DocumentOut,
+    EndingOut,
+    HoleOut,
+    HookOut,
+    QuoteOut,
+    ReviewBody,
+    ReviewOut,
+    ReviewSceneOut,
+)
 from app.ports.auth import Identity
+from app.ports.llm import LLMError
+
+logger = logging.getLogger(__name__)
 
 # Two shelves, one set of handlers (ADR-0027): a campaign's documents and the caller's
 # own library.
@@ -107,6 +128,114 @@ def get_document(campaign_id: str, document_id: int, request: Request) -> Docume
 @router.delete("/documents/{document_id}", status_code=204)
 def delete_document(campaign_id: str, document_id: int, request: Request) -> Response:
     return _delete(request, Shelf.campaign(campaign_id), document_id)
+
+
+# --- a review of one file, from either shelf ----------------------------------------
+
+# Cloudflare drops a request that is silent for 100 seconds, and a long review takes
+# longer. Spaces may stand before a JSON value, so they keep it open.
+_BEAT_S = 10
+
+
+def _review_out(reading: Reading, review: Review) -> ReviewOut:
+    places: dict[int, Passage] = {p.number: p for p in reading.passages}
+
+    def at(text: str, passage: int) -> QuoteOut:
+        place = places[passage]
+        return QuoteOut(
+            text=text,
+            page_from=place.page_from,
+            page_to=place.page_to,
+            heading=place.heading,
+        )
+
+    def quoted(quote: Quote) -> QuoteOut:
+        return at(quote.text, quote.passage)
+
+    return ReviewOut(
+        document_id=reading.document.id,
+        filename=reading.document.filename,
+        meta=reading.document.meta,
+        scenes=[
+            ReviewSceneOut(title=s.title, at=at(s.text, s.passage))
+            for s in review.scenes
+        ],
+        hooks=[
+            HookOut(
+                title=h.title,
+                kind=h.kind,
+                draw=h.draw,
+                missing=h.missing,
+                quote=quoted(h.quote),
+            )
+            for h in review.hooks
+        ],
+        holes=[
+            HoleOut(
+                kind=h.kind,
+                problem=h.problem,
+                quotes=[quoted(q) for q in h.quotes],
+                idea=h.idea,
+                scene=h.scene,
+            )
+            for h in review.holes
+        ],
+        endings=[
+            EndingOut(title=e.title, quote=quoted(e.quote)) for e in review.endings
+        ],
+        ideas=list(review.ideas),
+    )
+
+
+def _kept_open(answer: Callable[[], str], beat_s: float) -> Iterator[str]:
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        running = pool.submit(answer)
+        while True:
+            try:
+                yield running.result(timeout=beat_s)
+                return
+            except StillRunning:
+                yield " "
+    finally:
+        pool.shutdown(wait=False)
+
+
+@router.post("/documents/{document_id}/review", response_model=ReviewOut)
+def review_document(
+    campaign_id: str,
+    document_id: int,
+    body: ReviewBody,
+    request: Request,
+    identity: Identity = Depends(require_identity),  # noqa: B008
+) -> StreamingResponse:
+    """Plot hooks and plot holes of one whole file; nothing is stored (ADR-0053). The
+    file may be in the campaign or in the caller's library. A failure of the model comes
+    as `{"error": ...}` with status 200, as the answer has begun by then."""
+    review: ReviewDocument = request.app.state.review_document
+    # Refusals surface here, as HTTP errors, before anything is sent or counted.
+    reading = review.read(
+        campaign_id=campaign_id,
+        owner_id=identity.user_id,
+        document_id=document_id,
+        page_from=body.page_from,
+        page_to=body.page_to,
+    )
+    limit: RateLimit = request.app.state.review_limit
+    limit.hit(identity.user_id)
+
+    def answer() -> str:
+        try:
+            return _review_out(reading, review.review(reading)).model_dump_json(
+                by_alias=True
+            )
+        except LLMError as exc:
+            logger.warning("review failed: %s", exc)
+        except Exception:
+            logger.exception("review broke")
+        return '{"error": "Quillbert couldn\'t check this file right now. Try again."}'
+
+    return StreamingResponse(_kept_open(answer, _BEAT_S), media_type="application/json")
 
 
 # --- the caller's library: every campaign of theirs reads it ----------------------

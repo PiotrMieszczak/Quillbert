@@ -43,6 +43,11 @@ const PATHS: Record<string, ReactNode> = {
       <circle cx={10} cy={8.8} r={1.8} />
     </g>
   ),
+  adventures: (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M10 5.5C8.300 4.300 6 4 3 4v11.500c3 0 5.300.300 7 1.500 1.700-1.200 4-1.500 7-1.500V4c-3 0-5.300.300-7 1.500zM10 5.500V17" />
+    </g>
+  ),
   documents: (
     <g strokeLinecap="round" strokeLinejoin="round">
       <path d="M5 3h6l4 4v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />

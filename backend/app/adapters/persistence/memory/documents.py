@@ -80,6 +80,16 @@ class InMemoryDocumentRepo:
         if document.id in self._documents:
             self._documents[document.id] = dataclasses.replace(document)
 
+    def read_chunks(self, shelf: Shelf, document_id: int) -> list[Chunk]:
+        if self.get(shelf, document_id) is None:
+            return []
+        return [
+            dataclasses.replace(chunk, embedding=None, embedding_model=None)
+            for chunk in sorted(
+                self.chunks.get(document_id, []), key=lambda chunk: chunk.ordinal
+            )
+        ]
+
     def index(self, document: Document, chunks: Sequence[Chunk]) -> None:
         if document.id not in self._documents:
             return
