@@ -57,7 +57,7 @@ place a model is invoked.
 |-------|--------|-----------|
 | Frontend framework | React 19 + TypeScript (strict) | [ADR-0001](adr/adr-0001-react-vite-spa.md) |
 | Build / dev server | Vite | Same ADR — SPA with no SSR need |
-| Routing | React Router v7 | Client routing matches the design's screen model |
+| Routing | React Router 8 | One route table; an address gives no access ([ADR-0052](adr/adr-0052-page-addresses.md)) |
 | Server state | TanStack Query | Caching, polling for document status, invalidation |
 | UI state | Zustand | Rail expansion, panel open, sheets, filters |
 | Component primitives | Radix UI | Unstyled and accessible; the design is fully custom |

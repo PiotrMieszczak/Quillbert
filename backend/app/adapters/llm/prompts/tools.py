@@ -857,8 +857,10 @@ OPEN_PAGE = {
         "description": (
             "Show a page of the app, or one record on it. Call it when the game "
             "master asks to open, show or go to one. For one map use open_map, and "
-            "for one session open_session. It saves nothing, and refuses while they "
-            "have unsaved changes on screen."
+            "for one session open_session. `library` is My library, the documents "
+            "every campaign of theirs reads; `settings` is their account. Those two "
+            "are outside the campaign, so the chat closes when they open. It saves "
+            "nothing, and refuses while they have unsaved changes on screen."
         ),
         "parameters": {
             "type": "object",
@@ -875,7 +877,26 @@ OPEN_PAGE = {
                         "sessions",
                         "documents",
                         "crucible",
+                        "library",
+                        "settings",
                     ],
+                },
+                "tab": {
+                    "type": "string",
+                    "enum": [
+                        "profile",
+                        "security",
+                        "assistant",
+                        "connections",
+                        "appearance",
+                        "data",
+                    ],
+                    "description": (
+                        "For `settings` only. profile: name and avatar; security: "
+                        "email and password; assistant: style guide; connections: "
+                        "connected outside sources; appearance: theme; data: their "
+                        "own data."
+                    ),
                 },
                 "name": {
                     "type": "string",

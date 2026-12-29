@@ -1,40 +1,29 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { SecuritySettings } from "../../domains/auth";
 import { useCampaigns } from "../../domains/campaign";
 import { ConnectionsSettings } from "../../domains/connections";
 import { ProfileForm, StyleGuideForm } from "../../domains/profile";
 import { PageTitle, ThemeToggle } from "../../ui/components";
 import { AppearanceSettings } from "./AppearanceSettings";
+import type { BackTo } from "../backTo";
 import styles from "./Settings.module.css";
-import { SETTINGS_TABS, tabFromHash, type SettingsTab } from "./tabs";
+import { SETTINGS_TABS, type SettingsTab } from "./tabs";
 
 type SettingsProps = {
-  /** Label of the back button: where Settings returns to. */
-  backLabel: string;
-  onBack: () => void;
+  tab: SettingsTab;
+  back: BackTo;
 };
 
-/** The GM's own settings, one page with a tab per area. The active tab lives in the URL
- *  hash, so a link such as `#connections` lands on it. */
-export function Settings({ backLabel, onBack }: SettingsProps) {
-  const [tab, setTab] = useState<SettingsTab>(() => tabFromHash(window.location.hash) ?? "profile");
-  const tabRefs = useRef<Partial<Record<SettingsTab, HTMLButtonElement | null>>>({});
-
-  useEffect(() => {
-    if (window.location.hash !== `#${tab}`) window.history.replaceState(null, "", `#${tab}`);
-  }, [tab]);
-
-  useEffect(() => {
-    const onHash = () => {
-      const next = tabFromHash(window.location.hash);
-      if (next) setTab(next);
-    };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
+/** The GM's own settings, one page with a tab per area. Each tab has its own address, and
+ *  changing tab replaces it, so Back leaves Settings in one step. */
+export function Settings({ tab, back }: SettingsProps) {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const tabRefs = useRef<Partial<Record<SettingsTab, HTMLAnchorElement | null>>>({});
 
   const select = (next: SettingsTab) => {
-    setTab(next);
+    void navigate(`/settings/${next}`, { replace: true, state });
     tabRefs.current[next]?.focus();
   };
 
@@ -54,31 +43,32 @@ export function Settings({ backLabel, onBack }: SettingsProps) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <button type="button" className={styles.back} onClick={onBack}>
-          ← {backLabel}
-        </button>
+        <Link to={back.path} className={styles.back}>
+          ← {back.label}
+        </Link>
         <ThemeToggle />
       </header>
       <main className={[styles.main, tab === "connections" && styles.wide].filter(Boolean).join(" ")}>
         <PageTitle>Settings</PageTitle>
         <div role="tablist" aria-label="Settings sections" className={styles.tabs} onKeyDown={onKeyDown}>
           {SETTINGS_TABS.map((item) => (
-            <button
+            <Link
               key={item.id}
               ref={(node) => {
                 tabRefs.current[item.id] = node;
               }}
-              type="button"
+              to={`/settings/${item.id}`}
+              replace
+              state={state}
               role="tab"
               id={`settings-tab-${item.id}`}
               aria-selected={item.id === tab}
               aria-controls="settings-panel"
               tabIndex={item.id === tab ? 0 : -1}
               className={styles.tab}
-              onClick={() => setTab(item.id)}
             >
               {item.label}
-            </button>
+            </Link>
           ))}
         </div>
         <section

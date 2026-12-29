@@ -157,7 +157,7 @@ taken, add `--port 8001` to uvicorn and start Vite with `API_URL=http://localhos
 
 | Layer | Choice |
 |-------|--------|
-| Frontend | React 19 + TypeScript + Vite, React Router v7 |
+| Frontend | React 19 + TypeScript + Vite, React Router 8 |
 | Styling | CSS Modules over CSS custom properties — **no Tailwind** |
 | Components | Radix UI primitives, documented in Storybook |
 | State | TanStack Query (server) + Zustand (UI) |

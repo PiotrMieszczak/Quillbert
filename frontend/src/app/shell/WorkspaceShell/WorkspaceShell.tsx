@@ -14,9 +14,8 @@ type WorkspaceShellProps = {
   campaign: Campaign;
   activeView: string;
   email: string | undefined;
-  onNavigate: (id: string) => void;
-  onSwitchCampaign: () => void;
-  onOpenSettings: () => void;
+  /** The address of a view in the open campaign. */
+  pathOf: (id: string) => string;
   onSignOut: () => void;
   onOpenSource: (documentId: string) => void;
   onAddDocuments: () => void;
@@ -36,9 +35,7 @@ export function WorkspaceShell({
   campaign,
   activeView,
   email,
-  onNavigate,
-  onSwitchCampaign,
-  onOpenSettings,
+  pathOf,
   onSignOut,
   onOpenSource,
   onAddDocuments,
@@ -75,11 +72,9 @@ export function WorkspaceShell({
         campaign={campaign}
         viewLabel={NAV_ITEMS.find((item) => item.id === activeView)?.label}
         email={email}
-        onSwitchCampaign={onSwitchCampaign}
-        onOpenSettings={onOpenSettings}
         onSignOut={onSignOut}
       />
-      <NavRail active={activeView} onNavigate={onNavigate} />
+      <NavRail active={activeView} pathOf={pathOf} />
       <main className={styles.main}>{children}</main>
       <ToastStack className={styles.toasts} />
       {mob && panelOpen && (
@@ -145,7 +140,7 @@ export function WorkspaceShell({
           />
         </div>
       </aside>
-      <TabBar active={activeView} onNavigate={onNavigate} />
+      <TabBar active={activeView} pathOf={pathOf} />
       {mob && !panelOpen && (
         <button type="button" className={styles.fab} onClick={openPanel} aria-label="Open Quillbert">
           ✦

@@ -52,7 +52,9 @@ that NPC's record and only the passages about it, and is never a source.**
    (BND-008).
 7. **`open_talk` (UI tool).** When the GM asks Quillbert to play an NPC, Quillbert calls
    `open_talk` with a name from *Existing characters*. An unknown name is a question,
-   never a new draft.
+   never a new draft. The app asks it: when no NPC has that name, the tool opens nothing
+   and returns the question to the GM. The tool description also tells the model to ask,
+   but a real-model run (6 of 6) still called the tool, so the app's check is the rule.
 8. **`voice` on the character.** A text field, up to 600 characters: how they speak and
    move. NPC drafts can fill it. Speech audio waits for #115.
 
