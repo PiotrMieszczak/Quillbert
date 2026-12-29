@@ -127,9 +127,13 @@ _MAKE_ASK = re.compile(
     re.IGNORECASE,
 )
 _SURPRISE = re.compile(r"surpris|whatever|anything|zaskocz|cokolwiek", re.IGNORECASE)
-# "Make it an adventure" is about the file on screen (ADR-0057), not a new idea.
+# "Make it an adventure" is about the file on screen (ADR-0057), not a new idea. "An
+# adventure, it's for tonight" and "about this mine" are.
 _FROM_FILE = re.compile(
-    r"\b(?:it|this|file|pdf|z (?:tego|pliku|niego))\b", re.IGNORECASE
+    r"\b(?:make|turn|convert|rewrite) (?:it|this|that) (?:an?|into)\b"
+    r"|\b(?:the|this|that|my) (?:[\w-]+ )?(?:file|pdf)\b"
+    r"|\bz (?:tego|(?:tego |mojego )?pliku|niego)\b",
+    re.IGNORECASE,
 )
 _FEW_WORDS = 12
 # The whole order in one phrase, with no "in" or "for" that would make it about a
