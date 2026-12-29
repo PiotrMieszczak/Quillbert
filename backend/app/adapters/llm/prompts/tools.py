@@ -327,21 +327,23 @@ _FOE = {
             "maxItems": 12,
             "items": {"type": "string", "maxLength": 60},
             "description": (
-                "Only for a foe that casts: the English names of its damage and "
-                "healing spells, cantrips included."
+                "Required for a foe that casts (a mage, priest, lich), left out for "
+                "any other. Only spells that deal damage or heal, cantrips included, "
+                "never Shield, Counterspell or Misty Step. English names, such as "
+                "Fireball, whatever the language of the chat."
             ),
         },
         "saveDc": {
             "type": "integer",
             "minimum": 8,
             "maximum": 30,
-            "description": "Its spell save DC. Give it with `spells`.",
+            "description": "Its spell save DC. Always give it with `spells`.",
         },
         "casterLevel": {
             "type": "integer",
             "minimum": 1,
             "maximum": 20,
-            "description": "The level it casts at. Give it with `spells`.",
+            "description": "The level it casts at. Always give it with `spells`.",
         },
         "slots": {
             "type": "object",
