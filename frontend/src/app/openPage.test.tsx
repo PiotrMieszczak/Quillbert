@@ -61,11 +61,16 @@ describe("open_page", () => {
     expect(showView.mock.calls.flat()).toEqual(["documents", "npcs/7", "factions/4", "quests/5"]);
   });
 
+  it("opens a player looked for among the NPCs, and the other way round", async () => {
+    expect(await open({ page: "npcs", name: "Bram" })).toMatchObject({ failed: false });
+    expect(await open({ page: "players", name: "Yae" })).toMatchObject({ failed: false });
+    expect(showView.mock.calls.flat()).toEqual(["players/8", "npcs/7"]);
+  });
+
   it.each([
     ["an unknown page", { page: "admin" }],
     ["a hidden page", { page: "graph" }],
     ["a name nobody has", { page: "npcs", name: "Nobody" }],
-    ["a player looked for among NPCs", { page: "npcs", name: "Bram" }],
     ["a name two records share", { page: "npcs", name: "Twin" }],
   ])("opens nothing for %s", async (_, args) => {
     expect(await open(args)).toMatchObject({ failed: true });
