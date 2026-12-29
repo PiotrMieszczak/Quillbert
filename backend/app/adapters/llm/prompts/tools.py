@@ -887,8 +887,10 @@ OPEN_PAGE = {
                         "data",
                     ],
                     "description": (
-                        "For `settings` only: name and avatar, email and password, "
-                        "style guide, outside sources, theme, or their data."
+                        "For `settings` only. profile: name and avatar; security: "
+                        "email and password; assistant: style guide; connections: "
+                        "connected outside sources; appearance: theme; data: their "
+                        "own data."
                     ),
                 },
                 "name": {
