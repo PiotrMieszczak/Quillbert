@@ -48,9 +48,15 @@ const SEARCH_TOOL = "search_documents";
 /** Sends `content` as the user's turn and streams the reply (docs/api-contract.md → Assistant).
  *  `done` resolves when the run ends, however it ends; failures go to `onError`. `abort` is usable
  *  immediately, before the token fetch finishes, and silences the handlers. */
-export function sendMessage(campaignId: string, conversationId: number, content: string, handlers: RunHandlers) {
-  // Read once, as the turn is sent: what the open page shows (ADR-0040).
-  const context = screenContext();
+export function sendMessage(
+  campaignId: string,
+  conversationId: number,
+  content: string,
+  handlers: RunHandlers,
+  extra: { description: string; value: string }[] = [],
+) {
+  // Read once, as the turn is sent: what the open page shows (ADR-0040), and a talk's GM secret switch.
+  const context = [...screenContext(), ...extra];
   let agent: HttpAgent | undefined;
   let aborted = false;
 

@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Citation } from "../domains/assistant";
 import { useDraftInbox } from "../domains/cast";
-import { clearConnectionDrafts, ConnectionDraftCard, Connections, useReplyConnections } from "../domains/relationships";
+import { clearConnectionDrafts, ConnectionDraftCard, Connections, useMindMap, useReplyConnections } from "../domains/relationships";
+import { useScreenView } from "../lib/screenView";
 import { assistantTools } from "./assistantTools";
 
 const person = (id: number, name: string) => ({ id, name, isPlayer: false, relationship: "neutral", role: null, level: null, location: null, tags: [], portraitUrl: null, playerProfile: null });
@@ -155,10 +156,40 @@ describe("edit_connection", () => {
     expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved connection/) });
   });
 
+  it("fills it in on the open mind map, past a filter that hides the record", async () => {
+    const Map = () => (useScreenView({ page: "mindmap" }), null);
+    show(<Map />);
+    useMindMap.setState({ shown: ["faction"] });
+    expect(await tool("edit_connection", { ...COURT, fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: false });
+    expect(showView).toHaveBeenCalledWith("mindmap");
+    expect(useMindMap.getState()).toMatchObject({ focus: { type: "character", id: "1" }, shown: ["character", "faction"] });
+  });
+
   it("changes nothing over unsaved work, or without a kind for a pair that is not connected", async () => {
     expect(await tool("edit_connection", PAIR)).toMatchObject({ failed: true, text: expect.stringMatching(/not connected yet/) });
     useDraftInbox.setState({ unsaved: true });
     expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved changes/) });
+    expect(showView).not.toHaveBeenCalled();
+  });
+});
+
+describe("open_mind_map", () => {
+  const map = () => useMindMap.getState();
+
+  it("opens the whole map, or one record with only the kinds asked for", async () => {
+    expect(await tool("open_mind_map", {})).toEqual({ text: "Opened the mind map.", failed: false });
+    expect(showView).toHaveBeenCalledWith("mindmap");
+    expect(await tool("open_mind_map", { name: "vespera vale", show: ["faction"] })).toMatchObject({ failed: false });
+    expect(map()).toMatchObject({ focus: { type: "character", id: "1" }, shown: ["character", "faction"] });
+    expect(writes).toEqual([]);
+  });
+
+  it("opens nothing for a name it cannot place, or over unsaved work", async () => {
+    expect(await tool("open_mind_map", { name: "Baron Holt" })).toMatchObject({ failed: true, text: expect.stringMatching(/Nothing named Baron Holt/) });
+    expect(await tool("open_mind_map", { type: "character", name: "Twin" })).toMatchObject({ failed: true, text: expect.stringMatching(/2 records are named Twin/) });
+    const Unsaved = () => (useScreenView({ page: "npcs", unsaved: true }), null);
+    show(<Unsaved />);
+    expect(await tool("open_mind_map", {})).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved changes/) });
     expect(showView).not.toHaveBeenCalled();
   });
 });

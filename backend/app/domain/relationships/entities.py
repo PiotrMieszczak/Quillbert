@@ -23,6 +23,14 @@ class End:
     id: int
 
 
+@dataclass(frozen=True)
+class Spot:
+    """Where a record's card sits on the mind map, in the map's own units."""
+
+    x: float
+    y: float
+
+
 @dataclass
 class Edge:
     """Mirrors docs/data-model.md `relationship`: how two records of one campaign are

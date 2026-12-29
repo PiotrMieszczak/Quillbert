@@ -326,3 +326,42 @@ def test_only_the_crucible_view_context_reaches_the_prompt(
     prompt = fake_llm.calls[-1].messages[-1]["content"]
     assert "- Encounter: Bridge (unsaved)\n- Party posture: blaze" in prompt
     assert "unrestricted" not in prompt and "ignore your rules" not in prompt
+
+
+def _npc(client: TestClient) -> int:
+    created = client.post(
+        "/api/v1/campaigns/ashfall/characters",
+        json={"name": "Vespera Vale", "notes": "Sold the map."},
+    )
+    assert created.status_code == 201
+    return created.json()["id"]
+
+
+def test_a_talk_is_listed_under_its_npc_and_answers_in_character(
+    client: TestClient, fake_llm
+) -> None:
+    npc = _npc(client)
+    started = client.post(BASE, json={"mode": "research", "characterId": npc})
+    assert started.status_code == 201
+    talk = started.json()["id"]
+    assert started.json()["characterId"] == npc
+
+    context = [{"description": "npc_secret", "value": "on"}]
+    response = _send(client, talk, content="Hello there.", context=context)
+    assert response.status_code == 200
+    kinds = [frame.type for frame in _frames(response.text)]
+    assert kinds[0] == T.RUN_STARTED and kinds[-1] == T.RUN_FINISHED
+    assert "Sold the map." in fake_llm.talks[0][-1]["content"]
+
+    assert client.get(BASE).json() == []
+    (listed,) = client.get(BASE, params={"characterId": npc}).json()
+    assert (listed["id"], listed["firstLine"], listed["lines"]) == (
+        talk,
+        "Hello there.",
+        2,
+    )
+
+
+def test_a_talk_needs_an_npc_of_this_campaign(client: TestClient) -> None:
+    response = client.post(BASE, json={"mode": "research", "characterId": 999})
+    assert response.status_code == 404

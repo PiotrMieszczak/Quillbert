@@ -3,15 +3,21 @@ import dataclasses
 from fastapi import APIRouter, Depends, Request, Response
 
 from app.application.relationships import (
+    ArrangeGraph,
     CreateRelationship,
     DeleteRelationship,
+    GetGraph,
     ListRelationships,
     UpdateRelationship,
 )
-from app.domain.relationships import Edge, End
+from app.domain.relationships import Edge, End, Spot
 from app.entrypoints.http.auth import require_campaign
 from app.entrypoints.http.schemas.relationships import (
+    ArrangeGraphBody,
     CreateRelationshipBody,
+    GraphLinkOut,
+    GraphNodeOut,
+    GraphOut,
     RelationshipOut,
     UpdateRelationshipBody,
 )
@@ -65,4 +71,39 @@ def update_relationship(
 def delete_relationship(campaign_id: str, edge_id: int, request: Request) -> Response:
     delete: DeleteRelationship = request.app.state.delete_relationship
     delete.execute(campaign_id=campaign_id, edge_id=edge_id)
+    return Response(status_code=204)
+
+
+@router.get("/graph", response_model=GraphOut)
+def get_graph(campaign_id: str, request: Request) -> GraphOut:
+    read: GetGraph = request.app.state.get_graph
+    graph = read.execute(campaign_id=campaign_id)
+    return GraphOut(
+        nodes=[
+            GraphNodeOut(
+                type=node.end.type,
+                id=node.end.id,
+                name=node.name,
+                is_player=node.is_player,
+                role=node.role,
+                relationship=node.relationship,
+                status=node.status,
+                region_kind=node.region_kind,
+                x=node.spot and node.spot.x,
+                y=node.spot and node.spot.y,
+            )
+            for node in graph.nodes
+        ],
+        edges=[_out(edge) for edge in graph.edges],
+        links=[GraphLinkOut(**dataclasses.asdict(link)) for link in graph.links],
+    )
+
+
+@router.put("/graph/spots", status_code=204)
+def arrange_graph(
+    campaign_id: str, body: ArrangeGraphBody, request: Request
+) -> Response:
+    arrange: ArrangeGraph = request.app.state.arrange_graph
+    spots = {End(spot.type, spot.id): Spot(spot.x, spot.y) for spot in body.spots}
+    arrange.execute(campaign_id=campaign_id, spots=spots)
     return Response(status_code=204)

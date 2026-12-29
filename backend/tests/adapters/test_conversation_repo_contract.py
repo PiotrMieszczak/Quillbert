@@ -310,3 +310,41 @@ def test_kept_citations_in_memory() -> None:
     documents.remove(Shelf.campaign("ashfall"), document.id)
 
     assert repo.get(conversation.id).messages[0].citations == (SNAPSHOT,)
+
+
+def test_talks_list_per_character_and_go_with_it(sessions, migrated: str) -> None:
+    """Postgres only (ADR-0051): a talk is listed under its NPC, never with
+    Quillbert's conversations, and deleting the NPC deletes its talks."""
+    from app.adapters.persistence.sqlalchemy.repositories import SqlCharacterRepo
+    from app.domain.cast import Character, Relationship
+
+    characters = SqlCharacterRepo(sessions)
+    npc = Character(
+        id=characters.next_character_id(),
+        campaign_id="ashfall",
+        name="Vespera",
+        is_player=False,
+        relationship=Relationship.PROFESSIONAL,
+        voice="Slow, with a fan.",
+    )
+    characters.add(npc)
+    assert characters.get("ashfall", npc.id).voice == "Slow, with a fan."
+
+    repo = SqlConversationRepo(sessions)
+    chat = _conversation(repo)
+    talk = Conversation(
+        id=repo.next_conversation_id(),
+        campaign_id="ashfall",
+        mode=Mode.RESEARCH,
+        started_at=T0,
+        character_id=npc.id,
+    )
+    repo.save(talk)
+
+    assert [c.id for c in repo.list_for_campaign("ashfall")] == [chat.id]
+    (listed,) = repo.list_for_campaign("ashfall", character_id=npc.id)
+    assert (listed.id, listed.character_id) == (talk.id, npc.id)
+
+    characters.remove("ashfall", npc.id)
+    assert repo.list_for_campaign("ashfall", character_id=npc.id) == []
+    assert repo.get(talk.id) is None

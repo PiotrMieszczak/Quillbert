@@ -109,6 +109,7 @@ renders them through different views but shares stats, connections, and portrait
 | `disposition` | text? | "Steadfast", "Active" |
 | `species` | text? | "Aslan", "Human"; a player's profile `race` stands in when empty (#234) |
 | `appearance` | text? | Physical look only (body, face, clothes, gear); portraits start from it (#234) |
+| `voice` | text? | How they speak and move: pace, words, tics, gestures; up to 600 characters. The NPC follows it in a talk ([ADR-0051](adr/adr-0051-npc-talks.md); migration 0030) |
 | `last_seen` | text? | "Session 13" |
 | `stats` | json | `{characteristics:{STR:7,…}, skills:{skills:[…]}}` — keyed by the system's sheet, validated against it when one exists (DEC-002). Combat values (AC, HP, Speed) live here too, since systems differ: Traveller has none of them |
 | `quote` | text? | |
@@ -158,7 +159,7 @@ prototype stores members as names; real storage uses references so renames propa
 ### Relationship
 
 Built (#151, [ADR-0048](adr/adr-0048-record-connections.md)). Polymorphic edges behind the
-"Connections" lists on record pages and, later, the mind map (#304). Any two characters,
+"Connections" lists on record pages and the mind map (#304). Any two characters,
 factions, quests or places of one campaign can be connected.
 
 | Field | Type | Notes |
@@ -176,6 +177,11 @@ Edges are **undirected**: one row per pair, with the two ends kept in a fixed or
 pair unique, resolved in both directions on read. A record is never connected to itself.
 Deleting a record deletes its rows, in the use case; there is no foreign key to do it.
 A quest's giver, place and parent and a region's parent are fields, never rows here.
+
+`graph_spot` holds where the GM put a record's card on the mind map
+([ADR-0050](adr/adr-0050-mind-map-page.md)): `campaign_id`, `record_type` (same four values)
+and `record_id` together as the key, then `x` and `y`, floats in the map's own units. No row
+means the map places the card itself. Deleting a record deletes its spot, in the use case.
 
 ### Quest
 
@@ -406,7 +412,7 @@ is what makes a world feel like it is moving.
 | `trigger` | text? | What advances it, if not simply time |
 
 Fronts link to characters and factions through `front_participant`, so "who is behind this"
-is queryable and shows up in the knowledge graph.
+is queryable and shows up on the mind map.
 
 A simple threat needs only a goal and a three-step timeline — the model should not demand
 more than that to be useful.
@@ -544,7 +550,7 @@ document. Only what the GM saved is there (BND-008).
 
 | Entity | Key fields |
 |--------|-----------|
-| `conversation` | `id`, `campaign_id`, `mode` (legacy, not read), `started_at` |
+| `conversation` | `id`, `campaign_id`, `character_id?`, `mode` (legacy, not read), `started_at` |
 | `message` | `id`, `conversation_id`, `role` (`user`\|`assistant`), `content`, `mode` (legacy, not read), `created_at`, `tool_label?`, plus the trace columns below on assistant messages |
 | `citation` | `id`, `message_id`, `chunk_id?`, `label`, `quote?`, `filename?`, `attribution?` |
 
@@ -564,6 +570,11 @@ A map's or a session's generated document is replaced on every save that changes
 kind of snapshot first, with `Earlier version` in `attribution`, so a reply keeps its
 provenance.
 
+A conversation with a `character_id` is a **talk** with that NPC
+([ADR-0051](adr/adr-0051-npc-talks.md)): it runs on the `in_character` profile, its replies
+carry no citations, and it is listed on the NPC's page, never in Quillbert's list. Deleting
+the character deletes its talks (foreign key, cascade; migration 0030).
+
 Conversations are **not** memory. They are never chunked or indexed (AC-017); only notes
 the GM saves become sources.
 
@@ -572,7 +583,7 @@ was called ([ADR-0024](adr/adr-0024-quillbert-prompt-profiles.md)).
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `prompt_id` | text? | `quillbert` (`research` on rows written before ADR-0026) |
+| `prompt_id` | text? | `quillbert`, or `in_character` in a talk (`research` on rows written before ADR-0026) |
 | `prompt_version` | text? | 12 hex chars of SHA-256 over the profile's system text, its tool schema and its format line ([assistant-prompts.md](assistant-prompts.md)) |
 | `model` | text? | OpenRouter route actually called |
 | `ttft_ms`, `duration_ms` | int? | time to first token, total |

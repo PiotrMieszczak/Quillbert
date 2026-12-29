@@ -103,7 +103,7 @@ def sessions(migrated: str) -> Iterator[sessionmaker[Session]]:
         session.execute(
             text(
                 "TRUNCATE citation, chunk, document, message, conversation, character, "
-                "relationship, encounter, quest, region, session, faction, "
+                "relationship, graph_spot, encounter, quest, region, session, faction, "
                 "map_marker, map, "
                 "campaign_mcp_server, mcp_server, campaign, "
                 "sheet_template, profile "

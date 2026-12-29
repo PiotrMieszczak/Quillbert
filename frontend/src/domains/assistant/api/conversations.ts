@@ -9,6 +9,22 @@ type ConversationDto = {
   campaignId: string;
   mode: string;
   startedAt: string;
+  /** Set on a talk with that NPC (ADR-0051). */
+  characterId: number | null;
+  firstLine: string | null;
+  lastLine: string | null;
+  lines: number;
+  checks: number;
+};
+
+/** One past talk with an NPC, as its Talks tab lists it. */
+export type TalkSummary = {
+  id: number;
+  startedAt: Date;
+  firstLine: string | null;
+  lastLine: string | null;
+  lines: number;
+  checks: number;
 };
 
 export type CitationDto = {
@@ -75,6 +91,27 @@ export function useConversations(campaignId: string) {
   });
 }
 
+export const talksKey = (campaignId: string, characterId: number) => [...conversationsKey(campaignId), "talks", characterId] as const;
+
+/** One NPC's talks, newest first (ADR-0051). */
+export function useTalks(campaignId: string, characterId: number | null) {
+  return useQuery({
+    queryKey: talksKey(campaignId, characterId ?? 0),
+    queryFn: async () =>
+      (await apiFetch<ConversationDto[]>(`${conversationsPath(campaignId)}?characterId=${characterId}`)).data.map(
+        (dto): TalkSummary => ({
+          id: dto.id,
+          startedAt: new Date(dto.startedAt),
+          firstLine: dto.firstLine,
+          lastLine: dto.lastLine,
+          lines: dto.lines,
+          checks: dto.checks,
+        }),
+      ),
+    enabled: characterId !== null,
+  });
+}
+
 /** A conversation's history; `conversationId` is null before the first send. */
 export function useMessages(campaignId: string, conversationId: number | null) {
   return useQuery({
@@ -85,11 +122,12 @@ export function useMessages(campaignId: string, conversationId: number | null) {
   });
 }
 
-export async function createConversation(campaignId: string) {
+/** Starts a conversation with Quillbert, or a talk with the NPC `characterId`. */
+export async function createConversation(campaignId: string, characterId: number | null = null) {
   const { data } = await apiFetch<ConversationDto>(conversationsPath(campaignId), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: "{}",
+    body: characterId === null ? "{}" : JSON.stringify({ characterId }),
   });
   return data;
 }

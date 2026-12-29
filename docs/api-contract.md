@@ -9,7 +9,7 @@ caller.
 
 | Section | Status |
 |---------|--------|
-| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Relationships (`/graph` Planned, #304), Quests, Regions, MCP servers | Built |
+| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Relationships, Quests, Regions, MCP servers | Built |
 | Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
 | Search (`/search`) | Planned; retrieval runs inside the assistant turn, not as a route |
 | Settings | Planned (PR #210) |
@@ -227,6 +227,7 @@ Covers NPCs and player characters; `isPlayer` selects the list.
 { "id": 4, "name": "Brother Cael", "role": "Human Cleric", "level": 5,
   "isPlayer": true, "relationship": "ally", "location": "The Party",
   "disposition": "Steadfast", "species": "Human", "appearance": "Grey-robed, lamp in hand.",
+  "voice": "Soft, unhurried; blesses every sentence.",
   "lastSeen": "Session 13",
   "stats": { "abilities": { "STR": 14, "WIS": 17 }, "combat": { "AC": 18, "HP": 47 } },
   "tags": ["Healer", "Faith"],
@@ -389,7 +390,8 @@ Marker titles and descriptions are written to one campaign document per map,
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/campaigns/{cid}/relationships` | All connections, by id |
-| `GET` | `/campaigns/{cid}/graph` | Planned (#304): nodes and edges ready to render |
+| `GET` | `/campaigns/{cid}/graph` | The mind map: every record, connection and link in one read |
+| `PUT` | `/campaigns/{cid}/graph/spots` | Where the GM put the cards (`204`) |
 | `POST` | `/campaigns/{cid}/relationships` | Connect two records |
 | `PATCH` | `/campaigns/{cid}/relationships/{id}` | Change `kind` or `label` |
 | `DELETE` | `/campaigns/{cid}/relationships/{id}` | Remove |
@@ -409,12 +411,24 @@ A record cannot be connected to itself (`400`), and a pair that is connected alr
 ([ADR-0048](adr/adr-0048-record-connections.md)).
 
 ```jsonc
-// Planned: GET /campaigns/ashfall/graph — nodes and edges ready to render
-{ "nodes": [{ "id": "character:4", "type": "character", "name": "Brother Cael",
-              "role": "Human Cleric", "level": 5, "faction": "The Ashfall Temple",
-              "relationship": "ally" }],
-  "edges": [{ "id": 12, "source": "character:4", "target": "faction:2", "kind": "ally" }] }
+// GET /campaigns/{cid}/graph
+{ "nodes": [{ "type": "character", "id": 4, "name": "Brother Cael", "isPlayer": false,
+              "role": "Healer", "relationship": "ally", "status": null, "regionKind": null,
+              "x": 120.5, "y": -40 }],
+  "edges": [{ "id": 12, "source": { "type": "character", "id": 4 },
+              "target": { "type": "faction", "id": 2 }, "kind": "enemy", "label": null }],
+  "links": [{ "source": { "type": "quest", "id": 1 },
+              "target": { "type": "character", "id": 4 }, "kind": "giver" }] }
+// PUT /campaigns/{cid}/graph/spots
+{ "spots": [{ "type": "character", "id": 4, "x": 120.5, "y": -40 }] }
 ```
+
+`edges` are the saved connections. `links` are fields of the `source` record, changed there:
+`giver` and `place` of a quest, `subquest` (the source sits under the target) and `inside`
+(a place in a place). `status` is set on quests, `regionKind` on places. `x` and `y` are
+`null` until the GM moves a card. `PUT` changes only the cards sent, ignores a record that is
+not in the campaign, and takes at most 5,000 with coordinates within ±100,000 (`422`)
+([ADR-0050](adr/adr-0050-mind-map-page.md)).
 
 ## Quests
 
@@ -601,21 +615,24 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
-`edit_connection`, `review_document`, `show_finding`) is offered to the model with the server's own
+`edit_connection`, `review_document`, `show_finding`,
+`open_mind_map`, `open_talk`) is offered to the model with the server's own
 description and schema; any other is dropped
-([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads four entries.
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads five entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
 night" gets the right date; any other shape is dropped.
 `{"description": "screen_view", "value": "<JSON>"}` says what the GM has open
 ([ADR-0046](adr/adr-0046-screen-awareness.md)):
 
 ```jsonc
-{ "page": "npcs",        // npcs | players | factions | quests | regions | maps | sessions | documents | adventures | crucible
+{ "page": "npcs",        // npcs | players | factions | quests | regions | maps | sessions | documents | adventures | crucible | mindmap
   "recordId": 7,         // the open saved record, or null for the list
+  "recordType": null,    // mindmap: character | faction | quest | region
   "markerId": null,      // maps: the selected marker
   "creating": false,     // a new record is being written there
   "unsaved": false,      // the open record has unsaved changes
-  "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | library
+  "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | library;
+                         // mindmap: the kinds shown and a quest status, comma-separated
 ```
 
 It carries ids and known words only; anything else is dropped. The server reads the record
@@ -636,7 +653,9 @@ reaches the prompt as data under "On the game master's Crucible screen"
 `{"description": "review_view", "value": "<JSON>"}`, read only while the Adventures page is
 open, where `recordId` is the checked document: `{"checking": true}`, or the `holes` (`kind`,
 `problem`, `idea`, `scene` title, `page`) and `hooks` (`title`, `missing`, `page`) in the order
-on screen, up to 40 of each, cut short ([ADR-0053](adr/adr-0053-adventure-review.md)). Any other entry is ignored. `threadId`
+on screen, up to 40 of each, cut short ([ADR-0053](adr/adr-0053-adventure-review.md)). The fifth,
+`{"description": "npc_secret", "value": "on"}`, is read only in a talk: the NPC is given the
+GM's notes on it ([ADR-0051](adr/adr-0051-npc-talks.md), DEC-004). Any other entry is ignored. `threadId`
 must equal the conversation id in the path.
 
 ```jsonc
@@ -666,6 +685,16 @@ must equal the conversation id in the path.
 
 `GET /campaigns/{cid}/conversations` lists newest first. The panel opens the newest one, or
 starts one on the first send.
+
+**Talks with an NPC** ([ADR-0051](adr/adr-0051-npc-talks.md)) use the same routes.
+`POST …/conversations` with `{ "mode": "research", "characterId": 7 }` starts a talk with
+character 7 of this campaign (`404` for any other). `GET …/conversations?characterId=7`
+lists that NPC's talks; without it the list holds only Quillbert's conversations. Each item
+adds `characterId`, `firstLine` (the GM's first line), `lastLine` (the NPC's last spoken
+line), `lines` (messages) and `checks` (replies that offered a check). A talk streams the
+same events: the `search_documents` tool call, whose result is the list of what the NPC
+was given ("Knows: record · GM secret · 2 connections · 3 passages (notes.md)"), then text,
+never citations or UI tools.
 
 **Streaming response.** `text/event-stream`, carrying
 [AG-UI](https://docs.ag-ui.com/concepts/events) events in the protocol's own framing: one
@@ -723,7 +752,7 @@ data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
 ```
 
 Fields: `name` (required), `isPlayer`, `role`, `relationship`, `location`, `disposition`,
-`species`, `appearance` (physical look only),
+`species`, `appearance` (physical look only), `voice` (how they speak and move),
 `bio`, `quote`, `portrait` (the GM wants a portrait), `stats`, and for a player character `playerName`, `class`, `race`, `background`. `stats` is offered only when the
 campaign's system has a sheet, with the sheet's sections and fields as its schema; the
 server keeps only the values the sheet accepts, and drops `stats` when there is no sheet.
@@ -751,9 +780,14 @@ lives in the browser for the session only.
 `label` (`S` labels, or `GM` for what the GM said); each shows a card whose Create is
 `POST …/relationships`. `edit_connection` takes the
 same pair with the new `kind` or `label`, opens the first record's page with the change filled
-in, and the GM saves it. The browser matches names exactly, ignoring case; no match, two
+in (on the mind map, when that is open, the panel there), and the GM saves it. The browser matches names exactly, ignoring case; no match, two
 matches, or a drafted pair that is connected already opens nothing and the chat says why; the
 other pairs still open. A change to a pair that is not connected yet opens a draft card instead.
+
+**The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes an
+optional `name` with its `type`, and `show`, a list of the kinds to leave on. It opens the page
+around that record, saves nothing, and refuses an unknown name, a name two records share, and a
+page with unsaved changes.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls
 `propose_memory`; the server streams the call and writes nothing

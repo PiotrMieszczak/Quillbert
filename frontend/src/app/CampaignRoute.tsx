@@ -4,7 +4,7 @@ import { checkDocument, reviewView } from "../domains/adventure";
 import { setScreenContext } from "../domains/assistant";
 import { useAuthStore } from "../domains/auth";
 import { useCampaigns, type Campaign } from "../domains/campaign";
-import { showCharacter } from "../domains/cast";
+import { keepInNotes, showCharacter } from "../domains/cast";
 import { crucibleView } from "../domains/crucible";
 import { showQuest } from "../domains/quests";
 import { showRegion } from "../domains/regions";
@@ -15,6 +15,7 @@ import { Crucible } from "../screens/workspace/Crucible";
 import { Documents, type DocumentFocus } from "../screens/workspace/Documents";
 import { Factions } from "../screens/workspace/Factions";
 import { Maps } from "../screens/workspace/Maps";
+import { MindMap } from "../screens/workspace/MindMap";
 import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { Quests } from "../screens/workspace/Quests";
@@ -39,6 +40,7 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   quests: Quests,
   regions: Regions,
   maps: Maps,
+  mindmap: MindMap,
   crucible: Crucible,
   sessions: Sessions,
   adventures: Adventures,
@@ -116,6 +118,13 @@ function Workspace({ campaign, view }: { campaign: Campaign; view: string }) {
         if (!hasChatDraft(campaign.id)) return true;
         if (!window.confirm("Start a new conversation and drop the session draft in this one?")) return false;
         dropChatDrafts(campaign.id);
+        return true;
+      }}
+      onKeepInNotes={(characterId, text) => {
+        // Asked first, so a "no" leaves no note waiting on the NPC page.
+        if (!confirmLeave()) return false;
+        if (!keepInNotes(String(characterId), text)) return false;
+        withoutAsking(() => setView("npcs"));
         return true;
       }}
       replyExtra={(message, closePanel) => (

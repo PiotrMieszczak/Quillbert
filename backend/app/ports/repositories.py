@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from typing import Protocol, TypeVar
 
@@ -12,7 +12,7 @@ from app.domain.maps import Map, Marker, TargetType
 from app.domain.profiles import Profile
 from app.domain.quests import Quest, QuestStatus
 from app.domain.regions import Region
-from app.domain.relationships import Edge, End
+from app.domain.relationships import Edge, End, Spot
 from app.domain.sessions import GameSession
 from app.domain.sheets import Sheet
 
@@ -30,8 +30,11 @@ class ConversationRepo(Protocol):
         """Store the message with its citations and trace, in one transaction."""
         ...
 
-    def list_for_campaign(self, campaign_id: str) -> list[Conversation]:
-        """Newest first."""
+    def list_for_campaign(
+        self, campaign_id: str, character_id: int | None = None
+    ) -> list[Conversation]:
+        """Newest first: Quillbert's own conversations, or with `character_id` the
+        talks with that character (ADR-0051)."""
         ...
 
     def keep_citations(self, document_id: int) -> None:
@@ -212,11 +215,19 @@ class EdgeRepo(Protocol):
         ...
 
     def remove_end(self, campaign_id: str, end: End) -> None:
-        """Delete every edge of a record that is itself being deleted."""
+        """Delete every edge of a record that is itself being deleted, and its spot."""
         ...
 
     def list(self, campaign_id: str) -> list[Edge]:
         """The campaign's edges in creation order (id)."""
+        ...
+
+    def spots(self, campaign_id: str) -> dict[End, Spot]:
+        """Where the GM put records on the mind map (ADR-0050)."""
+        ...
+
+    def arrange(self, campaign_id: str, spots: Mapping[End, Spot]) -> None:
+        """Set these spots and leave the others."""
         ...
 
 

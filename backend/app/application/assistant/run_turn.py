@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from app.application.assistant.external import Asked, ExternalSources
 from app.application.assistant.screen import ScreenReader, ScreenView
+from app.application.assistant.talk import RunTalkTurn
 from app.application.assistant.tools import (
     CRUCIBLE_TOOLS,
     EDIT_CONNECTION,
@@ -156,8 +157,10 @@ class RunAssistantTurn:
         reader: ScreenReader | None = None,
         factions: FactionRepo | None = None,
         connections: ConnectionLines | None = None,
+        talk: RunTalkTurn | None = None,
     ) -> None:
         self._repo = repo
+        self._talk = talk
         self._llm = llm
         self._clock = clock
         self._search = search
@@ -188,8 +191,14 @@ class RunAssistantTurn:
         screen: list[str] | None = None,
         view: ScreenView | None = None,
         today: date | None = None,
+        system_name: str | None = None,
+        secret: bool = False,
     ) -> Generator[TurnEvent, None, None]:
-        """`owner_id` and `system_id` are the campaign's: they reach the GM's library
+        """A talk's conversation is answered in character instead (ADR-0051), with
+        `system_name` and the GM's `secret` switch; tools, screen and view are not
+        used there.
+
+        `owner_id` and `system_id` are the campaign's: they reach the GM's library
         documents for that system (ADR-0027). `tools` are the UI tool names the
         browser offers; only known ones reach the model (ADR-0037). `screen` is what the
         GM's Crucible view shows, already cut to its fixed schema (ADR-0040); `view`
@@ -202,6 +211,18 @@ class RunAssistantTurn:
         conversation = self._repo.get(conversation_id)
         if conversation is None or conversation.campaign_id != campaign_id:
             raise NotFound("conversation not found")
+        if conversation.character_id is not None:
+            if self._talk is None:
+                raise ValidationFailed("talks are not available")
+            yield from self._talk.execute(
+                conversation=conversation,
+                content=text,
+                owner_id=owner_id,
+                system_id=system_id,
+                system_name=system_name,
+                secret=secret,
+            )
+            return
 
         self._repo.add_message(
             Message(

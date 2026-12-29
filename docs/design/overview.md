@@ -8,7 +8,7 @@ Screens, layout, and behaviour. Exact values live in [reference.md](reference.md
 
 This is the source of truth. It is the running prototype, not a picture of one — click
 through the login and campaign picker into the workspace, switch views from the nav rail,
-hover a graph node, toggle the assistant panel, and resize below 900px to see the mobile
+pick a card on the mind map, toggle the assistant panel, and resize below 900px to see the mobile
 shell.
 
 Prefer it over any screenshot. A screenshot captures one frame of one state and goes stale
@@ -52,8 +52,8 @@ stateDiagram-v2
         Factions --> FactionDetail
         Overview --> Quests
         Overview --> Documents
-        Overview --> Graph
-        Graph --> CharacterDetail: click node
+        Overview --> MindMap
+        MindMap --> CharacterDetail: Open page
         Overview --> Sessions
         Overview --> Settings: avatar
     }
@@ -182,7 +182,7 @@ expands to 232px over the page on hover or keyboard focus. `--surface-raised`,
 
 A brand block heads the rail: the quill mark in a 42px tile, then the **Quillbert** wordmark,
 divided from the items by a `--border-subtle` rule. Items, in order: Overview, NPCs, Players,
-Factions, Regions, Quest Log, Documents, Maps, Crucible, Knowledge Graph, Sessions, each a 40px row with an 18px
+Factions, Regions, Quest Log, Documents, Maps, Crucible, Mind map, Sessions, each a 40px row with an 18px
 stroke icon (`frontend/src/app/shell/NavIcon.tsx`; Crucible's is two crossed swords). The active item sits on
 `--surface-elevated` with a `--text-primary` 600 label and a gold icon, and carries
 `aria-current="page"`; hover fills `--surface-subtle` and turns the icon gold. No edge bar,
@@ -296,6 +296,21 @@ opens it from anywhere and focuses the composer.
   run takes no view context yet. Enter sends, and Shift+Enter adds a new line. While a
   reply streams the textarea stays open for drafting, but sending is blocked
 - Auto-scrolls to the newest message
+- **Talk mode** ([ADR-0051](../adr/adr-0051-npc-talks.md)): while a talk is open the header
+  shows the NPC's 34px portrait (initial without one), the name, and "In character · not
+  canon" in `--accent` with a bubble icon; **‹ Leave** replaces New conversation and goes
+  back to Quillbert's last conversation. A strip under the header says "{First} knows her
+  record" with a **GM secret** switch (`--secret-border` when on; it sends `npc_secret`,
+  DEC-004) and **What {first} was given**, which shows the last reply's list. The GM's line
+  is the usual bubble; a `[bracketed]` aside in it shows as a mono "GM" chip and muted text.
+  The NPC's reply has a name row with a 20px portrait; a `*gesture*` line renders in
+  `--text-secondary` italics, speech in Source Serif 4 15px. No Idea labels: the whole talk
+  is not canon. A reply that offers a check ends in a box "{Skill} check · You roll. Pick
+  what happened." with a Success and a Failure row and **Passed** / **Failed**, which send
+  "[{Skill} — success]" or "[{Skill} — failure]" as the GM's next line. Under a reply, **Copy**
+  and **Keep in notes**, which opens the NPC's page with the reply added to the GM notes,
+  unsaved (ADR-0011). The composer says "Speak to {first}…  [GM notes in brackets]".
+  Quillbert opens a talk with `open_talk`
 - Failure: a `RUN_ERROR`, a dropped stream or a network failure shows an error card under
   the question — red-tinted, "Quillbert couldn't finish that answer", the reason, an
   accent **Retry** and an outlined **Edit question** that puts the question back in the
@@ -317,7 +332,7 @@ opens it from anywhere and focuses the composer.
 a refused file stays as a red `Failed` row with the server's reason and a dismiss button;
 a stored document has a remove (trash) button that turns into **Remove** / **Keep** before
 anything is deleted; bytes the campaign already has show "already in the library as …" and add no row. The list polls while anything is queued or processing. Loading, load-error (with *Try again*) and empty states sit where the list goes |
-| **Knowledge Graph** | Interactive node graph with relationship legend and search |
+| **Mind map** | Built (#304), layout C as approved 2026-12-29: a free board of records and their connections. See [§5](#5-mind-map) |
 | **Sessions** | Built (#276), layout A as approved 2026-12-27. A gold *New session* button by the title; under it every session, newest first, as a sideways-scrolling strip of date tiles (day over month in a 46px tile) with the title and *Summary saved* or *No summary yet*, the open one outlined in `--accent`. The open session is one card, edited in place: its date tile, the title in Source Serif 4, *Played on*, *Length* and *Tags* on one line, then **Log** (Inter) beside **Summary** (Source Serif 4), both plain text that grows with the writing. *Not saved yet*, *Discard* and *Save changes* pin to the card's foot while there is unsaved writing, which is kept when the GM moves to another page or campaign, as is a drafted card in the chat; signing out, closing the tab or starting a new conversation asks before losing either; switching sessions over it is refused with a note. The overflow menu holds Delete, confirmed in place. **Summarise the log** sits by the Summary label once a log is saved. The draft takes the summary's place on a gold wash (*Draft from this log, not saved*): each paragraph ends with the numbers of the log lines it rests on, and a number selects that line in the log and scrolls to it, while the draft stays in view beside it. An idea sits in a dashed box, *Idea, not from your log. It isn't saved.* Under it, *Save summary* / *Edit* / *Draft again* / *Discard draft*; the tile reads *Summary in draft* (#277). Under 620px of card width (a phone, or a narrow window beside the open panel) a Log / Summary switch shows one column at a time. In the chat, a drafted session is a card with its date tile, a source line per field, and *Create session* / *Edit on page* / *Discard*; changes to a saved one are filled in on the page, with *Save changes* / *Undo* / *Show the page* on the card |
 | **Settings** | Reached via avatar, not the rail |
 | **My library** | A top-level screen from the Campaign Picker header (*My library*), and the *My library* tab on Documents. The Documents list and upload. Upload and page-wide drop open the same popup as Documents; its staged list shows each file with a system select (*All systems* by default; from a campaign's tab, that campaign's system), a *Set all* select, and *Upload N files* / *Cancel*. Rows show a mono tag chip per system, none for every system. Every one of the GM's campaigns reads it ([ADR-0027](../adr/adr-0027-layered-knowledge-admin-vault.md)). A citation from the library shows *My library* in the chip's tooltip and doesn't open Documents. The shared vault is an external service ([#112](https://github.com/PiotrMieszczak/Quillbert/issues/112)) |
@@ -336,6 +351,8 @@ Built: a card on NPCs or Party opens the character in place of the list, and **A
   (34px, 700), the one-line role, then pills (`--radius-pill`): the relationship select with
   its dot, species (and class for a player), and location; blank facts get no pill. A pill
   is capped at 240px: longer text ends in "…" and the tooltip shows all of it. A
+  saved NPC has a **Talk to {first name}** button (ghost, an accent speech-bubble icon) left
+  of the menu, which opens a talk in the AI panel (ADR-0051). A
   saved record has a **More actions** (⋯) menu at the right holding **Delete**, which turns
   into **Remove** / **Keep** first. The portrait tile takes a dropped PNG, JPG or
   WebP, and the upload mark in its corner picks a file. Without a picture it shows the
@@ -351,10 +368,16 @@ Built: a card on NPCs or Party opens the character in place of the list, and **A
   active one with a gold rule, on the left; on the right, once something changes (or on a
   new record), the status with **Discard** / **Cancel** and **Save changes** / **Create**.
   An error shows on the line below.
-- **Tabs**: **Sheet** (the system's sheet), **Story** (bio and quote; then location,
-  disposition, last seen, level and tags, side by side), and **Player** for a player
-  character (player name, class, race, background, XP, pronouns, bonds). Arrow keys move
+- **Tabs**: **Sheet** (the system's sheet), **Story** (bio, quote and **Voice**, "How they
+  speak and move", up to 600 characters; then location, disposition, last seen, level and
+  tags, side by side), **Player** for a player character (player name, class, race,
+  background, XP, pronouns, bonds), and **Talks** for a saved NPC. Arrow keys move
   between tabs.
+- **Talks** (#229, [ADR-0051](../adr/adr-0051-npc-talks.md)): a panel "Talks with {name}", one
+  line saying a talk is in character and never canon, and a primary **New talk**. Each past
+  talk is a row: the date, the GM's first line, the NPC's last spoken line in Source Serif 4,
+  "N lines" and "Check offered" when a reply offered one, and **Continue ›**, which reopens
+  it in the panel. No talks yet: "No talks yet." under the button.
 - **Side column** (280px) beside every tab: the **GM secret** box, the GM notes typed over in
   place on `--secret-wash` with a full `--secret-border` and a lock icon, marked *Only you
   see this*, over **Connections** on a saved record. Below 900px it stacks under the tab.
@@ -494,16 +517,30 @@ while Documents is open.
   `role="status"`, failure is `role="alert"`. None takes focus. They enter with `rise .25s`,
   or at once under reduced motion
 
-## 5. Knowledge Graph
+## 5. Mind map
 
-- Nodes are characters and factions; edges are coloured by relationship kind
-- A legend lists all five relationship colours
-- **Search** highlights matching nodes and dims the rest
-- **Hover** pops an info card with relationship, role, faction, and level
-- **Click** navigates to that entity's detail view
+Layout C, *free board* ([ADR-0050](../adr/adr-0050-mind-map-page.md)).
 
-v1 renders real relationship data and supports search, hover, and navigation. Editing
-relationships from the graph is deferred (see [mvp-scope.md](../mvp-scope.md)).
+- **Cards**: 178×48 in the map's units. Kinds differ by shape and picture, not colour alone:
+  a character is a pill with an initial and its ring in the relationship colour, filled with
+  the accent wash for a player; a faction has square corners and a banner; a quest has
+  rounded corners and a page; a place has a dashed border and a pin
+- **Lines** run straight between card centres, under the cards. A connection has its kind's
+  colour and words, *Enemy: rivals*; a link kept on a quest or a place is thinner and grey
+  (*Gave it*, *Set here*, *Subquest*, *Inside*); anything not saved is dashed
+- **Picking a card** keeps it, its neighbours and their lines lit and dims the rest. The side
+  panel shows its name, *Open page*, and the same **Connections** section as its record page.
+  With nothing picked, the panel explains the board and lists the kinds
+- **Moving a card** saves its place by itself. Dragging from the dot on a card's edge to
+  another card opens the connection's form in the panel; nothing is stored until *Connect*
+- **Header**: chips for the four kinds of record (turning the last one off brings all back),
+  quest status, *Search the map* (lights matches; Enter moves to them) and the gold *Add
+  connection*
+- **Keyboard**: Tab reaches each card, Enter picks it, arrow keys move the picked card
+- **Empty**: no records explains what to add first; no connections says how to draw one
+- **At ≤900px** there is no board: a list of records with a count of connections, then one
+  record with its Connections section and *All records* to go back
+- Every record page's Connections section has *Show on the mind map*
 
 ## 6. Mobile (≤900px)
 
@@ -511,8 +548,8 @@ relationships from the graph is deferred (see [mvp-scope.md](../mvp-scope.md)).
 - **Bottom tab bar** — fixed, `--tabbar-height`, `--surface-tabbar` (no blur), top border `1px --border-subtle`. Five items: Home,
   NPCs, Party, Quests, More. Active `--accent`, inactive `--text-muted`
 - **More sheet** — bottom sheet, `--surface-raised`, rounded top `--radius-rail`, grab
-  handle, `rise` entrance, dimming backdrop. Rows: Factions, Adventures, Documents, Maps, Knowledge
-  Graph, Sessions
+  handle, `rise` entrance, dimming backdrop. Rows: Factions, Adventures, Documents, Maps,
+  Mind map, Sessions
 - **AI panel** — a bottom sheet, `--panel-height-mobile` (86vh), rounded top `20px`, grab
   handle, `transform: translateY(105% | 0)` over `--transition-sheet`, with backdrop.
   A 54px round accent ✦ FAB at `bottom: 80px` opens it

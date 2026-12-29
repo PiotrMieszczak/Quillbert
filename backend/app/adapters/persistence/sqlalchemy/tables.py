@@ -207,6 +207,28 @@ class RelationshipRow(Base):
     label: Mapped[str | None] = mapped_column(Text)
 
 
+class GraphSpotRow(Base):
+    """A record's place on the mind map. See docs/data-model.md `graph_spot`."""
+
+    __tablename__ = "graph_spot"
+    __table_args__ = (
+        CheckConstraint(
+            "record_type IN ('character', 'faction', 'quest', 'region')",
+            name="record_type",
+        ),
+    )
+
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), primary_key=True
+    )
+    record_type: Mapped[str] = mapped_column(Text, primary_key=True)
+    record_id: Mapped[int] = mapped_column(
+        Integer, primary_key=True, autoincrement=False
+    )
+    x: Mapped[float] = mapped_column(Float)
+    y: Mapped[float] = mapped_column(Float)
+
+
 class SessionRow(Base):
     """A played session and the GM's log of it. See docs/data-model.md `session`."""
 
@@ -277,6 +299,7 @@ class CharacterRow(Base):
     disposition: Mapped[str | None] = mapped_column(Text)
     species: Mapped[str | None] = mapped_column(Text)
     appearance: Mapped[str | None] = mapped_column(Text)
+    voice: Mapped[str | None] = mapped_column(Text)
     last_seen: Mapped[str | None] = mapped_column(Text)
     stats: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
@@ -297,6 +320,10 @@ class ConversationRow(Base):
     )
     mode: Mapped[str] = mapped_column(Text)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # An in-character talk's NPC (ADR-0051); deleting the NPC deletes its talks.
+    character_id: Mapped[int | None] = mapped_column(
+        ForeignKey("character.id", ondelete="CASCADE"), index=True
+    )
 
     messages: Mapped[list["MessageRow"]] = relationship(
         order_by="MessageRow.id", cascade="all, delete-orphan"

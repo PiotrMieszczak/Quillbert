@@ -8,7 +8,7 @@ from app.ports.repositories import (
 )
 
 # Far past any real cast; a connection past it is left out of the prompt.
-_EVERYONE = 10_000
+EVERYONE = 10_000
 
 
 class ConnectionLines:
@@ -57,7 +57,7 @@ class ConnectionLines:
                 relationship=None,
                 name_contains=None,
                 after=None,
-                limit=_EVERYONE,
+                limit=EVERYONE,
             )
             names |= {End(EndType.CHARACTER, c.id): c.name for c in cast}
         if EndType.FACTION in used:

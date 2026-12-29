@@ -20,4 +20,6 @@ export const editForm = (connection: Connection, changes: Partial<Pick<Connectio
   return { connectionId: connection.id, other: "", kind, label, dirty: kind !== connection.kind || label !== connection.label };
 };
 
+export const newForm = (other = ""): ConnectionForm => ({ connectionId: null, other, kind: "neutral", label: "", dirty: other !== "" });
+
 export const hasTypedForm = (self: Ref) => Boolean(useConnectionForms.getState().forms[refKey(self)]?.dirty);

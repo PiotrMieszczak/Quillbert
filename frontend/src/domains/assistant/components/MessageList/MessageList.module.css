@@ -80,3 +80,13 @@
   border-color: var(--border-emphasis);
   color: var(--text-primary);
 }
+
+/* A talk's first view: what the GM types, before any line (ADR-0051). */
+.talkIntro {
+  margin: 8px 6px 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+  text-wrap: balance;
+}

@@ -5,13 +5,15 @@ type ThinkingIndicatorProps = {
   searched?: string;
   /** The drafts being written, once the reply has started a character tool call. */
   drafting?: string[];
+  /** The two step labels, for a talk: "Reading Vespera's record", "Vespera is answering". */
+  labels?: { searching: string; writing: string };
 };
 
 /** Shown until the first words of a reply arrive. Its steps follow the run's real events, never a script. */
-export function ThinkingIndicator({ searched, drafting = [] }: ThinkingIndicatorProps) {
+export function ThinkingIndicator({ searched, drafting = [], labels }: ThinkingIndicatorProps) {
   const steps = searched
-    ? [{ label: searched, done: true }, ...(drafting.length ? draftSteps(drafting) : [{ label: "Writing the answer", done: false }])]
-    : [{ label: "Searching your documents", done: false }];
+    ? [{ label: searched, done: true }, ...(drafting.length ? draftSteps(drafting) : [{ label: labels?.writing ?? "Writing the answer", done: false }])]
+    : [{ label: labels?.searching ?? "Searching your documents", done: false }];
 
   const done = steps.filter((step) => step.done);
   const current = steps.find((step) => !step.done);

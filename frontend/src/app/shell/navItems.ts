@@ -20,7 +20,7 @@ const ALL_ITEMS: NavItem[] = [
   { id: "documents", label: "Documents", built: true },
   { id: "maps", label: "Maps", built: true },
   { id: "crucible", label: "Crucible", built: true },
-  { id: "graph", label: "Knowledge Graph" },
+  { id: "mindmap", label: "Mind map", built: true },
   { id: "sessions", label: "Sessions", built: true },
 ];
 

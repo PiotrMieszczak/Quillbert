@@ -6,13 +6,30 @@ from datetime import date
 
 import httpx
 
-from app.adapters.llm.prompts import look, profile, quillbert, review, route, summary
+from app.adapters.llm.prompts import (
+    in_character,
+    look,
+    profile,
+    quillbert,
+    review,
+    route,
+    summary,
+    talk_profile,
+)
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
 from app.domain.documents import Passage
 from app.domain.sheets import Sheet
-from app.ports.llm import LLMError, Pick, Profile, SourceCard, ToolCall, Usage
+from app.ports.llm import (
+    LLMError,
+    Pick,
+    Profile,
+    SourceCard,
+    Speaker,
+    ToolCall,
+    Usage,
+)
 from app.ports.search import Hit
 
 logger = logging.getLogger(__name__)
@@ -75,6 +92,23 @@ class OpenRouterChat:
 
     def profile(self, mode: Mode) -> Profile:
         return profile(mode)
+
+    def talk_profile(self) -> Profile:
+        return talk_profile()
+
+    def speak(
+        self,
+        *,
+        speaker: Speaker,
+        history: Sequence[Message],
+        hits: Sequence[Hit],
+        session_id: str | None = None,
+    ) -> Generator[str | Usage, None, None]:
+        # The same pinned zero-retention endpoint as chat (BND-002); no tools.
+        body = self._chat_body(in_character.compose(speaker, history, hits), session_id)
+        for item in self._run(body):
+            if not isinstance(item, ToolCall):
+                yield item
 
     def describe_look(
         self, *, character: str, setting: str | None, hits: Sequence[Hit]
@@ -230,6 +264,15 @@ class OpenRouterChat:
             connections,
             budget,
         )
+        body = self._chat_body(messages, session_id)
+        offered = schemas(sorted(tools), sheet, fight_rules)
+        if offered:
+            # Server-written schemas only (ADR-0037); require_parameters makes an
+            # endpoint without tool support an error, not a silent strip.
+            body["tools"] = offered
+        yield from self._run(body)
+
+    def _chat_body(self, messages: list[dict], session_id: str | None) -> dict:
         body: dict = {
             "model": self.model,
             "messages": messages,
@@ -238,11 +281,6 @@ class OpenRouterChat:
             "usage": {"include": True},
             "provider": self._provider,
         }
-        offered = schemas(sorted(tools), sheet, fight_rules)
-        if offered:
-            # Server-written schemas only (ADR-0037); require_parameters makes an
-            # endpoint without tool support an error, not a silent strip.
-            body["tools"] = offered
         if session_id:
             # Groups a conversation's calls, so the provider can reuse its cache.
             body["session_id"] = session_id
@@ -253,6 +291,10 @@ class OpenRouterChat:
             # Thinking tokens count against max_tokens; some endpoints cannot turn
             # thinking off, so the lowest accepted effort is configuration.
             body["reasoning"] = {"effort": self._reasoning_effort}
+        return body
+
+    def _run(self, body: dict) -> Generator[str | ToolCall | Usage, None, None]:
+        """Streams one chat completion: text deltas, then tool calls, then Usage."""
         model = self.model
         usage: dict = {}
         finish_reason: str | None = None

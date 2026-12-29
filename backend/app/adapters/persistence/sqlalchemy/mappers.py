@@ -99,6 +99,7 @@ def conversation_to_row(conversation: Conversation) -> ConversationRow:
         campaign_id=conversation.campaign_id,
         mode=conversation.mode.value,
         started_at=conversation.started_at,
+        character_id=conversation.character_id,
         messages=[message_to_row(message) for message in conversation.messages],
     )
 
@@ -112,6 +113,7 @@ def conversation_from_row(
         mode=Mode(row.mode),
         started_at=row.started_at,
         messages=[message_from_row(m, citations) for m in row.messages],
+        character_id=row.character_id,
     )
 
 
@@ -199,6 +201,7 @@ def character_to_row(character: Character) -> CharacterRow:
         disposition=character.disposition,
         species=character.species,
         appearance=character.appearance,
+        voice=character.voice,
         last_seen=character.last_seen,
         stats=character.stats,
         tags=list(character.tags),
@@ -225,6 +228,7 @@ def character_from_row(row: CharacterRow) -> Character:
         disposition=row.disposition,
         species=row.species,
         appearance=row.appearance,
+        voice=row.voice,
         last_seen=row.last_seen,
         stats=row.stats,
         tags=tuple(row.tags),

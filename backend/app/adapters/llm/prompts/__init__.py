@@ -1,4 +1,4 @@
-from app.adapters.llm.prompts import quillbert, route
+from app.adapters.llm.prompts import in_character, quillbert, route
 from app.domain.assistant import Mode
 from app.ports.llm import Profile
 
@@ -9,4 +9,10 @@ def profile(mode: Mode) -> Profile:
     return Profile(quillbert.PROMPT_ID, quillbert.VERSION, quillbert.REFUSAL)
 
 
-__all__ = ["profile", "quillbert", "route"]
+def talk_profile() -> Profile:
+    """The in-character profile (ADR-0051). It never refuses: a character who does not
+    know something says so in their own voice."""
+    return Profile(in_character.PROMPT_ID, in_character.VERSION, "")
+
+
+__all__ = ["in_character", "profile", "quillbert", "route", "talk_profile"]

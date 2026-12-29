@@ -65,6 +65,7 @@ from app.application.assistant import (
 )
 from app.application.assistant.external import ExternalSources
 from app.application.assistant.screen import ScreenReader
+from app.application.assistant.talk import RunTalkTurn
 from app.application.campaigns import (
     CreateCampaign,
     GetCampaign,
@@ -142,9 +143,11 @@ from app.application.regions import (
     UpdateRegion,
 )
 from app.application.relationships import (
+    ArrangeGraph,
     ConnectionLines,
     CreateRelationship,
     DeleteRelationship,
+    GetGraph,
     ListRelationships,
     UpdateRelationship,
 )
@@ -246,6 +249,8 @@ class UseCases:
     list_relationships: ListRelationships
     update_relationship: UpdateRelationship
     delete_relationship: DeleteRelationship
+    get_graph: GetGraph
+    arrange_graph: ArrangeGraph
     create_session: CreateSession
     list_sessions: ListSessions
     update_session: UpdateSession
@@ -429,6 +434,7 @@ def build_use_cases(
     session_repo: SessionRepo = game_sessions or (
         InMemorySessionRepo() if sessions is None else SqlSessionRepo(sessions)
     )
+    graph = GetGraph(edge_repo, character_repo, faction_repo, quest_repo, region_repo)
     connection_lines = ConnectionLines(
         edge_repo, character_repo, faction_repo, quest_repo, region_repo
     )
@@ -527,6 +533,8 @@ def build_use_cases(
         list_relationships=ListRelationships(edge_repo),
         update_relationship=UpdateRelationship(edge_repo),
         delete_relationship=DeleteRelationship(edge_repo),
+        get_graph=graph,
+        arrange_graph=ArrangeGraph(edge_repo, graph),
         create_session=CreateSession(session_repo, source),
         list_sessions=ListSessions(session_repo),
         update_session=UpdateSession(session_repo, source),
@@ -562,7 +570,7 @@ def build_use_cases(
         set_avatar=SetAvatar(store, profile_repo, PillowAvatarEncoder()),
         remove_avatar=RemoveAvatar(store, profile_repo),
         get_avatar=GetAvatar(store, profile_repo),
-        start_conversation=StartConversation(conversations, time),
+        start_conversation=StartConversation(conversations, time, character_repo),
         list_conversations=ListConversations(conversations),
         run_turn=RunAssistantTurn(
             conversations,
@@ -582,6 +590,15 @@ def build_use_cases(
             sessions=session_repo,
             factions=faction_repo,
             connections=connection_lines,
+            talk=RunTalkTurn(
+                conversations,
+                provider,
+                time,
+                search,
+                embed,
+                character_repo,
+                connections=connection_lines,
+            ),
             reader=ScreenReader(
                 character_repo,
                 faction_repo,
@@ -591,6 +608,7 @@ def build_use_cases(
                 session_repo,
                 document_repo,
                 connection_lines,
+                graph,
             ),
         ),
         list_messages=ListMessages(conversations, provider),
@@ -673,6 +691,8 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.list_relationships = cases.list_relationships
     app.state.update_relationship = cases.update_relationship
     app.state.delete_relationship = cases.delete_relationship
+    app.state.get_graph = cases.get_graph
+    app.state.arrange_graph = cases.arrange_graph
     app.state.create_session = cases.create_session
     app.state.list_sessions = cases.list_sessions
     app.state.update_session = cases.update_session
