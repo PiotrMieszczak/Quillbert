@@ -259,7 +259,9 @@ the record by the id the browser sends, without GM notes, cuts long text (2,000 
 a field, 8,000 for a session log), and fences it like a source. A paragraph that rests on it
 ends with `[Screen]` and carries no Source id; the panel labels it *From your screen*.
 Unsaved writing is never sent: the prompt says only that there is some. On the mind map it lists
-the record in focus, the filters, and the connections shown, up to 60 (ADR-0049).
+the record in focus, the filters, and the connections shown, up to 60 (ADR-0049). A
+question that the open map already answers is answered in words; the model used to open the
+same map again and say nothing.
 
 The session tools (#276) also get "Existing sessions, newest first" (id, date and title,
 never the log) and "Today", the GM's calendar day. A log is a record, so it holds only what

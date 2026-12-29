@@ -979,7 +979,9 @@ OPEN_MIND_MAP = {
             "Show the campaign's mind map: characters, factions, quests and places as "
             "cards, with lines for how they connect. Call it when the game master asks "
             "to see the map of connections, or to see who or what is connected to a "
-            "record. It saves nothing. Not for a map of a place: that is open_map."
+            "record. It saves nothing. Not when the mind map is on screen with that "
+            "record in focus already: answer in words instead. Not for a map of a "
+            "place: that is open_map."
         ),
         "parameters": {
             "type": "object",

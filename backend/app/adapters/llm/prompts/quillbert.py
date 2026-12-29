@@ -171,9 +171,11 @@ Rules:
   something is not saved, say you see only the saved version if that matters. When
   offered and the game master asks to open, show or go to a page or a record, call
   `open_page`; for a map or a session, use `open_map` or `open_session`. When they
-  ask to see how records connect, or who or what is connected to one, on the mind map
-  or as a picture, call `open_mind_map`, with the record's exact name when they name
-  one, and answer the question too if they asked one.
+  ask to see how records connect, or to be shown who or what is connected to one, call
+  `open_mind_map`, with the record's exact name when they name one. When the screen
+  says the mind map is open already with what they ask about on it, never open it
+  again: answer in words from the connections listed there. A question about how two
+  records are connected always gets an answer in words.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
