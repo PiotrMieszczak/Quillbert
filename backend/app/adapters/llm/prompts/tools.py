@@ -830,7 +830,11 @@ _CONNECTION_FACTS = {
     "label": {
         "type": "string",
         "maxLength": MAX_LABEL,
-        "description": 'A few words on it, e.g. "rivals" or "owes her 200 gold".',
+        "description": (
+            'A few words on it, e.g. "rivals" or "owes her 200 gold", in the '
+            "language of the game master's latest message. Leave it out when it "
+            "would only repeat the kind."
+        ),
     },
 }
 
@@ -842,10 +846,11 @@ OPEN_CONNECTION_DRAFT = {
             "Show the game master a card in the chat with a new, unsaved connection "
             "between two existing records, which they create or discard. Call it when "
             "they ask to connect two of them, or to find connections in their "
-            "material. It saves nothing, so never say the two are connected now. One "
-            "pair per call, up to ten in one reply. Not for who gave a quest, where "
-            "it happens, a subquest's parent, or a place inside another: those are "
-            "set on the quest or the place."
+            "material, and only when both are on the lists of existing records. It "
+            "saves nothing, so never say the two are connected now. One pair per "
+            "call; call it again in the same reply for each further pair, up to ten. "
+            "Not for who gave a quest, where it happens, a subquest's parent, or a "
+            "place inside another: those are set on the quest or the place."
         ),
         "parameters": {
             "type": "object",
@@ -891,7 +896,13 @@ EDIT_CONNECTION = {
                 "kind": _CONNECTION_FACTS["kind"]
                 | {"description": "The new kind. Leave it out to keep it."},
                 "label": _CONNECTION_FACTS["label"]
-                | {"description": "The new words. Leave it out to keep them."},
+                | {
+                    "description": (
+                        "The new words, in the language of the game master's latest "
+                        "message. Leave it out to keep them, or when they would only "
+                        "repeat the kind."
+                    )
+                },
             },
             "required": ["fromType", "fromName", "toType", "toName"],
             "additionalProperties": False,
