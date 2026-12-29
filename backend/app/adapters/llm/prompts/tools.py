@@ -1139,7 +1139,8 @@ EDIT_ADVENTURE_DRAFT = {
                             ),
                         },
                     ),
-                    "Changes to scenes that are there; send only what changes in each.",
+                    "Changes they asked for to scenes that are there; send only what "
+                    "changes in each. Leave it out when they ask for a new scene.",
                     20,
                 ),
                 "sceneOrder": _several(

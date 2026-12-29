@@ -78,6 +78,9 @@ const given = (from: Fields, keys: readonly string[]): Record<string, string & b
   return set as Record<string, string & boolean>;
 };
 
+/** The model often repeats what is there; only what differs is its idea. */
+const changedKeys = (set: object, before: object) => Object.entries(set).flatMap(([key, value]) => (value === (before as Fields)[key] ? [] : [key]));
+
 /** Applies a call's changes to a draft. `missing` collects names no record has. */
 async function apply(draft: AdventureDraft, args: Fields, find: FindIds): Promise<{ draft: AdventureDraft; ideas: string[]; scene: string | null; missing: string[] }> {
   const ideas: string[] = [];
@@ -93,7 +96,7 @@ async function apply(draft: AdventureDraft, args: Fields, find: FindIds): Promis
 
   const own = given(args, ["title", "status", "levelRange", "premise", "background", "timeline"]);
   const next: AdventureDraft = { ...draft, ...own };
-  ideas.push(...Object.keys(own));
+  ideas.push(...changedKeys(own, draft));
   const region = await idFor("region", args.place);
   if (region) {
     next.regionId = region;
@@ -113,8 +116,8 @@ async function apply(draft: AdventureDraft, args: Fields, find: FindIds): Promis
     if (place) set.regionId = place;
     const note = typeof change.addToGmNotes === "string" ? change.addToGmNotes.trim() : "";
     if (note) set.gmNotes = [scenes[at].gmNotes.trim(), note].filter(Boolean).join("\n\n");
+    ideas.push(...changedKeys(set, scenes[at]).map((key) => `${id}.${key}`));
     scenes = scenes.with(at, { ...scenes[at], ...set });
-    ideas.push(...Object.keys(set).map((key) => `${id}.${key}`));
     open = id;
   }
   /** By the name on screen, or the new name this call gave it. */

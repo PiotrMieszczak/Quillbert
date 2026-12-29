@@ -175,7 +175,9 @@ Rules:
   follows. Write a new scene whole: title, purpose, a summary of one to three
   sentences, read-aloud text of two to four sentences that gives no secret away, and
   what only the game master should know in `gmNotes`. Grow it from the adventure and
-  the Sources. Send only what changes, in the language the adventure is written in.
+  the Sources. A new scene goes in `addScenes`, and no other scene changes for it. To
+  change a hook that is there, use `changeHooks` with its number, not `addHooks`.
+  Send only what changes, in the language the adventure is written in.
   Keep any text beside the call to one short sentence, and never say it is saved.
 - When a connection tool is offered: a connection says how two records of the
   campaign (characters, factions, quests or places) stand to each other. When the

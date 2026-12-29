@@ -47,6 +47,11 @@ describe("edit_adventure_draft", () => {
     expect(show).toHaveBeenCalledWith("adventures/7?scene=2");
   });
 
+  it("marks only what differs from what was there", async () => {
+    await ask({ title: "Low Tide", changeScenes: [{ scene: "The ambush", title: "The ambush", summary: "Rocks fall twice." }] });
+    expect(deskOf("c1", "7")!.ideas).toEqual(["2.summary"]);
+  });
+
   it("changes hooks by number, endings whole, and adds who is in it", async () => {
     await ask({ changeHooks: [{ number: 1, motivation: "Greed" }], addHooks: [{ text: "A map", kind: "exploration" }], endings: ["The bell sinks", " "], addCharacters: [{ name: "Yae", role: "the client" }] });
     const { draft } = deskOf("c1", "7")!;
