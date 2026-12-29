@@ -81,6 +81,10 @@ describe("Crucible from the chat", () => {
     expect(mage).toMatchObject({ level: 18, spells: ["Fire Bolt", "Fireball"], slots: { "3": 3, "5": 2 }, spellDc: 17, spellAttack: 9, spellMod: 3 });
     // The sheet gives Grik no spells, so these are Quillbert's idea (BND-008).
     expect(grik).toMatchObject({ ac: 17, spells: ["Fire Bolt", "Fireball"], level: 18, source: "idea" });
+    expect(missingStats(mage)).toEqual([]);
+    // Numbers Quillbert left out are asked for, never made up.
+    await openEncounterDraft("c1", { name: "Tower", foes: [{ name: "Priest", ac: 13, hp: 27, spells: ["Sacred Flame"] }] });
+    expect(missingStats(useCrucible.getState().draft!.combatants[0])).toEqual(["caster level", "spell attack", "save DC"]);
     // No spells: a DC alone makes nobody a caster.
     expect(ogre).toMatchObject({ spells: [], level: 0, spellDc: 10 });
   });

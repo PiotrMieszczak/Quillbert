@@ -269,11 +269,12 @@ const foeSaves = (value: unknown): Combatant["saves"] =>
 function foeMagic(foe: Record<string, unknown>): Magic | null {
   const spells = (Array.isArray(foe.spells) ? foe.spells : []).map((name) => text(name, 60)).filter((name): name is string => !!name).slice(0, 30);
   if (!spells.length) return null;
-  const level = int(foe.casterLevel, 1, 20) ?? 1;
-  const proficiency = 2 + Math.floor((level - 1) / 4);
-  const spellDc = int(foe.saveDc, 8, 30) ?? 8 + proficiency + 3;
+  // Left out by Quillbert: 0, and setup asks for it, never a stand-in.
+  const level = int(foe.casterLevel, 1, 20) ?? 0;
+  const spellDc = int(foe.saveDc, 8, 30) ?? 0;
+  const spellAttack = spellDc ? spellDc - 8 : 0;
   const slots = Object.fromEntries(Object.entries(record(foe.slots) ?? {}).filter(([key, n]) => /^[1-9]$/.test(key) && int(n, 1, 9) !== null)) as Magic["slots"];
-  return { level, spells, slots, spellDc, spellAttack: spellDc - 8, spellMod: Math.max(-5, spellDc - 8 - proficiency) };
+  return { level, spells, slots, spellDc, spellAttack, spellMod: spellDc && level ? Math.max(-5, spellAttack - 2 - Math.floor((level - 1) / 4)) : 0 };
 }
 
 /** A Traveller foe line; a characteristic Quillbert left out is an average 7. */
