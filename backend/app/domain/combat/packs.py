@@ -27,7 +27,7 @@ class Pack:
     id: str
     rules: Rules
     fighter: Callable[[dict[str, Any]], Any]  # one stored combatant, checked
-    simulate: Callable[[Setup, int], Fight]
+    simulate: Callable[..., Fight]  # (setup, seed, record=True)
     not_modelled: Callable[[Setup], list[str]]
     assumptions: tuple[str, ...]
     postures: bool = True  # the party has something to spend or to save
@@ -37,26 +37,21 @@ class Pack:
     left_out: Callable[[Setup], list[str]] = lambda setup: []
 
 
-DND_2024 = Pack(
-    rules5e.PACK_ID,
-    Rules.DND5E,
-    engine.fighter,
-    engine.simulate,
-    engine.not_modelled,
-    rules5e.ASSUMPTIONS,
-    check=engine.check,
-    left_out=engine.left_out,
-)
-DND_2014 = Pack(
-    rules5e.PACK_ID_2014,
-    Rules.DND5E,
-    engine.fighter,
-    partial(engine.simulate, spells=rules5e.SPELLS_2014),
-    partial(engine.not_modelled, spells=rules5e.SPELLS_2014),
-    rules5e.ASSUMPTIONS,
-    check=engine.check,
-    left_out=engine.left_out,
-)
+def _dnd(pack_id: str, edition: rules5e.Edition) -> Pack:
+    return Pack(
+        pack_id,
+        Rules.DND5E,
+        partial(engine.fighter, edition=edition),
+        partial(engine.simulate, edition=edition),
+        partial(engine.not_modelled, edition=edition),
+        rules5e.ASSUMPTIONS,
+        check=partial(engine.check, edition=edition),
+        left_out=partial(engine.left_out, edition=edition),
+    )
+
+
+DND_2024 = _dnd(rules5e.PACK_ID, rules5e.E2024)
+DND_2014 = _dnd(rules5e.PACK_ID_2014, rules5e.E2014)
 TRAVELLER_2E = Pack(
     traveller.PACK_ID,
     Rules.TRAVELLER,

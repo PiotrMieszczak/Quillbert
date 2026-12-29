@@ -322,6 +322,41 @@ _FOE = {
             },
             "additionalProperties": False,
         },
+        "spells": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {"type": "string", "maxLength": 60},
+            "description": (
+                "Required for a foe that casts (a mage, priest, lich), left out for "
+                "any other. Only spells that deal damage or heal, cantrips included, "
+                "never Shield, Counterspell or Misty Step. English names, such as "
+                "Fireball, whatever the language of the chat."
+            ),
+        },
+        "saveDc": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 30,
+            "description": "Its spell save DC. Always give it with `spells`.",
+        },
+        "casterLevel": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "The level it casts at. Always give it with `spells`.",
+        },
+        "slots": {
+            "type": "object",
+            "description": (
+                "How many times it can cast at each spell level. A spell it can cast "
+                "twice a day counts as 2 at that spell's level."
+            ),
+            "properties": {
+                str(level): {"type": "integer", "minimum": 0, "maximum": 9}
+                for level in range(1, 10)
+            },
+            "additionalProperties": False,
+        },
     },
     "required": ["name"],
     "additionalProperties": False,

@@ -5,7 +5,7 @@ import pytest
 from app.domain.combat import Dice, Posture, Roller, run, setup_from
 from app.domain.combat.engine import fighter
 from app.domain.combat.packs import DND_2024
-from app.domain.combat.rules5e import _POLISH, SPELLS, spell_key
+from app.domain.combat.spells5e import NAMES, SPELLS, spell_key
 from app.domain.shared import ValidationFailed
 
 SLOTS = {str(level): n for level, n in enumerate([4, 3, 3, 3, 2, 1, 1, 1, 1], 1)}
@@ -60,7 +60,14 @@ PARTY = [
             _attack("Młot bojowy", 8, "1d8+2"),
             _attack("Płomień Święty", 19, "4d8"),
         ],
-        "spells": ["Leczenie ran", "Uzdrawiające słowo", "Pełne uzdrowienie"],
+        "spells": [
+            "Leczenie ran",
+            "Uzdrawiające słowo",
+            "Strażnicy duchowi",
+            "Uzdrowienie",
+            "Pełne uzdrowienie",
+            "Wskrzeszenie",
+        ],
         "slots": SLOTS,
         "spell_attack": 11,
         "spell_dc": 19,
@@ -100,8 +107,8 @@ def test_a_save_spell_in_the_attack_list_is_cast_not_rolled_to_hit() -> None:
 
 
 def test_every_spell_has_a_polish_name() -> None:
-    assert {spell_key(name) for name in _POLISH} == set(SPELLS)
-    for spell, polish in _POLISH.items():
+    assert {spell_key(name) for name in NAMES} == set(SPELLS)
+    for spell, polish in NAMES.items():
         assert {spell_key(name) for name in polish} == {spell.lower()}
 
 

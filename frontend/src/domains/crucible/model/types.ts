@@ -164,8 +164,18 @@ export const headcount = (combatants: Combatant[], side: Side) =>
 /** What the fighter still lacks; it cannot be saved or run without them. A Traveller weapon needs
  *  damage; a fighter with no weapon uses bare hands. */
 export function missingStats(c: Combatant): string[] {
-  if (!c.traveller)
-    return [c.ac === null && "AC", c.hp === null && "HP", ...c.attacks.map((a) => !validDamage(a.damage) && `damage for ${a.name || "an attack"}`)].filter((label): label is string => !!label);
+  if (!c.traveller) {
+    // Quillbert may list a foe's spells without the numbers they are cast with.
+    const casts = c.source === "idea" && c.spells.length > 0;
+    return [
+      c.ac === null && "AC",
+      c.hp === null && "HP",
+      ...c.attacks.map((a) => !validDamage(a.damage) && `damage for ${a.name || "an attack"}`),
+      casts && c.level === 0 && "caster level",
+      casts && c.spellAttack === 0 && "spell attack",
+      casts && c.spellDc === 0 && "save DC",
+    ].filter((label): label is string => !!label);
+  }
   const { weapons, ...stats } = c.traveller;
   return [
     ...STATS.filter(([key]) => stats[key] === null).map(([, label]) => label),

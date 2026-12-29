@@ -80,7 +80,7 @@ def run(
     for i in range(fights):
         if stop is not None and i and i % 50 == 0 and stop():
             break
-        results.append(pack.simulate(setup, fight_seed(base_seed, i)))
+        results.append(pack.simulate(setup, fight_seed(base_seed, i), record=False))
     return summarise(setup, base_seed, results, pack)
 
 

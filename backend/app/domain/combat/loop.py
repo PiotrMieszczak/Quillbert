@@ -10,7 +10,7 @@ from typing import Any
 from app.domain.combat.dice import Roller
 from app.domain.combat.model import Setup, Side
 
-ENGINE_VERSION = "0.2"
+ENGINE_VERSION = "0.3"
 MAX_ROUNDS = 20
 TOP_OPTIONS = 3
 
@@ -36,7 +36,7 @@ class Event:
     text: str
     dice: str = ""
     options: tuple[Option, ...] = ()
-    kind: str = "action"  # action | down | death | fled | save | stable | heal
+    kind: str = "action"  # action | down | death | fled | save | stable | heal | ended
     # Every combatant's HP and status right after this event, for the replay's spine.
     state: tuple[tuple[str, int, str], ...] = ()
 
@@ -88,8 +88,10 @@ class Fight:
 
 
 class FightLoop:
-    def __init__(self, setup: Setup, seed: int) -> None:
+    def __init__(self, setup: Setup, seed: int, record: bool = True) -> None:
+        """`record`: keep the event log, which only a replay reads."""
         self.setup = setup
+        self.record = record
         self.seed = seed
         self.r = Roller(seed)
         self.s = {c.key: self.state_of(c) for c in setup.combatants}
@@ -121,9 +123,11 @@ class FightLoop:
     def log(
         self, actor: str, text: str, dice: str = "", options=(), kind="action"
     ) -> None:
+        if not self.record:
+            return
         state = tuple((k, st.hp, st.status) for k, st in self.s.items())
         event = Event(self.round, actor, text, dice, tuple(options), kind, state)
-        if self._after is not None and kind in ("down", "death"):
+        if self._after is not None and kind in ("down", "death", "ended"):
             self._after.append(event)
         else:
             self.events.append(event)
