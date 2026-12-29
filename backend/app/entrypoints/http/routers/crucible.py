@@ -21,6 +21,8 @@ from app.entrypoints.http.schemas.crucible import (
     CombatantStateOut,
     CountOut,
     CreateEncounterBody,
+    CreatureOut,
+    DifficultyOut,
     DraftBody,
     DraftReplayBody,
     EncounterOut,
@@ -212,6 +214,22 @@ def replay_encounter(
             index=body.index,
             pack=pack,
         )
+    )
+
+
+@router.get("/crucible/difficulty", response_model=DifficultyOut | None)
+def difficulty(campaign_id: str, pack: Pack = Depends(_pack)) -> DifficultyOut | None:
+    """How to size a fight here; null where the system's open rules do not say."""
+    size = pack.difficulty
+    if size is None:
+        return None
+    return DifficultyOut(
+        budget=size.budget,
+        creatures=[
+            CreatureOut(cr=cr, xp=c.xp, ac=c.ac, hp=c.hp, damage=c.damage)
+            for cr, c in size.creatures.items()
+        ],
+        credit=size.credit,
     )
 
 

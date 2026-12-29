@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { fetchCast, fetchSheet, runForecast, runReplay } from "../api/crucible";
+import { fetchCast, fetchDifficulty, fetchSheet, runForecast, runReplay } from "../api/crucible";
+import { DIFFICULTIES, DIFFICULTY_LABEL, fightSize, oddValues, resized, sizeText, xpText, type Difficulty, type SrdDifficulty } from "./difficulty";
 import { dice, fromCharacter, sheetValues } from "./prefill";
 import {
   KEPT_LABELS,
@@ -29,6 +30,10 @@ type CrucibleState = {
   campaignId: string | null;
   /** The stat block this campaign fights with. */
   rules: Rules;
+  /** The SRD's encounter budget; null while it loads and where the system has none. */
+  srd: SrdDifficulty | null;
+  /** The GM's own encounter rule Quillbert sized the open fight by. Not saved. */
+  sizedBy: string | null;
   tab: CrucibleTab;
   /** The open encounter, saved or not. */
   draft: EncounterDraft | null;
@@ -56,6 +61,8 @@ type CrucibleState = {
 const initial: CrucibleState = {
   campaignId: null,
   rules: "dnd5e",
+  srd: null,
+  sizedBy: null,
   tab: "list",
   draft: null,
   saved: null,
@@ -76,17 +83,20 @@ export const useCrucible = create<CrucibleState>(() => initial);
 const set = useCrucible.setState;
 const get = useCrucible.getState;
 
-/** The setup as the engine reads it; a change to anything here makes a forecast stale. */
+/** The setup as the engine reads it; a change to anything here makes a forecast stale. A CR is
+ *  not among it: it sizes the fight and changes no roll. */
 export const setupKey = (draft: EncounterDraft) =>
   // Sorted keys: the server returns a combatant's fields in its own order.
-  JSON.stringify([draft.posture, draft.baseSeed, draft.combatants], (_, value: unknown) =>
-    record(value) ? Object.fromEntries(Object.entries(value as object).sort(([a], [b]) => (a < b ? -1 : 1))) : value,
+  JSON.stringify([draft.posture, draft.baseSeed, draft.combatants], (key, value: unknown) =>
+    key === "cr" ? undefined : record(value) ? Object.fromEntries(Object.entries(value as object).sort(([a], [b]) => (a < b ? -1 : 1))) : value,
   );
+
+const ratings = (draft: EncounterDraft) => draft.combatants.map((c) => c.cr ?? "").join();
 
 /** The open encounter differs from what is stored, or was never stored. */
 export const isUnsaved = (state: Pick<CrucibleState, "draft" | "saved">) =>
   state.draft !== null &&
-  (state.saved === null || state.saved.name !== state.draft.name || setupKey(state.saved) !== setupKey(state.draft));
+  (state.saved === null || state.saved.name !== state.draft.name || setupKey(state.saved) !== setupKey(state.draft) || ratings(state.saved) !== ratings(state.draft));
 
 export const isStale = (state: Pick<CrucibleState, "draft" | "forecast" | "forecastOf">) =>
   state.forecast !== null && state.draft !== null && state.forecastOf !== setupKey(state.draft);
@@ -94,6 +104,16 @@ export const isStale = (state: Pick<CrucibleState, "draft" | "forecast" | "forec
 /** A new campaign starts on its list with nothing open. */
 export function enterCampaign(campaignId: string, rules: Rules = "dnd5e") {
   if (get().campaignId !== campaignId) set({ ...initial, campaignId, rules, mounted: get().mounted });
+  if (rules === "dnd5e" && !get().srd) void loadSrd(campaignId);
+}
+
+/** The SRD's budget for this campaign. Without it the page shows no size, and everything else works. */
+async function loadSrd(campaignId: string): Promise<SrdDifficulty | null> {
+  if (get().srd) return get().srd;
+  const srd = await fetchDifficulty(campaignId).catch(() => null);
+  if (get().campaignId !== campaignId) return null;
+  if (srd) set({ srd });
+  return srd;
 }
 
 /** Signing out leaves nothing of the last GM's setup behind. */
@@ -115,8 +135,8 @@ function resultsOf(draft: EncounterDraft): Partial<CrucibleState> {
   return known ? { forecast: known.forecast, forecastOf: of, replay: null, step: 0, tab: tab === "replay" ? "forecast" : tab } : {};
 }
 
-const opened = (draft: EncounterDraft, saved: Encounter | null, fromChat = false) => {
-  set({ draft, saved, handEdits: false, fromChat, forecast: null, forecastOf: null, replay: null, step: 0, error: null, tab: "setup" });
+const opened = (draft: EncounterDraft, saved: Encounter | null, fromChat = false, sizedBy: string | null = null) => {
+  set({ draft, saved, handEdits: false, fromChat, sizedBy, forecast: null, forecastOf: null, replay: null, step: 0, error: null, tab: "setup" });
   set(resultsOf(draft));
 };
 
@@ -256,7 +276,7 @@ const int = (value: unknown, low: number, high: number) =>
   typeof value === "number" && Number.isInteger(value) && value >= low && value <= high ? value : null;
 const text = (value: unknown, limit: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : null);
 
-type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attacks: Combatant["attacks"]; multiattack: number; initiative: number; saves: Combatant["saves"]; magic: Magic | null };
+type FoeArgs = { name: string; count: number; cr: string | null; traveller: TravellerStats | null; ac: number | null; hp: number | null; attacks: Combatant["attacks"]; multiattack: number; initiative: number; saves: Combatant["saves"]; magic: Magic | null };
 /** A foe's spellcasting; a foe without any has none of the fields to overwrite. */
 type Magic = Pick<Combatant, "level" | "spells" | "slots" | "spellDc" | "spellAttack" | "spellMod">;
 
@@ -308,6 +328,8 @@ const mixed = (sheet: TravellerStats, idea: TravellerStats, armoured: boolean): 
   weapons: sheet.weapons.length ? sheet.weapons : idea.weapons,
 });
 
+const RATING = /^(0|1\/[248]|[12]?[1-9]|10|20|30)$/;
+
 /** One row per kind of foe (#292). Quillbert may repeat a foe: with the full count on a row, a row
  *  for each, a row holding only the name, or a row for a second weapon. Rows of one name whose stats
  *  match apart from count and weapon become one foe with every weapon, and the largest count, or the
@@ -335,6 +357,7 @@ function mergeRepeats(rows: { foe: FoeArgs; nameOnly: boolean }[]): FoeArgs[] {
       attacks: distinct(same.flatMap((foe) => foe.attacks)).slice(0, 6),
       traveller: first.traveller && { ...first.traveller, weapons },
       magic: same.find((foe) => foe.magic)?.magic ?? null,
+      cr: same.find((foe) => foe.cr)?.cr ?? null,
     };
   });
 }
@@ -360,7 +383,7 @@ function refreshed(row: Combatant, character: Awaited<ReturnType<typeof fetchShe
 }
 
 /** Checks `open_encounter_draft`'s arguments against the schema the server offered. */
-export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { name: string; posture: Posture; party: string[]; foes: FoeArgs[] } | { error: string } {
+export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { name: string; posture: Posture; party: string[]; foes: FoeArgs[]; difficulty: Difficulty | null; rule: string | null } | { error: string } {
   const given = record(args);
   if (!given) return { error: "The draft was not a set of fields." };
   const name = text(given.name, 200);
@@ -384,6 +407,7 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
     foes.push({ nameOnly, foe: {
       name: foeName,
       count: int(foe.count, 1, 20) ?? 1,
+      cr: typeof foe.cr === "string" && RATING.test(foe.cr) ? foe.cr : null,
       traveller: rules === "traveller" ? travellerFoe(foe) : null,
       ac: int(foe.ac, 5, 30),
       hp: int(foe.hp, 1, 700),
@@ -394,7 +418,8 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
       magic: rules === "traveller" ? null : foeMagic(foe),
     } });
   }
-  return { name, posture, party, foes: mergeRepeats(foes) };
+  const difficulty = DIFFICULTIES.find((d) => d === given.difficulty) ?? null;
+  return { name, posture, party, foes: mergeRepeats(foes), difficulty, rule: text(given.rule, 300) };
 }
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
@@ -441,9 +466,9 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
         }
         const attacks = fighter.attacks.length ? fighter.attacks : foe.attacks;
         const magic = fighter.spells.length ? null : foe.magic;
-        const filled = { ...fighter, count: foe.count, attacks, ac: fighter.ac ?? foe.ac, hp: fighter.hp ?? foe.hp, ...magic, level: fighter.level || (magic?.level ?? 0) };
+        const filled = { ...fighter, count: foe.count, cr: foe.cr, attacks, ac: fighter.ac ?? foe.ac, hp: fighter.hp ?? foe.hp, ...magic, level: fighter.level || (magic?.level ?? 0) };
         // A value the sheet lacked is Quillbert's, so the row says so (BND-008).
-        const idea = magic !== null || attacks.length !== fighter.attacks.length || filled.ac !== fighter.ac || filled.hp !== fighter.hp;
+        const idea = magic !== null || foe.cr !== null || attacks.length !== fighter.attacks.length || filled.ac !== fighter.ac || filled.hp !== fighter.hp;
         combatants.push(idea ? { ...filled, source: "idea" } : filled);
         continue;
       } catch {
@@ -454,6 +479,7 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
     combatants.push({
       ...fighter,
       count: foe.count,
+      cr: rules === "traveller" ? null : foe.cr,
       // Left out by Quillbert: setup asks for it, never a stand-in (#283).
       ac: rules === "traveller" ? null : foe.ac,
       hp: rules === "traveller" ? null : foe.hp,
@@ -466,9 +492,46 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
       source: "idea",
     });
   }
-  opened({ name: parsed.name, posture: parsed.posture, baseSeed: newSeed(), combatants }, null, true);
+  opened({ name: parsed.name, posture: parsed.posture, baseSeed: newSeed(), combatants }, null, true, parsed.rule);
+  const srd = rules === "dnd5e" ? await loadSrd(campaignId) : null;
   const missing = notFound.length ? ` Not in Players: ${notFound.join(", ")}.` : "";
-  return ok(`Set up ${parsed.name} in Crucible.${missing}`);
+  return ok(`Set up ${parsed.name} in Crucible.${missing}${srd ? sizeSaid(fightSize(combatants, srd), parsed.rule ? null : parsed.difficulty) : ""}`);
+}
+
+/** The SRD size, and whether it is the one that was asked for. */
+function sizeSaid(size: ReturnType<typeof fightSize>, asked: Difficulty | null): string {
+  const said = sizeText(size);
+  if (!said) return "";
+  return ` By the SRD: ${said}.${asked && size.level !== asked ? ` That is not the ${DIFFICULTY_LABEL[asked]} fight Quillbert aimed for.` : ""}`;
+}
+
+/** Changes how many foes there are until the fight is the size asked for, on screen only. */
+export async function setDifficultyFromChat(args: unknown): Promise<ToolResult> {
+  const asked = DIFFICULTIES.find((d) => d === record(args)?.difficulty);
+  if (!asked) return no("Quillbert asked for a difficulty the SRD doesn’t have.");
+  const { campaignId, rules } = get();
+  if (!campaignId || !get().draft) return no("Open an encounter in Crucible first.");
+  const srd = rules === "dnd5e" ? await loadSrd(campaignId) : null;
+  // Read after the wait: the GM may have gone on in the meantime.
+  const { draft, handEdits, tab } = get();
+  if (!draft || get().campaignId !== campaignId) return no("Open an encounter in Crucible first.");
+  if (handEdits) return no(UNSAVED);
+  if (!srd) return no("Crucible has no encounter budget for this campaign, so nothing was resized.");
+  const size = fightSize(draft.combatants, srd);
+  if (size.noLevel.length) return no(`Give ${size.noLevel.join(", ")} a level first: the budget comes from it.`);
+  if (size.noCr.length) return no(`Give ${size.noCr.join(", ")} a CR first: the budget is spent on it.`);
+  if (!size.level) return no("Add the party and at least one foe first.");
+  if (size.level === asked) return ok(`Already ${sizeText(size)} by the SRD, so nothing changed.`);
+  const combatants = resized(draft.combatants, srd, asked);
+  if (!combatants) {
+    const most = size.budget![DIFFICULTIES.indexOf(asked)];
+    return no(`These foes can’t make a ${DIFFICULTY_LABEL[asked]} fight (up to ${xpText(most)} XP) in any number, so nothing changed. It needs other foes.`);
+  }
+  const next = { ...draft, combatants };
+  // The SRD's budget sized it now, not the GM's rule.
+  set({ draft: next, sizedBy: null, tab: tab === "list" ? "setup" : tab });
+  set(resultsOf(next));
+  return ok(`Resized to ${sizeText(fightSize(combatants, srd))}: ${sideNames(combatants, "foes").join(", ")}.`);
 }
 
 export function setPostureFromChat(args: unknown): ToolResult {
@@ -522,6 +585,13 @@ export async function replayFromChat(args: unknown): Promise<ToolResult> {
 const sideNames = (combatants: Combatant[], side: Combatant["side"]) =>
   combatants.filter((c) => c.side === side).map((c) => (c.count > 1 ? `${c.name} ×${c.count}` : c.name));
 
+/** The fight's SRD size as setup shows it, and the GM's rule it was sized by. */
+function sizeView({ draft, srd, sizedBy }: CrucibleState) {
+  if (!srd) return sizedBy ? { rule: sizedBy } : null;
+  const { combatants } = draft!;
+  return { rule: sizedBy, ...fightSize(combatants, srd), odd: combatants.filter((c) => oddValues(c, srd).length).map((c) => c.name) };
+}
+
 /** What the Crucible page shows, or nothing when it is not on screen. */
 export function crucibleView(): { description: string; value: string }[] {
   const state = get();
@@ -534,6 +604,7 @@ export function crucibleView(): { description: string; value: string }[] {
     party: sideNames(state.draft.combatants, "party"),
     foes: sideNames(state.draft.combatants, "foes"),
     posture: state.rules === "traveller" ? null : state.draft.posture,
+    difficulty: sizeView(state),
     // What still keeps it from running, in setup's words.
     missing: problems(state.draft),
     forecast: forecast && {

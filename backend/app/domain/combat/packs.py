@@ -9,6 +9,7 @@ from functools import partial
 from typing import Any
 
 from app.domain.combat import engine, rules5e, traveller
+from app.domain.combat.difficulty5e import SRD_2024, Difficulty
 from app.domain.combat.loop import Fight
 from app.domain.combat.model import Setup
 from app.domain.shared import ValidationFailed
@@ -35,9 +36,13 @@ class Pack:
     check: Callable[[Setup], None] = lambda setup: None
     # Party members the pack plays with less than their sheet gives them.
     left_out: Callable[[Setup], list[str]] = lambda setup: []
+    # How to size a fight, where the system's open rules say how (ADR-0049).
+    difficulty: Difficulty | None = None
 
 
-def _dnd(pack_id: str, edition: rules5e.Edition) -> Pack:
+def _dnd(
+    pack_id: str, edition: rules5e.Edition, difficulty: Difficulty | None = None
+) -> Pack:
     return Pack(
         pack_id,
         Rules.DND5E,
@@ -47,10 +52,11 @@ def _dnd(pack_id: str, edition: rules5e.Edition) -> Pack:
         rules5e.ASSUMPTIONS,
         check=partial(engine.check, edition=edition),
         left_out=partial(engine.left_out, edition=edition),
+        difficulty=difficulty,
     )
 
 
-DND_2024 = _dnd(rules5e.PACK_ID, rules5e.E2024)
+DND_2024 = _dnd(rules5e.PACK_ID, rules5e.E2024, SRD_2024)
 DND_2014 = _dnd(rules5e.PACK_ID_2014, rules5e.E2014)
 TRAVELLER_2E = Pack(
     traveller.PACK_ID,

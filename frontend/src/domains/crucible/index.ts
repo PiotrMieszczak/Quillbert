@@ -16,6 +16,7 @@ export {
   resetCrucible,
   run,
   runFromChat,
+  setDifficultyFromChat,
   setMounted,
   setPostureFromChat,
   showTab,

@@ -66,6 +66,8 @@ export type Combatant = {
   level: number;
   spells: string[];
   slots: Record<string, number>;
+  /** A foe's Challenge Rating ("1/4", "17"), null when unknown. It sizes the fight; the engine ignores it. */
+  cr: string | null;
   isPc: boolean;
   features: string[];
   /** Traveller only; null in any other campaign. */
@@ -145,6 +147,7 @@ export function blankFighter(side: Side, name: string, taken: string[], rules: R
     level: side === "party" && !traveller ? 1 : 0,
     spells: [],
     slots: {},
+    cr: null,
     isPc: side === "party",
     features: [],
     traveller: traveller ? { ...NO_STATS, strength: 7, dexterity: 7, endurance: 7, unarmed: 0 } : null,

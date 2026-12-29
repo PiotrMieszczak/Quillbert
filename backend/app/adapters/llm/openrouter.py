@@ -159,6 +159,7 @@ class OpenRouterChat:
         today: date | None = None,
         factions: Sequence[str] = (),
         connections: Sequence[str] = (),
+        budget: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
             history,
@@ -174,6 +175,7 @@ class OpenRouterChat:
             today,
             factions,
             connections,
+            budget,
         )
         body: dict = {
             "model": self.model,

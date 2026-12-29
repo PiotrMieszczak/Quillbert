@@ -12,6 +12,8 @@ from app.application.assistant.screen import ScreenReader, ScreenView
 from app.application.assistant.tools import (
     CRUCIBLE_TOOLS,
     EDIT_CONNECTION,
+    FIGHT_ASK,
+    FIGHT_RULES_QUERY,
     LINK_MARKER,
     NO_PACK,
     OPEN_CHARACTER_DRAFT,
@@ -21,6 +23,7 @@ from app.application.assistant.tools import (
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
     OPEN_SESSION_DRAFT,
+    SET_DIFFICULTY,
     SET_POSTURE,
     connection_names,
     draft_name,
@@ -42,7 +45,7 @@ from app.application.dto import (
 )
 from app.application.relationships import ConnectionLines
 from app.domain.assistant import Citation, Message, Role, Trace
-from app.domain.combat import pack_for
+from app.domain.combat import NO_BUDGET, Pack, budget_lines, level_of, pack_for
 from app.domain.regions import RegionKind
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
@@ -74,6 +77,10 @@ MAX_DRAFTS = 10
 # Existing characters, quests, places and sessions, named to the model when it may
 # draft one.
 _CAST_LIMIT = 200
+# Player characters whose levels size a fight, and passages searched for the GM's own
+# encounter rules (ADR-0049).
+_PARTY_LIMIT = 12
+_RULE_HITS = 3
 # Tools that name a map or a marker (ADR-0043).
 MAP_TOOLS = {OPEN_MAP, LINK_MARKER}
 # Tools that name the two ends of a connection (ADR-0048).
@@ -256,13 +263,25 @@ class RunAssistantTurn:
                 ],
                 self._top_k,
             )
+        if OPEN_ENCOUNTER_DRAFT in tools and (
+            FIGHT_ASK.search(text) or (earlier and FIGHT_ASK.search(earlier))
+        ):
+            rules = self._search.search(
+                *reach,
+                FIGHT_RULES_QUERY,
+                self._query_vector(FIGHT_RULES_QUERY),
+                _RULE_HITS,
+            )
+            hits = _fuse([hits, rules], self._top_k)
         documents = len({hit.document_id for hit in hits})
         searched = f"Searched {_plural(documents, 'document')}"
         campaign_id, owner_id, system_id = reach
         pack = pack_for(system_id)
         if pack is not None and not pack.postures:
             tools -= {SET_POSTURE}
-        elif pack is None and tools & CRUCIBLE_TOOLS and system_id:
+        if pack is not None and pack.difficulty is None:
+            tools -= {SET_DIFFICULTY}
+        if pack is None and tools & CRUCIBLE_TOOLS and system_id:
             tools -= CRUCIBLE_TOOLS
             screen = (NO_PACK,)
         sheet = (
@@ -312,6 +331,9 @@ class RunAssistantTurn:
             else (),
             connections=self._connections.every(campaign_id, _CAST_LIMIT)
             if tools & CONNECTION_TOOLS and self._connections
+            else (),
+            budget=self._budget(campaign_id, pack)
+            if pack and OPEN_ENCOUNTER_DRAFT in tools
             else (),
         )
         with closing(deltas):
@@ -416,6 +438,24 @@ class RunAssistantTurn:
             limit=_CAST_LIMIT,
         )
         return [f"{c.name}, {c.role}"[:200] if c.role else c.name[:200] for c in cast]
+
+    def _budget(self, campaign_id: str, pack: Pack) -> list[str]:
+        """How to size a fight for this party (ADR-0049): names and levels only."""
+        if pack.difficulty is None:
+            return [NO_BUDGET]
+        players = (
+            self._characters.page(
+                campaign_id,
+                is_player=True,
+                relationship=None,
+                name_contains=None,
+                after=None,
+                limit=_PARTY_LIMIT,
+            )
+            if self._characters is not None
+            else []
+        )
+        return budget_lines([(c.name, level_of(c.level, c.stats)) for c in players])
 
     def _quest_titles(self, campaign_id: str) -> list[str]:
         """The campaign's quest titles, so a quest draft can name its parent and

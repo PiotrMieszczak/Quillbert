@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePortrait } from "../../cast";
 import { fetchSheet, useCast } from "../api/crucible";
+import { DIFFICULTIES, DIFFICULTY_LABEL, fightSize, oddValues, sizeText, xpText, type SrdDifficulty } from "../model/difficulty";
 import { fromCharacter, missing } from "../model/prefill";
 import { edit, rereadSheets, setPostureByHand, useCrucible } from "../model/store";
 import {
@@ -46,7 +47,7 @@ const summary = (c: Combatant) => {
   if (c.traveller) return travellerSummary(c.traveller);
   const attack = c.attacks[0];
   const attackText = attack ? `${attack.name} ${attack.toHit >= 0 ? "+" : ""}${attack.toHit}, ${attack.damage}` : c.spells.length ? c.spells.slice(0, 2).join(", ") : "attack missing";
-  return [c.isPc && c.level ? `Level ${c.level}` : null, c.ac === null ? "AC missing" : `AC ${c.ac}`, c.hp === null ? "HP missing" : `${c.hp} HP`, attackText].filter(Boolean).join(" · ");
+  return [c.isPc && c.level ? `Level ${c.level}` : null, c.cr ? `CR ${c.cr}` : null, c.ac === null ? "AC missing" : `AC ${c.ac}`, c.hp === null ? "HP missing" : `${c.hp} HP`, attackText].filter(Boolean).join(" · ");
 };
 
 /** What the row's gold tag asks for: the first thing that keeps this fighter out of the fight. */
@@ -63,6 +64,7 @@ const TAG: Record<Combatant["source"], [string, string]> = {
 export function Setup({ campaignId }: { campaignId: string }) {
   const draft = useCrucible((state) => state.draft)!;
   const rules = useCrucible((state) => state.rules);
+  const srd = useCrucible((state) => state.srd);
   const fromChat = useCrucible((state) => state.fromChat);
   const [open, setOpen] = useState<string | null>(null);
   const cast = useCast(campaignId).data;
@@ -89,6 +91,7 @@ export function Setup({ campaignId }: { campaignId: string }) {
         <input className={styles.input} value={draft.name} maxLength={200} onChange={(e) => edit((d) => ({ ...d, name: e.target.value }))} />
       </label>
       {draft.combatants.some((c) => c.characterId !== null) && <ReadSheets />}
+      <Size srd={srd} combatants={draft.combatants} />
       <div className={styles.sides}>
         {(["party", "foes"] as Side[]).map((side) => (
           <section key={side} className={styles.card} aria-label={side === "party" ? "Party" : "Foes"}>
@@ -110,6 +113,8 @@ export function Setup({ campaignId }: { campaignId: string }) {
                     </span>
                     {lacks(c) ? (
                       <span className={styles.tagWarn}>Fill {lacks(c)}</span>
+                    ) : srd && oddValues(c, srd).length ? (
+                      <span className={styles.tagWarn}>Check {oddValues(c, srd).map((odd) => odd.what).join(", ")}</span>
                     ) : c.traveller?.weapons.length === 0 ? (
                       <span className={styles.tagWarn}>No weapon</span>
                     ) : (
@@ -136,6 +141,51 @@ export function Setup({ campaignId }: { campaignId: string }) {
         ))}
       </div>
     </>
+  );
+}
+
+/** How big the fight is by the SRD, and what keeps it from being sized. The GM's own rule, when
+ *  Quillbert sized by one, is named above it. */
+function Size({ srd, combatants }: { srd: SrdDifficulty | null; combatants: Combatant[] }) {
+  const sizedBy = useCrucible((state) => state.sizedBy);
+  const size = srd && combatants.length > 0 ? fightSize(combatants, srd) : null;
+  if (!size && !sizedBy) return null;
+  const notes = size
+    ? [
+        size.noLevel.length > 0 && `Give ${size.noLevel.join(", ")} a level to see the budget.`,
+        size.noCr.length > 0 && `Give ${size.noCr.join(", ")} a CR to count ${size.noCr.length === 1 ? "it" : "them"}.`,
+        size.aboveParty.length > 0 && `${size.aboveParty.join(", ")}: CR above the party’s level.`,
+        size.crowded && "More than two foes for each character. The SRD advises fragile ones here.",
+      ].filter((note): note is string => !!note)
+    : [];
+  const top = size?.budget ? Math.max(size.budget[2], size.xp) : 0;
+  return (
+    <section className={styles.size} aria-label="Fight size">
+      {sizedBy && <p className={styles.sizeRule}>Quillbert sized this by your rule: {sizedBy}{size && " The SRD’s own count is below."}</p>}
+      {size && (
+        <div className={styles.sizeHead}>
+          <strong className={size.level === "over" ? styles.sizeOver : styles.sizeText} role="status">{sizeText(size) || "Not sized yet"}</strong>
+          <span className={styles.meta}>How big it is, not who wins. {srd!.credit}.</span>
+        </div>
+      )}
+      {size?.budget && (
+        <>
+          <div className={styles.track} aria-hidden="true">
+            <span className={size.level === "over" ? styles.fillOver : styles.fill} style={{ width: `${(100 * size.xp) / top}%` }} />
+            {size.budget.map((xp, at) => <i key={at} style={{ left: `${(100 * xp) / top}%` }} />)}
+          </div>
+          <dl className={styles.bands}>
+            {DIFFICULTIES.map((d, at) => (
+              <div key={d} className={size.level === d ? styles.bandOn : undefined}>
+                <dt>{DIFFICULTY_LABEL[d]}</dt>
+                <dd>up to {xpText(size.budget![at])} XP</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+      {notes.length > 0 && <ul className={styles.sizeNotes}>{notes.map((note) => <li key={note}>{note}</li>)}</ul>}
+    </section>
   );
 }
 
@@ -248,6 +298,8 @@ type Change = (next: Partial<Combatant>) => void;
 function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change }) {
   const setAttack = (at: number, next: Partial<Attack>) => onChange({ attacks: fighter.attacks.map((a, n) => (n === at ? { ...a, ...next } : a)) });
   const caster = fighter.spells.length > 0;
+  const srd = useCrucible((state) => state.srd);
+  const odd = srd ? oddValues(fighter, srd) : [];
   const badDamage = fighter.attacks.some((a) => a.damage !== "" && !validDamage(a.damage));
   return (
     <>
@@ -255,7 +307,20 @@ function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change
         <Num label="AC" value={fighter.ac} min={0} max={40} onChange={(ac) => onChange({ ac })} />
         <Num label="HP" value={fighter.hp} min={1} max={2000} onChange={(hp) => onChange({ hp })} />
         {fighter.side === "foes" ? (
-          <Num label="How many" value={fighter.count} min={1} max={20} onChange={(count) => onChange({ count })} />
+          <>
+            <Num label="How many" value={fighter.count} min={1} max={20} onChange={(count) => onChange({ count })} />
+            {srd && (
+              <label className={styles.field}>
+                <span className={styles.label}>CR</span>
+                <select className={styles.input} value={fighter.cr ?? ""} onChange={(e) => onChange({ cr: e.target.value || null })}>
+                  <option value="">Not set</option>
+                  {srd.creatures.map(({ cr }) => (
+                    <option key={cr} value={cr}>{cr}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </>
         ) : (
           <Num label="Level" value={fighter.level} min={1} max={20} onChange={(level) => onChange({ level })} />
         )}
@@ -309,6 +374,11 @@ function DndFields({ fighter, onChange }: { fighter: Combatant; onChange: Change
           </>
         )}
       </div>
+      {odd.map(({ what, value, range }) => (
+        <p key={what} className={styles.odd}>
+          {what === "damage" ? `About ${value} damage a turn` : `${what} ${value}`} is far from SRD creatures of about CR {fighter.cr} ({range[0]} to {range[1]}).
+        </p>
+      ))}
       {badDamage && <p className={styles.error}>Damage is dice such as 1d6+2, or a number.</p>}
     </>
   );

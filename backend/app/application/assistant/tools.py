@@ -17,6 +17,7 @@ SUMMARISE_SESSION = "summarise_session"
 # Crucible (ADR-0040): each changes only what is on screen.
 OPEN_ENCOUNTER_DRAFT = "open_encounter_draft"
 SET_POSTURE = "set_posture"
+SET_DIFFICULTY = "set_difficulty"
 REREAD_SHEETS = "reread_sheets"
 RUN_FORECAST = "run_forecast"
 OPEN_REPLAY = "open_replay"
@@ -43,6 +44,7 @@ UI_TOOLS = frozenset(
         SUMMARISE_SESSION,
         OPEN_ENCOUNTER_DRAFT,
         SET_POSTURE,
+        SET_DIFFICULTY,
         REREAD_SHEETS,
         RUN_FORECAST,
         OPEN_REPLAY,
@@ -57,12 +59,32 @@ UI_TOOLS = frozenset(
 )
 
 CRUCIBLE_TOOLS = frozenset(
-    {OPEN_ENCOUNTER_DRAFT, SET_POSTURE, REREAD_SHEETS, RUN_FORECAST, OPEN_REPLAY}
+    {
+        OPEN_ENCOUNTER_DRAFT,
+        SET_POSTURE,
+        SET_DIFFICULTY,
+        REREAD_SHEETS,
+        RUN_FORECAST,
+        OPEN_REPLAY,
+    }
 )
 # Takes the place of the Crucible view where the campaign's system has no rules pack.
 NO_PACK = (
     "Crucible has no rules for this campaign's game system yet, so no fight can be "
     "set up or run here. If asked for one, say so in plain words without [Crucible]."
+)
+
+# The GM's own way of sizing a fight wins over the SRD (ADR-0049), but "a hard fight"
+# seldom matches the note that holds it, so an ask about a fight searches for it too.
+FIGHT_ASK = re.compile(
+    r"encounter|fight|combat|battle|ambush|\bfoes?\b|enem|boss\b|difficult|challeng"
+    r"|harder|easier|deadl|walk[aięcę]|starci|potyczk|bitw|zasadzk|wyzwani|spotkani"
+    r"|wrog|przeciwnik|trudn|łatw|latwiej",
+    re.IGNORECASE,
+)
+FIGHT_RULES_QUERY = (
+    "house rules for building encounters: difficulty, XP budget, number of foes."
+    " Zasady budowania starć: trudność, budżet PD, liczba przeciwników."
 )
 
 _LABEL = re.compile(r"^S\d+$")
@@ -188,6 +210,46 @@ def _names(value: object, most: int = 24) -> list[str]:
     return [n for n in (_text(v) for v in value[:most]) if n]
 
 
+_BANDS = {
+    "low": "Low",
+    "moderate": "Moderate",
+    "high": "High",
+    "over": "over the High budget",
+}
+
+
+def _size(view: object) -> list[str]:
+    """The SRD size of the fight on screen (ADR-0049), and what stands out in it."""
+    if not isinstance(view, dict):
+        return []
+    lines: list[str] = []
+    rule = _text(view.get("rule"), 300)
+    if rule:
+        lines.append(f"Sized by the game master's own rule: {rule}")
+    xp, budget = _count(view.get("xp"), 10**7), view.get("budget")
+    if view.get("level") in _BANDS and xp is not None and isinstance(budget, list):
+        totals = [_count(n, 10**7) for n in budget]
+        if len(totals) == 3 and None not in totals:
+            low, moderate, high = totals
+            lines.append(
+                f"SRD size, not a prediction: {_BANDS[view['level']]}, {xp:,} XP"
+                f" (low up to {low:,}, moderate up to {moderate:,}, high up to"
+                f" {high:,})"
+            )
+    for key, words in (
+        ("noLevel", "No level, so no SRD budget"),
+        ("noCr", "No CR, so no SRD size"),
+        ("aboveParty", "CR above the party's level"),
+        ("odd", "Values far from SRD creatures of that CR"),
+    ):
+        names = _names(view.get(key))
+        if names:
+            lines.append(f"{words}: {', '.join(names)}")
+    if view.get("crowded") is True:
+        lines.append("More than two foes per character")
+    return lines
+
+
 def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
     """What the GM's Crucible view shows, as lines for the prompt (ADR-0040 dec. 3,
     ADR-0045: an out-of-date forecast is marked, and a missing one is said).
@@ -214,6 +276,7 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
     posture = view.get("posture")
     if posture in _POSTURES:
         lines.append(f"Party posture: {posture}")
+    lines += _size(view.get("difficulty"))
     missing = _names(view.get("missing"))
     if missing:
         lines.append(f"Cannot run until filled in: {' '.join(missing)}")

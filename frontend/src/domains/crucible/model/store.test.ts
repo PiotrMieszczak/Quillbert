@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runForecast, runReplay } from "../api/crucible";
 import { fromCharacter, type SheetStats } from "./prefill";
 import { blankFighter, fullHp, missingStats, problems, validDamage, type Encounter, type Fight, type Forecast } from "./types";
-import { crucibleView, discard, edit, enterCampaign, isUnsaved, markSaved, openNew, openSaved, parseEncounterDraft, replay, rereadFromChat, rereadSheets, resetCrucible, run, setMounted, setPostureByHand, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
+import { crucibleView, discard, edit, enterCampaign, isUnsaved, markSaved, openNew, openSaved, parseEncounterDraft, replay, rereadFromChat, rereadSheets, resetCrucible, run, setDifficultyFromChat, setMounted, setPostureByHand, setPostureFromChat, setupKey, useCrucible, openEncounterDraft } from "./store";
 
 vi.mock("../api/crucible", () => ({
   fetchCast: async () => [
@@ -21,7 +21,63 @@ vi.mock("../api/crucible", () => ({
       : { id, name: "Grik", isPlayer: false, level: null, stats: { combat: { armor_class: 17, hit_points: "21" } } },
   runForecast: vi.fn(),
   runReplay: vi.fn(),
+  fetchDifficulty: async () => ({
+    budget: { "1": [50, 75, 100], "5": [500, 750, 1100] },
+    creatures: [
+      { cr: "1/4", xp: 50, ac: [5, 18], hp: [5, 33], damage: [2, 12] },
+      { cr: "3", xp: 700, ac: [6, 19], hp: [27, 120], damage: [6, 36] },
+    ],
+    credit: "SRD 5.2.1",
+  }),
 }));
+
+describe("Crucible sizes a fight from the chat", () => {
+  beforeEach(() => resetCrucible());
+  const goblins = { name: "Goblin", cr: "1/4", ac: 15, hp: 10, attacks: [{ name: "Scimitar", toHit: 4, damage: "1d6+2" }] };
+  const open = (more: object = {}, foes: object[] = [{ ...goblins, count: 12 }]) => openEncounterDraft("c1", { name: "Ford", party: ["Bram"], foes, ...more });
+  const goblinCount = () => useCrucible.getState().draft!.combatants[1].count;
+
+  it("says the SRD size, and when it is not the one Quillbert aimed for", async () => {
+    expect((await open({ difficulty: "moderate" })).text).toBe("Set up Ford in Crucible. By the SRD: Moderate · 600 of 750 XP.");
+    expect((await open({ difficulty: "high" })).text).toContain("That is not the High fight Quillbert aimed for.");
+    // Sized by the GM's own rule, so the SRD's count is only shown beside it.
+    expect((await open({ difficulty: "high", rule: "Count one extra PC." })).text).not.toContain("aimed for");
+    expect(useCrucible.getState().sizedBy).toBe("Count one extra PC.");
+  });
+
+  it("resizes on screen, leaves the GM's own edits alone, and never saves", async () => {
+    await open();
+    expect(await setDifficultyFromChat({ difficulty: "low" })).toMatchObject({ failed: false, text: "Resized to Low · 500 of 500 XP: Goblin ×10." });
+    expect(goblinCount()).toBe(10);
+    expect(useCrucible.getState()).toMatchObject({ saved: null, handEdits: false });
+    expect((await setDifficultyFromChat({ difficulty: "low" })).text).toContain("nothing changed");
+    edit((draft) => ({ ...draft, name: "Mine" }));
+    expect((await setDifficultyFromChat({ difficulty: "high" })).failed).toBe(true);
+    expect(goblinCount()).toBe(10);
+  });
+
+  it("asks for a missing CR, and says when these foes cannot fit", async () => {
+    await open({}, [{ name: "Shade", ac: 12, hp: 20 }]);
+    expect((await setDifficultyFromChat({ difficulty: "high" })).text).toBe("Give Shade a CR first: the budget is spent on it.");
+    await open({}, [{ name: "Ogre", cr: "3", count: 1 }]);
+    expect((await setDifficultyFromChat({ difficulty: "low" })).text).toContain("needs other foes");
+    expect((await setDifficultyFromChat({ difficulty: "deadly" })).failed).toBe(true);
+  });
+
+  it("tells Quillbert the size on screen, and a CR changes no forecast", async () => {
+    setMounted(true);
+    await open({ rule: "Count one extra PC." });
+    expect(JSON.parse(crucibleView()[0].value).difficulty).toMatchObject({ rule: "Count one extra PC.", level: "moderate", xp: 600, budget: [500, 750, 1100], odd: [] });
+    const before = setupKey(useCrucible.getState().draft!);
+    edit((draft) => ({ ...draft, combatants: draft.combatants.map((c) => (c.side === "foes" ? { ...c, cr: "3" } : c)) }));
+    expect(setupKey(useCrucible.getState().draft!)).toBe(before);
+  });
+
+  it("takes a CR for a cast foe as Quillbert's idea, and drops one that does not exist", async () => {
+    await open({}, [{ name: "Grik", cr: "3" }, { ...goblins, cr: "31" }]);
+    expect(useCrucible.getState().draft!.combatants.slice(1).map((c) => [c.name, c.cr, c.source])).toEqual([["Grik", "3", "idea"], ["Goblin", null, "idea"]]);
+  });
+});
 
 describe("Crucible from the chat", () => {
   beforeEach(() => resetCrucible());
