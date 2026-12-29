@@ -122,6 +122,15 @@ describe("addresses", () => {
     expect(sessionStorage.getItem("qb-return-to")).toBeNull();
   });
 
+  it("asks for a new password after a reset link, then opens the campaigns", async () => {
+    useAuthStore.setState({ recovering: true });
+    open("/");
+    expect(screen.getByText("sign-in form")).toBeTruthy();
+    expect(at()).toBe("/");
+    act(() => useAuthStore.setState({ recovering: false }));
+    await waitFor(() => expect(at()).toBe("/campaigns"));
+  });
+
   it("changes nothing in the address until the session has been read", () => {
     useAuthStore.setState({ ready: false });
     open("/#access_token=abc");
