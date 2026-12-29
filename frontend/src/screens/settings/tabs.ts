@@ -1,4 +1,4 @@
-/** The Settings tabs, in order. Each id is also the URL hash that opens it. */
+/** The Settings tabs, in order. Each id is also its address, /settings/:tab. */
 export const SETTINGS_TABS = [
   { id: "profile", label: "Profile", lead: "Your display name, table and avatar." },
   { id: "security", label: "Sign-in and security", lead: "Your email, password and the ways you sign in." },
@@ -10,8 +10,7 @@ export const SETTINGS_TABS = [
 
 export type SettingsTab = (typeof SETTINGS_TABS)[number]["id"];
 
-/** The tab a URL hash names, or null when it names none. */
-export function tabFromHash(hash: string): SettingsTab | null {
-  const id = hash.replace(/^#/, "");
-  return SETTINGS_TABS.find((tab) => tab.id === id)?.id ?? null;
-}
+const isTab = (id: string | undefined): id is SettingsTab => SETTINGS_TABS.some((tab) => tab.id === id);
+
+/** The tab an address names, or null when it names none. */
+export const settingsTab = (id: string | undefined): SettingsTab | null => (isTab(id) ? id : null);

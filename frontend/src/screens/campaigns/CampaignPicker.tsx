@@ -1,21 +1,19 @@
 import { useRef, useState } from "react";
-import { AddCampaignModal, CampaignCard, useCampaigns, type Campaign } from "../../domains/campaign";
+import { Link, useNavigate } from "react-router";
+import { AddCampaignModal, CampaignCard, useCampaigns } from "../../domains/campaign";
 import { UserAvatar } from "../../domains/profile";
 import { ThemeToggle } from "../../ui/components";
 import styles from "./CampaignPicker.module.css";
 
 type CampaignPickerProps = {
   email: string | undefined;
-  onOpen: (campaign: Campaign) => void;
-  /** The GM's own library, outside any campaign (ADR-0027). */
-  onOpenLibrary: () => void;
-  onOpenSettings: () => void;
   onSignOut: () => void;
 };
 
 /** The landing screen after sign-in (docs/design/overview.md §2). */
-export function CampaignPicker({ email, onOpen, onOpenLibrary, onOpenSettings, onSignOut }: CampaignPickerProps) {
+export function CampaignPicker({ email, onSignOut }: CampaignPickerProps) {
   const campaigns = useCampaigns();
+  const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const addRef = useRef<HTMLButtonElement>(null);
   const empty = campaigns.data?.length === 0;
@@ -30,14 +28,15 @@ export function CampaignPicker({ email, onOpen, onOpenLibrary, onOpenSettings, o
           <span className={styles.brandName}>Quillbert</span>
         </div>
         <div className={styles.account}>
-          <button type="button" className={styles.signOut} onClick={onOpenLibrary}>
+          {/* The GM's own library, outside any campaign (ADR-0027). */}
+          <Link to="/library" className={styles.signOut}>
             My library
-          </button>
+          </Link>
           <ThemeToggle />
           <button type="button" className={styles.signOut} onClick={onSignOut}>
             Sign out
           </button>
-          <UserAvatar email={email} onClick={onOpenSettings} />
+          <UserAvatar email={email} />
         </div>
       </header>
 
@@ -57,7 +56,7 @@ export function CampaignPicker({ email, onOpen, onOpenLibrary, onOpenSettings, o
         ) : (
           <div className={styles.grid} aria-busy={campaigns.isPending}>
             {campaigns.data?.map((campaign) => (
-              <CampaignCard key={campaign.id} campaign={campaign} onOpen={() => onOpen(campaign)} />
+              <CampaignCard key={campaign.id} campaign={campaign} to={`/c/${campaign.id}`} />
             ))}
             {!campaigns.isPending && (
               <button type="button" className={styles.add} ref={addRef} onClick={() => setAdding(true)}>
@@ -82,7 +81,7 @@ export function CampaignPicker({ email, onOpen, onOpenLibrary, onOpenSettings, o
             // modal is gone: while it is open the page behind it is inert and refuses focus.
             setTimeout(() => addRef.current?.focus());
           }}
-          onCreated={onOpen}
+          onCreated={(campaign) => void navigate(`/c/${campaign.id}`)}
         />
       )}
     </div>

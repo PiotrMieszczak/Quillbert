@@ -5,7 +5,8 @@ import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests
 import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDifficultyFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
 import { draftConnectionsFromChat, editConnectionFromChat, type FindNamed } from "../domains/relationships";
-import { openPageFromChat } from "./openPage";
+import { openPageFromChat, UNSAVED } from "./openPage";
+import { leavingLosesWork, screenView } from "../lib/screenView";
 import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
 
@@ -94,10 +95,13 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     if (call.name === "set_panel_width") return setPanelSizeFromChat(args);
     if (call.name === "show_portrait") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       return showPortraitFromChat(campaignId, args, (isPlayer) => showView(isPlayer ? "players" : "npcs"));
     }
     if (call.name === "open_map" || call.name === "link_marker") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      // The map itself says which marker is unsaved.
+      if (leavingLosesWork() && screenView()?.page !== "maps") return { text: UNSAVED, failed: true };
       return mapToolFromChat(call.name, campaignId, args, findRecord(campaignId)).then((result) => {
         if (!result.failed) showView("maps");
         return result;
@@ -115,6 +119,7 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       return CRUCIBLE[call.name](campaignId, args, rules).then((result) => {
         if (!result.failed) showView("crucible");
         return result;
@@ -126,6 +131,7 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     }
     if (call.name === "open_session" || call.name === "edit_session_draft" || call.name === "summarise_session") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       const done =
         call.name === "open_session"
           ? openSessionFromChat(campaignId, args)

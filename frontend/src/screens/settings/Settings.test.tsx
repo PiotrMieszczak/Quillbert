@@ -1,37 +1,37 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Settings } from "./Settings";
+import { settingsTab } from "./tabs";
 
 vi.mock("../../domains/profile", () => ({ ProfileForm: () => <p>profile form</p>, StyleGuideForm: () => <p>style</p> }));
 vi.mock("../../domains/auth", () => ({ SecuritySettings: () => <p>security</p> }));
 vi.mock("../../domains/campaign", () => ({ useCampaigns: () => ({ data: [] }) }));
 vi.mock("../../domains/connections", () => ({ ConnectionsSettings: () => <p>connections</p> }));
 
-afterEach(() => {
-  cleanup();
-  window.history.replaceState(null, "", "/");
-});
+afterEach(cleanup);
 
-const open = () => render(<Settings backLabel="Campaigns" onBack={vi.fn()} />);
+const Tab = () => <Settings tab={settingsTab(useParams().tab)!} back={{ path: "/c/3/npcs", label: "Blackmoor" }} />;
+const router = (at: string) => createMemoryRouter([{ path: "/settings/:tab", element: <Tab /> }], { initialEntries: ["/c/3/npcs", at] });
+let open: ReturnType<typeof router>;
+const show = (at = "/settings/profile") => {
+  open = router(at);
+  render(<RouterProvider router={open} />);
+};
+const address = () => open.state.location.pathname;
 const selected = () => screen.getByRole("tab", { selected: true }).textContent;
 
 describe("Settings", () => {
-  it("opens on Profile and writes the tab to the URL", () => {
-    open();
+  it("shows the tab the address names, and the way back", () => {
+    show("/settings/connections");
     expect(screen.getAllByRole("tab")).toHaveLength(6);
-    expect(selected()).toBe("Profile");
-    expect(window.location.hash).toBe("#profile");
-  });
-
-  it("lands on the tab the URL names", () => {
-    window.history.replaceState(null, "", "/#connections");
-    open();
     expect(selected()).toBe("Connections");
+    expect(screen.getByRole("link", { name: "← Blackmoor" }).getAttribute("href")).toBe("/c/3/npcs");
   });
 
   it("moves between tabs with the arrow, Home and End keys", () => {
-    open();
+    show();
     const tablist = screen.getByRole("tablist");
     fireEvent.keyDown(tablist, { key: "ArrowLeft" });
     expect(selected()).toBe("Your data");
@@ -45,9 +45,9 @@ describe("Settings", () => {
   });
 
   it("switches tab on click and keeps one tab in the tab order", () => {
-    open();
+    show();
     fireEvent.click(screen.getByRole("tab", { name: "Appearance" }));
-    expect(window.location.hash).toBe("#appearance");
+    expect(address()).toBe("/settings/appearance");
     const focusable = screen.getAllByRole("tab").filter((tab) => tab.tabIndex === 0);
     expect(focusable.map((tab) => tab.textContent)).toEqual(["Appearance"]);
     expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe("settings-tab-appearance");

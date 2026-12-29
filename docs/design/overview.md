@@ -59,7 +59,21 @@ stateDiagram-v2
     }
 ```
 
-Routes map to URLs: `/login`, `/campaigns`, `/c/:campaignId/:view`.
+Every page has an address ([ADR-0052](../adr/adr-0052-page-addresses.md)):
+
+| Address | Shows |
+|---------|-------|
+| `/login` | Sign in, or the campaigns when signed in |
+| `/campaigns` | Campaign Picker; `/` leads here |
+| `/library` | My library |
+| `/settings/:tab` | Settings on that tab |
+| `/c/:campaignId/:view` | A workspace page; without a view, Documents |
+
+Signed out, any address shows sign-in first and then its page. An address that leads nowhere,
+or to a campaign the GM does not own, shows a full page with the Quillbert mark, *Page not
+found* or *Campaign not found*, one line of text and *Go to your campaigns*. Leaving unsaved
+writing asks *Leave without saving your changes?* The browser tab reads
+*NPCs · {campaign} · Quillbert*.
 
 ## 1. Login
 
@@ -400,8 +414,9 @@ needs no campaign. A back button returns to where the GM came from.
 - Page title, then a tab bar: Profile, Sign-in and security, Assistant, Connections,
   Appearance, Your data. `role="tablist"`; Left/Right move between tabs and wrap,
   Home/End jump to the ends. The active tab has a 2px `--accent` underline.
-- The active tab is the URL hash (`#profile`, `#security`, `#assistant`, `#connections`,
-  `#appearance`, `#data`), so a link can land on a tab. Leaving Settings clears it.
+- Each tab has an address (`/settings/profile`, `security`, `assistant`, `connections`,
+  `appearance`, `data`). Changing tab replaces it, so Back leaves Settings in one step. An
+  old `/#connections` link still lands on its tab.
 - Content column `max-width: 760px`; Connections uses `1080px` for its catalog grid.
   At 900px or less the tab bar scrolls sideways with no visible scrollbar.
 - No AI Gateway card. The model and provider are configuration, not a user choice

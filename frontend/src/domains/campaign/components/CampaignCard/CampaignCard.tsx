@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import { Link } from "react-router";
 import { useCampaignImage } from "../../api/campaigns";
 import type { Campaign } from "../../model/types";
 import { CampaignBanner } from "../CampaignBanner";
@@ -6,7 +7,7 @@ import styles from "./CampaignCard.module.css";
 
 type CampaignCardProps = {
   campaign: Campaign;
-  onOpen: () => void;
+  to: string;
 };
 
 /** Tilt toward the mouse, with a sheen at the cursor. Touch and pen get the plain card. */
@@ -26,11 +27,11 @@ function untilt(event: PointerEvent<HTMLElement>) {
   for (const name of ["--rx", "--ry", "--lift", "--sheen"]) event.currentTarget.style.removeProperty(name);
 }
 
-export function CampaignCard({ campaign, onOpen }: CampaignCardProps) {
+export function CampaignCard({ campaign, to }: CampaignCardProps) {
   const image = useCampaignImage(campaign.imageUrl);
   const played = campaign.sessionCount > 0 ? `Session ${campaign.sessionCount}` : "No sessions yet";
   return (
-    <button type="button" className={styles.card} onClick={onOpen} onPointerMove={tilt} onPointerLeave={untilt}>
+    <Link to={to} className={styles.card} onPointerMove={tilt} onPointerLeave={untilt}>
       <CampaignBanner src={image.data ?? null} tint={campaign.tint} system={campaign.system} />
       <span className={styles.body}>
         <span className={styles.name}>{campaign.name}</span>
@@ -38,6 +39,6 @@ export function CampaignCard({ campaign, onOpen }: CampaignCardProps) {
           {played} · {campaign.system}
         </span>
       </span>
-    </button>
+    </Link>
   );
 }

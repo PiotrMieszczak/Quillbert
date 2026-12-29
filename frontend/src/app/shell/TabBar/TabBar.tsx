@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { NavIcon } from "../NavIcon";
 import { NAV_ITEMS, TAB_COUNT, TAB_IDS } from "../navItems";
 import styles from "./TabBar.module.css";
 
 type TabBarProps = {
   active: string;
-  onNavigate: (id: string) => void;
+  /** The address of a view in the open campaign. */
+  pathOf: (id: string) => string;
 };
 
 const BY_PRIORITY = [
@@ -15,7 +17,7 @@ const BY_PRIORITY = [
 const TABS = BY_PRIORITY.slice(0, TAB_COUNT);
 const OVERFLOW = BY_PRIORITY.slice(TAB_COUNT);
 
-export function TabBar({ active, onNavigate }: TabBarProps) {
+export function TabBar({ active, pathOf }: TabBarProps) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   // A sheet that survives rotation into desktop width would be stranded,
@@ -45,18 +47,17 @@ export function TabBar({ active, onNavigate }: TabBarProps) {
         {TABS.map((item) => {
           const isActive = item.id === active;
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
+              to={pathOf(item.id)}
               className={[styles.tab, isActive && styles.active].filter(Boolean).join(" ")}
               aria-current={isActive ? "page" : undefined}
-              onClick={() => onNavigate(item.id)}
             >
               <span className={styles.glyph} aria-hidden>
                 <NavIcon id={item.id} />
               </span>
               <span className={styles.label}>{item.short ?? item.label}</span>
-            </button>
+            </Link>
           );
         })}
 
@@ -86,21 +87,18 @@ export function TabBar({ active, onNavigate }: TabBarProps) {
           <div className={styles.sheet} role="dialog" aria-label="More views">
             <div className={styles.handle} aria-hidden />
             {OVERFLOW.map((item) => (
-              <button
+              <Link
                 key={item.id}
-                type="button"
+                to={pathOf(item.id)}
                 className={styles.sheetItem}
                 aria-current={item.id === active ? "page" : undefined}
-                onClick={() => {
-                  setMoreOpen(false);
-                  onNavigate(item.id);
-                }}
+                onClick={() => setMoreOpen(false)}
               >
                 <span className={styles.glyph} aria-hidden>
                   <NavIcon id={item.id} />
                 </span>
                 {item.label}
-              </button>
+              </Link>
             ))}
           </div>
         </>
