@@ -1,0 +1,44 @@
+.page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  min-height: 100vh;
+  padding: 32px 16px;
+  text-align: center;
+}
+
+.mark {
+  width: 56px;
+  height: auto;
+  margin-bottom: 10px;
+}
+
+.text,
+.wait {
+  max-width: 44ch;
+  text-wrap: balance;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* A quick load shows nothing; only a slow one says that it is working. */
+.wait {
+  animation: appear 0.2s 0.4s backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}

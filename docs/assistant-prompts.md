@@ -219,12 +219,12 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-one tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
-(ADR-0040, ADR-0044), schemas in `prompts/tools.py`.
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
+(ADR-0040, ADR-0044, ADR-0049), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
 are hashed into the prompt version. When a tool is offered, the last user message also
@@ -242,8 +242,9 @@ card, a change is filled in on the first record's page, or on the mind map when 
 (`open_encounter_draft` takes each kind of foe once with a `count` and a list of its attacks or weapons, in D&D its saves, initiative and, for a caster, `spells`, `saveDc`, `casterLevel` and `slots` too (ADR-0047), and the page merges
 repeats of one foe, a second weapon included, #292): each
 changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
-campaign's system has no rules pack, the server withholds these five and tells the model so
-in place of the view (#283); `set_posture` alone is withheld where the pack has no posture. While that
+campaign's system has no rules pack, the server withholds these six and tells the model so
+in place of the view (#283); `set_posture` alone is withheld where the pack has no posture, and `set_difficulty`, `difficulty` and `cr` where the
+system has no encounter budget. While that
 page is open, the panel sends its view as AG-UI `context`; the server cuts it to a fixed
 schema and adds it to the last user message as data, "On the game master's Crucible
 screen", so a reply can quote the engine's numbers and never invents its own (ADR-0040).
@@ -252,6 +253,13 @@ is named as one, so the reply never says nothing ran while the page shows odds (
 A paragraph that quotes them ends with `[Crucible]` and carries no Source id: the server
 resolves no label in such a paragraph, so the numbers never point at an unrelated
 passage, and the panel shows them as Crucible's, neither cited nor an idea.
+
+Where a fight can be drafted, the last user message also has "Encounter budget": the XP budget for
+the campaign's player characters (names and levels only, and who has no level) and the SRD tables,
+or a line that this system has none. When a drafted fight is over that budget, the server asks
+once more with the same message and a last line, "Your draft is too big", that names the changes
+that fit. The GM sees only the final draft. An ask about a fight (a word list in `tools.py`, English and
+Polish) also searches for the GM's own encounter rules, which win over the SRD (ADR-0049).
 
 Every message also says what the GM has open, "On the game master's screen": the page, and
 the saved record on it, or the names listed when none is open (ADR-0046). The server reads

@@ -23,6 +23,7 @@
   border: none;
   background: none;
   color: var(--text-muted);
+  text-decoration: none;
   transition: var(--transition-fast);
 }
 
@@ -95,6 +96,7 @@
   color: var(--text-secondary);
   font-size: 14px;
   text-align: left;
+  text-decoration: none;
 }
 
 .sheetItem:active {

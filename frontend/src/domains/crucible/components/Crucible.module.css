@@ -348,6 +348,113 @@
   font-size: 13px;
 }
 
+/* Fight size (ADR-0049) */
+
+.size {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sizeRule {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.sizeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.sizeText,
+.sizeOver {
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sizeOver,
+.odd {
+  color: var(--accent);
+}
+
+.odd {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+}
+
+.fill,
+.fillOver {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-secondary);
+}
+
+.fillOver {
+  background: var(--accent);
+}
+
+/* Where each budget ends. */
+.track i {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -2px;
+  background: var(--border-hover);
+}
+
+.bands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bands div {
+  display: flex;
+  gap: 5px;
+}
+
+.bands dt {
+  font-weight: 600;
+}
+
+.bands dd {
+  margin: 0;
+}
+
+.bandOn {
+  color: var(--text-primary);
+}
+
+.sizeNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  list-style: none;
+}
+
 /* Encounters */
 
 .list {

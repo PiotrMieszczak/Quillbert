@@ -2,10 +2,11 @@ import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
-import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
+import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDifficultyFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
 import { draftConnectionsFromChat, editConnectionFromChat, mindMapFromChat, type FindNamed } from "../domains/relationships";
-import { openPageFromChat } from "./openPage";
+import { openPageFromChat, UNSAVED } from "./openPage";
+import { leavingLosesWork, screenView } from "../lib/screenView";
 import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
 
@@ -30,6 +31,7 @@ const WHAT: Record<string, string> = {
   summarise_session: "session",
   open_encounter_draft: "encounter",
   set_posture: "posture",
+  set_difficulty: "difficulty",
   reread_sheets: "sheets",
   run_forecast: "forecast",
   open_replay: "replay",
@@ -44,11 +46,12 @@ const WHAT: Record<string, string> = {
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection", "open_mind_map"]);
+const REQUESTS = new Set(["set_posture", "set_difficulty", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection", "open_mind_map"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
   set_posture: async (_, args) => setPostureFromChat(args),
+  set_difficulty: (_, args) => setDifficultyFromChat(args),
   reread_sheets: () => rereadFromChat(),
   run_forecast: () => runFromChat(),
   open_replay: (_, args) => replayFromChat(args),
@@ -93,10 +96,13 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     if (call.name === "set_panel_width") return setPanelSizeFromChat(args);
     if (call.name === "show_portrait") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       return showPortraitFromChat(campaignId, args, (isPlayer) => showView(isPlayer ? "players" : "npcs"));
     }
     if (call.name === "open_map" || call.name === "link_marker") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      // The map itself says which marker is unsaved.
+      if (leavingLosesWork() && screenView()?.page !== "maps") return { text: UNSAVED, failed: true };
       return mapToolFromChat(call.name, campaignId, args, findRecord(campaignId)).then((result) => {
         if (!result.failed) showView("maps");
         return result;
@@ -118,6 +124,7 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       return CRUCIBLE[call.name](campaignId, args, rules).then((result) => {
         if (!result.failed) showView("crucible");
         return result;
@@ -129,6 +136,7 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     }
     if (call.name === "open_session" || call.name === "edit_session_draft" || call.name === "summarise_session") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       const done =
         call.name === "open_session"
           ? openSessionFromChat(campaignId, args)

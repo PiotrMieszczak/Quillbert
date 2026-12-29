@@ -57,7 +57,7 @@ place a model is invoked.
 |-------|--------|-----------|
 | Frontend framework | React 19 + TypeScript (strict) | [ADR-0001](adr/adr-0001-react-vite-spa.md) |
 | Build / dev server | Vite | Same ADR — SPA with no SSR need |
-| Routing | React Router v7 | Client routing matches the design's screen model |
+| Routing | React Router 8 | One route table; an address gives no access ([ADR-0052](adr/adr-0052-page-addresses.md)) |
 | Server state | TanStack Query | Caching, polling for document status, invalidation |
 | UI state | Zustand | Rail expansion, panel open, sheets, filters |
 | Component primitives | Radix UI | Unstyled and accessible; the design is fully custom |
@@ -253,7 +253,8 @@ flowchart TB
 The loop is bounded and the tool set is small ([ADR-0011](adr/adr-0011-assistant-tools.md)).
 Today a turn runs retrieval (campaign documents, the GM's library, and the GM's connected
 MCP sources) before one model call, and streams it as a tool chip; the model calls no
-tools yet.
+server tools yet. Only a drafted fight over its budget is sent back, once
+([ADR-0049](adr/adr-0049-encounter-difficulty.md)).
 
 | Tool | Purpose | Writes | Status |
 |------|---------|--------|--------|
@@ -352,7 +353,8 @@ providers cannot change what the frontend sees
 fixed number of iterations. A framework there would also
 own prompt assembly, moving the grounding rule out of the single place that enforces it
 ([ADR-0011](adr/adr-0011-assistant-tools.md)).
-*Not yet applicable:* there is no tool loop yet; a turn retrieves, then makes one model call.
+*Not yet applicable:* there is no tool loop yet; a turn retrieves, then makes one model call, or two
+when a drafted fight is over its budget ([ADR-0049](adr/adr-0049-encounter-difficulty.md)).
 
 **BND-007 — No tool writes to the campaign.** `propose_*` tools return drafts; the GM
 confirms through the ordinary create endpoints. A test is to assert no proposal tool is

@@ -9,6 +9,11 @@ import { Setup } from "./Setup";
 
 const member = { isPlayer: true, level: null, role: "" };
 vi.mock("../api/crucible", () => ({
+  fetchDifficulty: async () => ({
+    budget: { "1": [50, 75, 100] },
+    creatures: [{ cr: "1/4", xp: 50, ac: [5, 18], hp: [5, 33], damage: [2, 12] }, { cr: "1", xp: 200, ac: [6, 19], hp: [11, 85], damage: [3, 22] }],
+    credit: "SRD 5.2.1",
+  }),
   useCast: () => ({ data: [{ ...member, id: "7", name: "Tomas", portraitUrl: null }, { ...member, id: "8", name: "Lena", portraitUrl: "/lena?v=2" }] }),
   fetchSheet: vi.fn(),
 }));
@@ -124,5 +129,32 @@ describe("EncounterList", () => {
     resetCrucible();
     render(list);
     expect(screen.getByText(/Steady/)).toBeTruthy();
+  });
+});
+
+describe("Setup's fight size", () => {
+  beforeEach(async () => {
+    resetCrucible();
+    enterCampaign("c1");
+    openNew();
+    const goblin = { ...blankFighter("foes", "Goblin", []), source: "idea" as const, hp: 90, attacks: [{ name: "Scimitar", toHit: 4, damage: "1d6+2" }] };
+    edit((draft) => ({ ...draft, combatants: [blankFighter("party", "Mira", []), goblin] }));
+    render(<QueryClientProvider client={new QueryClient()}><Setup campaignId="c1" /></QueryClientProvider>);
+    await screen.findByLabelText("Fight size");
+  });
+  afterEach(cleanup);
+
+  it("counts again after every edit, and marks a stat line far from its CR", () => {
+    const size = () => screen.getByLabelText("Fight size").textContent;
+    expect(size()).toContain("Give Goblin a CR to count it.");
+    fireEvent.click(screen.getByLabelText("Edit Goblin"));
+    fireEvent.change(screen.getByLabelText("CR"), { target: { value: "1/4" } });
+    expect(size()).toContain("Low · 50 of 50 XP");
+    expect(screen.getByText(/HP 90 is far from SRD creatures of about CR 1\/4 \(5 to 33\)/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("How many"), { target: { value: "3" } });
+    expect(size()).toContain("Over budget · 150 of 100 XP");
+    expect(size()).toContain("More than two foes for each character.");
+    fireEvent.click(screen.getByText("Done"));
+    expect(screen.getByLabelText("Edit Goblin").textContent).toContain("Check HP");
   });
 });

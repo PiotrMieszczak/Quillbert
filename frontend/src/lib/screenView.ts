@@ -40,8 +40,20 @@ export const screenView = () => current;
 // Their writing outlives the page, so leaving them loses nothing.
 const KEEPS_WRITING = new Set(["sessions", "crucible"]);
 
-/** The open page has unsaved writing that going to another record would drop. */
-export const leavingLosesWork = () => Boolean(current?.unsaved) && !KEEPS_WRITING.has(current?.page ?? "");
+const forms = new Set<symbol>();
+
+/** For a form outside the workspace (Settings): it holds writing that leaving would drop. */
+export function useUnsavedForm(unsaved: boolean) {
+  useEffect(() => {
+    if (!unsaved) return;
+    const form = Symbol();
+    forms.add(form);
+    return () => void forms.delete(form);
+  }, [unsaved]);
+}
+
+/** The open page has unsaved writing that going to another record or page would drop. */
+export const leavingLosesWork = () => forms.size > 0 || (Boolean(current?.unsaved) && !KEEPS_WRITING.has(current?.page ?? ""));
 
 /** The AG-UI context entry, or nothing when no workspace page is open. */
 export function screenViewContext(): { description: string; value: string }[] {

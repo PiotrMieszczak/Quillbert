@@ -10,6 +10,7 @@ from typing import Any
 
 from app.domain.cast import Relationship
 from app.domain.combat import Rules
+from app.domain.combat.difficulty5e import CREATURES
 from app.domain.maps import TargetType
 from app.domain.quests import MAX_STEPS, QuestStatus
 from app.domain.regions import RegionKind
@@ -335,6 +336,13 @@ _FOE = {
                 "Fireball, whatever the language of the chat."
             ),
         },
+        "cr": {
+            "type": "string",
+            "enum": list(CREATURES),
+            "description": (
+                "Its Challenge Rating. Always give it, for an existing character too."
+            ),
+        },
         "saveDc": {
             "type": "integer",
             "minimum": 8,
@@ -362,6 +370,11 @@ _FOE = {
     },
     "required": ["name"],
     "additionalProperties": False,
+}
+_DIFFICULTY = {
+    "type": "string",
+    "enum": ["low", "moderate", "high"],
+    "description": 'The SRD difficulty, from "Encounter budget".',
 }
 _POSTURE = {
     "type": "string",
@@ -397,6 +410,17 @@ OPEN_ENCOUNTER_DRAFT = {
                     "maxItems": 12,
                     "items": _FOE,
                     "description": "One item per kind of foe; never repeat one.",
+                },
+                "difficulty": _DIFFICULTY,
+                "rule": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": (
+                        "The game master's own encounter rule from the Sources that "
+                        "this fight was sized by, in one sentence that ends with "
+                        "its Source id, such as [S1]. Leave it out when you used the "
+                        "SRD budget."
+                    ),
                 },
                 "posture": _POSTURE,
             },
@@ -470,6 +494,7 @@ def _traveller_encounter() -> dict[str, Any]:
     properties = schema["function"]["parameters"]["properties"]
     properties["foes"]["items"] = _TRAVELLER_FOE
     del properties["posture"]
+    del properties["difficulty"]
     return schema
 
 
@@ -484,6 +509,24 @@ SET_POSTURE = {
             "type": "object",
             "properties": {"posture": _POSTURE},
             "required": ["posture"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+SET_DIFFICULTY = {
+    "type": "function",
+    "function": {
+        "name": "set_difficulty",
+        "description": (
+            "Resize the fight open in Crucible to an SRD difficulty: the page changes "
+            "how many of each foe there are until their XP fits the budget. It keeps "
+            "the kinds of foe, and says so when they cannot fit. Saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {"difficulty": _DIFFICULTY},
+            "required": ["difficulty"],
             "additionalProperties": False,
         },
     },
@@ -810,8 +853,10 @@ OPEN_PAGE = {
         "description": (
             "Show a page of the app, or one record on it. Call it when the game "
             "master asks to open, show or go to one. For one map use open_map, and "
-            "for one session open_session. It saves nothing, and refuses while they "
-            "have unsaved changes on screen."
+            "for one session open_session. `library` is My library, the documents "
+            "every campaign of theirs reads; `settings` is their account. Those two "
+            "are outside the campaign, so the chat closes when they open. It saves "
+            "nothing, and refuses while they have unsaved changes on screen."
         ),
         "parameters": {
             "type": "object",
@@ -828,7 +873,26 @@ OPEN_PAGE = {
                         "sessions",
                         "documents",
                         "crucible",
+                        "library",
+                        "settings",
                     ],
+                },
+                "tab": {
+                    "type": "string",
+                    "enum": [
+                        "profile",
+                        "security",
+                        "assistant",
+                        "connections",
+                        "appearance",
+                        "data",
+                    ],
+                    "description": (
+                        "For `settings` only. profile: name and avatar; security: "
+                        "email and password; assistant: style guide; connections: "
+                        "connected outside sources; appearance: theme; data: their "
+                        "own data."
+                    ),
                 },
                 "name": {
                     "type": "string",
@@ -1021,6 +1085,7 @@ SCHEMAS = {
     "summarise_session": SUMMARISE_SESSION,
     "open_encounter_draft": OPEN_ENCOUNTER_DRAFT,
     "set_posture": SET_POSTURE,
+    "set_difficulty": SET_DIFFICULTY,
     "reread_sheets": REREAD_SHEETS,
     "run_forecast": RUN_FORECAST,
     "open_replay": OPEN_REPLAY,
@@ -1098,5 +1163,11 @@ def schemas(
             )
         if name == "open_encounter_draft" and fight_rules is Rules.TRAVELLER:
             schema = TRAVELLER_ENCOUNTER_DRAFT
+        elif name == "open_encounter_draft" and "set_difficulty" not in names:
+            # No budget in this system's open rules, so no CR to spend it with.
+            schema = copy.deepcopy(schema)
+            properties = schema["function"]["parameters"]["properties"]
+            del properties["difficulty"]
+            del properties["foes"]["items"]["properties"]["cr"]
         offered.append(schema)
     return offered

@@ -3,8 +3,17 @@ is not here is ignored; the Gateway writes the schema for each name."""
 
 import json
 import re
+from collections.abc import Mapping
+from dataclasses import dataclass
 from datetime import date
 
+from app.domain.combat import (
+    CREATURES,
+    DIFFICULTIES,
+    foes_xp,
+    limits,
+    lower_ratings,
+)
 from app.domain.sheets import Sheet, fit_stats
 
 OPEN_CHARACTER_DRAFT = "open_character_draft"
@@ -17,6 +26,7 @@ SUMMARISE_SESSION = "summarise_session"
 # Crucible (ADR-0040): each changes only what is on screen.
 OPEN_ENCOUNTER_DRAFT = "open_encounter_draft"
 SET_POSTURE = "set_posture"
+SET_DIFFICULTY = "set_difficulty"
 REREAD_SHEETS = "reread_sheets"
 RUN_FORECAST = "run_forecast"
 OPEN_REPLAY = "open_replay"
@@ -45,6 +55,7 @@ UI_TOOLS = frozenset(
         SUMMARISE_SESSION,
         OPEN_ENCOUNTER_DRAFT,
         SET_POSTURE,
+        SET_DIFFICULTY,
         REREAD_SHEETS,
         RUN_FORECAST,
         OPEN_REPLAY,
@@ -60,7 +71,14 @@ UI_TOOLS = frozenset(
 )
 
 CRUCIBLE_TOOLS = frozenset(
-    {OPEN_ENCOUNTER_DRAFT, SET_POSTURE, REREAD_SHEETS, RUN_FORECAST, OPEN_REPLAY}
+    {
+        OPEN_ENCOUNTER_DRAFT,
+        SET_POSTURE,
+        SET_DIFFICULTY,
+        REREAD_SHEETS,
+        RUN_FORECAST,
+        OPEN_REPLAY,
+    }
 )
 # Takes the place of the Crucible view where the campaign's system has no rules pack.
 NO_PACK = (
@@ -68,7 +86,22 @@ NO_PACK = (
     "set up or run here. If asked for one, say so in plain words without [Crucible]."
 )
 
+# The GM's own way of sizing a fight wins over the SRD (ADR-0049), but "a hard fight"
+# seldom matches the note that holds it, so an ask about a fight searches for it too.
+FIGHT_ASK = re.compile(
+    r"encounter|fight|combat|battle|ambush|\bfoes?\b|enem|boss\b|difficult|challeng"
+    r"|harder|easier|deadl|walk[aięcę]|starci|potyczk|bitw|zasadzk|wyzwani|spotkani"
+    r"|wrog|przeciwnik|trudn|łatw|latwiej",
+    re.IGNORECASE,
+)
+FIGHT_RULES_QUERY = (
+    "house rules for building encounters: difficulty, XP budget, number of foes."
+    " Zasady budowania starć: trudność, budżet PD, liczba przeciwników."
+)
+
 _LABEL = re.compile(r"^S\d+$")
+# A label written into a sentence: [S1], or either one of [S1, S2].
+_RULE_LABEL = re.compile(r"\bS\d+\b(?=[^\[\]]*\])")
 
 
 def offered(names: list[str]) -> frozenset[str]:
@@ -78,7 +111,7 @@ def offered(names: list[str]) -> frozenset[str]:
 
 def source_labels_in(arguments: str) -> list[str]:
     """The `S` labels a draft names in its `sources` map, or in those of the
-    connections it lists, in order of first mention.
+    connections it lists, and in an encounter's `rule`, in order of first mention.
     Malformed JSON names none: the browser shows the bad call as an error."""
     try:
         draft = json.loads(arguments)
@@ -95,7 +128,66 @@ def source_labels_in(arguments: str) -> list[str]:
                     and label not in labels
                 ):
                     labels.append(label)
+    rule = draft.get("rule") if isinstance(draft, dict) else None
+    for label in _RULE_LABEL.findall(rule) if isinstance(rule, str) else []:
+        if label not in labels:
+            labels.append(label)
     return labels
+
+
+@dataclass(frozen=True)
+class FightSize:
+    """What a drafted fight is worth against the difficulty the model gave it."""
+
+    xp: int
+    over: int
+    most: int
+    note: str
+
+
+def fight_size(arguments: str, levels: Mapping[str, int]) -> FightSize | None:
+    """The drafted fight's size (ADR-0049), or None when it cannot be told: a party
+    member not in `levels` (by casefolded name), a foe without a CR, no difficulty, or
+    a fight sized by the game master's own rule, which only they can count."""
+    try:
+        draft = json.loads(arguments)
+    except ValueError:
+        return None
+    if not isinstance(draft, dict) or draft.get("rule"):
+        return None
+    party, foes = draft.get("party"), draft.get("foes")
+    difficulty = draft.get("difficulty")
+    if not (isinstance(party, list) and party and isinstance(foes, list) and foes):
+        return None
+    if difficulty not in DIFFICULTIES:
+        return None
+    known = [levels.get(str(name).strip().casefold()) for name in party]
+    counted: list[tuple[str, int]] = []
+    for foe in foes:
+        cr = foe.get("cr") if isinstance(foe, dict) else None
+        count = foe.get("count", 1) if isinstance(foe, dict) else None
+        if not isinstance(cr, str) or cr not in CREATURES:
+            return None
+        if not isinstance(count, int) or count < 1:
+            return None
+        counted.append((cr, count))
+    fighting = [level for level in known if level]
+    if len(fighting) < len(known):
+        return None
+    over, most = limits(fighting, difficulty)
+    xp = foes_xp(counted)
+    changes = [
+        f"{foes[at].get('name')} at CR {cr} instead of {counted[at][0]}, its AC, HP and"
+        " damage lowered to match"
+        for at, cr in lower_ratings(counted, over, most)
+    ]
+    note = (
+        f"Your draft is too big: {xp:,} XP, and {difficulty} is at most {most:,}. The"
+        f" draft: {json.dumps(draft, ensure_ascii=False)}. Changes that fit, make one:"
+        f" {'; '.join(changes) or 'fewer or weaker foes'}. Send it unchanged"
+        " only if the game master's message gives how many foes there are, or a CR."
+    )
+    return FightSize(xp, over, most, note)
 
 
 def _connections_in(draft: object) -> list[object]:
@@ -191,6 +283,46 @@ def _names(value: object, most: int = 24) -> list[str]:
     return [n for n in (_text(v) for v in value[:most]) if n]
 
 
+_BANDS = {
+    "low": "Low",
+    "moderate": "Moderate",
+    "high": "High",
+    "over": "over the High budget",
+}
+
+
+def _size(view: object) -> list[str]:
+    """The SRD size of the fight on screen (ADR-0049), and what stands out in it."""
+    if not isinstance(view, dict):
+        return []
+    lines: list[str] = []
+    rule = _text(view.get("rule"), 300)
+    if rule:
+        lines.append(f"Sized by the game master's own rule: {rule}")
+    xp, budget = _count(view.get("xp"), 10**7), view.get("budget")
+    if view.get("level") in _BANDS and xp is not None and isinstance(budget, list):
+        totals = [_count(n, 10**7) for n in budget]
+        if len(totals) == 3 and None not in totals:
+            low, moderate, high = totals
+            lines.append(
+                f"SRD size, not a prediction: {_BANDS[view['level']]}, {xp:,} XP"
+                f" (low up to {low:,}, moderate up to {moderate:,}, high up to"
+                f" {high:,})"
+            )
+    for key, words in (
+        ("noLevel", "No level, so no SRD budget"),
+        ("noCr", "No CR, so no SRD size"),
+        ("aboveParty", "CR above the party's level"),
+        ("odd", "Values far from SRD creatures of that CR"),
+    ):
+        names = _names(view.get(key))
+        if names:
+            lines.append(f"{words}: {', '.join(names)}")
+    if view.get("crowded") is True:
+        lines.append("More than two foes per character")
+    return lines
+
+
 def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
     """What the GM's Crucible view shows, as lines for the prompt (ADR-0040 dec. 3,
     ADR-0045: an out-of-date forecast is marked, and a missing one is said).
@@ -217,6 +349,7 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
     posture = view.get("posture")
     if posture in _POSTURES:
         lines.append(f"Party posture: {posture}")
+    lines += _size(view.get("difficulty"))
     missing = _names(view.get("missing"))
     if missing:
         lines.append(f"Cannot run until filled in: {' '.join(missing)}")

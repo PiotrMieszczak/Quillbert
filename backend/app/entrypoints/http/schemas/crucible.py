@@ -1,8 +1,9 @@
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.domain.combat import Posture
+from app.domain.combat.difficulty5e import CREATURES
 
 CAMEL = ConfigDict(populate_by_name=True, ser_json_by_alias=True)
 
@@ -58,6 +59,8 @@ class CombatantIn(BaseModel):
     spell_dc: int = Field(10, alias="spellDc", ge=0, le=40)
     spell_mod: int = Field(0, alias="spellMod", ge=-5, le=15)
     level: int = Field(1, ge=0, le=30)
+    # A foe's Challenge Rating ("1/4", "17"): it sizes the fight, the engine ignores it.
+    cr: str | None = Field(None, max_length=3)
     spells: list[str] = Field(default_factory=list, max_length=30)
     slots: dict[str, int] = Field(default_factory=dict)
     is_pc: bool = Field(False, alias="isPc")
@@ -68,6 +71,13 @@ class CombatantIn(BaseModel):
     # Quillbert drafted (BND-008). Shown, never trusted for anything else.
     source: Literal["sheet", "npc", "idea", "manual"] = "manual"
     character_id: int | None = Field(None, alias="characterId")
+
+    @field_validator("cr")
+    @classmethod
+    def _known_cr(cls, value: str | None) -> str | None:
+        if value is not None and value not in CREATURES:
+            raise ValueError("cr must be 0, 1/8, 1/4, 1/2 or 1 to 30")
+        return value
 
     def stored(self) -> dict[str, Any]:
         return self.model_dump(by_alias=False)
@@ -121,6 +131,25 @@ class DraftReplayBody(DraftBody):
 
 class ReplayBody(BaseModel):
     index: int = Field(ge=0, le=999)
+
+
+class CreatureOut(BaseModel):
+    """A Challenge Rating's XP, and the AC, HP and damage a turn SRD creatures of about
+    that rating have, lowest and highest."""
+
+    cr: str
+    xp: int
+    ac: tuple[int, int]
+    hp: tuple[int, int]
+    damage: tuple[int, int]
+
+
+class DifficultyOut(BaseModel):
+    """The SRD's encounter budget: XP a character by level (low, moderate, high)."""
+
+    budget: dict[int, tuple[int, int, int]]
+    creatures: list[CreatureOut]
+    credit: str
 
 
 class CountOut(BaseModel):
