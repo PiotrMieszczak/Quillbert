@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { APP_VERSION as version } from "../../lib/version";
+import { APP_VERSION as version } from "../../domains/version";
 import { Settings } from "./Settings";
 import { settingsTab } from "./tabs";
 

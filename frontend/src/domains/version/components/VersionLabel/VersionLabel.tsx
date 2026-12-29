@@ -1,4 +1,5 @@
-import { APP_VERSION, useNewerVersion } from "../../../lib/version";
+import { useNewerVersion } from "../../api/version";
+import { APP_VERSION } from "../../version";
 import styles from "./VersionLabel.module.css";
 
 /** The running version, or a reload button once the server is on a later one. It never reloads by

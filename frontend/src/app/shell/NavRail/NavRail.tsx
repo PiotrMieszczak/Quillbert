@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { VersionLabel } from "../../../ui/components";
+import { VersionLabel } from "../../../domains/version";
 import { NavIcon } from "../NavIcon";
 import { NAV_ITEMS } from "../navItems";
 import styles from "./NavRail.module.css";

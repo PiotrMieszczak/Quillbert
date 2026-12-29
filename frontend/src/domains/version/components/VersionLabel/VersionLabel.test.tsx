@@ -2,12 +2,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import pkg from "../../../../package.json";
-import { isNewer } from "../../../lib/version";
+import pkg from "../../../../../package.json";
+import { isNewer } from "../../version";
 import { VersionLabel } from "./VersionLabel";
 
 const apiFetch = vi.hoisted(() => vi.fn());
-vi.mock("../../../lib/api", () => ({ apiFetch }));
+vi.mock("../../../../lib/api", () => ({ apiFetch }));
 
 afterEach(cleanup);
 
