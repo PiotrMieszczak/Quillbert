@@ -74,20 +74,43 @@ def offered(names: list[str]) -> frozenset[str]:
 
 
 def source_labels_in(arguments: str) -> list[str]:
-    """The `S` labels a draft names in its `sources` map, in order of first mention.
+    """The `S` labels a draft names in its `sources` map, or in those of the
+    connections it lists, in order of first mention.
     Malformed JSON names none: the browser shows the bad call as an error."""
     try:
-        sources = json.loads(arguments).get("sources")
-    except (ValueError, AttributeError):
-        return []
-    if not isinstance(sources, dict):
+        draft = json.loads(arguments)
+    except ValueError:
         return []
     labels: list[str] = []
-    for value in sources.values():
-        for label in value if isinstance(value, list) else []:
-            if isinstance(label, str) and _LABEL.match(label) and label not in labels:
-                labels.append(label)
+    for item in [draft, *_connections_in(draft)]:
+        sources = item.get("sources") if isinstance(item, dict) else None
+        for value in sources.values() if isinstance(sources, dict) else []:
+            for label in value if isinstance(value, list) else []:
+                if (
+                    isinstance(label, str)
+                    and _LABEL.match(label)
+                    and label not in labels
+                ):
+                    labels.append(label)
     return labels
+
+
+def _connections_in(draft: object) -> list[object]:
+    listed = draft.get("connections") if isinstance(draft, dict) else None
+    return listed if isinstance(listed, list) else []
+
+
+def connection_names(arguments: str) -> list[str]:
+    """Each connection a call drafts, as "X with Y" for the chip."""
+    try:
+        listed = _connections_in(json.loads(arguments))
+    except ValueError:
+        listed = []
+    names = []
+    for item in listed:
+        ends = [draft_name(json.dumps(item), key) for key in ("fromName", "toName")]
+        names.append(f"{ends[0]} with {ends[1]}" if all(ends) else "a connection")
+    return names or ["a connection"]
 
 
 def draft_name(arguments: str, key: str = "name") -> str | None:

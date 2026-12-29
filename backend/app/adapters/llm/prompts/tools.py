@@ -843,35 +843,60 @@ OPEN_CONNECTION_DRAFT = {
     "function": {
         "name": "open_connection_draft",
         "description": (
-            "Show the game master a card in the chat with a new, unsaved connection "
-            "between two existing records, which they create or discard. Call it when "
+            "Show the game master new, unsaved connections between existing records, "
+            "each as a card in the chat that they create or discard. Call it when "
             "they ask to connect two of them, or to find connections in their "
-            "material, and only when both are on the lists of existing records. It "
-            "saves nothing, so never say the two are connected now. One pair per "
-            "call; call it again in the same reply for each further pair, up to ten. "
-            "Not for who gave a quest, where it happens, a subquest's parent, or a "
-            "place inside another: those are set on the quest or the place."
+            "material, and only for records on the lists of existing ones. It saves "
+            "nothing, so never say they are connected now. Not for who gave a quest, "
+            "where it happens, a subquest's parent, or a place inside another: those "
+            "are set on the quest or the place."
         ),
         "parameters": {
             "type": "object",
             "properties": {
-                **_FROM_TO,
-                **_CONNECTION_FACTS,
-                "sources": {
-                    "type": "object",
+                "connections": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
                     "description": (
-                        "For `kind` and `label`, the Sources ids each came from, or "
-                        '"GM" when the game master said it, e.g. {"kind": ["S2"]}. '
-                        "Leave one out when it is your own idea."
+                        "Every pair to connect, one item each. When asked to find "
+                        "connections, one item for each pair the Sources tie together."
                     ),
-                    "properties": {
-                        field: {"type": "array", "items": {"type": "string"}}
-                        for field in _CONNECTION_FACTS
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            **_FROM_TO,
+                            **_CONNECTION_FACTS,
+                            "sources": {
+                                "type": "object",
+                                "description": (
+                                    "For `kind` and `label`, the Sources ids each "
+                                    'came from, or "GM" when the game master said '
+                                    'it, e.g. {"kind": ["S2"]}. Leave one out when '
+                                    "it is your own idea."
+                                ),
+                                "properties": {
+                                    field: {
+                                        "type": "array",
+                                        "items": {"type": "string"},
+                                    }
+                                    for field in _CONNECTION_FACTS
+                                },
+                                "additionalProperties": False,
+                            },
+                        },
+                        "required": [
+                            "fromType",
+                            "fromName",
+                            "toType",
+                            "toName",
+                            "kind",
+                        ],
+                        "additionalProperties": False,
                     },
-                    "additionalProperties": False,
                 },
             },
-            "required": ["fromType", "fromName", "toType", "toName", "kind"],
+            "required": ["connections"],
             "additionalProperties": False,
         },
     },

@@ -75,16 +75,21 @@ async function findEnds(ends: Parsed["ends"], find: FindNamed): Promise<[NamedRe
   return [from, to];
 }
 
-/** Quillbert's `open_connection_draft` tool (ADR-0047): a card under the reply. Nothing is saved
- *  until the GM presses Create. */
-export async function draftConnectionFromChat(
-  campaignId: string,
-  args: unknown,
-  find: FindNamed,
-  sourceName: (label: string) => string | undefined,
-  messageId: string | undefined,
-  callId: string,
-): Promise<Result> {
+/** Where a draft's card goes, and how its sources read. */
+export type DraftPlace = { sourceName: (label: string) => string | undefined; messageId: string | undefined; callId: string };
+
+/** Quillbert's `open_connection_draft` tool (ADR-0047): a card under the reply for each connection
+ *  listed. One that cannot open is reported and the others still do. Nothing is saved until the GM
+ *  presses Create. */
+export async function draftConnectionsFromChat(campaignId: string, args: unknown, find: FindNamed, place: DraftPlace): Promise<Result> {
+  const listed = typeof args === "object" && args !== null ? (args as Record<string, unknown>).connections : undefined;
+  if (!Array.isArray(listed) || listed.length === 0 || listed.length > 10) return fail("Quillbert’s draft couldn’t open: It has no list of one to ten connections.");
+  const results: Result[] = [];
+  for (const [index, item] of listed.entries()) results.push(await draftOne(campaignId, item, find, { ...place, callId: `${place.callId}/${index}` }));
+  return { text: results.map(({ text }) => text).join(" "), failed: results.some(({ failed }) => failed) };
+}
+
+async function draftOne(campaignId: string, args: unknown, find: FindNamed, { sourceName, messageId, callId }: DraftPlace): Promise<Result> {
   const parsed = parse(args);
   if (typeof parsed === "string") return fail(`Quillbert’s connection couldn’t open: ${parsed}`);
   if (!parsed.kind) return fail("Quillbert’s connection couldn’t open: It has no kind.");
@@ -109,8 +114,9 @@ export async function draftConnectionFromChat(
 }
 
 /** Quillbert's `edit_connection` tool (ADR-0047, on the ADR-0043 rule): opens the saved connection
- *  on the first record's page with the change filled in, for the GM to save. */
-export async function editConnectionFromChat(campaignId: string, args: unknown, find: FindNamed, showView: (view: string) => void): Promise<Result> {
+ *  on the first record's page with the change filled in, for the GM to save. A pair that is not
+ *  connected yet gets a draft card instead: the model mixes up the two tools. */
+export async function editConnectionFromChat(campaignId: string, args: unknown, find: FindNamed, showView: (view: string) => void, place: DraftPlace): Promise<Result> {
   const parsed = parse(args);
   if (typeof parsed === "string") return fail(`Quillbert’s change couldn’t open: ${parsed}`);
   try {
@@ -118,7 +124,7 @@ export async function editConnectionFromChat(campaignId: string, args: unknown, 
     if (typeof ends === "string") return fail(ends);
     const [from, to] = ends;
     const saved = between(await listConnections(campaignId), from, to);
-    if (!saved) return fail(`${from.name} and ${to.name} are not connected yet.`);
+    if (!saved) return parsed.kind ? await draftOne(campaignId, args, find, place) : fail(`${from.name} and ${to.name} are not connected yet.`);
     if (hasTypedForm(from)) return fail(`You have an unsaved connection on ${from.name}’s page. Save or cancel it, then ask again.`);
     const view = showRecord(from);
     if (!view) return fail("The open page has unsaved changes. Save or discard them, then ask again.");

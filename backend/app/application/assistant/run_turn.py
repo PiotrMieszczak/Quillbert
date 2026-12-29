@@ -22,6 +22,7 @@ from app.application.assistant.tools import (
     OPEN_REGION_DRAFT,
     OPEN_SESSION_DRAFT,
     SET_POSTURE,
+    connection_names,
     draft_name,
     fit_draft,
     offered,
@@ -100,11 +101,6 @@ def _fuse(lists: list[list[Hit]], k: int) -> list[Hit]:
         key=lambda item: (-item[0], item[1]),
     )
     return [replace(hit, score=score) for score, _, _, hit in ranked[:k]]
-
-
-def _connection_name(arguments: str) -> str:
-    ends = [draft_name(arguments, key) for key in ("fromName", "toName")]
-    return f"{ends[0]} with {ends[1]}" if all(ends) else "a connection"
 
 
 def _plural(n: int, noun: str) -> str:
@@ -348,12 +344,17 @@ class RunAssistantTurn:
             # Its own block, so a Crucible paragraph above cannot swallow it.
             cited += "\n\n" + "".join(f"[{label}]" for label in labels)
         names = [
-            _connection_name(draft.arguments)
-            if draft.name == OPEN_CONNECTION_DRAFT
-            else draft_name(draft.arguments, _UNNAMED[draft.name][0])
-            or _UNNAMED[draft.name][1]
+            name
             for draft in drafts
             if draft.name in _UNNAMED or draft.name == OPEN_CONNECTION_DRAFT
+            for name in (
+                connection_names(draft.arguments)
+                if draft.name == OPEN_CONNECTION_DRAFT
+                else [
+                    draft_name(draft.arguments, _UNNAMED[draft.name][0])
+                    or _UNNAMED[draft.name][1]
+                ]
+            )
         ]
         if names:
             searched += f" · Drafted {', '.join(names)}"

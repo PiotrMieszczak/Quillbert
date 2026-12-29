@@ -830,7 +830,13 @@ def test_a_drafted_connection_is_named_in_the_chip_and_cites_its_fields(
         "toType": "character",
         "toName": "Malrec",
     }
-    draft = _args(**ends, kind="enemy", sources={"kind": ["S2"], "label": ["GM"]})
+    draft = _args(
+        connections=[
+            {**ends, "kind": "enemy", "sources": {"kind": ["S2"], "label": ["GM"]}},
+            {**ends, "toName": "Edda", "kind": "ally", "sources": "S1"},
+            "Vespera",
+        ]
+    )
     fake_llm.tool_calls = [
         ToolCall("call-1", CONNECT, draft),
         ToolCall("call-2", CONNECT, _args(kind="ally")),
@@ -840,7 +846,9 @@ def test_a_drafted_connection_is_named_in_the_chip_and_cites_its_fields(
     _, assistant = list_messages.execute(
         campaign_id="ashfall", conversation_id=conversation_id
     )
-    assert assistant.tool_label.endswith(" · Drafted Vespera with Malrec, a connection")
+    assert assistant.tool_label.endswith(
+        " · Drafted Vespera with Malrec, Vespera with Edda, a connection, a connection"
+    )
     assert [c.label for c in assistant.citations] == ["S1", "S2"]
 
 
@@ -848,8 +856,9 @@ def test_the_connection_tools_take_every_end_type_and_the_edit_needs_no_change()
     None
 ):
     draft, edit = schemas([CONNECT, "edit_connection"], None)
-    for schema in (draft, edit):
-        ends = schema["function"]["parameters"]["properties"]
+    listed = draft["function"]["parameters"]["properties"]["connections"]["items"]
+    for parameters in (listed, edit["function"]["parameters"]):
+        ends = parameters["properties"]
         for key in ("fromType", "toType"):
             assert ends[key]["enum"] == ["character", "faction", "quest", "region"]
     required = edit["function"]["parameters"]["required"]

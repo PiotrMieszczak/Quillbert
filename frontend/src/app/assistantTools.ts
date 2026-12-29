@@ -4,7 +4,7 @@ import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
-import { draftConnectionFromChat, editConnectionFromChat, type FindNamed } from "../domains/relationships";
+import { draftConnectionsFromChat, editConnectionFromChat, type FindNamed } from "../domains/relationships";
 import { openPageFromChat } from "./openPage";
 import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
@@ -107,8 +107,9 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     }
     if (call.name === "open_connection_draft" || call.name === "edit_connection") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
-      if (call.name === "edit_connection") return editConnectionFromChat(campaignId, args, findNamed(campaignId), showView);
-      return draftConnectionFromChat(campaignId, args, findNamed(campaignId), sourceName(citations), call.messageId, call.id);
+      const place = { sourceName: sourceName(citations), messageId: call.messageId, callId: call.id };
+      if (call.name === "edit_connection") return editConnectionFromChat(campaignId, args, findNamed(campaignId), showView, place);
+      return draftConnectionsFromChat(campaignId, args, findNamed(campaignId), place);
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };

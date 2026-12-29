@@ -16,6 +16,7 @@ const writes: { method: string; url: string; body: unknown }[] = [];
 const showView = vi.fn();
 const CITATIONS = [{ label: "S1", filename: "session-3.md", heading: "Down the Stair" }] as unknown as Citation[];
 const tool = (name: string, args: object, id = "call_1") => assistantTools("c1", showView)({ id, name, args: JSON.stringify(args), messageId: "57" }, CITATIONS);
+const draft = (...connections: object[]) => tool("open_connection_draft", { connections });
 const PAIR = { fromType: "character", fromName: "vespera vale", toType: "character", toName: "Malrec Thorne" };
 const COURT = { fromType: "faction", fromName: "Pale Court", toType: "character", toName: "Vespera Vale" };
 
@@ -47,7 +48,7 @@ const show = (node: React.ReactNode) => render(<QueryClientProvider client={new 
 
 describe("open_connection_draft", () => {
   it("shows a card with where each part came from, and saves only on Create", async () => {
-    expect(await tool("open_connection_draft", { ...PAIR, kind: "enemy", label: "rivals", sources: { kind: ["GM", "S1", "S9"] } })).toEqual({
+    expect(await draft({ ...PAIR, kind: "enemy", label: "rivals", sources: { kind: ["GM", "S1", "S9"] } })).toEqual({
       text: "Drafted a connection between Vespera Vale and Malrec Thorne.",
       failed: false,
     });
@@ -70,7 +71,7 @@ describe("open_connection_draft", () => {
   });
 
   it("discards without saving", async () => {
-    await tool("open_connection_draft", { ...PAIR, kind: "enemy" });
+    await draft({ ...PAIR, kind: "enemy" });
     show(<Reply />);
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     await waitFor(() => expect(screen.queryByRole("article")).toBeNull());
@@ -87,14 +88,35 @@ describe("open_connection_draft", () => {
     [{ ...PAIR, toType: "map", kind: "enemy" }, /cannot be connected/],
     [{ ...PAIR, kind: "enemy", notes: "x" }, /no field called notes/],
   ])("opens nothing for a bad or unclear ask, and says why: %o", async (args, why) => {
-    const result = await tool("open_connection_draft", args);
+    const result = await draft(args);
     expect(result).toMatchObject({ failed: true, text: expect.stringMatching(why) });
     show(<Reply />);
     expect(screen.queryByRole("article")).toBeNull();
   });
 });
 
+describe("several at once", () => {
+  it("shows a card for each connection that can open and names the rest", async () => {
+    const result = await draft({ ...PAIR, kind: "enemy" }, { ...PAIR, toName: "Baron Holt", kind: "neutral" }, { ...COURT, toName: "Malrec Thorne", kind: "professional" });
+    expect(result).toMatchObject({ failed: true, text: expect.stringMatching(/Drafted a connection.*No character named Baron Holt.*Drafted a connection/) });
+    show(<Reply />);
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+  });
+
+  it.each([{}, { connections: [] }, { connections: PAIR }, { connections: Array(11).fill(PAIR) }])("opens nothing without a proper list", async (args) => {
+    expect(await tool("open_connection_draft", args)).toMatchObject({ failed: true });
+  });
+});
+
 describe("edit_connection", () => {
+  it("drafts a pair that is not connected yet instead", async () => {
+    expect(await tool("edit_connection", { ...PAIR, kind: "ally", sources: { kind: ["S1"] } })).toMatchObject({ failed: false });
+    show(<Reply />);
+    expect(screen.getByRole("article", { name: "Draft connection of Vespera Vale and Malrec Thorne" })).toBeTruthy();
+    expect(showView).not.toHaveBeenCalled();
+    expect(writes).toEqual([]);
+  });
+
   it("opens the saved connection with the change filled in and unsaved", async () => {
     expect(await tool("edit_connection", { ...COURT, fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "enemy", label: "hunts her" })).toMatchObject({ failed: false });
     expect(showView).toHaveBeenCalledWith("npcs");
@@ -108,8 +130,8 @@ describe("edit_connection", () => {
     expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved connection/) });
   });
 
-  it("changes nothing over unsaved work, or for a pair that is not connected", async () => {
-    expect(await tool("edit_connection", { ...PAIR, kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/not connected yet/) });
+  it("changes nothing over unsaved work, or without a kind for a pair that is not connected", async () => {
+    expect(await tool("edit_connection", PAIR)).toMatchObject({ failed: true, text: expect.stringMatching(/not connected yet/) });
     useDraftInbox.setState({ unsaved: true });
     expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved changes/) });
     expect(showView).not.toHaveBeenCalled();

@@ -702,13 +702,14 @@ generated portraits (open at once when the draft had `portrait: true`) through t
 lives in the browser for the session only.
 
 **Connections use two UI tools** ([ADR-0047](adr/adr-0047-record-connections.md)).
-`open_connection_draft` takes `fromType`, `fromName`, `toType`, `toName` and `kind`
-(required), `label`, and `sources` for `kind` and `label` (`S` labels, or `GM` for what the
-GM said); it shows a card whose Create is `POST …/relationships`. `edit_connection` takes the
+`open_connection_draft` takes `connections`, a list of up to ten, each with `fromType`,
+`fromName`, `toType`, `toName` and `kind` (required), `label`, and `sources` for `kind` and
+`label` (`S` labels, or `GM` for what the GM said); each shows a card whose Create is
+`POST …/relationships`. `edit_connection` takes the
 same pair with the new `kind` or `label`, opens the first record's page with the change filled
 in, and the GM saves it. The browser matches names exactly, ignoring case; no match, two
-matches, or a pair that is connected already (or, for a change, is not) opens nothing and the
-chat says why.
+matches, or a drafted pair that is connected already opens nothing and the chat says why; the
+other pairs still open. A change to a pair that is not connected yet opens a draft card instead.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls
 `propose_memory`; the server streams the call and writes nothing

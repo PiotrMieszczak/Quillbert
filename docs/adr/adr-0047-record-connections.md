@@ -43,9 +43,11 @@ drafts and fills in; only the GM saves.**
 4. **A connection has its own Save**, apart from the record page's, because it belongs to
    two records.
 5. **`open_connection_draft` shows a card in the chat** with *Create connection* and
-   *Discard*. Each filled field names its source or is marked as an idea.
+   *Discard*. Each filled field names its source or is marked as an idea. One call lists
+   every pair, one card each: asked for one call a pair, the model stopped after the first.
 6. **`edit_connection` opens the first record's page with the change filled in**, on the
-   rule of ADR-0043 decision 1. It refuses over unsaved work. There is no tool that
+   rule of ADR-0043 decision 1. It refuses over unsaved work, and shows a draft card when the pair
+   is not connected yet. There is no tool that
    removes one: the GM presses Remove.
 7. **What the model sees.** When either tool is offered, the turn also lists factions and
    the saved connections, up to 200 of each. The open record's connections are part of
