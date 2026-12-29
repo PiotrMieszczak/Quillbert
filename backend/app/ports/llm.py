@@ -5,7 +5,7 @@ from typing import Protocol
 
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
-from app.domain.documents import Passage
+from app.domain.documents import Fix, Passage
 from app.domain.sheets import Sheet
 from app.ports.search import Hit
 
@@ -129,6 +129,21 @@ class LLMProvider(Protocol):
         """One whole adventure's scenes, plot hooks, plot holes and ideas, as the JSON
         `read_review` reads (ADR-0053). `party` is one line per player character. Takes
         minutes on a long file. Raises LLMError, also when the reply was cut short."""
+        ...
+
+    def rewrite(
+        self,
+        *,
+        title: str,
+        passages: Sequence[Passage],
+        scenes: Sequence[str],
+        fixes: Sequence[Fix],
+        is_written: bool,
+    ) -> str:
+        """One whole adventure in parts, with the picked fixes worked in, as the JSON
+        `read_rewrite` reads (ADR-0057); for one the game master wrote here
+        (`is_written`), only the changed parts, as `read_fixes` reads. `scenes` are
+        its scene titles in order. Raises LLMError, also when cut short."""
         ...
 
     def stream(

@@ -1,7 +1,10 @@
 import { leavingLosesWork } from "../../../lib/screenView";
 import { checkDocument } from "../api/checkDocument";
-import { checkOf } from "./store";
+import { makeAdventure } from "../api/makeAdventure";
+import { deskOf, isDirty, NEW } from "./desk";
+import { checkOf, pick } from "./store";
 import { ALL_PAGES, findingIn, findingKey, type Pages } from "./types";
+import type { Adventure } from "./written";
 
 type Result = { text: string; failed: boolean };
 /** A file as the chat may name it. */
@@ -58,4 +61,38 @@ export function showFindingFromChat(campaignId: string, args: unknown, openId: s
   if (!finding) return failed("Quillbert named a finding this check doesn’t have.");
   show(`${pathOf(check.review.documentId)}?finding=${findingKey(finding)}`);
   return { text: `Opened ${kind === "hole" ? "plot hole" : "hook"} ${finding.at + 1}.`, failed: false };
+}
+
+const list = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : one === "fix" ? "es" : "s"}`;
+
+/** `pick_fixes`: ticks what to use from the check on screen, and with `start` makes the adventure.
+ *  The lists are everything ticked afterwards, so a call can also untick. `written` finds the
+ *  adventure the file was made from. */
+export async function pickFixesFromChat(campaignId: string, args: unknown, openId: string | null, written: (sourceId: string) => Promise<Adventure | null>, show: (place: string) => void): Promise<Result> {
+  const check = openId ? checkOf(campaignId, openId) : undefined;
+  if (!openId || check?.status !== "ready") return failed("No finished check is open on the Adventures page.");
+  const { holes, newHooks, start } = given(args);
+  const { review } = check;
+  const isList = (value: unknown, most: number): value is number[] => Array.isArray(value) && value.every((at) => Number.isInteger(at) && at >= 1 && at <= most);
+  if (!isList(holes, review.holes.length) || !isList(newHooks, review.ideas.length)) return failed("Quillbert named a finding this check doesn’t have, so nothing was ticked.");
+  const bare = holes.filter((at) => !review.holes[at - 1].idea);
+  if (bare.length) return failed(`Plot hole ${bare.join(" and ")} has no idea for a fix, so nothing was ticked. Ask Quillbert for one, and write it in yourself.`);
+  if (check.making?.status === "making") return failed("The adventure is being made already. Wait until it is done.");
+  let adventure: Adventure | null = null;
+  if (start === true) {
+    try {
+      adventure = await written(openId);
+    } catch {
+      return failed("Couldn’t look up your adventures. Check your connection and ask again.");
+    }
+    if (isDirty(deskOf(campaignId, adventure?.id ?? NEW))) return failed(adventure ? "Save or discard your changes to this adventure first." : "Save or discard the new adventure you’re writing first.");
+    if (adventure && !holes.length && !newHooks.length) return failed("Say which fixes to work in.");
+    if (!adventure && !review.scenes.length) return failed("This check found no scenes, so there is no adventure to make.");
+  }
+  pick(campaignId, openId, { holes: holes.map((at) => at - 1), ideas: newHooks.map((at) => at - 1) });
+  show(pathOf(openId));
+  const ticked = [holes.length && list(holes.length, "fix"), newHooks.length && list(newHooks.length, "new hook")].filter(Boolean).join(" and ") || "nothing";
+  if (start !== true) return { text: `Ticked ${ticked}.`, failed: false };
+  void makeAdventure(campaignId, openId, adventure);
+  return { text: `Ticked ${ticked}. ${adventure ? "Working them in" : "Making it an adventure"} on the Adventures page. It takes a minute or two, and nothing is saved.`, failed: false };
 }

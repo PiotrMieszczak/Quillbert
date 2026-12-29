@@ -86,7 +86,7 @@ backend/
 │   │   ├── regions/               # Region (#250)
 │   │   ├── relationships/         # Edge: a connection between two records (ADR-0048)
 │   │   ├── combat/                # Crucible's engine: dice, rules packs, fights, forecasts (ADR-0038)
-│   │   ├── documents/             # Document, Chunk, chunking, file rules, review.py (ADR-0053)
+│   │   ├── documents/             # Document, Chunk, chunking, file rules, review.py (ADR-0053), rewrite.py (ADR-0057)
 │   │   ├── assistant/             # Conversation, Message, Citation
 │   │   ├── connections/           # a GM's MCP server (ADR-0031)
 │   │   ├── shared/                # domain errors

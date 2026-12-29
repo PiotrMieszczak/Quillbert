@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ADVENTURE_STATUS_LABEL, ALL_PAGES, checkDocument, findingIn, findingKey, firstOpen, PageRange, pagesRead, showing, Storyline, NEW, useAdventures, useCheck, useUnsavedAdventures, type Adventure, type Pages } from "../../domains/adventure";
+import { ADVENTURE_STATUS_LABEL, ALL_PAGES, checkDocument, findingIn, findingKey, firstOpen, PageRange, pagesRead, pick, showing, Storyline, NEW, useAdventures, useCheck, useUnsavedAdventures, type Adventure, type Pages } from "../../domains/adventure";
 import type { Campaign } from "../../domains/campaign";
 import { useDocuments, type LibraryDocument } from "../../domains/library";
 import { errorMessage } from "../../domains/quests";
@@ -8,6 +8,7 @@ import { PlaceLink } from "../../lib/PlaceLink";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Adventures.module.css";
+import { MakeAdventure } from "./MakeAdventure";
 import { Missing } from "./Missing";
 import { AdventureTabs, WrittenAdventure } from "./WrittenAdventure";
 import type { PageProps } from "./page";
@@ -179,7 +180,8 @@ function CheckPage({ campaign, file, written }: { campaign: Campaign; file: Libr
     setParams({}, { replace: true });
   };
   const ready = file.status === "Indexed";
-  const review = check?.status === "ready" ? check.review : null;
+  const done = check?.status === "ready" ? check : null;
+  const review = done?.review ?? null;
   const asking = !check || check.status === "failed" || again;
   // An address may name a finding of an earlier check; a new one may not have it.
   const open = review && (findingIn(review, params.get("finding")) ?? firstOpen(review));
@@ -231,7 +233,7 @@ function CheckPage({ campaign, file, written }: { campaign: Campaign; file: Libr
         </div>
       )}
 
-      {review && !again && (
+      {done && review && !again && (
         <>
           <div className={styles.verdict}>
             <h2>
@@ -240,7 +242,8 @@ function CheckPage({ campaign, file, written }: { campaign: Campaign; file: Libr
             </h2>
             <p>Quillbert can be wrong. Every finding quotes your file, so you can judge it. This check is gone when you reload the page.</p>
           </div>
-          <Storyline review={review} open={open} onOpen={(finding) => setParams({ finding: findingKey(finding) }, { replace: true })} />
+          <Storyline review={review} open={open} onOpen={(finding) => setParams({ finding: findingKey(finding) }, { replace: true })} picked={done.picked} onPick={(picked) => pick(campaign.id, file.id, picked)} />
+          {(written || review.scenes.length > 0) && <MakeAdventure campaign={campaign} documentId={file.id} written={written ?? null} picked={done.picked} making={done.making} />}
         </>
       )}
     </div>

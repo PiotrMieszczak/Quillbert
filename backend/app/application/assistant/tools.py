@@ -45,6 +45,8 @@ EDIT_CONNECTION = "edit_connection"
 # The check of an adventure (ADR-0053): run it, or show one of its findings.
 REVIEW_DOCUMENT = "review_document"
 SHOW_FINDING = "show_finding"
+# Ticks the fixes to use, and makes the adventure from them, unsaved (ADR-0057).
+PICK_FIXES = "pick_fixes"
 # A new adventure as one draft card (ADR-0055).
 OPEN_ADVENTURE_DRAFT = "open_adventure_draft"
 # A written adventure: fills changes into its form (ADR-0054).
@@ -78,6 +80,7 @@ UI_TOOLS = frozenset(
         EDIT_CONNECTION,
         REVIEW_DOCUMENT,
         SHOW_FINDING,
+        PICK_FIXES,
         OPEN_ADVENTURE_DRAFT,
         EDIT_ADVENTURE_DRAFT,
         OPEN_MIND_MAP,
@@ -124,6 +127,10 @@ _MAKE_ASK = re.compile(
     re.IGNORECASE,
 )
 _SURPRISE = re.compile(r"surpris|whatever|anything|zaskocz|cokolwiek", re.IGNORECASE)
+# "Make it an adventure" is about the file on screen (ADR-0057), not a new idea.
+_FROM_FILE = re.compile(
+    r"\b(?:it|this|file|pdf|z (?:tego|pliku|niego))\b", re.IGNORECASE
+)
 _FEW_WORDS = 12
 # The whole order in one phrase, with no "in" or "for" that would make it about a
 # part of an adventure: "make me a pirate adventure", "zrób mi piracką przygodę".
@@ -148,6 +155,7 @@ def asks_first(text: str, reply_before: str | None) -> bool:
         and _ADVENTURE_ASK.search(text) is not None
         and _MAKE_ASK.search(text) is not None
         and _SURPRISE.search(text) is None
+        and _FROM_FILE.search(text) is None
         and (reply_before or "").count("?") < 2
     )
 

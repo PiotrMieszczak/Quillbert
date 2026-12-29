@@ -7,9 +7,12 @@ export function reviewView(): { description: string; value: string }[] {
   if (!check || check.status === "failed") return [];
   const entry = (value: object) => [{ description: "review_view", value: JSON.stringify(value) }];
   if (check.status === "checking") return entry({ checking: true });
-  const { holes, hooks, scenes } = check.review;
+  const { holes, hooks, scenes, ideas } = check.review;
+  const { picked, making } = check;
   return entry({
-    holes: holes.map(({ kind, problem, idea, scene, quotes }) => ({ kind, problem, idea, scene: scene === null ? null : scenes[scene]?.title, page: quotes[0]?.pageFrom })),
+    holes: holes.map(({ kind, problem, idea, scene, quotes }, at) => ({ picked: picked.holes.includes(at), kind, problem, idea, scene: scene === null ? null : scenes[scene]?.title, page: quotes[0]?.pageFrom })),
     hooks: hooks.map(({ title, missing, quote }) => ({ title, missing, page: quote.pageFrom })),
+    newHooks: ideas.map((idea, at) => ({ picked: picked.ideas.includes(at), idea })),
+    making: making?.status ?? null,
   });
 }

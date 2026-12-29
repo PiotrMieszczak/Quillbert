@@ -63,6 +63,7 @@ from app.application.adventures import (
     CreateAdventure,
     DeleteAdventure,
     ListAdventures,
+    RewriteAdventure,
     UpdateAdventure,
 )
 from app.application.assistant import (
@@ -209,7 +210,7 @@ MAX_MAP_IMAGE_BYTES = 25 * 1024 * 1024
 CONNECTION_TESTS_PER_MINUTE = 5
 # A summary sends a whole log to the model (ADR-0042): enough to redraft a few times.
 SUMMARIES_PER_MINUTE = 6
-# A review sends a whole adventure (ADR-0053).
+# A review sends a whole adventure (ADR-0053), and so does a rewrite (ADR-0057).
 REVIEWS_PER_MINUTE = 3
 
 
@@ -271,6 +272,7 @@ class UseCases:
     draft_session_summary: DraftSessionSummary
     summary_limit: RateLimit
     review_document: ReviewDocument
+    rewrite_adventure: RewriteAdventure
     review_limit: RateLimit
     atlas: Atlas
     get_sheet: GetSheet
@@ -495,6 +497,7 @@ def build_use_cases(
         region_repo,
         source,
     )
+    review = ReviewDocument(document_repo, character_repo, provider)
     return UseCases(
         list_systems=ListSystems(campaign_repo),
         list_campaigns=ListCampaigns(campaign_repo, session_repo),
@@ -575,7 +578,8 @@ def build_use_cases(
         delete_session=DeleteSession(session_repo, source),
         draft_session_summary=DraftSessionSummary(session_repo, provider),
         summary_limit=RateLimit(time, limit=SUMMARIES_PER_MINUTE, window_s=60),
-        review_document=ReviewDocument(document_repo, character_repo, provider),
+        review_document=review,
+        rewrite_adventure=RewriteAdventure(review, adventure_repo, provider),
         review_limit=RateLimit(time, limit=REVIEWS_PER_MINUTE, window_s=60),
         atlas=Atlas(
             map_repo,
@@ -740,6 +744,7 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.draft_session_summary = cases.draft_session_summary
     app.state.summary_limit = cases.summary_limit
     app.state.review_document = cases.review_document
+    app.state.rewrite_adventure = cases.rewrite_adventure
     app.state.review_limit = cases.review_limit
     app.state.get_profile = cases.get_profile
     app.state.update_profile = cases.update_profile

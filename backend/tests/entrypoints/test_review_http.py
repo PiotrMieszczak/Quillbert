@@ -212,7 +212,18 @@ def _ask(client: TestClient, fake_llm, document_id: int | None, review=None) -> 
     return fake_llm.calls[-1].messages[-1]["content"]
 
 
-TOOLS = ["review_document", "show_finding"]
+TOOLS = ["review_document", "show_finding", "pick_fixes"]
+
+
+def test_what_is_ticked_reaches_the_prompt(client: TestClient, fake_llm, bell) -> None:
+    holes = [{"kind": "timing", "problem": "Slow.", "idea": "Run.", "picked": True}]
+    new = [{"idea": "A scholar pays."}, {"idea": "A debt.", "picked": True}]
+    view = {"holes": holes, "newHooks": new, "making": "made"}
+    asked = _ask(client, fake_llm, bell.id, view)
+    assert "Hole 1 [ticked] (timing): Slow. Fix idea: Run." in asked
+    assert "New hook 1, an idea: A scholar pays." in asked
+    assert "New hook 2 [ticked], an idea: A debt." in asked
+    assert "ready to open there, not saved" in asked
 
 
 def test_the_findings_on_screen_reach_the_prompt_by_number(

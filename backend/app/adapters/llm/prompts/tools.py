@@ -922,11 +922,11 @@ REVIEW_DOCUMENT = {
     "function": {
         "name": "review_document",
         "description": (
-            "Check one uploaded adventure for plot holes and plot hooks. It reads the "
-            "whole file and shows every finding with its quote on the Adventures page. "
-            "Call it when the game master asks to check, review or critique an "
-            "uploaded adventure, or to find its plot holes or hooks. It takes a minute "
-            "or more and saves nothing."
+            "Check one adventure, uploaded or written here, for plot holes and plot "
+            "hooks. It reads all of it and shows every finding with its quote on the "
+            "Adventures page. Call it when the game master asks to check, review or "
+            "critique an adventure, or to find its plot holes or hooks. It takes a "
+            "minute or more and saves nothing."
         ),
         "parameters": {
             "type": "object",
@@ -936,8 +936,8 @@ REVIEW_DOCUMENT = {
                     "maxLength": 300,
                     "description": (
                         "The file, by its name in Sources or as the game master gave "
-                        "it. An empty string only for the file open on the Adventures "
-                        "page."
+                        "it, or the title of a written adventure. An empty string only "
+                        "for the one open on the Adventures page."
                     ),
                 },
                 "pageFrom": {
@@ -973,6 +973,51 @@ SHOW_FINDING = {
                 },
             },
             "required": ["kind", "number"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+PICK_FIXES = {
+    "type": "function",
+    "function": {
+        "name": "pick_fixes",
+        "description": (
+            "Tick the findings of the check on the Adventures page that the game "
+            "master wants used, and make the adventure from them. For an uploaded "
+            "file it drafts an adventure they can edit; for one written here it works "
+            "the fixes in. Call it when they choose fixes or new hooks, or ask to make "
+            "the file an adventure or to apply, use or work in the fixes. It saves "
+            "nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "holes": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 1},
+                    "maxItems": 40,
+                    "description": (
+                        "The numbers of every hole ticked afterwards: those marked "
+                        "[ticked] on their screen that stay, and the new ones. Only "
+                        "holes with a fix idea. Empty for none."
+                    ),
+                },
+                "newHooks": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 1},
+                    "maxItems": 40,
+                    "description": "The same for the lines called New hook.",
+                },
+                "start": {
+                    "type": "boolean",
+                    "description": (
+                        "True when they ask to make the adventure or to work the "
+                        "fixes in; false when they only choose."
+                    ),
+                },
+            },
+            "required": ["holes", "newHooks", "start"],
             "additionalProperties": False,
         },
     },
@@ -1604,6 +1649,7 @@ SCHEMAS = {
     "edit_connection": EDIT_CONNECTION,
     "review_document": REVIEW_DOCUMENT,
     "show_finding": SHOW_FINDING,
+    "pick_fixes": PICK_FIXES,
     "open_adventure_draft": OPEN_ADVENTURE_DRAFT,
     "edit_adventure_draft": EDIT_ADVENTURE_DRAFT,
     "open_mind_map": OPEN_MIND_MAP,

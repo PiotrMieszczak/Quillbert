@@ -1,18 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { reviewFromChat, showFindingFromChat } from "./fromChat";
+import { pickFixesFromChat, reviewFromChat, showFindingFromChat } from "./fromChat";
 import { reviewView } from "./reviewView";
 import { checkOf, endCheck, resetChecks, showing, startCheck } from "./store";
 import { ALL_PAGES, pagesRead, type Review } from "./types";
 
 const checkDocument = vi.hoisted(() => vi.fn());
 vi.mock("../api/checkDocument", () => ({ checkDocument }));
+const makeAdventure = vi.hoisted(() => vi.fn());
+vi.mock("../api/makeAdventure", () => ({ makeAdventure }));
 
 const quote = { text: "The abbot has the key.", pageFrom: 2, pageTo: 2, heading: null };
 const review: Review = {
   documentId: "7",
   filename: "The Drowned Bell.pdf",
   unreadable: 0,
-  scenes: [{ title: "The village", at: quote }],
+  scenes: [{ title: "The village", at: quote, start: 0 }],
   hooks: [{ title: "The bell", kind: "social", draw: "It rings at night.", missing: "a reward", quote }],
   holes: [{ kind: "motive", problem: "Nobody says why.", quotes: [quote], idea: null, scene: 0 }],
   endings: [],
@@ -27,6 +29,7 @@ beforeEach(() => {
   resetChecks();
   checkDocument.mockReset();
   show.mockReset();
+  makeAdventure.mockReset();
 });
 
 describe("review_document", () => {
@@ -76,11 +79,51 @@ describe("a finished check", () => {
 
   it("tells Quillbert the findings in the order shown, only while its page is open", () => {
     expect(JSON.parse(reviewView()[0].value)).toEqual({
-      holes: [{ kind: "motive", problem: "Nobody says why.", idea: null, scene: "The village", page: 2 }],
+      holes: [{ picked: false, kind: "motive", problem: "Nobody says why.", idea: null, scene: "The village", page: 2 }],
       hooks: [{ title: "The bell", missing: "a reward", page: 2 }],
+      newHooks: [],
+      making: null,
     });
     showing(null);
     expect(reviewView()).toEqual([]);
+  });
+});
+
+describe("pick_fixes", () => {
+  const hole = { ...review.holes[0], idea: "He owes a debt." };
+  const written = vi.fn(async () => null);
+  const pickThem = (args: object, openId: string | null = "7") => pickFixesFromChat("c1", args, openId, written, show);
+  beforeEach(() => {
+    const run = startCheck("c1", "7", ALL_PAGES)!;
+    showing("c1", "7");
+    endCheck("c1", "7", run, { review: { ...review, holes: [review.holes[0], hole, hole], ideas: ["A scholar asks."] } });
+  });
+
+  it("ticks what is named and says so to Quillbert, without starting", async () => {
+    expect(await pickThem({ holes: [3, 2], newHooks: [1], start: false })).toEqual({ failed: false, text: "Ticked 2 fixes and 1 new hook." });
+    expect(checkOf("c1", "7")).toMatchObject({ picked: { holes: [1, 2], ideas: [0] } });
+    const view = JSON.parse(reviewView()[0].value);
+    expect(view.holes.map((one: { picked: boolean }) => one.picked)).toEqual([false, true, true]);
+    expect(view.newHooks).toEqual([{ picked: true, idea: "A scholar asks." }]);
+    await pickThem({ holes: [2], newHooks: [], start: false });
+    expect(checkOf("c1", "7")).toMatchObject({ picked: { holes: [1], ideas: [] } });
+    expect(makeAdventure).not.toHaveBeenCalled();
+  });
+
+  it("starts only when asked to", async () => {
+    expect((await pickThem({ holes: [2], newHooks: [], start: true })).text).toContain("nothing is saved");
+    expect(makeAdventure).toHaveBeenCalledWith("c1", "7", null);
+  });
+
+  it.each([
+    [{ holes: [4], newHooks: [], start: true }, "7"],
+    [{ holes: [1], newHooks: [], start: true }, "7"],
+    [{ holes: "all", newHooks: [], start: true }, "7"],
+    [{ holes: [2], newHooks: [], start: true }, null],
+  ])("ticks nothing for %j on %s", async (args, openId) => {
+    expect((await pickThem(args, openId)).failed).toBe(true);
+    expect(checkOf("c1", "7")).toMatchObject({ picked: { holes: [], ideas: [] } });
+    expect(makeAdventure).not.toHaveBeenCalled();
   });
 });
 

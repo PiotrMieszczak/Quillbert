@@ -12,6 +12,7 @@ from app.adapters.llm.prompts import (
     profile,
     quillbert,
     review,
+    rewrite,
     route,
     summary,
     talk_profile,
@@ -19,7 +20,7 @@ from app.adapters.llm.prompts import (
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
-from app.domain.documents import Passage
+from app.domain.documents import Fix, Passage
 from app.domain.sheets import Sheet
 from app.ports.llm import (
     LLMError,
@@ -159,18 +160,41 @@ class OpenRouterChat:
     def review(
         self, *, title: str, passages: Sequence[Passage], party: Sequence[str]
     ) -> str:
+        return self._read_whole(
+            "review", passages, review.compose(title, passages, party)
+        )
+
+    def rewrite(
+        self,
+        *,
+        title: str,
+        passages: Sequence[Passage],
+        scenes: Sequence[str],
+        fixes: Sequence[Fix],
+        is_written: bool,
+    ) -> str:
+        return self._read_whole(
+            "rewrite",
+            passages,
+            rewrite.compose(title, passages, scenes, fixes, is_written),
+        )
+
+    def _read_whole(
+        self, name: str, passages: Sequence[Passage], messages: list[dict[str, str]]
+    ) -> str:
         # The same endpoint again (ADR-0053), with more room and more thought than a
         # chat reply: it reads a whole adventure and answers once.
         started = time.monotonic()
         text, usage = self._answer(
-            "review",
-            review.compose(title, passages, party),
+            name,
+            messages,
             max_tokens=self._review_max_tokens,
             effort=self._review_effort,
             timeout_s=REVIEW_TIMEOUT_S,
         )
         logger.info(
-            "review of %d passages in %.0f s, %s tokens, cost %s",
+            "%s of %d passages in %.0f s, %s tokens, cost %s",
+            name,
             len(passages),
             time.monotonic() - started,
             usage.get("total_tokens"),

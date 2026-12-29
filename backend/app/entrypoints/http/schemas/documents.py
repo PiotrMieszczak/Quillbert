@@ -29,21 +29,28 @@ class ReviewBody(BaseModel):
     page_to: int | None = Field(None, alias="pageTo", ge=1, le=100_000)
 
 
-class QuoteOut(BaseModel):
-    """The file's own words. No page for a file without pages."""
+class PlaceOut(BaseModel):
+    """Where in the file. No page for a file without pages."""
 
     model_config = CAMEL
 
-    text: str
     page_from: int | None = Field(alias="pageFrom")
     page_to: int | None = Field(alias="pageTo")
     heading: str | None
+
+
+class QuoteOut(PlaceOut):
+    """The file's own words."""
+
+    text: str
 
 
 class ReviewSceneOut(BaseModel):
     title: str
     # Where it opens, and the file's text from there to the next scene.
     at: QuoteOut
+    # Its place in the text read, for `RewriteBody`.
+    start: int
 
 
 class HookOut(BaseModel):
@@ -84,3 +91,83 @@ class ReviewOut(BaseModel):
     holes: list[HoleOut]
     endings: list[EndingOut]
     ideas: list[str]
+
+
+class SceneMarkIO(BaseModel):
+    """A scene of the check, as it was sent."""
+
+    title: str = Field(min_length=1, max_length=120)
+    start: int = Field(ge=0)
+
+
+class FixIO(BaseModel):
+    """A plot hole of the check, and its fix."""
+
+    problem: str = Field(min_length=1, max_length=600)
+    idea: str = Field(min_length=1, max_length=600)
+
+
+class RewriteBody(ReviewBody):
+    """The pages the check read, its scenes, and the fixes the game master picked. The
+    scenes are not needed for an adventure written here."""
+
+    scenes: list[SceneMarkIO] = Field([], max_length=40)
+    fixes: list[FixIO] = Field([], max_length=40)
+
+
+class PartOut(BaseModel):
+    text: str
+    # None when the file does not say it in so many words.
+    at: PlaceOut | None
+
+
+class RewrittenSceneOut(BaseModel):
+    model_config = CAMEL
+
+    title: str
+    at: PlaceOut
+    purpose: str
+    summary: str
+    read_aloud: str = Field(alias="readAloud")
+    # The file's own words for the scene, and whether their end is left out.
+    words: str
+    is_cut: bool = Field(alias="isCut")
+
+
+class NamedOut(BaseModel):
+    name: str
+    role: str
+
+
+class OutlineOut(BaseModel):
+    model_config = CAMEL
+
+    title: PartOut
+    premise: PartOut | None
+    background: PartOut | None
+    timeline: PartOut | None
+    levels: PartOut | None
+    place: PartOut | None
+    opening: str
+    is_opening_cut: bool = Field(alias="isOpeningCut")
+    scenes: list[RewrittenSceneOut]
+    characters: list[NamedOut]
+    factions: list[NamedOut]
+
+
+class ChangeOut(BaseModel):
+    # Positions in the fixes sent, from 0.
+    fixes: list[int]
+    part: str
+    # Position of the scene it changes, or of the one a new scene follows.
+    scene: int | None
+    title: str | None
+    text: str
+
+
+class RewriteOut(BaseModel):
+    """The adventure in parts (ADR-0057). `outline` holds what the file says and is
+    null for an adventure written here; every change is an idea."""
+
+    outline: OutlineOut | None
+    changes: list[ChangeOut]

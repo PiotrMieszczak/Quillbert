@@ -86,7 +86,9 @@ export function AdventureDraftCard({ campaignId, origin, records, onShowForm, on
       <p className={styles.state}>Draft adventure · not saved</p>
       <div>
         <h3 className={styles.name}>{draft.title}</h3>
-        <p className={styles.facts}>{[count(draft.scenes.length, "scene"), draft.levelRange && `levels ${draft.levelRange}`, drafted.place].filter(Boolean).join(" · ")}</p>
+        <p className={styles.facts}>
+          {[count(draft.scenes.length, "scene"), draft.levelRange && `levels ${draft.levelRange}`, drafted.place].filter(Boolean).join(" · ")} <Mark />
+        </p>
       </div>
       {draft.premise && (
         <p className={styles.text}>

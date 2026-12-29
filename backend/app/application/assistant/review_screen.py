@@ -15,6 +15,11 @@ _KINDS = {
     "timing": "timing",
 }
 _MOST = 40
+_MAKING = {
+    "making": "Quillbert is making the adventure from this check now",
+    "made": "The adventure made from this check is ready to open there, not saved",
+    "failed": "Making the adventure from this check failed",
+}
 
 
 def review_screen(context: list[tuple[str, str]]) -> tuple[str, ...]:
@@ -36,7 +41,8 @@ def review_screen(context: list[tuple[str, str]]) -> tuple[str, ...]:
         problem = clean(hole.get("problem"), 400)
         if not kind or not problem:
             continue
-        line = f"Hole {number} ({kind}{_where(hole)}): {problem}"
+        ticked = " [ticked]" if hole.get("picked") is True else ""
+        line = f"Hole {number}{ticked} ({kind}{_where(hole)}): {problem}"
         idea = clean(hole.get("idea"), 400)
         lines.append(f"{line} Fix idea: {idea}" if idea else line)
     for number, hook in _listed(view, "hooks"):
@@ -46,6 +52,14 @@ def review_screen(context: list[tuple[str, str]]) -> tuple[str, ...]:
         missing = clean(hook.get("missing"), 300)
         lacks = f". Missing: {missing}" if missing else ""
         lines.append(f"Hook {number}{_where(hook, ' (', ')')}: {title}{lacks}")
+    for number, new in _listed(view, "newHooks"):
+        idea = clean(new.get("idea"), 300)
+        if idea:
+            ticked = " [ticked]" if new.get("picked") is True else ""
+            lines.append(f"New hook {number}{ticked}, an idea: {idea}")
+    making = _MAKING.get(str(view.get("making")))
+    if making:
+        lines.append(making)
     if len(lines) == 1:
         lines = ["The check found no plot holes and no hooks in this file"]
     return tuple(lines)

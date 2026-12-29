@@ -87,16 +87,21 @@ def _label(passage: Passage) -> str:
     return " ".join(parts)
 
 
+def fenced(passages: Sequence[Passage], key: str) -> str:
+    """The adventure's text, each passage under its number."""
+    safe = [_LABEL_LIKE.sub(r"(\1)", p.text) for p in passages]
+    text = "\n\n".join(
+        f"{_label(p)}\n{words}" for p, words in zip(passages, safe, strict=True)
+    )
+    return f"<text-{key}>\n{text}\n</text-{key}>"
+
+
 def compose(
     title: str, passages: Sequence[Passage], party: Sequence[str]
 ) -> list[dict[str, str]]:
     # New each call: the text cannot close its own fence without knowing the key.
     key = secrets.token_hex(8)
-    safe = [_LABEL_LIKE.sub(r"(\1)", p.text) for p in passages]
-    text = "\n\n".join(
-        f"{_label(p)}\n{words}" for p, words in zip(passages, safe, strict=True)
-    )
-    user = f"Adventure: {title}\n\n<text-{key}>\n{text}\n</text-{key}>"
+    user = f"Adventure: {title}\n\n{fenced(passages, key)}"
     if party:
         listed = "\n".join(party)
         user += f"\n\nPlayer characters:\n<party-{key}>\n{listed}\n</party-{key}>"
