@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { leaveTalk } from "../domains/assistant";
-import { useTalkStore } from "../domains/assistant/model/talk";
+import { leaveTalk, useTalkStore } from "../domains/assistant";
 import { assistantTools } from "./assistantTools";
 
 const npc = (id: number, name: string, isPlayer = false) => ({
