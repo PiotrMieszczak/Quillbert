@@ -8,6 +8,7 @@ from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.application.assistant import ListMessages, RunAssistantTurn, StartConversation
 from app.application.assistant.tools import (
     FIGHT_ASK,
+    asks_first,
     crucible_screen,
     draft_name,
     fit_draft,
@@ -271,7 +272,7 @@ def test_a_player_character_is_marked_so_a_hook_can_be_theirs(
         use_cases.run_turn.execute(
             campaign_id="ashfall",
             conversation_id=conversation_id,
-            content="Make me an adventure about the tide",
+            content="Make me an adventure about the tide, surprise me",
             tools=[ADVENTURE],
         )
     )
@@ -1114,3 +1115,47 @@ def test_a_malformed_size_is_dropped(size) -> None:
 )
 def test_an_ask_about_a_fight_also_looks_for_the_gms_own_rules(ask, found) -> None:
     assert bool(FIGHT_ASK.search(ask)) is found
+
+
+@pytest.mark.parametrize(
+    ("text", "before", "asks"),
+    [
+        ("Help me create an adventure", None, True),
+        ("Zrób mi przygodę", "Drafted Low Tide.", True),
+        ("Pomóż mi stworzyć piracką przygodę", None, True),
+        # Answered, told to choose, or said in full.
+        ("A short mystery adventure, make it dark", "What kind?", False),
+        ("Make me an adventure, surprise me", None, False),
+        (
+            "Make me an adventure for one evening about the tide in Saltmarket that"
+            " stopped going out",
+            None,
+            False,
+        ),
+        ("Who is in this adventure?", None, False),
+        ("Draft an NPC", None, False),
+    ],
+)
+def test_a_bare_ask_for_an_adventure_waits_for_answers(text, before, asks) -> None:
+    assert asks_first(text, before) is asks
+
+
+def test_the_adventure_tool_waits_while_quillbert_asks(
+    run_turn: RunAssistantTurn, start: StartConversation, fake_llm: FakeLLM
+) -> None:
+    conversation_id = start.execute(campaign_id="ashfall", mode=Mode.RESEARCH).id
+
+    def say(content: str) -> tuple[str, ...]:
+        list(
+            run_turn.execute(
+                campaign_id="ashfall",
+                conversation_id=conversation_id,
+                content=content,
+                tools=[ADVENTURE, DRAFT],
+            )
+        )
+        return fake_llm.calls[-1].tools
+
+    fake_llm.tool_calls = [ToolCall("call_1", ADVENTURE, _args(title="Low Tide"))]
+    assert ADVENTURE not in say("Help me create an adventure")
+    assert ADVENTURE in say("Something about the drowned bell, please, for one evening")

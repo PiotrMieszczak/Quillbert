@@ -114,6 +114,31 @@ FIGHT_RULES_QUERY = (
     " Zasady budowania starć: trudność, budżet PD, liczba przeciwników."
 )
 
+# "Help me create an adventure" says nothing about it. Told to ask first, the model
+# still drafts one in seven, so the tool waits until the game master has said more.
+_ADVENTURE_ASK = re.compile(r"adventure|one-?shot|przyg[oó]d", re.IGNORECASE)
+_MAKE_ASK = re.compile(
+    r"\b(?:make|creat|build|writ|draft|generat|design|prepar|plan|invent|give|need|want"
+    r"|help|new|stw[oó]rz|zr[oó]b|napisz|wymy[sś]l|przygotuj|u[lł][oó][zż]|zaplanuj"
+    r"|potrzebuj|chc|pom[oó][zż]|daj|now[aąey])",
+    re.IGNORECASE,
+)
+_SURPRISE = re.compile(r"surpris|whatever|anything|zaskocz|cokolwiek", re.IGNORECASE)
+_FEW_WORDS = 12
+
+
+def asks_first(text: str, reply_before: str | None) -> bool:
+    """Whether a new adventure is asked for in so few words that Quillbert asks what
+    kind first (ADR-0055). An answer to its question, however short, is enough."""
+    return (
+        len(text.split()) < _FEW_WORDS
+        and _ADVENTURE_ASK.search(text) is not None
+        and _MAKE_ASK.search(text) is not None
+        and _SURPRISE.search(text) is None
+        and "?" not in (reply_before or "")
+    )
+
+
 _LABEL = re.compile(r"^S\d+$")
 # A label written into a sentence: [S1], or either one of [S1, S2].
 _RULE_LABEL = re.compile(r"\bS\d+\b(?=[^\[\]]*\])")

@@ -47,6 +47,26 @@ describe("MessageBubble", () => {
     expect(onAddDocuments).toHaveBeenCalledOnce();
   });
 
+  it("draws bold text and lists instead of their Markdown marks", () => {
+    const content = "**Idea:** **The Crown** waits.\n- **The bargain:** a map\n- The road\n\n## The crypt\nIt is old [S1].";
+    const citation = { label: "S1", documentId: "4", filename: "notes.md", page: null, heading: null, attribution: null };
+    const { container } = render(<MessageBubble message={reply({ content, citations: [citation as Message["citations"][number]] })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(container.textContent).not.toMatch(/\*|#|Idea:/);
+    expect(screen.getByText("The Crown").tagName).toBe("STRONG");
+    expect(screen.getAllByRole("listitem").slice(0, 2).map((item) => item.textContent)).toEqual(["The bargain: a map", "The road"]);
+    expect(container.querySelectorAll("sup")).toHaveLength(1);
+  });
+
+  it("does not call Quillbert's questions ideas, but still marks a claim", () => {
+    const marks = (content: string) => paragraphs(content, new Set()).map(({ idea }) => idea);
+    expect(marks("Let’s find the right adventure.\n\n- What mood? (a heist, horror)\n- How long should it run?")).toEqual([false, false]);
+    expect(marks("Tell me more:\n- What mood?\n- How long?")).toEqual([false]);
+    expect(marks("Selma works for the Vales. Shall she lie?")).toEqual([true]);
+    expect(marks("Three hooks:\n- Selma lies.\n- Who burned the pier?")).toEqual([true]);
+    expect(marks("Idea: ask them\n- Who?\n- Why?")).toEqual([true]);
+  });
+
   it("shows no next steps under an answer", () => {
     render(<MessageBubble message={reply({ content: "A grapple is… [S1]" })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
 

@@ -77,8 +77,9 @@ Rules:
 - When the game master asks for one thing, give your best version, not a menu.
   Offer options only when asked.
 - Quote the Sources no more than one sentence at a time.
-- If the ask needs more than a page, such as a whole adventure, give a short
-  outline first and ask which part to write out.
+- If the ask needs more than a page, such as a region's whole history, give a short
+  outline first and ask which part to write out. A new adventure has its own rule
+  below.
 - If the ask could mean two quite different things, ask one short question
   instead of guessing.
 - Write the fiction the game master asks for, dark themes included: villains,
@@ -152,7 +153,7 @@ What each rule is for:
 | Open with the answer; size to the ask | Preamble, recaps and closing offers; a one-line fact wrapped in caveats (YapBench) |
 | Ranges, not caps | "Under 120 words" read as "as short as possible": luna wrote 30 words of read-aloud |
 | A fix for each problem | "One strong idea" alone made luna drop findings from a critique |
-| Outline first for long asks | A whole adventure that cannot fit the token ceiling |
+| Outline first for long asks | A text that cannot fit the token ceiling |
 | Dark themes are normal | Haiku 5.5 and Flash-Lite refusing the creative ask in the smoke test |
 | Read-aloud and dialogue are ideas, in every language | Luna citing its own acting advice and read-aloud in Polish |
 | Blank line before every "Idea:" | An idea on the line under a cited bullet, which the panel would show as cited |
@@ -292,8 +293,9 @@ reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no
 `review_document` starts the check of a whole file on the Adventures page (see
 [Review prompt](#review-prompt)), and the reply lists no findings of its own; once they are on
 screen they come with each message, numbered, and `show_finding` opens one.
-`open_adventure_draft` shows the outline of a new adventure as one card, after at most three
-questions when the GM has not said what it is about. It holds no read-aloud text or GM notes; those
+`open_adventure_draft` shows the outline of a new adventure as one card, after three to five
+questions when the GM has not said what kind they want. A bare ask ("Help me create an
+adventure") is not offered the tool at all, so the questions always come first (ADR-0056). It holds no read-aloud text or GM notes; those
 come scene by scene (`evals/adventure_draft.py` checks it on the real model, ADR-0055).
 `edit_adventure_draft` fills changes into the form of a written adventure: scenes added after a
 named one, changed, moved or removed, hooks, endings, who is in it. It names the adventure and

@@ -274,7 +274,10 @@ opens it from anywhere and focuses the composer.
   plain heading (Source Serif 4 15px/600) with no label: a Markdown heading, or one line
   under eight words with no sentence end whose every word is a label ("NPC", "page") or
   appears in the reply's cited text, and never a list item or an "Idea:" line (#226). Any
-  other short line may be a claim, so it keeps the label.
+  other short line may be a claim, so it keeps the label. A list of two or more questions, with
+  the one line above it, asks and claims nothing, so it has no label either (ADR-0056).
+  Bold text and "- " lists are drawn as such; the model is asked for plain text but writes
+  them now and then.
   A paragraph Quillbert marked `[Crucible]` quotes the Crucible engine: a
   2px `--border-emphasis` left border and the same mono label, "From
   Crucible", with the marker and any source label left out (ADR-0040). One marked

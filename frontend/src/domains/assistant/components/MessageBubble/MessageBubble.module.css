@@ -49,6 +49,12 @@
   text-wrap: pretty;
 }
 
+.list {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+}
+
 /* A line that only names the cited text under it. */
 .titleLine {
   margin: 0;
