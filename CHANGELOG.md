@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.16.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.15.0...v1.16.0) (2026-12-29)
+
+
+### Features
+
+* **adventure:** check an uploaded adventure ([#322](https://github.com/PiotrMieszczak/Quillbert/issues/322)) ([9fae0fc](https://github.com/PiotrMieszczak/Quillbert/commit/9fae0fc94b26eb191add7f2eed82fbe7ba84d0f5)), closes [#218](https://github.com/PiotrMieszczak/Quillbert/issues/218)
+* **app:** give every page its own address ([#319](https://github.com/PiotrMieszczak/Quillbert/issues/319)) ([a542d51](https://github.com/PiotrMieszczak/Quillbert/commit/a542d513349d9a840e8005b2d5fba56c15a11a41))
+* **app:** open every record by its address ([#323](https://github.com/PiotrMieszczak/Quillbert/issues/323)) ([7621eda](https://github.com/PiotrMieszczak/Quillbert/commit/7621eda9f9a5197d2d1995437888e29ba09367fb)), closes [#317](https://github.com/PiotrMieszczak/Quillbert/issues/317)
+* **cast:** talk with an NPC in character ([#318](https://github.com/PiotrMieszczak/Quillbert/issues/318)) ([b460083](https://github.com/PiotrMieszczak/Quillbert/commit/b46008375b0b426f7a19e092ed32a930cdd7b78d)), closes [#229](https://github.com/PiotrMieszczak/Quillbert/issues/229)
+* **crucible:** size a fight by the SRD budget ([#312](https://github.com/PiotrMieszczak/Quillbert/issues/312)) ([1af0345](https://github.com/PiotrMieszczak/Quillbert/commit/1af03451f1cb623ddea16d1c5fdf8246973820e0)), closes [#296](https://github.com/PiotrMieszczak/Quillbert/issues/296)
+* **mindmap:** add the campaign mind map ([#313](https://github.com/PiotrMieszczak/Quillbert/issues/313)) ([863ce2b](https://github.com/PiotrMieszczak/Quillbert/commit/863ce2baf1401687befaaa168995ea236a3a9ed1)), closes [#304](https://github.com/PiotrMieszczak/Quillbert/issues/304)
+
 ## [1.15.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.14.1...v1.15.0) (2026-12-29)
 
 
