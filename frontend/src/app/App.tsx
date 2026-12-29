@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { signOut, useAuthStore } from "../domains/auth";
 import type { Campaign } from "../domains/campaign";
-import { clearDraft, showCharacter } from "../domains/cast";
+import { clearDraft, keepInNotes, showCharacter } from "../domains/cast";
 import { setScreenContext } from "../domains/assistant";
 import { crucibleView, resetCrucible } from "../domains/crucible";
 import { clearQuestDrafts, showQuest } from "../domains/quests";
@@ -160,6 +160,11 @@ function Screen() {
         if (!hasChatDraft(campaign.id)) return true;
         if (!window.confirm("Start a new conversation and drop the session draft in this one?")) return false;
         dropChatDrafts(campaign.id);
+        return true;
+      }}
+      onKeepInNotes={(characterId, text) => {
+        if (!keepInNotes(String(characterId), text)) return false;
+        setView("npcs");
         return true;
       }}
       replyExtra={(message, closePanel) => (

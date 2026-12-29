@@ -47,11 +47,14 @@ class InMemoryConversationRepo:
             raise NotFound("conversation not found")
         conversation.messages.append(message)
 
-    def list_for_campaign(self, campaign_id: str) -> list[Conversation]:
+    def list_for_campaign(
+        self, campaign_id: str, character_id: int | None = None
+    ) -> list[Conversation]:
         return [
             conversation
             for conversation in reversed(self._conversations.values())
             if conversation.campaign_id == campaign_id
+            and conversation.character_id == character_id
         ]
 
     def keep_citations(self, document_id: int) -> None:

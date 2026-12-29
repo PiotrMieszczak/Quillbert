@@ -69,3 +69,6 @@ class Conversation:
     mode: Mode
     started_at: datetime
     messages: list[Message] = field(default_factory=list)
+    # Set on an in-character talk: the NPC Quillbert speaks as (ADR-0051). A talk is
+    # never listed among Quillbert's own conversations.
+    character_id: int | None = None

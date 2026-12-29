@@ -6,6 +6,7 @@ import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDif
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
 import { draftConnectionsFromChat, editConnectionFromChat, type FindNamed } from "../domains/relationships";
 import { openPageFromChat } from "./openPage";
+import { openTalkFromChat } from "./openTalk";
 import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
 
@@ -41,10 +42,11 @@ const WHAT: Record<string, string> = {
   open_page: "page",
   open_connection_draft: "connection",
   edit_connection: "connection change",
+  open_talk: "talk",
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "set_difficulty", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection"]);
+const REQUESTS = new Set(["set_posture", "set_difficulty", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection", "open_talk"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -106,6 +108,10 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     if (call.name === "open_page") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       return openPageFromChat(campaignId, args, showView);
+    }
+    if (call.name === "open_talk") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return openTalkFromChat(campaignId, args);
     }
     if (call.name === "open_connection_draft" || call.name === "edit_connection") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };

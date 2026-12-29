@@ -10,9 +10,11 @@ type ComposerProps = {
   disabled: boolean;
   onSend: (content: string) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  placeholder?: string;
+  label?: string;
 };
 
-export function Composer({ value, onChange, disabled, onSend, inputRef }: ComposerProps) {
+export function Composer({ value, onChange, disabled, onSend, inputRef, placeholder = "Ask about your documents…", label = "Message Quillbert" }: ComposerProps) {
   const content = value.trim();
 
   useLayoutEffect(() => {
@@ -39,8 +41,8 @@ export function Composer({ value, onChange, disabled, onSend, inputRef }: Compos
         ref={inputRef}
         className={styles.input}
         rows={1}
-        placeholder="Ask about your documents…"
-        aria-label="Message Quillbert"
+        placeholder={placeholder}
+        aria-label={label}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}

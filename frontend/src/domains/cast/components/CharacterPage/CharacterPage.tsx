@@ -36,7 +36,14 @@ type CharacterPageProps = {
   assistantDraft?: AssistantDraft;
   /** Open with the portrait shown full size: the chat asked to see it. */
   showPortrait?: boolean;
+  /** A saved NPC's talks (ADR-0051): the Talk button and the Talks tab, given who they are. */
+  talk?: { button: (who: Speaker) => ReactNode; tab: (who: Speaker) => ReactNode };
+  /** Text a talk asked to keep: added to the GM notes, unsaved, once the record loads. */
+  keepNote?: string;
 };
+
+/** Who a talk is with, as the page knows them. */
+export type Speaker = { id: string; name: string; portrait: string | null };
 
 const DETAILS: ["location" | "disposition" | "lastSeen", string][] = [
   ["location", "Location"],
@@ -57,7 +64,7 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
  *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
  *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
-  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft, showPortrait, connections } = props;
+  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft, showPortrait, connections, talk, keepNote } = props;
   // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const id = characterId ?? createdId;
@@ -82,12 +89,21 @@ export function CharacterPage(props: CharacterPageProps) {
 
   useEffect(() => () => void (picked && URL.revokeObjectURL(picked.preview)), [picked]);
 
+  // Keep in notes (ADR-0051): the kept line joins the GM notes as an unsaved change, once the
+  // record has loaded. Set during render, so the page never shows the notes without it.
+  const [kept, setKept] = useState(false);
+  if (keepNote && !kept && character.data && draft === null) {
+    setKept(true);
+    const notes = character.data.notes.trim();
+    setDraft({ ...character.data, notes: notes ? `${notes}\n\n${keepNote}` : keepNote });
+  }
+
   const shown = draft ?? character.data;
   if (!shown)
     return <RecordMessage listLabel={listLabel} onClose={onClose} error={character.error && errorMessage(character.error)} />;
 
   const set = <K extends keyof CharacterDraft>(key: K, value: CharacterDraft[K]) => setDraft({ ...shown, [key]: value });
-  const text = (key: "role" | "quote" | "notes" | "bio" | "species" | "appearance" | (typeof DETAILS)[number][0]) => ({
+  const text = (key: "role" | "quote" | "voice" | "notes" | "bio" | "species" | "appearance" | (typeof DETAILS)[number][0]) => ({
     value: shown[key],
     onChange: (value: string) => set(key, value),
   });
@@ -96,6 +112,8 @@ export function CharacterPage(props: CharacterPageProps) {
     onChange: (value: string) => set("profile", { ...shown.profile, [key]: value }),
   });
   const kind = shown.isPlayer ? "player character" : "NPC";
+  // Only a saved NPC can be talked with; a player character is the table's own.
+  const who: Speaker | null = !isNew && !shown.isPlayer && character.data ? { id: id!, name: character.data.name, portrait } : null;
 
   const pickPortrait = (file: File) => {
     if (!PORTRAIT_TYPES.includes(file.type)) return setError("The portrait must be a PNG, JPG or WebP image.");
@@ -231,6 +249,7 @@ export function CharacterPage(props: CharacterPageProps) {
               <Panel title="Story">
                 <Prose label="Bio" {...text("bio")} maxLength={20000} placeholder="Where they come from and what they want" />
                 <Prose label="Quote" {...text("quote")} placeholder="A line that sounds like them" />
+                <Prose label="Voice" {...text("voice")} maxLength={600} placeholder="How they speak and move: pace, words they use, tics, gestures" />
               </Panel>
               <Panel title="Look">
                 <Fields>
@@ -269,7 +288,9 @@ export function CharacterPage(props: CharacterPageProps) {
               },
             ]
           : []),
+        ...(talk && who ? [{ key: "talks", label: "Talks", content: talk.tab(who) }] : []),
       ]}
+      heroAction={talk && who ? talk.button(who) : undefined}
       pills={[[shown.species, shown.profile.class].filter((part) => part.trim()).join(" · "), shown.location]}
       aside={
         <>

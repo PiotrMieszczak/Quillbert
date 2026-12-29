@@ -24,6 +24,8 @@ type WorkspaceShellProps = {
   onTool: RunTool;
   /** Asked before a new conversation replaces the open one; false keeps it. */
   onLeaveChat?: () => boolean;
+  /** A talk's Keep in notes (ADR-0051); false when the NPC page could not take it. */
+  onKeepInNotes?: (characterId: number, text: string) => boolean;
   /** What the panel shows under a stored reply. */
   /** Shown under a reply; `leave` closes the panel on a phone before the reply opens a page. */
   replyExtra?: (message: Message, leave: () => void) => ReactNode;
@@ -42,6 +44,7 @@ export function WorkspaceShell({
   onAddDocuments,
   onTool,
   onLeaveChat,
+  onKeepInNotes,
   replyExtra,
   children,
 }: WorkspaceShellProps) {
@@ -130,6 +133,15 @@ export function WorkspaceShell({
             }
             onTool={onTool}
             onLeaveChat={onLeaveChat}
+            onKeepInNotes={
+              onKeepInNotes &&
+              ((characterId, text) => {
+                if (!onKeepInNotes(characterId, text)) return false;
+                // On a phone the sheet covers the page the note opens on.
+                if (mob) closePanel();
+                return true;
+              })
+            }
           />
         </div>
       </aside>

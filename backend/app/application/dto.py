@@ -14,6 +14,12 @@ class ConversationView:
     campaign_id: str
     mode: Mode
     started_at: datetime
+    # A talk's NPC, and the lines the Talks tab lists it by (ADR-0051).
+    character_id: int | None = None
+    first_line: str | None = None
+    last_line: str | None = None
+    lines: int = 0
+    checks: int = 0
 
 
 @dataclass(frozen=True)
@@ -55,6 +61,7 @@ class CharacterView:
     disposition: str | None
     species: str | None
     appearance: str | None
+    voice: str | None
     last_seen: str | None
     stats: dict[str, Any]
     tags: tuple[str, ...]

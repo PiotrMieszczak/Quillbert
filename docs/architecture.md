@@ -370,4 +370,4 @@ place. Every paragraph without a valid citation is marked as an idea
 output is **never indexed** unless the GM saves it as a note — otherwise invention
 becomes retrievable as fact, defeating
 [ADR-0002](adr/adr-0002-deterministic-extraction.md) from the other direction.
-*Partly built:* the panel marks uncited paragraphs as ideas (`paragraphs.ts`); nothing is indexed from a conversation because nothing can be saved yet. In-character is Planned.
+*Partly built:* the panel marks uncited paragraphs as ideas (`paragraphs.ts`); nothing is indexed from a conversation because nothing can be saved yet. In-character is built ([ADR-0051](adr/adr-0051-npc-talks.md)): its own profile in `prompts/in_character.py`, no paragraph marks since the whole talk is shown as not canon, and talks are never indexed.

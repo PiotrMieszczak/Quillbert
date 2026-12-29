@@ -281,6 +281,21 @@ opens it from anywhere and focuses the composer.
   run takes no view context yet. Enter sends, and Shift+Enter adds a new line. While a
   reply streams the textarea stays open for drafting, but sending is blocked
 - Auto-scrolls to the newest message
+- **Talk mode** ([ADR-0051](../adr/adr-0051-npc-talks.md)): while a talk is open the header
+  shows the NPC's 34px portrait (initial without one), the name, and "In character · not
+  canon" in `--accent` with a bubble icon; **‹ Leave** replaces New conversation and goes
+  back to Quillbert's last conversation. A strip under the header says "{First} knows her
+  record" with a **GM secret** switch (`--secret-border` when on; it sends `npc_secret`,
+  DEC-004) and **What {first} was given**, which shows the last reply's list. The GM's line
+  is the usual bubble; a `[bracketed]` aside in it shows as a mono "GM" chip and muted text.
+  The NPC's reply has a name row with a 20px portrait; a `*gesture*` line renders in
+  `--text-secondary` italics, speech in Source Serif 4 15px. No Idea labels: the whole talk
+  is not canon. A reply that offers a check ends in a box "{Skill} check · You roll. Pick
+  what happened." with a Success and a Failure row and **Passed** / **Failed**, which send
+  "[{Skill} — success]" or "[{Skill} — failure]" as the GM's next line. Under a reply, **Copy**
+  and **Keep in notes**, which opens the NPC's page with the reply added to the GM notes,
+  unsaved (ADR-0011). The composer says "Speak to {first}…  [GM notes in brackets]".
+  Quillbert opens a talk with `open_talk`
 - Failure: a `RUN_ERROR`, a dropped stream or a network failure shows an error card under
   the question — red-tinted, "Quillbert couldn't finish that answer", the reason, an
   accent **Retry** and an outlined **Edit question** that puts the question back in the
@@ -321,6 +336,8 @@ Built: a card on NPCs or Party opens the character in place of the list, and **A
   (34px, 700), the one-line role, then pills (`--radius-pill`): the relationship select with
   its dot, species (and class for a player), and location; blank facts get no pill. A pill
   is capped at 240px: longer text ends in "…" and the tooltip shows all of it. A
+  saved NPC has a **Talk to {first name}** button (ghost, an accent speech-bubble icon) left
+  of the menu, which opens a talk in the AI panel (ADR-0051). A
   saved record has a **More actions** (⋯) menu at the right holding **Delete**, which turns
   into **Remove** / **Keep** first. The portrait tile takes a dropped PNG, JPG or
   WebP, and the upload mark in its corner picks a file. Without a picture it shows the
@@ -336,10 +353,16 @@ Built: a card on NPCs or Party opens the character in place of the list, and **A
   active one with a gold rule, on the left; on the right, once something changes (or on a
   new record), the status with **Discard** / **Cancel** and **Save changes** / **Create**.
   An error shows on the line below.
-- **Tabs**: **Sheet** (the system's sheet), **Story** (bio and quote; then location,
-  disposition, last seen, level and tags, side by side), and **Player** for a player
-  character (player name, class, race, background, XP, pronouns, bonds). Arrow keys move
+- **Tabs**: **Sheet** (the system's sheet), **Story** (bio, quote and **Voice**, "How they
+  speak and move", up to 600 characters; then location, disposition, last seen, level and
+  tags, side by side), **Player** for a player character (player name, class, race,
+  background, XP, pronouns, bonds), and **Talks** for a saved NPC. Arrow keys move
   between tabs.
+- **Talks** (#229, [ADR-0051](../adr/adr-0051-npc-talks.md)): a panel "Talks with {name}", one
+  line saying a talk is in character and never canon, and a primary **New talk**. Each past
+  talk is a row: the date, the GM's first line, the NPC's last spoken line in Source Serif 4,
+  "N lines" and "Check offered" when a reply offered one, and **Continue ›**, which reopens
+  it in the panel. No talks yet: "No talks yet." under the button.
 - **Side column** (280px) beside every tab: the **GM secret** box, the GM notes typed over in
   place on `--secret-wash` with a full `--secret-border` and a lock icon, marked *Only you
   see this*, over **Connections** on a saved record. Below 900px it stacks under the tab.

@@ -10,6 +10,7 @@ export {
   useReplyDrafts,
   parseAssistantDraft,
   showCharacter,
+  keepInNotes,
   useDraftInbox,
   useOpenRecord,
 } from "./model/assistantDraft";

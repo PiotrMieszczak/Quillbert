@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Message } from "../../model/types";
 import { MessageBubble } from "../MessageBubble";
+import { TalkBubble, type TalkView } from "../TalkBubble";
 import styles from "./MessageList.module.css";
 
 type MessageListProps = {
@@ -14,6 +15,8 @@ type MessageListProps = {
   onAddDocuments: () => void;
   /** What the app shows under a stored reply, such as the character a tool call created. */
   replyExtra?: (message: Message) => ReactNode;
+  /** In a talk with an NPC, every line renders as the talk's (ADR-0051). */
+  talk?: TalkView;
 };
 
 /** A constant, not stored: it makes no model call (docs/design/overview.md → AI panel). */
@@ -26,7 +29,7 @@ const INTRO: Message = {
 };
 
 export function MessageList(props: MessageListProps) {
-  const { messages, intro, error, onRetry, onEditQuestion, onOpenSource, onAddDocuments, replyExtra } = props;
+  const { messages, intro, error, onRetry, onEditQuestion, onOpenSource, onAddDocuments, replyExtra, talk } = props;
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -35,8 +38,17 @@ export function MessageList(props: MessageListProps) {
 
   return (
     <div className={styles.list}>
-      {intro && <MessageBubble message={INTRO} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} />}
-      {messages.map((message) => (
+      {intro && !talk && <MessageBubble message={INTRO} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} />}
+      {intro && talk && (
+        <p className={styles.talkIntro}>
+          Speak as the players do. {talk.name} answers in character, from what the record says. Put notes to {talk.name} in [brackets].
+        </p>
+      )}
+      {talk &&
+        messages.map((message, index) => (
+          <TalkBubble key={message.id} message={message} talk={talk} last={index === messages.length - 1} />
+        ))}
+      {!talk && messages.map((message) => (
         <MessageBubble
           key={message.id}
           message={message}
@@ -52,7 +64,7 @@ export function MessageList(props: MessageListProps) {
             <path d="M8 4.8v3.6M8 11h.01" strokeLinecap="round" />
           </svg>
           <div className={styles.errorBody}>
-            <div className={styles.errorTitle}>Quillbert couldn’t finish that answer</div>
+            <div className={styles.errorTitle}>{talk ? `${talk.name} couldn’t answer` : "Quillbert couldn’t finish that answer"}</div>
             <div className={styles.errorText}>{error}</div>
             <div className={styles.errorActions}>
               <button type="button" className={styles.retry} onClick={onRetry}>

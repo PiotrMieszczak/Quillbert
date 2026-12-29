@@ -14,6 +14,7 @@ def character_view(character: Character) -> CharacterView:
         disposition=character.disposition,
         species=character.species,
         appearance=character.appearance,
+        voice=character.voice,
         last_seen=character.last_seen,
         stats=character.stats,
         tags=character.tags,

@@ -32,6 +32,11 @@ _TEXT_FIELDS = {
     ),
     "bio": ("Their story: who they are, what they want, what they know.", 4000),
     "quote": ("One line that sounds like them.", 300),
+    "voice": (
+        "How they speak and move, in a few short phrases: pace, register, words "
+        "they use, verbal tics, gestures.",
+        600,
+    ),
 }
 # Player characters only: the Player tab's profile.
 _PROFILE_FIELDS = {
@@ -1013,6 +1018,35 @@ EDIT_CONNECTION = {
     },
 }
 
+OPEN_TALK = {
+    "type": "function",
+    "function": {
+        "name": "open_talk",
+        "description": (
+            "Start an in-character talk with one existing character: the chat "
+            "switches to that character, who then answers the game master in their "
+            "own voice. Call it when the game master asks you to play, speak as, "
+            "voice or impersonate a character. It saves nothing and creates no "
+            "character."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": (
+                        'The character\'s exact name from "Existing characters", '
+                        "without the role after the comma."
+                    ),
+                },
+            },
+            "required": ["name"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
@@ -1034,6 +1068,7 @@ SCHEMAS = {
     "open_page": OPEN_PAGE,
     "open_connection_draft": OPEN_CONNECTION_DRAFT,
     "edit_connection": EDIT_CONNECTION,
+    "open_talk": OPEN_TALK,
 }
 
 _STATS_TEXT = (

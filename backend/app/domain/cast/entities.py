@@ -43,6 +43,9 @@ class Character:
     species: str | None = None
     # What they look like, for the GM and for portraits; physical only (#234).
     appearance: str | None = None
+    # How they speak and move: pace, words, tics, gestures; what an in-character talk
+    # plays them by (ADR-0051).
+    voice: str | None = None
     last_seen: str | None = None
     # Keyed by the campaign system's sheet once one exists (ADR-0030); free until then.
     stats: dict[str, Any] = field(default_factory=dict)
@@ -78,6 +81,7 @@ def clean_character(character: Character) -> Character:
         disposition=clean_text(character.disposition),
         species=clean_text(character.species),
         appearance=clean_text(character.appearance),
+        voice=clean_text(character.voice),
         last_seen=clean_text(character.last_seen),
         stats=check_stats(character.stats),
         tags=clean_tags(list(character.tags)),
