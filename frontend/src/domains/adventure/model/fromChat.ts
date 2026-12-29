@@ -65,13 +65,13 @@ export function showFindingFromChat(campaignId: string, args: unknown, openId: s
 
 const list = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : one === "fix" ? "es" : "s"}`;
 
-/** `pick_fixes`: ticks what to use from the check on screen, and with `start` makes the adventure.
+/** `pick_fixes`: ticks what to use from the check on screen, and with `then: "make"` makes the adventure.
  *  The lists are everything ticked afterwards, so a call can also untick. `written` finds the
  *  adventure the file was made from. */
 export async function pickFixesFromChat(campaignId: string, args: unknown, openId: string | null, written: (sourceId: string) => Promise<Adventure | null>, show: (place: string) => void): Promise<Result> {
   const check = openId ? checkOf(campaignId, openId) : undefined;
   if (!openId || check?.status !== "ready") return failed("No finished check is open on the Adventures page.");
-  const { holes, newHooks, start } = given(args);
+  const { holes, newHooks, then } = given(args);
   const { review } = check;
   const isList = (value: unknown, most: number): value is number[] => Array.isArray(value) && value.every((at) => Number.isInteger(at) && at >= 1 && at <= most);
   if (!isList(holes, review.holes.length) || !isList(newHooks, review.ideas.length)) return failed("Quillbert named a finding this check doesn’t have, so nothing was ticked.");
@@ -79,7 +79,7 @@ export async function pickFixesFromChat(campaignId: string, args: unknown, openI
   if (bare.length) return failed(`Plot hole ${bare.join(" and ")} has no idea for a fix, so nothing was ticked. Ask Quillbert for one, and write it in yourself.`);
   if (check.making?.status === "making") return failed("The adventure is being made already. Wait until it is done.");
   let adventure: Adventure | null = null;
-  if (start === true) {
+  if (then === "make") {
     try {
       adventure = await written(openId);
     } catch {
@@ -92,7 +92,7 @@ export async function pickFixesFromChat(campaignId: string, args: unknown, openI
   pick(campaignId, openId, { holes: holes.map((at) => at - 1), ideas: newHooks.map((at) => at - 1) });
   show(pathOf(openId));
   const ticked = [holes.length && list(holes.length, "fix"), newHooks.length && list(newHooks.length, "new hook")].filter(Boolean).join(" and ") || "nothing";
-  if (start !== true) return { text: `Ticked ${ticked}.`, failed: false };
+  if (then !== "make") return { text: `Ticked ${ticked}.`, failed: false };
   void makeAdventure(campaignId, openId, adventure);
   return { text: `Ticked ${ticked}. ${adventure ? "Working them in" : "Making it an adventure"} on the Adventures page. It takes a minute or two, and nothing is saved.`, failed: false };
 }

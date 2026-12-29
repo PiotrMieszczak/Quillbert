@@ -988,8 +988,8 @@ PICK_FIXES = {
             "master wants used, and make the adventure from them. For an uploaded "
             "file it drafts an adventure they can edit; for one written here it works "
             "the fixes in. Call it when they choose fixes or new hooks, or ask to make "
-            "the file an adventure or to apply, use or work in the fixes. It saves "
-            "nothing."
+            "the file an adventure or to work the fixes in. To check again is "
+            "`review_document`, not this. It saves nothing."
         ),
         "parameters": {
             "type": "object",
@@ -1010,16 +1010,18 @@ PICK_FIXES = {
                     "maxItems": 40,
                     "description": "The same for the lines called New hook.",
                 },
-                "start": {
-                    "type": "boolean",
+                "then": {
+                    "type": "string",
+                    "enum": ["wait", "make"],
                     "description": (
-                        "True only when they ask for the adventure itself, or to "
-                        "work the fixes in. False when they only name which fix or "
-                        "hook to use: that ticks it, and they go on choosing."
+                        '"make" only when they ask for the adventure itself, or to '
+                        'work the fixes in. "wait" when they name which fix or '
+                        'hook to use ("Use the fix for hole 3"): that ticks it, '
+                        "and they go on choosing."
                     ),
                 },
             },
-            "required": ["holes", "newHooks", "start"],
+            "required": ["holes", "newHooks", "then"],
             "additionalProperties": False,
         },
     },

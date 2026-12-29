@@ -9,17 +9,23 @@ from app.adapters.llm.prompts.review import fenced
 from app.domain.documents import Fix, Passage
 
 _CHANGES = """\
-- `plan`: your working notes, one entry for each fix on the list. `settles` says in one
-  sentence what is true in the adventure once the problem is gone, and `parts` names
-  every part that has to say so. Begin with the fix the game master picked. When it
-  leaves some of the problem standing, add the least that ends it, using people and
-  places the text has:
-  a clue or thread that led nowhere now gives the party something to do with it, and a
-  later scene says what comes of that, so it takes two parts;
-  a deed without a reason has its reason stated in the scene where it is done;
-  a story that hung on one clue, roll or person has a second way on, and no part still
-  calls the first the only one;
-  of two statements that disagreed, only one is left anywhere.
+- `plan`: your working notes, one entry for each fix on the list. `doubt` is what a
+  strict reader would still ask about that problem if the text said the picked fix and
+  no more. `settles` says in one sentence what is true in the adventure so that the
+  problem and the doubt are both gone: the fix the game master picked, and the least it
+  needs beside it, with people and places the text has. `parts` names every part that
+  has to say so.
+  A clue or thread that led nowhere: knowing who or what it points to is not enough. A
+  later scene names it again, and there it gives the party something they would not
+  have without it, such as a weakness, a way past a danger or someone's help. So it
+  takes two parts.
+  A deed without a reason: the reason stands in the scene where it is done.
+  A story that hung on one clue, roll or person: a second way on that needs no roll and
+  does not hang on winning somebody over, and no part still calls the first
+  the only one.
+  Too little time, air or money: enough for the whole way with time to spare for what
+  happens on it, never the bare sum.
+  Two statements that disagree: only one is left anywhere.
 - `changes`: the fixes the game master picked, worked in. Use every fix on the list, and
   repair nothing that is not on it, however wrong it looks: leave it as the text has it.
   One entry for each part of the adventure that a fix changes. `fixes` are the numbers
@@ -59,7 +65,8 @@ in this order:
  "scenes": [{"number": 1, "purpose": "...", "summary": "...", "read_aloud": "..."}],
  "characters": [{"name": "...", "role": "..."}],
  "factions": [{"name": "...", "role": "..."}],
- "plan": [{"fix": 1, "settles": "...", "parts": ["summary 2", "summary 5"]}],
+ "plan": [{"fix": 1, "doubt": "...", "settles": "...",
+           "parts": ["summary 2", "summary 5"]}],
  "changes": [{"fixes": [1], "part": "summary", "scene": 2, "title": null,
               "text": "..."}]}
 
@@ -94,7 +101,8 @@ plot holes. You work the fixes in.
 
 Read every passage first, first to last. Then reply with one JSON object only:
 
-{"plan": [{"fix": 1, "settles": "...", "parts": ["summary 2", "summary 5"]}],
+{"plan": [{"fix": 1, "doubt": "...", "settles": "...",
+           "parts": ["summary 2", "summary 5"]}],
  "changes": [{"fixes": [1], "part": "summary", "scene": 2, "title": null,
               "text": "..."}]}
 

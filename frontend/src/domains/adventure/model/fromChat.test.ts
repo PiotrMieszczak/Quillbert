@@ -100,26 +100,26 @@ describe("pick_fixes", () => {
   });
 
   it("ticks what is named and says so to Quillbert, without starting", async () => {
-    expect(await pickThem({ holes: [3, 2], newHooks: [1], start: false })).toEqual({ failed: false, text: "Ticked 2 fixes and 1 new hook." });
+    expect(await pickThem({ holes: [3, 2], newHooks: [1], then: "wait" })).toEqual({ failed: false, text: "Ticked 2 fixes and 1 new hook." });
     expect(checkOf("c1", "7")).toMatchObject({ picked: { holes: [1, 2], ideas: [0] } });
     const view = JSON.parse(reviewView()[0].value);
     expect(view.holes.map((one: { picked: boolean }) => one.picked)).toEqual([false, true, true]);
     expect(view.newHooks).toEqual([{ picked: true, idea: "A scholar asks." }]);
-    await pickThem({ holes: [2], newHooks: [], start: false });
+    await pickThem({ holes: [2], newHooks: [], then: "wait" });
     expect(checkOf("c1", "7")).toMatchObject({ picked: { holes: [1], ideas: [] } });
     expect(makeAdventure).not.toHaveBeenCalled();
   });
 
   it("starts only when asked to", async () => {
-    expect((await pickThem({ holes: [2], newHooks: [], start: true })).text).toContain("nothing is saved");
+    expect((await pickThem({ holes: [2], newHooks: [], then: "make" })).text).toContain("nothing is saved");
     expect(makeAdventure).toHaveBeenCalledWith("c1", "7", null);
   });
 
   it.each([
-    [{ holes: [4], newHooks: [], start: true }, "7"],
-    [{ holes: [1], newHooks: [], start: true }, "7"],
-    [{ holes: "all", newHooks: [], start: true }, "7"],
-    [{ holes: [2], newHooks: [], start: true }, null],
+    [{ holes: [4], newHooks: [], then: "make" }, "7"],
+    [{ holes: [1], newHooks: [], then: "make" }, "7"],
+    [{ holes: "all", newHooks: [], then: "make" }, "7"],
+    [{ holes: [2], newHooks: [], then: "make" }, null],
   ])("ticks nothing for %j on %s", async (args, openId) => {
     expect((await pickThem(args, openId)).failed).toBe(true);
     expect(checkOf("c1", "7")).toMatchObject({ picked: { holes: [], ideas: [] } });

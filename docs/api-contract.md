@@ -875,7 +875,8 @@ names and lists the others as not in the campaign yet.
 **The check of an adventure uses three.** `review_document` takes a `filename`, which may also be the
 title of a written adventure, and optional pages; `show_finding` a `kind` and a `number`
 ([ADR-0053](adr/adr-0053-adventure-review.md)). `pick_fixes` takes `holes` and `newHooks`, the numbers
-of everything ticked afterwards, and `start`, which also makes the adventure or works the fixes in
+of everything ticked afterwards, and `then`: `wait`, or `make` to also make the adventure or work the
+fixes in
 ([ADR-0057](adr/adr-0057-upgrading-a-checked-adventure.md)). A number the check does not have, or a
 hole without an idea, ticks nothing.
 
