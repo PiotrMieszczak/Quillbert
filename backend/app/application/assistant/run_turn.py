@@ -13,6 +13,7 @@ from app.application.assistant.screen import ScreenReader, ScreenView
 from app.application.assistant.talk import RunTalkTurn
 from app.application.assistant.tools import (
     CRUCIBLE_TOOLS,
+    EDIT_ADVENTURE_DRAFT,
     EDIT_CONNECTION,
     FIGHT_ASK,
     FIGHT_RULES_QUERY,
@@ -55,6 +56,7 @@ from app.ports.clock import Clock
 from app.ports.embeddings import Embedder, EmbeddingUnavailable
 from app.ports.llm import LLMError, LLMProvider, ToolCall, Usage, source_labels
 from app.ports.repositories import (
+    AdventureRepo,
     CharacterRepo,
     ConversationRepo,
     FactionRepo,
@@ -80,6 +82,8 @@ MAX_DRAFTS = 10
 # Existing characters, quests, places and sessions, named to the model when it may
 # draft one.
 _CAST_LIMIT = 200
+# Adventures listed with their scenes; older ones open from the page.
+_ADVENTURE_LIMIT = 20
 # Passages searched for the GM's own encounter rules (ADR-0049).
 _RULE_HITS = 3
 # Tools that name a map or a marker (ADR-0043).
@@ -157,6 +161,7 @@ class RunAssistantTurn:
         reader: ScreenReader | None = None,
         factions: FactionRepo | None = None,
         connections: ConnectionLines | None = None,
+        adventures: AdventureRepo | None = None,
         talk: RunTalkTurn | None = None,
     ) -> None:
         self._repo = repo
@@ -178,6 +183,7 @@ class RunAssistantTurn:
         self._reader = reader
         self._factions = factions
         self._connections = connections
+        self._adventures = adventures
 
     def execute(
         self,
@@ -365,6 +371,7 @@ class RunAssistantTurn:
             fight_rules=pack.rules if pack else None,
             cast=self._cast(campaign_id) if tools else (),
             quests=self._quest_titles(campaign_id) if tools else (),
+            adventures=self._adventure_titles(campaign_id) if tools else (),
             places=self._places(campaign_id) if tools else (),
             maps=self._atlas(campaign_id) if tools & MAP_TOOLS else (),
             screen=screen,
@@ -372,7 +379,7 @@ class RunAssistantTurn:
             sessions=self._session_titles(campaign_id) if tools else (),
             today=today if tools else None,
             factions=self._faction_names(campaign_id)
-            if tools & CONNECTION_TOOLS
+            if tools & (CONNECTION_TOOLS | {EDIT_ADVENTURE_DRAFT})
             else (),
             connections=self._connections.every(campaign_id, _CAST_LIMIT)
             if tools & CONNECTION_TOOLS and self._connections
@@ -548,6 +555,17 @@ class RunAssistantTurn:
             return []
         quests = self._quests.list(campaign_id)[:_CAST_LIMIT]
         return [quest.title[:200] for quest in quests]
+
+    def _adventure_titles(self, campaign_id: str) -> list[str]:
+        """The written adventures with their scenes, newest first, so a tool can name
+        one and the scene a new one follows (ADR-0054)."""
+        if self._adventures is None:
+            return []
+        return [
+            f'"{a.title}", {a.status.value}, scenes: '
+            + (", ".join(f'"{s.title}"' for s in a.scenes) or "none")
+            for a in self._adventures.list(campaign_id)[:_ADVENTURE_LIMIT]
+        ]
 
     def _places(self, campaign_id: str) -> list[str]:
         """The campaign's places as "name, kind, in parent", so a region draft can

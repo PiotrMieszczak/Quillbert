@@ -7,4 +7,6 @@ export type PageProps = {
   record: string | null;
   /** An NPC's talks: undefined elsewhere, null for the list of them, else the open talk's id. */
   talk?: string | null;
+  /** On Adventures, `record` is an uploaded or generated file being checked (ADR-0053). */
+  checking?: boolean;
 };

@@ -2,6 +2,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime
 from typing import Protocol, TypeVar
 
+from app.domain.adventures import Adventure
 from app.domain.assistant import Conversation, Message
 from app.domain.campaigns import Campaign, System
 from app.domain.cast import Character, Faction, Relationship
@@ -168,6 +169,49 @@ class QuestRepo(Protocol):
 
     def clear_region(self, campaign_id: str, region_id: int) -> None:
         """Unset the region on every quest set in a deleted region."""
+        ...
+
+    def clear_adventure(self, campaign_id: str, adventure_id: int) -> None:
+        """Take every quest out of a deleted adventure."""
+        ...
+
+
+class AdventureRepo(Protocol):
+    """Adventures, each saved whole with its hooks and scenes (ADR-0054). Every read
+    takes the campaign id, as CharacterRepo does (DEC-005)."""
+
+    def next_adventure_id(self) -> int: ...
+
+    def add(self, adventure: Adventure) -> Adventure:
+        """Store it and return it with an id on every hook and scene."""
+        ...
+
+    def get(self, campaign_id: str, adventure_id: int) -> Adventure | None: ...
+
+    def update(self, adventure: Adventure) -> Adventure:
+        """Persist every field, replace the hooks and scenes with those given, and
+        return it with an id on each. One with an id must already be this adventure's.
+        Raises NotFound when its campaign has no such adventure."""
+        ...
+
+    def link_source(
+        self, campaign_id: str, adventure_id: int, document_id: int | None
+    ) -> None:
+        """Set the adventure's generated document and nothing else."""
+        ...
+
+    def remove(self, campaign_id: str, adventure_id: int) -> Adventure | None:
+        """Delete and return it with its hooks and scenes, or None when the campaign
+        has none such."""
+        ...
+
+    def list(self, campaign_id: str) -> list[Adventure]:
+        """The campaign's adventures, the newest first (id)."""
+        ...
+
+    def remove_end(self, campaign_id: str, end: End) -> None:
+        """Take a record that is being deleted out of every adventure: a character or
+        faction leaves the cast, a region leaves the adventure and its scenes."""
         ...
 
 

@@ -8,6 +8,7 @@ saved, adds a `stats` property (ADR-0030); it is data an admin wrote, not prompt
 import copy
 from typing import Any
 
+from app.domain.adventures import MAX_LEVELS, AdventureStatus, HookKind
 from app.domain.cast import Relationship
 from app.domain.combat import Rules
 from app.domain.combat.difficulty5e import CREATURES
@@ -904,8 +905,9 @@ OPEN_PAGE = {
                     "type": "string",
                     "maxLength": 200,
                     "description": (
-                        "The exact name of the NPC, player character, faction, quest "
-                        "or place to open there. Leave it out for the page alone."
+                        "The exact name of the NPC, player character, faction, quest, "
+                        "place or written adventure to open there. Leave it out for "
+                        "the page alone."
                     ),
                 },
             },
@@ -969,6 +971,222 @@ SHOW_FINDING = {
                 },
             },
             "required": ["kind", "number"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+_SCENE_TITLE = {"type": "string", "maxLength": 120}
+_SCENE_TEXT = {
+    "purpose": {
+        "type": "string",
+        "maxLength": 120,
+        "description": (
+            "The beat in a word or two, e.g. Hook, Obstacle, Setback, Climax, Reveal."
+        ),
+    },
+    "summary": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "What happens, in one to three sentences.",
+    },
+    "readAloud": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": (
+            "Text to read to the players: what they see and hear, no secrets."
+        ),
+    },
+    "place": {
+        "type": "string",
+        "maxLength": 120,
+        "description": 'Where it happens, by an exact name from "Existing places".',
+    },
+    "isOptional": {
+        "type": "boolean",
+        "description": "True when it can be skipped if time runs short.",
+    },
+}
+_HOOK_FACTS = {
+    "kind": {"type": "string", "enum": [kind.value for kind in HookKind]},
+    "motivation": {
+        "type": "string",
+        "maxLength": 120,
+        "description": "What it plays on, e.g. Duty, Greed.",
+    },
+    "isProactive": {
+        "type": "boolean",
+        "description": "True when it comes to the party, false when they must find it.",
+    },
+}
+
+
+def _several(item: dict[str, Any], description: str, most: int = 20) -> dict[str, Any]:
+    return {
+        "type": "array",
+        "maxItems": most,
+        "description": description,
+        "items": item,
+    }
+
+
+def _item(required: list[str], **properties: Any) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": required,
+        "additionalProperties": False,
+    }
+
+
+_TITLES = {"type": "string", "maxLength": 120}
+_MEMBER = _item(
+    ["name"],
+    name=_TITLES,
+    role={
+        "type": "string",
+        "maxLength": 120,
+        "description": 'Their part in it, e.g. "the client".',
+    },
+)
+
+EDIT_ADVENTURE_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "edit_adventure_draft",
+        "description": (
+            "Fill changes into the form of one written adventure on the Adventures "
+            "page, unsaved, for the game master to save or undo. Send only what "
+            "changes; everything else stays. Never for an uploaded file, and never "
+            "for an adventure that is neither open on screen nor listed under "
+            '"Existing adventures".'
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "adventure": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": (
+                        'Its exact title from "Existing adventures". Leave it out for '
+                        "the one open on screen."
+                    ),
+                },
+                "title": _TITLES | {"description": "A new title for the adventure."},
+                "status": {
+                    "type": "string",
+                    "enum": [status.value for status in AdventureStatus],
+                },
+                "levelRange": {"type": "string", "maxLength": MAX_LEVELS},
+                "place": _SCENE_TEXT["place"],
+                "premise": {
+                    "type": "string",
+                    "maxLength": 4000,
+                    "description": "The new premise, in place of the one there.",
+                },
+                "background": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": (
+                        "What is really going on, GM only; replaces what is there."
+                    ),
+                },
+                "timeline": {
+                    "type": "string",
+                    "maxLength": 8000,
+                    "description": (
+                        "What happens if nobody steps in, GM only; replaces what is "
+                        "there."
+                    ),
+                },
+                "addScenes": _several(
+                    _item(
+                        ["title"],
+                        title=_SCENE_TITLE,
+                        after=_SCENE_TITLE
+                        | {
+                            "description": (
+                                "The exact title of the scene it comes right after, or "
+                                '"start" to put it first. Leave it out for the end.'
+                            )
+                        },
+                        **_SCENE_TEXT,
+                        gmNotes={
+                            "type": "string",
+                            "maxLength": 4000,
+                            "description": (
+                                "For the game master only: what can go wrong, what "
+                                "the others want, what is hidden."
+                            ),
+                        },
+                    ),
+                    "New scenes.",
+                    10,
+                ),
+                "changeScenes": _several(
+                    _item(
+                        ["scene"],
+                        scene=_SCENE_TITLE
+                        | {"description": "The scene's exact title now."},
+                        title=_SCENE_TITLE | {"description": "A new title."},
+                        **_SCENE_TEXT,
+                        addToGmNotes={
+                            "type": "string",
+                            "maxLength": 4000,
+                            "description": (
+                                "Text to add to its GM notes. You cannot see or "
+                                "rewrite what is there."
+                            ),
+                        },
+                    ),
+                    "Changes to scenes that are there; send only what changes in each.",
+                    20,
+                ),
+                "sceneOrder": _several(
+                    _SCENE_TITLE,
+                    "Every scene's exact title in the new order, new ones included. "
+                    "Only when they ask to move or reorder scenes.",
+                    60,
+                ),
+                "removeScenes": _several(
+                    _SCENE_TITLE, "Exact titles, only when they ask to remove them."
+                ),
+                "addHooks": _several(
+                    _item(
+                        ["text"],
+                        text={"type": "string", "maxLength": 2000},
+                        **_HOOK_FACTS,
+                    ),
+                    "New plot hooks.",
+                ),
+                "changeHooks": _several(
+                    _item(
+                        ["number"],
+                        number={
+                            "type": "integer",
+                            "minimum": 1,
+                            "description": "The hook's number on their screen.",
+                        },
+                        text={"type": "string", "maxLength": 2000},
+                        **_HOOK_FACTS,
+                    ),
+                    "Changes to hooks that are there.",
+                ),
+                "removeHooks": _several(
+                    {"type": "integer", "minimum": 1},
+                    "Hook numbers, only when they ask to remove them.",
+                ),
+                "endings": _several(
+                    {"type": "string", "maxLength": 2000},
+                    "The whole new list of ways it can end, the ones to keep included.",
+                ),
+                "addCharacters": _several(
+                    _MEMBER, 'By exact names from "Existing characters".'
+                ),
+                "addFactions": _several(
+                    _MEMBER, 'By exact names from "Existing factions".'
+                ),
+            },
             "additionalProperties": False,
         },
     },
@@ -1194,6 +1412,7 @@ SCHEMAS = {
     "edit_connection": EDIT_CONNECTION,
     "review_document": REVIEW_DOCUMENT,
     "show_finding": SHOW_FINDING,
+    "edit_adventure_draft": EDIT_ADVENTURE_DRAFT,
     "open_mind_map": OPEN_MIND_MAP,
     "open_talk": OPEN_TALK,
 }

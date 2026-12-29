@@ -31,7 +31,10 @@ let answer: unknown;
 const asked = vi.fn();
 
 function open(at: string) {
-  const Page = () => <Adventures campaign={{ id: "3", name: "Blackmoor" } as Campaign} record={useParams().recordId ?? null} />;
+  const Page = () => {
+    const { part, recordId } = useParams();
+    return <Adventures campaign={{ id: "3", name: "Blackmoor" } as Campaign} record={recordId ?? null} checking={part === "check"} />;
+  };
   const router = createMemoryRouter([{ path: "/c/:campaignId/:view/:part?/:recordId?", element: <Page /> }], { initialEntries: [at] });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -48,7 +51,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     const reviewing = String(url).endsWith("/review");
     if (reviewing) asked(String(url), JSON.parse(String(init?.body)));
-    const body = reviewing ? answer : String(url).includes("/campaigns/") ? [file] : [];
+    const body = reviewing ? answer : String(url).includes("/campaigns/3/documents") ? [file] : [];
     return new Response(`  ${JSON.stringify(body)}`, { status: 200, headers: { "Content-Type": "application/json" } });
   });
 });

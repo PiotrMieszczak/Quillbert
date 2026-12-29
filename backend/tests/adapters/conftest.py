@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from app.adapters.persistence.memory.adventures import InMemoryAdventureRepo
 from app.adapters.persistence.memory.campaigns import InMemoryCampaignRepo
 from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
 from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
@@ -21,6 +22,7 @@ from app.adapters.persistence.memory.sessions import InMemorySessionRepo
 from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
 from app.adapters.persistence.sqlalchemy.repositories import (
+    SqlAdventureRepo,
     SqlCampaignRepo,
     SqlCharacterRepo,
     SqlConnectionRepo,
@@ -38,6 +40,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
 )
 from app.adapters.persistence.sqlalchemy.tables import CampaignRow
 from app.ports.repositories import (
+    AdventureRepo,
     CampaignRepo,
     CharacterRepo,
     ConnectionRepo,
@@ -103,8 +106,8 @@ def sessions(migrated: str) -> Iterator[sessionmaker[Session]]:
         session.execute(
             text(
                 "TRUNCATE citation, chunk, document, message, conversation, character, "
-                "relationship, graph_spot, encounter, quest, region, session, faction, "
-                "map_marker, map, "
+                "relationship, graph_spot, encounter, quest, adventure, region, "
+                "session, faction, map_marker, map, "
                 "campaign_mcp_server, mcp_server, campaign, "
                 "sheet_template, profile "
                 "RESTART IDENTITY CASCADE"
@@ -162,6 +165,13 @@ def quest_repo(request: pytest.FixtureRequest) -> QuestRepo:
     if request.param == "memory":
         return InMemoryQuestRepo()
     return SqlQuestRepo(request.getfixturevalue("sessions"))
+
+
+@pytest.fixture(params=["memory", "postgres"])
+def adventure_repo(request: pytest.FixtureRequest) -> AdventureRepo:
+    if request.param == "memory":
+        return InMemoryAdventureRepo()
+    return SqlAdventureRepo(request.getfixturevalue("sessions"))
 
 
 @pytest.fixture(params=["memory", "postgres"])

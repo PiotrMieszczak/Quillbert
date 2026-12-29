@@ -121,6 +121,7 @@ class FakeLLM:
         factions: Sequence[str] = (),
         connections: Sequence[str] = (),
         budget: Sequence[str] = (),
+        adventures: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
             history,
@@ -137,6 +138,7 @@ class FakeLLM:
             factions,
             connections,
             budget,
+            adventures,
         )
         self.calls.append(
             Call(mode, messages, tuple(sorted(tools)), sheet, fight_rules)

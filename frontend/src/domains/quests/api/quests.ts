@@ -13,6 +13,7 @@ export type QuestDto = {
   stepsTotal: number;
   giverCharacterId: number | null;
   regionId: number | null;
+  adventureId: number | null;
 } & Record<(typeof QUEST_TEXT)[number], string | null>;
 
 const idOf = (value: number | null) => (value === null ? null : String(value));
@@ -27,6 +28,7 @@ export const toQuest = (dto: QuestDto): Quest => ({
   stepsTotal: dto.stepsTotal,
   giverId: idOf(dto.giverCharacterId),
   regionId: idOf(dto.regionId),
+  adventureId: idOf(dto.adventureId),
   ...(Object.fromEntries(QUEST_TEXT.map((key) => [key, dto[key] ?? ""])) as Pick<Quest, (typeof QUEST_TEXT)[number]>),
 });
 
@@ -39,6 +41,7 @@ export const toQuestBody = (draft: QuestDraft) => ({
   stepsTotal: draft.stepsTotal,
   giverCharacterId: numberOf(draft.giverId),
   regionId: numberOf(draft.regionId),
+  adventureId: numberOf(draft.adventureId),
   ...Object.fromEntries(QUEST_TEXT.map((key) => [key, draft[key].trim() || null])),
 });
 

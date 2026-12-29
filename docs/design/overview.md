@@ -68,9 +68,10 @@ Every page has an address ([ADR-0052](../adr/adr-0052-page-addresses.md)):
 | `/library` | My library |
 | `/settings/:tab` | Settings on that tab |
 | `/c/:campaignId/:view` | A workspace page; without a view, Documents |
-| `/c/:campaignId/:view/:id` | One record on that page: `npcs`, `players`, `factions`, `quests`, `regions`, `maps`, `sessions`, `crucible`, or `documents`, which scrolls to the file and flashes it |
+| `/c/:campaignId/:view/:id` | One record on that page: `npcs`, `players`, `factions`, `quests`, `regions`, `maps`, `sessions`, `adventures`, `crucible`, or `documents`, which scrolls to the file and flashes it |
 | `/c/:campaignId/:view/new` | The form for a new one; on `documents`, the upload popup |
 | `/c/:campaignId/npcs/:id/talks/:talkId` | An NPC's Talks tab, with one talk open in the panel |
+| `/c/:campaignId/adventures/:id` | A written adventure; `?scene=12` opens a scene |
 | `/c/:campaignId/adventures/check/:documentId` | The check of one uploaded adventure; `?finding=hole-2` opens a finding |
 
 What a page is narrowed to follows a `?`: `npcs?relationship=`, `quests?status=`,
@@ -589,8 +590,33 @@ defaults **open on desktop** and **closed on mobile**.
 
 ## Adventures
 
-The page checks an adventure the GM uploaded ([ADR-0053](../adr/adr-0053-adventure-review.md),
-#218). Designed in the Claude Design file as *Storyline*. Writing adventures here comes with #219.
+Adventures are written here ([ADR-0054](../adr/adr-0054-written-adventures.md), #219), and
+uploaded ones checked ([ADR-0053](../adr/adr-0053-adventure-review.md), #218). Both are designed
+in the Claude Design file as *Storyline*. The list shows the written ones, newest first, with
+what is not saved yet, then *Check an uploaded adventure*.
+
+### Writing one
+
+- **New adventure** — a starting layout: *Five-room dungeon*, *Five-node mystery*, *The quest* or
+  *Empty*. It lays out empty scenes named after their beat, which the GM renames, moves or drops
+- **Read** — title, status, levels, place, then the storyline: premise, hooks, the numbered line
+  of scenes, endings, and the open scene below. Under it, who is in it and its quests, as links
+- **Two voices** — *Read aloud* is a neutral box with a speaker and Source Serif. *Only for you* is
+  a `--secret` box with a lock: a scene's GM notes, *what is really going on*, *if nobody steps in*
+  and the notes. Icon, words and typeface differ, not only colour (AC-019). In the form each says
+  whether Quillbert reads it
+- **Edit** and **Add scene** — the same page with every part a field. A bar that stays in view
+  says what is not saved, with *Discard* and *Save changes*. The writing survives a look at
+  another page; closing the tab or signing out asks first
+- **From Quillbert** — what it fills in is dashed `--accent` with the word *Idea*, on the field and
+  on the scene in the line, until the GM rewrites or saves it. *Undo Quillbert's changes* takes
+  back only its own
+- **Adventure | Check** — the second tab runs the check below on what is saved, and shows the
+  number of plot holes found
+- **Narrow** — on a phone the line runs down the page, the open scene sits inside it, and the bar
+  keeps clear of Quillbert's button
+
+### Checking an uploaded one
 
 - **Start** — the indexed files of the campaign and of *My library*. *Check for plot holes*
   on a Documents row starts the check at once
@@ -617,7 +643,8 @@ designed in the same prototype:
 
 **▶ [Open the interactive design](https://claude.ai/artifact/Mj2PbfYr7chU4rxyJtrZMh)**
 
-It covers the adventure editor, the list, the clue board, the empty state, an AI proposal
+The adventure editor and the list are built as *Adventures* above, on the later Storyline design. This
+one still covers the clue board, the empty state, an AI proposal
 awaiting acceptance, and mobile — plus the two distinctions the page lives or dies on:
 read-aloud versus GM-private text, and AI draft versus accepted content.
 

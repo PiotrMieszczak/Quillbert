@@ -8,7 +8,7 @@ from app.domain.cast import Faction, Relationship, clean_faction
 from app.domain.maps import TargetType
 from app.domain.relationships import End, EndType
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.repositories import EdgeRepo, FactionRepo, MapRepo
+from app.ports.repositories import AdventureRepo, EdgeRepo, FactionRepo, MapRepo
 
 # Fields a faction always has: sending null for one is an error, not a clear.
 REQUIRED = {"name", "relationship"}
@@ -80,14 +80,23 @@ class UpdateFaction:
 
 
 class DeleteFaction:
-    def __init__(self, repo: FactionRepo, maps: MapRepo, edges: EdgeRepo) -> None:
+    def __init__(
+        self,
+        repo: FactionRepo,
+        maps: MapRepo,
+        edges: EdgeRepo,
+        adventures: AdventureRepo,
+    ) -> None:
         self._repo = repo
         self._maps = maps
         self._edges = edges
+        self._adventures = adventures
 
     def execute(self, *, campaign_id: str, faction_id: int) -> None:
         if self._repo.remove(campaign_id, faction_id) is None:
             raise NotFound("faction not found")
         # A map marker linked to it keeps its pin and loses the link (ADR-0032).
         self._maps.clear_links(campaign_id, TargetType.FACTION, faction_id)
-        self._edges.remove_end(campaign_id, End(EndType.FACTION, faction_id))
+        end = End(EndType.FACTION, faction_id)
+        self._edges.remove_end(campaign_id, end)
+        self._adventures.remove_end(campaign_id, end)

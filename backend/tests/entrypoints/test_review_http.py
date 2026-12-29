@@ -191,7 +191,7 @@ def test_a_slow_review_keeps_the_connection_open() -> None:
 def _ask(client: TestClient, fake_llm, document_id: int | None, review=None) -> str:
     conversation = client.post(f"{BASE}/conversations", json={"mode": "research"})
     ident = conversation.json()["id"]
-    screen = {"page": "adventures", "recordId": document_id}
+    screen = {"page": "adventures", "recordId": document_id, "checking": True}
     context = [{"description": "screen_view", "value": json.dumps(screen)}]
     if review is not None:
         context.append({"description": "review_view", "value": json.dumps(review)})

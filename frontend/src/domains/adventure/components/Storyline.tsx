@@ -1,6 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { HOLE_LABEL, HOOK_LABEL, placeOf, type Finding, type Hole, type Quote, type Review } from "../model/types";
 import styles from "./Adventure.module.css";
+import { useInLine } from "./inLine";
 
 type StorylineProps = {
   review: Review;
@@ -8,19 +9,10 @@ type StorylineProps = {
   onOpen: (finding: Finding) => void;
 };
 
-const PHONE = "(max-width: 900px)";
-const phone = () => typeof window.matchMedia === "function" && window.matchMedia(PHONE).matches;
-const watchPhone = (tell: () => void) => {
-  if (typeof window.matchMedia !== "function") return () => {};
-  const media = window.matchMedia(PHONE);
-  media.addEventListener("change", tell);
-  return () => media.removeEventListener("change", tell);
-};
-
 /** The check as a storyline: hooks, a numbered line of scenes with a red count where the story
  *  breaks, endings, and the open one below; on a phone it opens inside the line. */
 export function Storyline({ review, open, onOpen }: StorylineProps) {
-  const inLine = useSyncExternalStore(watchPhone, phone);
+  const inLine = useInLine();
   const { scenes, hooks, holes, endings, ideas } = review;
   const numbered = holes.map((hole, at) => ({ hole, at }));
   // A hole that names no scene still has to be seen, so it stands above the line.

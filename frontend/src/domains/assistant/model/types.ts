@@ -70,6 +70,8 @@ export const UI_TOOLS = [
   // Adventures (ADR-0053): check an uploaded one, or open one of its findings.
   { name: "review_document", description: "", parameters: {} },
   { name: "show_finding", description: "", parameters: {} },
+  // Fills changes into a written one, for the GM to save (ADR-0054).
+  { name: "edit_adventure_draft", description: "", parameters: {} },
   // The mind map, whole or around one record (ADR-0050).
   { name: "open_mind_map", description: "", parameters: {} },
   // A talk with a listed NPC, in character (ADR-0051).

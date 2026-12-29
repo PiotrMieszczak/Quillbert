@@ -1,41 +1,115 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ALL_PAGES, checkDocument, findingIn, findingKey, firstOpen, PageRange, pagesRead, showing, Storyline, useCheck, type Pages } from "../../domains/adventure";
+import { ADVENTURE_STATUS_LABEL, ALL_PAGES, checkDocument, findingIn, findingKey, firstOpen, PageRange, pagesRead, showing, Storyline, NEW, useAdventures, useCheck, useUnsavedAdventures, type Adventure, type Pages } from "../../domains/adventure";
 import type { Campaign } from "../../domains/campaign";
 import { useDocuments, type LibraryDocument } from "../../domains/library";
+import { errorMessage } from "../../domains/quests";
 import { PlaceLink } from "../../lib/PlaceLink";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Adventures.module.css";
 import { Missing } from "./Missing";
+import { AdventureTabs, WrittenAdventure } from "./WrittenAdventure";
 import type { PageProps } from "./page";
 
-/** Adventures (docs/design/overview.md → Adventures): pick an uploaded one, and Quillbert reads the
- *  whole of it for plot hooks and plot holes. The address names the file and the open finding. */
-export function Adventures({ campaign, record }: PageProps) {
+/** Adventures (docs/design/overview.md → Adventures): the ones written here, and uploaded ones
+ *  Quillbert reads for plot hooks and plot holes. The address names the adventure and its open
+ *  scene, or the file and the open finding. */
+export function Adventures({ campaign, record, checking }: PageProps) {
+  if (checking && record) return <Check campaign={campaign} fileId={record} />;
+  if (record) return <WrittenAdventure key={record} campaign={campaign} record={record} />;
+  return <Picker campaign={campaign} />;
+}
+
+function Check({ campaign, fileId }: { campaign: Campaign; fileId: string }) {
   const here = useDocuments({ campaignId: campaign.id });
   const library = useDocuments("library");
-  const files = [...(here.data ?? []), ...(library.data ?? [])];
-  const file = files.find(({ id }) => id === record);
-  if (file) return <CheckPage key={file.id} campaign={campaign} file={file} />;
-  if (record && here.data && library.data) return <Missing what="file" list="adventures" label="Adventures" />;
-  return <Picker shelves={{ here, library }} />;
+  const written = useAdventures(campaign.id);
+  const file = [...(here.data ?? []), ...(library.data ?? [])].find(({ id }) => id === fileId);
+  // A written adventure is checked through the document made from it (ADR-0034).
+  if (file && !written.isPending) return <CheckPage key={file.id} campaign={campaign} file={file} written={written.data?.find(({ sourceId }) => sourceId === file.id)} />;
+  if (!file && here.data && library.data) return <Missing what="file" list="adventures" label="Adventures" />;
+  return <p className={styles.muted}>Opening the file…</p>;
 }
 
 type Shelf = ReturnType<typeof useDocuments>;
 
-function Picker({ shelves }: { shelves: { here: Shelf; library: Shelf } }) {
+function Picker({ campaign }: { campaign: Campaign }) {
   useScreenView({ page: "adventures" });
-  const both = [shelves.here, shelves.library];
-  const failed = both.find((shelf) => shelf.isError);
-  const loading = both.some((shelf) => shelf.isPending);
-  const empty = both.every((shelf) => shelf.data?.length === 0);
+  const adventures = useAdventures(campaign.id);
+  const unsaved = useUnsavedAdventures(campaign.id);
+  const written = adventures.data ?? [];
   return (
     <div className={styles.view}>
-      <header>
-        <PageTitle>Adventures</PageTitle>
-        <p className={styles.sub}>Pick an adventure you uploaded. Quillbert reads all of it and shows its hooks, its plot holes and ideas to fix them.</p>
+      <header className={styles.top}>
+        <PageTitle className={styles.name}>Adventures</PageTitle>
+        <PlaceLink className={styles.primary} to="adventures/new">
+          New adventure
+        </PlaceLink>
       </header>
+      <section className={styles.shelf}>
+        {adventures.isPending && (
+          <p className={styles.muted} role="status">
+            Loading your adventures…
+          </p>
+        )}
+        {adventures.isError && (
+          <p className={styles.error} role="alert">
+            Couldn’t load your adventures: {errorMessage(adventures.error)}{" "}
+            <button type="button" className={styles.quiet} onClick={() => void adventures.refetch()}>
+              Try again
+            </button>
+          </p>
+        )}
+        {adventures.data && written.length === 0 && !unsaved.includes(NEW) && <p className={styles.sub}>Write your first adventure scene by scene, from a starting layout or from nothing. Quillbert can help you fill it in.</p>}
+        <ul>
+          {unsaved.includes(NEW) && (
+            <li>
+              <PlaceLink className={styles.file} to="adventures/new">
+                <span className={styles.fileName}>New adventure</span>
+                <span className={styles.unsaved}>Not saved yet</span>
+              </PlaceLink>
+            </li>
+          )}
+          {written.map((adventure) => (
+            <li key={adventure.id}>
+              <PlaceLink className={styles.file} to={`adventures/${adventure.id}`}>
+                <span className={styles.fileName}>
+                  <span className={styles.adventureName}>{adventure.title}</span>
+                  {adventure.premise && <span className={styles.about}>{adventure.premise}</span>}
+                </span>
+                <span className={styles.muted}>
+                  {unsaved.includes(adventure.id) && <span className={styles.unsaved}>Not saved yet · </span>}
+                  {ADVENTURE_STATUS_LABEL[adventure.status]} · {adventure.scenes.length === 1 ? "1 scene" : `${adventure.scenes.length} scenes`}
+                </span>
+              </PlaceLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Uploads campaign={campaign} hidden={new Set(written.map(({ sourceId }) => sourceId))} ready={!adventures.isPending} />
+    </div>
+  );
+}
+
+/** Uploaded files to check. The documents made from written adventures stay out: those are
+ *  checked from their own page. */
+function Uploads({ campaign, hidden, ready }: { campaign: Campaign; hidden: Set<string | null>; ready: boolean }) {
+  const here = useDocuments({ campaignId: campaign.id });
+  const library = useDocuments("library");
+  const both: Shelf[] = [here, library];
+  const filesOf = (shelf: Shelf) => (ready ? (shelf.data ?? []).filter(({ id }) => !hidden.has(id)) : []);
+  const failed = both.find((shelf) => shelf.isError);
+  const loading = !ready || both.some((shelf) => shelf.isPending);
+  const empty = !loading && !failed && both.every((shelf) => filesOf(shelf).length === 0);
+  return (
+    <section className={styles.uploads} aria-labelledby="uploads">
+      <div>
+        <h2 id="uploads" className={styles.part}>
+          Check an uploaded adventure
+        </h2>
+        <p className={styles.sub}>Quillbert reads all of it and shows its hooks, its plot holes and ideas to fix them.</p>
+      </div>
       {loading && (
         <p className={styles.muted} role="status">
           Loading your files…
@@ -57,9 +131,9 @@ function Picker({ shelves }: { shelves: { here: Shelf; library: Shelf } }) {
           </PlaceLink>
         </div>
       )}
-      <FileList title="This campaign" files={shelves.here.data ?? []} />
-      <FileList title="My library" files={shelves.library.data ?? []} />
-    </div>
+      <FileList title="This campaign" files={filesOf(here)} />
+      <FileList title="My library" files={filesOf(library)} />
+    </section>
   );
 }
 
@@ -67,7 +141,7 @@ function FileList({ title, files }: { title: string; files: LibraryDocument[] })
   if (files.length === 0) return null;
   return (
     <section className={styles.shelf}>
-      <h2>{title}</h2>
+      <h3>{title}</h3>
       <ul>
         {files.map((file) => (
           <li key={file.id}>
@@ -89,11 +163,11 @@ function FileList({ title, files }: { title: string; files: LibraryDocument[] })
   );
 }
 
-function CheckPage({ campaign, file }: { campaign: Campaign; file: LibraryDocument }) {
+function CheckPage({ campaign, file, written }: { campaign: Campaign; file: LibraryDocument; written?: Adventure }) {
   const check = useCheck(campaign.id, file.id);
   const [params, setParams] = useSearchParams();
   const [again, setAgain] = useState(false);
-  useScreenView({ page: "adventures", recordId: file.id });
+  useScreenView({ page: "adventures", recordId: file.id, checking: true });
   useEffect(() => {
     showing(campaign.id, file.id);
     return () => showing(null);
@@ -117,7 +191,7 @@ function CheckPage({ campaign, file }: { campaign: Campaign; file: LibraryDocume
           ‹ All adventures
         </PlaceLink>
         <div className={styles.top}>
-          <PageTitle className={styles.name}>{file.name.replace(/\.(pdf|docx?|md|txt)$/i, "")}</PageTitle>
+          <PageTitle className={styles.name}>{written?.title ?? file.name.replace(/\.(pdf|docx?|md|txt)$/i, "")}</PageTitle>
           {review && (
             <button type="button" className={styles.secondary} aria-expanded={again} onClick={() => setAgain(!again)}>
               {again ? "Keep this check" : "Check again"}
@@ -125,9 +199,10 @@ function CheckPage({ campaign, file }: { campaign: Campaign; file: LibraryDocume
           )}
         </div>
         <p className={styles.facts}>
-          <span className={styles.tag}>Uploaded file</span>
+          {!written && <span className={styles.tag}>Uploaded file</span>}
           {review && check && <span>{pagesRead(check.pages, file.pages, review.unreadable)}</span>}
         </p>
+        {written && <AdventureTabs campaignId={campaign.id} adventure={written} open="check" />}
       </div>
 
       {check?.status === "checking" && (
@@ -146,7 +221,7 @@ function CheckPage({ campaign, file }: { campaign: Campaign; file: LibraryDocume
       )}
       {asking && (
         <div className={styles.ask}>
-          {!check && <p>Quillbert looks for places where the story contradicts itself, stops, or leaves a thread hanging, and quotes the page for each. Your file stays as it is.</p>}
+          {!check && <p>Quillbert looks for places where the story contradicts itself, stops, or leaves a thread hanging, and quotes the page for each. {written ? "It reads what you saved, without your GM notes." : "Your file stays as it is."}</p>}
           {again && <p>A new check replaces this one.</p>}
           {ready ? (
             <PageRange key={String(again)} count={file.pages} start={check?.pages ?? ALL_PAGES} label={check ? "Check again" : "Check for plot holes"} onCheck={start} />

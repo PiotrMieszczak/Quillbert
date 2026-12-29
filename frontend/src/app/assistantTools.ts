@@ -1,4 +1,4 @@
-import { reviewFromChat, showFindingFromChat, type NamedFile } from "../domains/adventure";
+import { editAdventureFromChat, NEW, reviewFromChat, showFindingFromChat, type NamedFile } from "../domains/adventure";
 import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { fetchDocuments } from "../domains/library";
@@ -47,6 +47,7 @@ const WHAT: Record<string, string> = {
   edit_connection: "connection change",
   review_document: "check",
   show_finding: "finding",
+  edit_adventure_draft: "adventure",
   open_mind_map: "mind map",
   open_talk: "talk",
 };
@@ -91,7 +92,7 @@ const filesOf = async (campaignId: string): Promise<NamedFile[]> => {
  *  place draft, a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
  *  the chat's width, a portrait, a map and its marker's link (ADR-0043), any page or record by
  *  name (ADR-0046), a connection between two records to draft or change (ADR-0048), the mind map (ADR-0050),
- *  or the check of an uploaded adventure and its findings (ADR-0053).
+ *  the check of an uploaded adventure and its findings (ADR-0053), or changes to a written one (ADR-0054).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
  *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
  *  the Sessions page, and nothing is saved until the GM clicks. */
@@ -143,9 +144,17 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       if (leavingLosesWork()) return { text: UNSAVED, failed: true };
       const view = screenView();
-      const openId = view?.page === "adventures" && view.recordId != null ? String(view.recordId) : null;
+      const openId = view?.page === "adventures" && view.checking && view.recordId != null ? String(view.recordId) : null;
       if (call.name === "show_finding") return showFindingFromChat(campaignId, args, openId, showView);
       return reviewFromChat(campaignId, args, () => filesOf(campaignId), openId, showView);
+    }
+    if (call.name === "edit_adventure_draft") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
+      const view = screenView();
+      const written = view?.page === "adventures" && !view.checking ? view : null;
+      const openId = written?.creating ? NEW : written?.recordId != null ? String(written.recordId) : null;
+      return editAdventureFromChat(campaignId, args, findNamed(campaignId), openId, showView);
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };

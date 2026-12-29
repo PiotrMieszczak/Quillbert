@@ -152,3 +152,20 @@ def test_a_talk_needs_a_character_of_the_campaign(use_cases: UseCases) -> None:
         _talk(use_cases, other)
     with pytest.raises(NotFound):
         _talk(use_cases, 999)
+
+
+def test_no_npc_has_read_a_written_adventure(
+    use_cases: UseCases, fake_llm: FakeLLM, document_repo: InMemoryDocumentRepo
+) -> None:
+    index_document(
+        document_repo,
+        "ashfall",
+        "adventure-7-the-crypt-job.md",
+        "Vespera means to betray the party at the crypt.",
+    )
+    talk = _talk(use_cases, _vespera(use_cases))
+
+    events = _say(use_cases, talk, "Tell me about the crypt job.")
+
+    assert "betray" not in fake_llm.talks[0][-1]["content"]
+    assert events[1].result == "Knows: record · 0 passages"

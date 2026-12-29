@@ -25,6 +25,7 @@ from app.application.dto import (
     TurnTruncated,
 )
 from app.application.relationships import ConnectionLines
+from app.domain.adventures import is_source
 from app.domain.assistant import Conversation, Message, Role, Trace
 from app.domain.cast import Character
 from app.domain.relationships import End, EndType
@@ -203,7 +204,10 @@ class RunTalkTurn:
         query = f"{character.name}\n{text}"
         hits = self._search.search(*reach, query, self._vector(query), self._top_k)
         terms = _terms(character, connections)
-        known = [hit for hit in hits if _mentions(hit, terms)][:_KNOWN]
+        # A written adventure is the GM's plan, with what is really going on: no NPC
+        # has read it (ADR-0054).
+        heard = [hit for hit in hits if not is_source(hit.filename)]
+        known = [hit for hit in heard if _mentions(hit, terms)][:_KNOWN]
         notes = (character.notes or "").strip() if secret else ""
 
         given = ["record"]

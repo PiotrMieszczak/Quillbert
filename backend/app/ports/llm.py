@@ -153,6 +153,7 @@ class LLMProvider(Protocol):
         factions: Sequence[str] = (),
         connections: Sequence[str] = (),
         budget: Sequence[str] = (),
+        adventures: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
         """Yield text deltas, then any tool calls, then one Usage. Prompting and
         grounding belong to the adapter; `history` ends with the question and `hits`
@@ -172,6 +173,8 @@ class LLMProvider(Protocol):
         id a session tool names it by; `today` is the date where the GM is.
         `connections` lists how its records are already connected and `factions` its
         factions, which the connection tools name (ADR-0048).
+        `adventures` lists the written adventures with their scenes, which the
+        adventure tool names (ADR-0054).
         `budget` says how to size a fight for this party (ADR-0049).
         `session_id` groups one conversation's calls at the provider. Raises
         LLMError. Closing the generator abandons the upstream call."""

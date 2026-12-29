@@ -135,6 +135,121 @@ class QuestRow(Base):
     region_id: Mapped[int | None] = mapped_column(
         ForeignKey("region.id", ondelete="SET NULL"), index=True
     )
+    adventure_id: Mapped[int | None] = mapped_column(
+        ForeignKey("adventure.id", ondelete="SET NULL"), index=True
+    )
+
+
+class AdventureRow(Base):
+    """A written adventure. See docs/data-model.md `adventure`."""
+
+    __tablename__ = "adventure"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('draft', 'ready', 'running', 'completed', 'abandoned')",
+            name="status",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE"), index=True
+    )
+    title: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text)
+    premise: Mapped[str | None] = mapped_column(Text)
+    background: Mapped[str | None] = mapped_column(Text)
+    timeline: Mapped[str | None] = mapped_column(Text)
+    endings: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    level_range: Mapped[str | None] = mapped_column(Text)
+    region_id: Mapped[int | None] = mapped_column(
+        ForeignKey("region.id", ondelete="SET NULL"), index=True
+    )
+    notes: Mapped[str | None] = mapped_column(Text)
+    source_document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("document.id", ondelete="SET NULL")
+    )
+
+    hooks: Mapped[list["HookRow"]] = relationship(
+        order_by="HookRow.ordinal", cascade="all, delete-orphan", lazy="selectin"
+    )
+    scenes: Mapped[list["SceneRow"]] = relationship(
+        order_by="SceneRow.ordinal", cascade="all, delete-orphan", lazy="selectin"
+    )
+    characters: Mapped[list["AdventureCharacterRow"]] = relationship(
+        order_by="AdventureCharacterRow.ordinal",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+    factions: Mapped[list["AdventureFactionRow"]] = relationship(
+        order_by="AdventureFactionRow.ordinal",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+
+class HookRow(Base):
+    __tablename__ = "hook"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('combat', 'exploration', 'investigation', 'social')", name="kind"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    adventure_id: Mapped[int] = mapped_column(
+        ForeignKey("adventure.id", ondelete="CASCADE"), index=True
+    )
+    ordinal: Mapped[int] = mapped_column(Integer)
+    text: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    motivation: Mapped[str | None] = mapped_column(Text)
+    is_proactive: Mapped[bool] = mapped_column(Boolean)
+
+
+class SceneRow(Base):
+    __tablename__ = "scene"
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    adventure_id: Mapped[int] = mapped_column(
+        ForeignKey("adventure.id", ondelete="CASCADE"), index=True
+    )
+    ordinal: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(Text)
+    purpose: Mapped[str | None] = mapped_column(Text)
+    summary: Mapped[str | None] = mapped_column(Text)
+    read_aloud: Mapped[str | None] = mapped_column(Text)
+    gm_notes: Mapped[str | None] = mapped_column(Text)
+    region_id: Mapped[int | None] = mapped_column(
+        ForeignKey("region.id", ondelete="SET NULL"), index=True
+    )
+    is_optional: Mapped[bool] = mapped_column(Boolean)
+
+
+class AdventureCharacterRow(Base):
+    __tablename__ = "adventure_character"
+
+    adventure_id: Mapped[int] = mapped_column(
+        ForeignKey("adventure.id", ondelete="CASCADE"), primary_key=True
+    )
+    character_id: Mapped[int] = mapped_column(
+        ForeignKey("character.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    ordinal: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str | None] = mapped_column(Text)
+
+
+class AdventureFactionRow(Base):
+    __tablename__ = "adventure_faction"
+
+    adventure_id: Mapped[int] = mapped_column(
+        ForeignKey("adventure.id", ondelete="CASCADE"), primary_key=True
+    )
+    faction_id: Mapped[int] = mapped_column(
+        ForeignKey("faction.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    ordinal: Mapped[int] = mapped_column(Integer)
+    role: Mapped[str | None] = mapped_column(Text)
 
 
 class RegionRow(Base):

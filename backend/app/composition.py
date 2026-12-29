@@ -22,6 +22,7 @@ from app.adapters.llm.openrouter import OpenRouterChat
 from app.adapters.llm.openrouter_embedder import OpenRouterEmbedder
 from app.adapters.llm.openrouter_images import OpenRouterImages
 from app.adapters.mcp import HttpMcpClient
+from app.adapters.persistence.memory.adventures import InMemoryAdventureRepo
 from app.adapters.persistence.memory.campaigns import InMemoryCampaignRepo
 from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
 from app.adapters.persistence.memory.chunk_search import InMemoryChunkSearch
@@ -40,6 +41,7 @@ from app.adapters.persistence.memory.sheets import InMemorySheetRepo
 from app.adapters.persistence.sqlalchemy.embedding_space import check_embedding_space
 from app.adapters.persistence.sqlalchemy.engine import create_session_factory
 from app.adapters.persistence.sqlalchemy.repositories import (
+    SqlAdventureRepo,
     SqlCampaignRepo,
     SqlCharacterRepo,
     SqlChunkSearch,
@@ -57,6 +59,12 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlSheetRepo,
 )
 from app.adapters.secrets import FernetBox
+from app.application.adventures import (
+    CreateAdventure,
+    DeleteAdventure,
+    ListAdventures,
+    UpdateAdventure,
+)
 from app.application.assistant import (
     ListConversations,
     ListMessages,
@@ -171,6 +179,7 @@ from app.ports.images import ImageGenerator
 from app.ports.llm import LLMProvider
 from app.ports.mcp import McpClient
 from app.ports.repositories import (
+    AdventureRepo,
     CampaignRepo,
     CharacterRepo,
     ConnectionRepo,
@@ -240,6 +249,10 @@ class UseCases:
     get_quest: GetQuest
     update_quest: UpdateQuest
     delete_quest: DeleteQuest
+    create_adventure: CreateAdventure
+    list_adventures: ListAdventures
+    update_adventure: UpdateAdventure
+    delete_adventure: DeleteAdventure
     create_region: CreateRegion
     list_regions: ListRegions
     get_region: GetRegion
@@ -384,6 +397,7 @@ def build_use_cases(
     sheets: SheetRepo | None = None,
     factions: FactionRepo | None = None,
     quests: QuestRepo | None = None,
+    adventures: AdventureRepo | None = None,
     encounters: EncounterRepo | None = None,
     regions: RegionRepo | None = None,
     edges: EdgeRepo | None = None,
@@ -418,6 +432,9 @@ def build_use_cases(
     )
     faction_repo: FactionRepo = factions or (
         InMemoryFactionRepo() if sessions is None else SqlFactionRepo(sessions)
+    )
+    adventure_repo: AdventureRepo = adventures or (
+        InMemoryAdventureRepo() if sessions is None else SqlAdventureRepo(sessions)
     )
     quest_repo: QuestRepo = quests or (
         InMemoryQuestRepo() if sessions is None else SqlQuestRepo(sessions)
@@ -471,6 +488,13 @@ def build_use_cases(
     )
     delete_document = DeleteDocument(store, document_repo)
     source = GeneratedSource(upload_document, delete_document, conversations)
+    adventure_parts = (
+        adventure_repo,
+        character_repo,
+        faction_repo,
+        region_repo,
+        source,
+    )
     return UseCases(
         list_systems=ListSystems(campaign_repo),
         list_campaigns=ListCampaigns(campaign_repo, session_repo),
@@ -485,7 +509,7 @@ def build_use_cases(
         get_character=GetCharacter(character_repo),
         update_character=UpdateCharacter(character_repo, sheet_repo),
         delete_character=DeleteCharacter(
-            character_repo, store, map_repo, quest_repo, edge_repo
+            character_repo, store, map_repo, quest_repo, edge_repo, adventure_repo
         ),
         set_character_portrait=SetCharacterPortrait(
             store, character_repo, max_bytes=MAX_IMAGE_BYTES
@@ -507,7 +531,7 @@ def build_use_cases(
         list_factions=ListFactions(faction_repo),
         get_faction=GetFaction(faction_repo),
         update_faction=UpdateFaction(faction_repo),
-        delete_faction=DeleteFaction(faction_repo, map_repo, edge_repo),
+        delete_faction=DeleteFaction(faction_repo, map_repo, edge_repo, adventure_repo),
         create_encounter=CreateEncounter(encounter_repo),
         list_encounters=ListEncounters(encounter_repo),
         get_encounter=GetEncounter(encounter_repo),
@@ -517,16 +541,26 @@ def build_use_cases(
         replay_encounter=ReplayEncounterFight(encounter_repo),
         forecast_draft=ForecastDraft(),
         replay_draft=ReplayDraftFight(),
-        create_quest=CreateQuest(quest_repo, character_repo, region_repo),
+        create_quest=CreateQuest(
+            quest_repo, character_repo, region_repo, adventure_repo
+        ),
         list_quests=ListQuests(quest_repo),
         get_quest=GetQuest(quest_repo),
-        update_quest=UpdateQuest(quest_repo, character_repo, region_repo),
+        update_quest=UpdateQuest(
+            quest_repo, character_repo, region_repo, adventure_repo
+        ),
         delete_quest=DeleteQuest(quest_repo, edge_repo),
+        create_adventure=CreateAdventure(*adventure_parts),
+        list_adventures=ListAdventures(adventure_repo),
+        update_adventure=UpdateAdventure(*adventure_parts),
+        delete_adventure=DeleteAdventure(adventure_repo, quest_repo, source),
         create_region=CreateRegion(region_repo),
         list_regions=ListRegions(region_repo),
         get_region=GetRegion(region_repo),
         update_region=UpdateRegion(region_repo),
-        delete_region=DeleteRegion(region_repo, quest_repo, map_repo, edge_repo),
+        delete_region=DeleteRegion(
+            region_repo, quest_repo, map_repo, edge_repo, adventure_repo
+        ),
         create_relationship=CreateRelationship(
             edge_repo, character_repo, faction_repo, quest_repo, region_repo
         ),
@@ -590,6 +624,7 @@ def build_use_cases(
             sessions=session_repo,
             factions=faction_repo,
             connections=connection_lines,
+            adventures=adventure_repo,
             talk=RunTalkTurn(
                 conversations,
                 provider,
@@ -609,6 +644,7 @@ def build_use_cases(
                 document_repo,
                 connection_lines,
                 graph,
+                adventure_repo,
             ),
         ),
         list_messages=ListMessages(conversations, provider),
@@ -682,6 +718,10 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_quest = cases.get_quest
     app.state.update_quest = cases.update_quest
     app.state.delete_quest = cases.delete_quest
+    app.state.create_adventure = cases.create_adventure
+    app.state.list_adventures = cases.list_adventures
+    app.state.update_adventure = cases.update_adventure
+    app.state.delete_adventure = cases.delete_adventure
     app.state.create_region = cases.create_region
     app.state.list_regions = cases.list_regions
     app.state.get_region = cases.get_region

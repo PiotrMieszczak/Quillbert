@@ -8,7 +8,13 @@ from app.domain.maps import TargetType
 from app.domain.regions import Region, clean_region
 from app.domain.relationships import End, EndType
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.repositories import EdgeRepo, MapRepo, QuestRepo, RegionRepo
+from app.ports.repositories import (
+    AdventureRepo,
+    EdgeRepo,
+    MapRepo,
+    QuestRepo,
+    RegionRepo,
+)
 
 # Fields a region always has: sending null for one is an error, not a clear.
 REQUIRED = {"name", "kind", "is_notable", "tags"}
@@ -96,12 +102,18 @@ class UpdateRegion:
 
 class DeleteRegion:
     def __init__(
-        self, repo: RegionRepo, quests: QuestRepo, maps: MapRepo, edges: EdgeRepo
+        self,
+        repo: RegionRepo,
+        quests: QuestRepo,
+        maps: MapRepo,
+        edges: EdgeRepo,
+        adventures: AdventureRepo,
     ) -> None:
         self._repo = repo
         self._quests = quests
         self._maps = maps
         self._edges = edges
+        self._adventures = adventures
 
     def execute(self, *, campaign_id: str, region_id: int) -> None:
         # Its places move up to its parent rather than going with it (DEC-006), and
@@ -111,4 +123,6 @@ class DeleteRegion:
         self._quests.clear_region(campaign_id, region_id)
         # A map marker linked to it keeps its pin and loses the link (ADR-0032).
         self._maps.clear_links(campaign_id, TargetType.REGION, region_id)
-        self._edges.remove_end(campaign_id, End(EndType.REGION, region_id))
+        end = End(EndType.REGION, region_id)
+        self._edges.remove_end(campaign_id, end)
+        self._adventures.remove_end(campaign_id, end)

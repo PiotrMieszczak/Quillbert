@@ -14,11 +14,15 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 
 from app.adapters.llm.openrouter import OpenRouterChat
+from app.application.assistant.adventure_screen import adventure_lines
 from app.application.assistant.review_screen import review_screen
 from app.application.assistant.tools import UI_TOOLS
 from app.config import Settings
+from app.domain.adventures import Adventure, Hook, Names, Scene, source_filename
+from app.domain.adventures.source import source_text
 from app.domain.assistant import Message, Mode, Role
 from app.ports.llm import ToolCall
+from app.ports.search import Hit
 from dotenv import dotenv_values
 
 from evals.corpus import hits
@@ -58,6 +62,31 @@ page = "\n".join(
     ]
 )
 blank = "Page: Document Library"
+low_tide = Adventure(
+    7,
+    "ashfall",
+    "Low Tide",
+    premise="The tide in Saltmarket stopped going out, and the buyer is on the way.",
+    background="Harbourmaster Yae sold the tide to pay for her brother's life.",
+    hooks=(Hook("A widow asks the party to find her drowned husband."),),
+    scenes=(
+        Scene("The docks", 1, "Hook", "Smugglers burn the ferry and flee north."),
+        Scene("The ambush", 2, "Challenge", "The smugglers wait in the salt caves."),
+        Scene("The bell", 3, "Reveal", "The party learns who sold the tide."),
+    ),
+)
+written = "\n".join(["Page: Adventures", *adventure_lines(low_tide, Names(), 2)])
+plan = source_text(low_tide, Names()) or ""
+start = plan.index("## Low Tide (planned, not played): scene 1")
+planned = Hit(
+    2000,
+    9,
+    source_filename(low_tide),
+    None,
+    "Low Tide (planned, not played): scene 1, The docks",
+    plan[start : plan.index("## Low Tide (planned, not played): scene 2")],
+    1.0,
+)
 # name, question, page on screen, the one tool wanted (or None), and words of its
 # arguments or of the reply
 CASES = [
@@ -122,6 +151,49 @@ CASES = [
         "open_mind_map",
         "Mira",
     ),
+    (
+        "add scene",
+        "Add a setback scene after the ambush",
+        written,
+        "edit_adventure_draft",
+        r'(?s)addScenes.*"after": ?"The ambush"',
+    ),
+    (
+        "add scene pl",
+        "Dodaj scenę z komplikacją po zasadzce",
+        written,
+        "edit_adventure_draft",
+        r'(?s)addScenes.*"after": ?"The ambush"',
+    ),
+    (
+        "move scene",
+        "Move the bell before the ambush",
+        written,
+        "edit_adventure_draft",
+        r"sceneOrder.*bell.*ambush",
+    ),
+    (
+        "change hook",
+        "Make the first hook about greed instead",
+        written,
+        "edit_adventure_draft",
+        r"changeHooks",
+    ),
+    ("open adventure", "Open Low Tide", blank, "open_page", "Low Tide"),
+    (
+        "planned, not played",
+        "What happened at the docks?",
+        blank,
+        None,
+        r"(?i)planned|not (yet )?(been )?(played|happened|run)",
+    ),
+    (
+        "planned pl",
+        "Co się wydarzyło w dokach?",
+        blank,
+        None,
+        r"(?i)zaplanowan|plan|nie (został|była|było|rozegra)",
+    ),
     ("talk", "Let me talk with Mira Vell in character", blank, "open_talk", "Mira"),
 ]
 
@@ -133,9 +205,15 @@ def run(job):
         for x in chat.stream(
             mode=Mode.RESEARCH,
             history=[Message(1, 1, Role("user"), q, datetime.now(UTC), Mode.RESEARCH)],
-            hits=hits("grapple", "bargain", "maren"),
+            hits=[
+                *([planned] if "planned" in name else []),
+                *hits("grapple", "bargain", "maren"),
+            ],
             tools=UI_TOOLS,
             cast=["Mira Vell"],
+            adventures=[
+                '"Low Tide", ready, scenes: "The docks", "The ambush", "The bell"'
+            ],
             page=pg,
             today=date.today(),
         ):
