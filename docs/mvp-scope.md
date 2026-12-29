@@ -28,7 +28,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
 | NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
 | Regions | Built | #250 (under #215) |
-| Adventures | Planned | #219 |
+| Adventures | Partial | The check of an uploaded adventure for plot hooks and plot holes (#218, ADR-0053). Planned: the page and its editor (#219), drafting one (#314), upgrading a checked one (#315) |
 | Quests | Built | #249 (under #215) |
 | Connections | Built | Between characters, factions, quests and places, on their pages and from the chat (#151, ADR-0048) |
 | Sessions | Built | Log and summary, both a source (#276); Quillbert drafts a log from the chat, and a summary from the whole log (#277, ADR-0042) |

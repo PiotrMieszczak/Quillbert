@@ -109,6 +109,7 @@ carries it too.
 | `GET` | `/campaigns/{cid}/documents/{id}` | Single document, for polling |
 | `POST` | `/campaigns/{cid}/documents/{id}/retry` | Re-run a failed extraction |
 | `DELETE` | `/campaigns/{cid}/documents/{id}` | Remove document, chunks, and index rows |
+| `POST` | `/campaigns/{cid}/documents/{id}/review` | Check an adventure for plot hooks and plot holes; stores nothing |
 
 ```jsonc
 // GET /campaigns/ashfall/documents
@@ -135,6 +136,33 @@ carries it too.
 
 A document is only visible inside its campaign: another campaign's id answers `404`, and
 the same bytes in two campaigns are two documents.
+
+### Checking an adventure ([ADR-0053](adr/adr-0053-adventure-review.md))
+
+`POST …/documents/{id}/review` takes `{"pageFrom": 3, "pageTo": 40}`, both optional, and reads
+every indexed passage in that range. The id may be one of the campaign's documents or one in
+the caller's library.
+
+```jsonc
+{ "documentId": 4, "filename": "The Drowned Bell.pdf", "meta": "62 passages · 2 unreadable",
+  "scenes": [{ "title": "The ferryman's price",
+               "at": { "text": "Osric counts your coins twice…", "pageFrom": 8, "pageTo": 8, "heading": "Scene 2" } }],
+  "hooks": [{ "title": "The missing brother", "kind": "social", "draw": "Mira begs for help.",
+              "missing": "No link to a character.", "quote": { … } }],
+  "holes": [{ "kind": "contradiction", "scene": 0, "problem": "…", "quotes": [{ … }, { … }], "idea": "…" }],
+  "endings": [{ "title": "The rope is cut", "quote": { … } }],
+  "ideas": ["…"] }
+```
+
+- `kind` of a hook: `combat`, `exploration`, `investigation`, `social`; of a hole:
+  `contradiction`, `motive`, `one_way`, `dead_end`, `timing`. Holes come worst first; `scene`
+  is a position in `scenes`, or `null`.
+- Every quote is the file's own text. A scene's `text` runs to the next scene, up to 3,000
+  characters. `idea` and `ideas` are the model's, never facts.
+- `400`: not indexed yet, no text on those pages, or more than 600,000 characters (the detail
+  gives the length). `429` after three a minute. All before the model is called.
+- **The answer takes a minute or more.** Spaces are sent before the JSON to keep the
+  connection open, so a failure of the model arrives as `{"error": "…"}` with status `200`.
 
 ### My library ([ADR-0027](adr/adr-0027-layered-knowledge-admin-vault.md))
 
@@ -573,16 +601,16 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
-`edit_connection`) is offered to the model with the server's own
+`edit_connection`, `review_document`, `show_finding`) is offered to the model with the server's own
 description and schema; any other is dropped
-([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads three entries.
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads four entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
 night" gets the right date; any other shape is dropped.
 `{"description": "screen_view", "value": "<JSON>"}` says what the GM has open
 ([ADR-0046](adr/adr-0046-screen-awareness.md)):
 
 ```jsonc
-{ "page": "npcs",        // npcs | players | factions | quests | regions | maps | sessions | documents | crucible
+{ "page": "npcs",        // npcs | players | factions | quests | regions | maps | sessions | documents | adventures | crucible
   "recordId": 7,         // the open saved record, or null for the list
   "markerId": null,      // maps: the selected marker
   "creating": false,     // a new record is being written there
@@ -604,7 +632,11 @@ says so ([ADR-0045](adr/adr-0045-stale-forecast-in-view.md)). The server names
 each outcome in words ("won but a PC died", "total party wipe"), so a reply cannot read
 the death count as every death. Other keys and out-of-range values are dropped, and what is left
 reaches the prompt as data under "On the game master's Crucible screen"
-([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). Any other entry is ignored. `threadId`
+([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). The fourth is
+`{"description": "review_view", "value": "<JSON>"}`, read only while the Adventures page is
+open, where `recordId` is the checked document: `{"checking": true}`, or the `holes` (`kind`,
+`problem`, `idea`, `scene` title, `page`) and `hooks` (`title`, `missing`, `page`) in the order
+on screen, up to 40 of each, cut short ([ADR-0053](adr/adr-0053-adventure-review.md)). Any other entry is ignored. `threadId`
 must equal the conversation id in the path.
 
 ```jsonc

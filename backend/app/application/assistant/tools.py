@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 
+from app.application.assistant.text import clean
 from app.domain.combat import (
     CREATURES,
     DIFFICULTIES,
@@ -41,6 +42,9 @@ OPEN_PAGE = "open_page"
 # Connections between two records (ADR-0048).
 OPEN_CONNECTION_DRAFT = "open_connection_draft"
 EDIT_CONNECTION = "edit_connection"
+# The check of an adventure (ADR-0053): run it, or show one of its findings.
+REVIEW_DOCUMENT = "review_document"
+SHOW_FINDING = "show_finding"
 
 UI_TOOLS = frozenset(
     {
@@ -64,6 +68,8 @@ UI_TOOLS = frozenset(
         OPEN_PAGE,
         OPEN_CONNECTION_DRAFT,
         EDIT_CONNECTION,
+        REVIEW_DOCUMENT,
+        SHOW_FINDING,
     }
 )
 
@@ -263,12 +269,6 @@ _POSTURES = ("steady", "conserve", "blaze")
 _KEPT = ("Typical", "Worst", "Best", "First death")
 
 
-def _text(value: object, limit: int = 120) -> str | None:
-    if not isinstance(value, str) or not value.strip():
-        return None
-    return " ".join(value.split())[:limit]
-
-
 def _count(value: object, top: int = 1000) -> int | None:
     ok = isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= top
     return value if ok else None
@@ -277,7 +277,7 @@ def _count(value: object, top: int = 1000) -> int | None:
 def _names(value: object, most: int = 24) -> list[str]:
     if not isinstance(value, list):
         return []
-    return [n for n in (_text(v) for v in value[:most]) if n]
+    return [n for n in (clean(v) for v in value[:most]) if n]
 
 
 _BANDS = {
@@ -293,7 +293,7 @@ def _size(view: object) -> list[str]:
     if not isinstance(view, dict):
         return []
     lines: list[str] = []
-    rule = _text(view.get("rule"), 300)
+    rule = clean(view.get("rule"), 300)
     if rule:
         lines.append(f"Sized by the game master's own rule: {rule}")
     xp, budget = _count(view.get("xp"), 10**7), view.get("budget")
@@ -336,7 +336,7 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
     if not isinstance(view, dict):
         return []
     lines: list[str] = []
-    name = _text(view.get("encounter"), 200)
+    name = clean(view.get("encounter"), 200)
     saved = view.get("saved") is True
     lines.append(f"Encounter: {name or 'untitled'} ({'saved' if saved else 'unsaved'})")
     for side in ("party", "foes"):

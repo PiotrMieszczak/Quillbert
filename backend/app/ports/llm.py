@@ -5,6 +5,7 @@ from typing import Protocol
 
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
+from app.domain.documents import Passage
 from app.domain.sheets import Sheet
 from app.ports.search import Hit
 
@@ -88,6 +89,14 @@ class LLMProvider(Protocol):
         """A short summary of one played session from every line of its log, each
         paragraph citing lines as [L1].. in the order given (ADR-0042). Raises
         LLMError, also when the reply was cut short."""
+        ...
+
+    def review(
+        self, *, title: str, passages: Sequence[Passage], party: Sequence[str]
+    ) -> str:
+        """One whole adventure's scenes, plot hooks, plot holes and ideas, as the JSON
+        `read_review` reads (ADR-0053). `party` is one line per player character. Takes
+        minutes on a long file. Raises LLMError, also when the reply was cut short."""
         ...
 
     def stream(

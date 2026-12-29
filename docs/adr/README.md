@@ -57,6 +57,7 @@ knowing why it was made, it belongs in an ADR.
 | [0047](adr-0047-crucible-spellcasting.md) | Crucible casts from the SRD's own figures, by slot, with one concentration | Accepted |
 | [0048](adr-0048-record-connections.md) | Connections between any two records, stored once, changed by the GM | Accepted |
 | [0049](adr-0049-encounter-difficulty.md) | Quillbert sizes a fight by the SRD budget, and the GM's own rule wins | Accepted |
+| [0053](adr-0053-adventure-review.md) | An uploaded adventure is checked whole, in a call of its own, and every finding is quoted | Accepted |
 
 ## Format
 

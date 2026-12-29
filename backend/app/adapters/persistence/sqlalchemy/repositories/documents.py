@@ -98,6 +98,31 @@ class SqlDocumentRepo:
                 .values(**_progress_fields(document))
             )
 
+    def read_chunks(self, shelf: Shelf, document_id: int) -> list[Chunk]:
+        query = (
+            select(
+                ChunkRow.ordinal,
+                ChunkRow.content,
+                ChunkRow.page_from,
+                ChunkRow.page_to,
+                ChunkRow.heading,
+            )
+            .join(DocumentRow, DocumentRow.id == ChunkRow.document_id)
+            .where(DocumentRow.id == document_id, _on(shelf))
+            .order_by(ChunkRow.ordinal)
+        )
+        with self._sessions() as session:
+            return [
+                Chunk(
+                    ordinal=row.ordinal,
+                    content=row.content,
+                    page_from=row.page_from,
+                    page_to=row.page_to,
+                    heading=row.heading,
+                )
+                for row in session.execute(query)
+            ]
+
     def index(self, document: Document, chunks: Sequence[Chunk]) -> None:
         with self._sessions.begin() as session:
             # Locked, so a delete cannot land between the check and the insert.

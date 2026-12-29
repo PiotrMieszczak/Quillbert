@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     # the prompt sets length. A reply it cuts is flagged (docs/assistant-prompts.md).
     chat_max_tokens: int = 3000
 
+    # A review of a whole adventure (ADR-0053): its own ceiling, as the reply lists
+    # every finding, and more thought than a chat reply, as low effort misses holes.
+    review_max_tokens: int = 24000
+    review_reasoning_effort: str = "medium"
+
     # Most recent messages replayed to the model, the new question included.
     history_messages: int = 6
 

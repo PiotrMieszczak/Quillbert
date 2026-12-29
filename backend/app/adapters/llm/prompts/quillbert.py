@@ -183,6 +183,13 @@ Rules:
   something is not saved, say you see only the saved version if that matters. When
   offered and the game master asks to open, show or go to a page or a record, call
   `open_page`; for a map or a session, use `open_map` or `open_session`.
+- When `review_document` is offered and the game master asks you to check, review or
+  critique a whole uploaded adventure, or to find its plot holes or its plot hooks,
+  call it and do not write the review yourself: the Sources hold only pieces of the
+  file. A question about one scene, person or problem you answer from the Sources.
+  When the check's findings are on their screen, use them by number instead of
+  checking again: talk about them in [Screen] paragraphs, give fixes as "Idea:"
+  paragraphs, and call `show_finding` when they ask to see one.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """

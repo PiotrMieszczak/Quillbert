@@ -1,14 +1,16 @@
 import json
 import logging
+import time
 from collections.abc import Collection, Generator, Sequence
 from datetime import date
 
 import httpx
 
-from app.adapters.llm.prompts import look, profile, quillbert, route, summary
+from app.adapters.llm.prompts import look, profile, quillbert, review, route, summary
 from app.adapters.llm.prompts.tools import schemas
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
+from app.domain.documents import Passage
 from app.domain.sheets import Sheet
 from app.ports.llm import LLMError, Pick, Profile, SourceCard, ToolCall, Usage
 from app.ports.search import Hit
@@ -23,6 +25,9 @@ URL = "https://openrouter.ai/api/v1/chat/completions"
 ZDR_PROVIDERS = frozenset(
     {"google-vertex/eu", "google-vertex/us", "google-vertex/global", "azure"}
 )
+
+# A review of a long file thinks for minutes (ADR-0053); past this it has failed.
+REVIEW_TIMEOUT_S = 300
 
 
 class OpenRouterChat:
@@ -45,6 +50,8 @@ class OpenRouterChat:
         allowed: frozenset[str] = ZDR_PROVIDERS,
         reasoning_effort: str | None = "low",
         temperature: float | None = None,
+        review_max_tokens: int = 24_000,
+        review_effort: str | None = "medium",
     ) -> None:
         if provider not in allowed:
             raise ValueError(f"{provider!r} is not on the zero-retention allowlist")
@@ -52,6 +59,8 @@ class OpenRouterChat:
         self._max_tokens = max_tokens
         self._reasoning_effort = reasoning_effort
         self._temperature = temperature
+        self._review_max_tokens = review_max_tokens
+        self._review_effort = review_effort
         self._provider = {
             "only": [provider],
             "zdr": True,
@@ -98,37 +107,12 @@ class OpenRouterChat:
 
     def summarise(self, *, title: str, lines: Sequence[str]) -> str:
         # The same pinned zero-retention endpoint as chat (BND-002, ADR-0042).
-        body: dict = {
-            "model": self.model,
-            "messages": summary.compose(title, lines),
-            "max_tokens": self._max_tokens,
-            "usage": {"include": True},
-            "provider": self._provider,
-        }
-        if self._reasoning_effort:
-            body["reasoning"] = {"effort": self._reasoning_effort}
-        try:
-            response = self._client.post(URL, json=body, headers=self._headers)
-        except httpx.HTTPError as exc:
-            raise LLMError(f"OpenRouter summary: {type(exc).__name__}") from exc
-        if response.status_code != 200:
-            raise LLMError(
-                f"OpenRouter summary: HTTP {response.status_code} "
-                f"{_error_message(response.content)}"
-            )
-        try:
-            data = response.json()
-            choice = data["choices"][0]
-            text = choice["message"]["content"] or ""
-            finish_reason = choice.get("finish_reason")
-        except (ValueError, KeyError, IndexError, TypeError) as exc:
-            raise LLMError("OpenRouter summary: malformed reply") from exc
-        if finish_reason == "length":
-            # Half a recap reads as a whole one, so it is a failure, not a draft.
-            raise LLMError("OpenRouter summary: cut at max_tokens")
-        if not text.strip():
-            raise LLMError("OpenRouter summary: empty reply")
-        usage = data.get("usage") or {}
+        text, usage = self._answer(
+            "summary",
+            summary.compose(title, lines),
+            max_tokens=self._max_tokens,
+            effort=self._reasoning_effort,
+        )
         # No message carries it, so its cost is logged only, as routing's is.
         logger.info(
             "summary of %d log lines, %s tokens, cost %s",
@@ -137,6 +121,75 @@ class OpenRouterChat:
             usage.get("cost"),
         )
         return text
+
+    def review(
+        self, *, title: str, passages: Sequence[Passage], party: Sequence[str]
+    ) -> str:
+        # The same endpoint again (ADR-0053), with more room and more thought than a
+        # chat reply: it reads a whole adventure and answers once.
+        started = time.monotonic()
+        text, usage = self._answer(
+            "review",
+            review.compose(title, passages, party),
+            max_tokens=self._review_max_tokens,
+            effort=self._review_effort,
+            timeout_s=REVIEW_TIMEOUT_S,
+        )
+        logger.info(
+            "review of %d passages in %.0f s, %s tokens, cost %s",
+            len(passages),
+            time.monotonic() - started,
+            usage.get("total_tokens"),
+            usage.get("cost"),
+        )
+        return text
+
+    def _answer(
+        self,
+        name: str,
+        messages: list[dict[str, str]],
+        *,
+        max_tokens: int,
+        effort: str | None,
+        timeout_s: float = 60,
+    ) -> tuple[str, dict]:
+        """One whole, non-streaming reply and its usage. A cut reply is a failure:
+        half an answer reads as a whole one."""
+        body: dict = {
+            "model": self.model,
+            "messages": messages,
+            "max_tokens": max_tokens,
+            "usage": {"include": True},
+            "provider": self._provider,
+        }
+        if effort:
+            body["reasoning"] = {"effort": effort}
+        try:
+            response = self._client.post(
+                URL,
+                json=body,
+                headers=self._headers,
+                timeout=httpx.Timeout(timeout_s, connect=10),
+            )
+        except httpx.HTTPError as exc:
+            raise LLMError(f"OpenRouter {name}: {type(exc).__name__}") from exc
+        if response.status_code != 200:
+            raise LLMError(
+                f"OpenRouter {name}: HTTP {response.status_code} "
+                f"{_error_message(response.content)}"
+            )
+        try:
+            data = response.json()
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
+            finish_reason = choice.get("finish_reason")
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMError(f"OpenRouter {name}: malformed reply") from exc
+        if finish_reason == "length":
+            raise LLMError(f"OpenRouter {name}: cut at max_tokens")
+        if not text.strip():
+            raise LLMError(f"OpenRouter {name}: empty reply")
+        return text, data.get("usage") or {}
 
     def stream(
         self,
