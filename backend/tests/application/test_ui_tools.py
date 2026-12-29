@@ -56,6 +56,10 @@ def test_source_labels_are_read_from_the_sources_map_only() -> None:
         sources={"bio": ["S2", "S1"], "role": ["S2", "x", 3], "quote": "S4"},
     )
     assert source_labels_in(arguments) == ["S2", "S1"]
+    # An encounter's own rule names its Source in the sentence.
+    rule = "Count one extra PC [S3, S1]. S4 is a street."
+    assert source_labels_in(json.dumps({"rule": rule})) == ["S3", "S1"]
+    assert source_labels_in(json.dumps({"rule": 5})) == []
     assert source_labels_in("not json") == []
     assert source_labels_in("[1, 2]") == []
     assert draft_name(arguments) == "Selma [S9]"

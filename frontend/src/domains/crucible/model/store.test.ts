@@ -66,7 +66,7 @@ describe("Crucible sizes a fight from the chat", () => {
 
   it("tells Quillbert the size on screen, and a CR changes no forecast", async () => {
     setMounted(true);
-    await open({ rule: "Count one extra PC." });
+    await open({ rule: "Count one extra PC [S1]." });
     expect(JSON.parse(crucibleView()[0].value).difficulty).toMatchObject({ rule: "Count one extra PC.", level: "moderate", xp: 600, budget: [500, 750, 1100], odd: [] });
     const before = setupKey(useCrucible.getState().draft!);
     edit((draft) => ({ ...draft, combatants: draft.combatants.map((c) => (c.side === "foes" ? { ...c, cr: "3" } : c)) }));

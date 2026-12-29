@@ -382,6 +382,9 @@ function refreshed(row: Combatant, character: Awaited<ReturnType<typeof fetchShe
   return kept && row.source === "idea" ? { ...next, source: "idea" } : next;
 }
 
+/** The chat names the source; the page shows the rule without its [S1]. */
+const withoutLabels = (rule: unknown) => (typeof rule === "string" ? rule.replace(/\s*\[S\d+(?:[,\s]+S\d+)*\]/g, "") : rule);
+
 /** Checks `open_encounter_draft`'s arguments against the schema the server offered. */
 export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { name: string; posture: Posture; party: string[]; foes: FoeArgs[]; difficulty: Difficulty | null; rule: string | null } | { error: string } {
   const given = record(args);
@@ -419,7 +422,7 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
     } });
   }
   const difficulty = DIFFICULTIES.find((d) => d === given.difficulty) ?? null;
-  return { name, posture, party, foes: mergeRepeats(foes), difficulty, rule: text(given.rule, 300) };
+  return { name, posture, party, foes: mergeRepeats(foes), difficulty, rule: text(withoutLabels(given.rule), 300) };
 }
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();

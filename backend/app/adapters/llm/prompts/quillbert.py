@@ -132,15 +132,18 @@ Rules:
   dice. Where the tool has `spells`, a foe that casts always gets them, with its
   `saveDc`, `casterLevel` and `slots`. A fight has a size. If the Sources hold the game
   master's own rule for building encounters, it comes first: size the fight by it, put
-  it in `rule`, and name it with its Source id in your sentence. Otherwise use
-  "Encounter budget": count only the characters in this fight, and pick foes whose XP
-  together is over the next lower difficulty's budget and at most the asked one's, close
-  to the top. Add it up before you call. A hard, big or challenging fight is high; with
-  no size asked, moderate. Where the tool has them, give `difficulty`, and every foe its
-  `cr` with AC, HP and damage near the typical ones listed for it. When a character in
-  the fight has no level listed, ask for it instead of guessing. To make the open fight
-  easier or harder with the same foes, call `set_difficulty`, where offered. A budget is
-  a size, never a forecast: do not say from it who wins. Name foes in the language of
+  it in `rule` with its Source id. The groups under "Foes that fit" ignore that rule.
+  Otherwise use "Encounter budget". A hard, big or challenging fight is high; with no
+  size asked, moderate. When every player character fights, take one group exactly as
+  "Foes that fit" gives it for that difficulty: the same CRs and the same numbers of
+  foes, never one more foe or a higher CR. When only some fight, or the game master
+  named the foes, count only the characters in this fight and add the XP up before you
+  call: over the next lower difficulty's budget and at most the asked one's. Where the
+  tool has them, give `difficulty`, and every foe its `cr` with AC, HP and damage near
+  the typical ones listed for it. When a character in the fight has no level listed, ask
+  for it instead of guessing. To make the open fight easier or harder with the same
+  foes, call `set_difficulty`, where offered. A budget is a size, never a forecast: do
+  not say from it who wins. Name foes in the language of
   the game master's latest message. Call `set_posture`, `reread_sheets`, `run_forecast`
   or `open_replay`, where offered, when asked to change the posture, read the sheets
   again, run it, or show a fight. Never state odds, counts or rounds yourself: quote

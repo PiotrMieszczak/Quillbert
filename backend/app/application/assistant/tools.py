@@ -88,6 +88,8 @@ FIGHT_RULES_QUERY = (
 )
 
 _LABEL = re.compile(r"^S\d+$")
+# A label written into a sentence: [S1], or either one of [S1, S2].
+_RULE_LABEL = re.compile(r"\bS\d+\b(?=[^\[\]]*\])")
 
 
 def offered(names: list[str]) -> frozenset[str]:
@@ -97,7 +99,7 @@ def offered(names: list[str]) -> frozenset[str]:
 
 def source_labels_in(arguments: str) -> list[str]:
     """The `S` labels a draft names in its `sources` map, or in those of the
-    connections it lists, in order of first mention.
+    connections it lists, and in an encounter's `rule`, in order of first mention.
     Malformed JSON names none: the browser shows the bad call as an error."""
     try:
         draft = json.loads(arguments)
@@ -114,6 +116,10 @@ def source_labels_in(arguments: str) -> list[str]:
                     and label not in labels
                 ):
                     labels.append(label)
+    rule = draft.get("rule") if isinstance(draft, dict) else None
+    for label in _RULE_LABEL.findall(rule) if isinstance(rule, str) else []:
+        if label not in labels:
+            labels.append(label)
     return labels
 
 

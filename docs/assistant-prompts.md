@@ -255,7 +255,8 @@ resolves no label in such a paragraph, so the numbers never point at an unrelate
 passage, and the panel shows them as Crucible's, neither cited nor an idea.
 
 Where a fight can be drafted, the last user message also has "Encounter budget": the XP budget for
-the campaign's player characters (names and levels only, and who has no level) and the SRD tables,
+the campaign's player characters (names and levels only, and who has no level), groups of foes the
+server has already added up for each difficulty ("Foes that fit"), and the SRD tables,
 or a line that this system has none. An ask about a fight (a word list in `tools.py`, English and
 Polish) also searches for the GM's own encounter rules, which win over the SRD (ADR-0049).
 

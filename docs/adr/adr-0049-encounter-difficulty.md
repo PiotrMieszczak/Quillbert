@@ -32,10 +32,13 @@ Extends [ADR-0040](adr-0040-crucible-ag-ui-tools.md). It stands.
    SRD creatures of about each rating have. The page and the prompt read the same ones. A model
    never recalls them.
 2. **`open_encounter_draft` gains `difficulty`, `rule` and each foe's `cr`.** The prompt lists the
-   budget for the campaign's player characters. A character with no level is asked about.
+   budget for the campaign's player characters, and groups of foes that fit each difficulty,
+   already added up: left to add, the model went over in 4 of 10 fights. A character with no
+   level is asked about.
 3. **The GM's own rule comes first.** An ask about a fight also searches their documents and
-   library for one. Quillbert sizes the fight by it, puts it in `rule` and cites it. The page
-   names the rule and still shows the SRD's count.
+   library for one. Quillbert sizes the fight by it and puts it in `rule` with its Source id,
+   which the server turns into the citation. The page names the rule and still shows the SRD's
+   count.
 4. **The page counts, not the model.** XP and difficulty follow the foes on screen after every
    edit, with what stands out: a rating above the party's level, a crowd, and a foe of
    Quillbert's whose values are far from SRD creatures of its rating.

@@ -417,8 +417,9 @@ OPEN_ENCOUNTER_DRAFT = {
                     "maxLength": 300,
                     "description": (
                         "The game master's own encounter rule from the Sources that "
-                        "this fight was sized by, in one sentence. Leave it out when "
-                        "you used the SRD budget."
+                        "this fight was sized by, in one sentence that ends with "
+                        "its Source id, such as [S1]. Leave it out when you used the "
+                        "SRD budget."
                     ),
                 },
                 "posture": _POSTURE,
