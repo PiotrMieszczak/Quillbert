@@ -6,8 +6,10 @@ import { RELATIONSHIP_TONE, RELATIONSHIPS, type Relationship } from "../../../ca
 import { useQuests } from "../../../quests";
 import { connectionsKey, createConnection, deleteConnection, updateConnection, useConnections } from "../../api/connections";
 import { useRecords } from "../../api/records";
-import { editForm, setForm, useConnectionForms, type ConnectionForm } from "../../model/form";
+import { editForm, newForm, setForm, useConnectionForms, type ConnectionForm } from "../../model/form";
+import { MIND_MAP, showOnMap } from "../../model/mindMap";
 import { showRecord, UNSAVED } from "../../model/showRecord";
+import { leavingLosesWork } from "../../../../lib/screenView";
 import { kindLabel, MAX_LABEL, otherEnd, recordWord, refKey, type Connection, type NamedRecord, type Ref, type RefType } from "../../model/types";
 import styles from "./Connections.module.css";
 
@@ -18,17 +20,20 @@ type ConnectionsProps = {
   id: string;
   /** Shows another page, once its record has been asked for. */
   onNavigate: (view: string) => void;
+  /** On the mind map: every link kept as a field of a quest or a place, not only the quests. */
+  links?: { record: NamedRecord; how: string }[];
+  /** On the mind map: picking a record moves the map to it instead of leaving. */
+  onPick?: (record: NamedRecord) => void;
 };
 
 const GROUP = { npc: "NPCs", player: "Party", faction: "Factions", quest: "Quests", region: "Places" };
 const groupOf = ({ type, isPlayer }: NamedRecord) => GROUP[type === "character" ? (isPlayer ? "player" : "npc") : type];
 const reason = (failure: unknown) => (failure instanceof ApiError ? failure.message : "Check your connection and try again.");
-const NEW: ConnectionForm = { connectionId: null, other: "", kind: "neutral", label: "", dirty: false };
 
 /** How one record is connected to others (ADR-0048), beside its page. Each connection is saved by
  *  its own form, apart from the page's Save. Quests a character gave, or that are set in a place,
  *  are listed too: those are fields of the quest, changed there. */
-export function Connections({ campaignId, type, id, onNavigate }: ConnectionsProps) {
+export function Connections({ campaignId, type, id, onNavigate, links, onPick }: ConnectionsProps) {
   const self: Ref = { type, id };
   const headingId = useId();
   const queryClient = useQueryClient();
@@ -40,6 +45,7 @@ export function Connections({ campaignId, type, id, onNavigate }: ConnectionsPro
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: connectionsKey(campaignId) });
   const open = (record: NamedRecord) => {
+    if (onPick) return onPick(record);
     const view = showRecord(record);
     setError(view ? null : UNSAVED);
     if (view) onNavigate(view);
@@ -54,7 +60,11 @@ export function Connections({ campaignId, type, id, onNavigate }: ConnectionsPro
     // Past the lists' first page a name is not known; its type still says what it is.
     return other && records ? [{ connection, other: records.get(refKey(other)) ?? { ...other, name: `${recordWord(other)} not in the list` } }] : [];
   });
-  const fromQuests = quests.filter((quest) => (type === "character" ? quest.giverId === id : type === "region" && quest.regionId === id));
+  const fields =
+    links ??
+    quests
+      .filter((quest) => (type === "character" ? quest.giverId === id : type === "region" && quest.regionId === id))
+      .map((quest) => ({ record: { type: "quest" as const, id: quest.id, name: quest.title }, how: type === "character" ? "gave it" : "set here" }));
   const taken = new Set([refKey(self), ...mine.map(({ other }) => refKey(other))]);
   const choices = [...(records?.values() ?? [])].filter((record) => !taken.has(refKey(record)));
 
@@ -65,7 +75,7 @@ export function Connections({ campaignId, type, id, onNavigate }: ConnectionsPro
           Connections
         </h2>
         {records && connections.data && !form && choices.length > 0 && (
-          <button type="button" className={styles.quiet} onClick={() => edit(NEW)}>
+          <button type="button" className={styles.quiet} onClick={() => edit(newForm())}>
             + Add
           </button>
         )}
@@ -90,10 +100,10 @@ export function Connections({ campaignId, type, id, onNavigate }: ConnectionsPro
               }}
             />
           )}
-          {mine.length + fromQuests.length === 0 && !form && (
+          {mine.length + fields.length === 0 && !form && (
             <p className={styles.none}>{choices.length ? "Not connected to anyone or anything yet." : "Add another character, faction, quest or place to connect this to."}</p>
           )}
-          {mine.length + fromQuests.length > 0 && (
+          {mine.length + fields.length > 0 && (
             <ul className={styles.list} aria-labelledby={headingId}>
               {mine.map(({ connection, other }) =>
                 form?.connectionId === connection.id ? (
@@ -116,13 +126,13 @@ export function Connections({ campaignId, type, id, onNavigate }: ConnectionsPro
                   <Row key={connection.id} connection={connection} other={other} onOpen={() => open(other)} onEdit={form?.dirty ? undefined : () => edit(editForm(connection))} />
                 ),
               )}
-              {fromQuests.map((quest) => (
-                <li key={`quest-${quest.id}`} className={styles.row}>
-                  <button type="button" className={styles.open} onClick={() => open({ type: "quest", id: quest.id, name: quest.title })}>
+              {fields.map(({ record, how }) => (
+                <li key={`${how} ${refKey(record)}`} className={styles.row}>
+                  <button type="button" className={styles.open} onClick={() => open(record)}>
                     <span className={styles.ring} aria-hidden />
                     <span className={styles.text}>
-                      <span className={styles.name}>{quest.title}</span>{" "}
-                      <span className={styles.how}>{type === "character" ? "Quest · gave it" : "Quest · set here"}</span>
+                      <span className={styles.name}>{record.name}</span>{" "}
+                      <span className={styles.how}>{`${recordWord(record)} · ${how}`}</span>
                     </span>
                   </button>
                 </li>
@@ -130,6 +140,19 @@ export function Connections({ campaignId, type, id, onNavigate }: ConnectionsPro
             </ul>
           )}
         </>
+      )}
+      {!onPick && (
+        <button
+          type="button"
+          className={styles.map}
+          onClick={() => {
+            if (leavingLosesWork()) return setError(UNSAVED);
+            showOnMap(self);
+            onNavigate(MIND_MAP);
+          }}
+        >
+          Show on the mind map
+        </button>
       )}
       {error && (
         <p className={styles.error} role="alert">

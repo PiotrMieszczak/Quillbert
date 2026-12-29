@@ -219,11 +219,11 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Nineteen tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0049), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -238,7 +238,7 @@ titles, listed only when one of those tools is offered); `link_marker` fills the
 form, which the GM saves. The connection tools name both records from
 those lists and from "Existing factions", and must not repeat a pair under "Existing
 connections" (both listed only when one of these tools is offered): a new connection is a
-card, a change is filled in on the first record's page. The Crucible tools draw nothing as a card
+card, a change is filled in on the first record's page, or on the mind map when that is open. The Crucible tools draw nothing as a card
 (`open_encounter_draft` takes each kind of foe once with a `count` and a list of its attacks or weapons, in D&D its saves, initiative and, for a caster, `spells`, `saveDc`, `casterLevel` and `slots` too (ADR-0047), and the page merges
 repeats of one foe, a second weapon included, #292): each
 changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
@@ -258,7 +258,8 @@ the saved record on it, or the names listed when none is open (ADR-0046). The se
 the record by the id the browser sends, without GM notes, cuts long text (2,000 characters
 a field, 8,000 for a session log), and fences it like a source. A paragraph that rests on it
 ends with `[Screen]` and carries no Source id; the panel labels it *From your screen*.
-Unsaved writing is never sent: the prompt says only that there is some.
+Unsaved writing is never sent: the prompt says only that there is some. On the mind map it lists
+the record in focus, the filters, and the connections shown, up to 60 (ADR-0049).
 
 The session tools (#276) also get "Existing sessions, newest first" (id, date and title,
 never the log) and "Today", the GM's calendar day. A log is a record, so it holds only what

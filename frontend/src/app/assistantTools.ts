@@ -4,7 +4,7 @@ import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
-import { draftConnectionsFromChat, editConnectionFromChat, type FindNamed } from "../domains/relationships";
+import { draftConnectionsFromChat, editConnectionFromChat, mindMapFromChat, type FindNamed } from "../domains/relationships";
 import { openPageFromChat } from "./openPage";
 import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
@@ -40,10 +40,11 @@ const WHAT: Record<string, string> = {
   open_page: "page",
   open_connection_draft: "connection",
   edit_connection: "connection change",
+  open_mind_map: "mind map",
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection"]);
+const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection", "open_mind_map"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -74,7 +75,7 @@ const findNamed =
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
  *  place draft, a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
  *  the chat's width, a portrait, a map and its marker's link (ADR-0043), any page or record by
- *  name (ADR-0046), or a connection between two records to draft or change (ADR-0048).
+ *  name (ADR-0046), a connection between two records to draft or change (ADR-0048), or the mind map (ADR-0049).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
  *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
  *  the Sessions page, and nothing is saved until the GM clicks. */
@@ -104,6 +105,10 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     if (call.name === "open_page") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       return openPageFromChat(campaignId, args, showView);
+    }
+    if (call.name === "open_mind_map") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return mindMapFromChat(args, findNamed(campaignId), showView);
     }
     if (call.name === "open_connection_draft" || call.name === "edit_connection") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };

@@ -268,22 +268,21 @@ frontend/
 │   │   ├── maps/                  # the campaign atlas (ADR-0032)
 │   │   ├── quests/                # the quest log (#249)
 │   │   ├── regions/               # places, the tree, Notable here (#250)
-│   │   ├── relationships/         # connections between records, the section and chat card (ADR-0048)
+│   │   ├── relationships/         # connections, their chat card (ADR-0048), the mind map (ADR-0049)
 │   │   ├── crucible/              # encounters, the fight field, replays (#259)
 │   │   ├── sessions/              # session log and summary, chat cards (#276)
 │   │   ├── library/
 │   │   ├── assistant/
 │   │   ├── world/                 # (planned)
-│   │   ├── adventure/             # (planned)
-│   │   │   ├── model/
-│   │   │   │   ├── types.ts
-│   │   │   │   ├── clue-coverage.ts    # the three-clue check
-│   │   │   │   ├── structure.ts        # beat shapes, template outlines
-│   │   │   │   └── proposal.ts         # draft vs accepted state machine
-│   │   │   ├── api/
-│   │   │   ├── components/
-│   │   │   └── index.ts
-│   │   └── graph/                 # (planned)
+│   │   └── adventure/             # (planned)
+│   │       ├── model/
+│   │       │   ├── types.ts
+│   │       │   ├── clue-coverage.ts    # the three-clue check
+│   │       │   ├── structure.ts        # beat shapes, template outlines
+│   │       │   └── proposal.ts         # draft vs accepted state machine
+│   │       ├── api/
+│   │       ├── components/
+│   │       └── index.ts
 │   │
 │   ├── screens/                   # routed pages. Compose domains, own no logic.
 │   ├── ui/                        # design-system primitives. Knows no domain.

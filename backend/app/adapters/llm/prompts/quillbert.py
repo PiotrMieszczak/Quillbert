@@ -170,7 +170,10 @@ Rules:
   Do not mention the screen when the question is about something else. When it says
   something is not saved, say you see only the saved version if that matters. When
   offered and the game master asks to open, show or go to a page or a record, call
-  `open_page`; for a map or a session, use `open_map` or `open_session`.
+  `open_page`; for a map or a session, use `open_map` or `open_session`. When they
+  ask to see how records connect, or who or what is connected to one, on the mind map
+  or as a picture, call `open_mind_map`, with the record's exact name when they name
+  one, and answer the question too if they asked one.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """

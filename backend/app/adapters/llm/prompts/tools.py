@@ -942,8 +942,9 @@ EDIT_CONNECTION = {
     "function": {
         "name": "edit_connection",
         "description": (
-            "Open a saved connection on the first record's page with a change filled "
-            "in. Call it when the game master asks to change a connection under "
+            "Open a saved connection, on the mind map when that is on screen or else "
+            "on the first record's page, with a change filled in. Call it when the "
+            "game master asks to change a connection under "
             '"Existing connections". It saves nothing: they check it and press Save, '
             "so never say it is changed. To remove one, call it without a change: "
             "they press Remove there. One connection per reply. It refuses while "
@@ -970,6 +971,42 @@ EDIT_CONNECTION = {
     },
 }
 
+OPEN_MIND_MAP = {
+    "type": "function",
+    "function": {
+        "name": "open_mind_map",
+        "description": (
+            "Show the campaign's mind map: characters, factions, quests and places as "
+            "cards, with lines for how they connect. Call it when the game master asks "
+            "to see the map of connections, or to see who or what is connected to a "
+            "record. It saves nothing. Not for a map of a place: that is open_map."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "type": _END_TYPE
+                | {"description": "What the record in `name` is; a place is a region."},
+                "name": _END_NAME
+                | {
+                    "description": (
+                        "The exact existing name of the record to put in focus with "
+                        "everything it is connected to. Leave it out for the whole map."
+                    )
+                },
+                "show": {
+                    "type": "array",
+                    "items": _END_TYPE,
+                    "description": (
+                        "Only these kinds of record, when they ask for that. Leave it "
+                        "out to show every kind."
+                    ),
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
@@ -990,6 +1027,7 @@ SCHEMAS = {
     "open_page": OPEN_PAGE,
     "open_connection_draft": OPEN_CONNECTION_DRAFT,
     "edit_connection": EDIT_CONNECTION,
+    "open_mind_map": OPEN_MIND_MAP,
 }
 
 _STATS_TEXT = (

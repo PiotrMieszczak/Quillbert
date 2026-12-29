@@ -14,7 +14,7 @@ Phases are not dated. They are sized relative to one another and gated on eviden
 | 2 — Documents and retrieval | Built | BND-001 is test-enforced |
 | 3 — Assistant | Partial | Quillbert profile, citations, ideas, GM MCP sources. Tools, `propose_*`, memory, style guide and in-character are Planned; the ADR-0026 model eval has not run |
 | 4 — Campaign entities | Partial | Characters, factions, sheets, maps, quests, regions and sessions Built. Adventures Planned; the overview still shows fixture data |
-| 5 — Knowledge graph | Planned | Outside the current MVP focus ([mvp-scope.md](mvp-scope.md#mvp-focus-2026-12-12)) |
+| 5 — Mind map | Built | #304, ADR-0049 |
 | 6 — Hardening | Planned | |
 
 The work being picked next is the GitHub milestone **MVP**, not the phase order below.
@@ -134,17 +134,17 @@ The session-running surface.
 **Exit gate.** AC-005 — all entities persist across restart, and every list, detail, and
 form matches the design at both breakpoints.
 
-## Phase 5 — Knowledge graph
+## Phase 5 — Mind map
 
-Last, because it renders relationships the earlier phases create.
+After the records, because it renders relationships the earlier phases create.
 
-- Force-directed layout over real nodes and edges
-- Relationship-coloured edges with legend
-- Search highlight and dim
-- Hover info card; click through to detail
+- Free board over real records and connections, with the GM's arrangement kept
+- Relationship-coloured lines with legend
+- Search, filters, and focus on one record
+- Adding and changing connections; click through to the record
 
-**Exit gate.** AC-006 — the graph renders stored relationships, not fixtures, and
-navigation from a node reaches the correct entity.
+**Exit gate.** AC-006 — the map renders stored relationships, not fixtures, and
+*Open page* on a card reaches the correct record.
 
 ## Phase 6 — Hardening
 
@@ -164,7 +164,7 @@ grounded answers cannot be made trustworthy, that should be discovered in Phase 
 after building five CRUD screens. Manual entity entry is well-understood work with
 minimal risk; it can wait.
 
-**Why the graph is last.** It visualises relationships that Phase 4 creates. Building it
+**Why the map comes after the records.** It visualises relationships that Phase 4 creates. Building it
 earlier means building it against fixtures, then rebuilding it against real data.
 
 **Why design gaps block phases.** Four interactions are unspecified

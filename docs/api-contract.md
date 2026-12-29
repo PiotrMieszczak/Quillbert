@@ -9,7 +9,7 @@ caller.
 
 | Section | Status |
 |---------|--------|
-| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Relationships (`/graph` Planned, #304), Quests, Regions, MCP servers | Built |
+| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Relationships, Quests, Regions, MCP servers | Built |
 | Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
 | Search (`/search`) | Planned; retrieval runs inside the assistant turn, not as a route |
 | Settings | Planned (PR #210) |
@@ -361,7 +361,8 @@ Marker titles and descriptions are written to one campaign document per map,
 | Method | Path | Purpose |
 |--------|------|---------|
 | `GET` | `/campaigns/{cid}/relationships` | All connections, by id |
-| `GET` | `/campaigns/{cid}/graph` | Planned (#304): nodes and edges ready to render |
+| `GET` | `/campaigns/{cid}/graph` | The mind map: every record, connection and link in one read |
+| `PUT` | `/campaigns/{cid}/graph/spots` | Where the GM put the cards (`204`) |
 | `POST` | `/campaigns/{cid}/relationships` | Connect two records |
 | `PATCH` | `/campaigns/{cid}/relationships/{id}` | Change `kind` or `label` |
 | `DELETE` | `/campaigns/{cid}/relationships/{id}` | Remove |
@@ -381,12 +382,24 @@ A record cannot be connected to itself (`400`), and a pair that is connected alr
 ([ADR-0048](adr/adr-0048-record-connections.md)).
 
 ```jsonc
-// Planned: GET /campaigns/ashfall/graph — nodes and edges ready to render
-{ "nodes": [{ "id": "character:4", "type": "character", "name": "Brother Cael",
-              "role": "Human Cleric", "level": 5, "faction": "The Ashfall Temple",
-              "relationship": "ally" }],
-  "edges": [{ "id": 12, "source": "character:4", "target": "faction:2", "kind": "ally" }] }
+// GET /campaigns/{cid}/graph
+{ "nodes": [{ "type": "character", "id": 4, "name": "Brother Cael", "isPlayer": false,
+              "role": "Healer", "relationship": "ally", "status": null, "regionKind": null,
+              "x": 120.5, "y": -40 }],
+  "edges": [{ "id": 12, "source": { "type": "character", "id": 4 },
+              "target": { "type": "faction", "id": 2 }, "kind": "enemy", "label": null }],
+  "links": [{ "source": { "type": "quest", "id": 1 },
+              "target": { "type": "character", "id": 4 }, "kind": "giver" }] }
+// PUT /campaigns/{cid}/graph/spots
+{ "spots": [{ "type": "character", "id": 4, "x": 120.5, "y": -40 }] }
 ```
+
+`edges` are the saved connections. `links` are fields of the `source` record, changed there:
+`giver` and `place` of a quest, `subquest` (the source sits under the target) and `inside`
+(a place in a place). `status` is set on quests, `regionKind` on places. `x` and `y` are
+`null` until the GM moves a card. `PUT` changes only the cards sent, ignores a record that is
+not in the campaign, and takes at most 5,000 with coordinates within ±100,000 (`422`)
+([ADR-0049](adr/adr-0049-mind-map-page.md)).
 
 ## Quests
 
@@ -565,7 +578,7 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
-`edit_connection`) is offered to the model with the server's own
+`edit_connection`, `open_mind_map`) is offered to the model with the server's own
 description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads three entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
@@ -574,12 +587,14 @@ night" gets the right date; any other shape is dropped.
 ([ADR-0046](adr/adr-0046-screen-awareness.md)):
 
 ```jsonc
-{ "page": "npcs",        // npcs | players | factions | quests | regions | maps | sessions | documents | crucible
+{ "page": "npcs",        // npcs | players | factions | quests | regions | maps | sessions | documents | crucible | mindmap
   "recordId": 7,         // the open saved record, or null for the list
+  "recordType": null,    // mindmap: character | faction | quest | region
   "markerId": null,      // maps: the selected marker
   "creating": false,     // a new record is being written there
   "unsaved": false,      // the open record has unsaved changes
-  "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | library
+  "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | library;
+                         // mindmap: the kinds shown and a quest status, comma-separated
 ```
 
 It carries ids and known words only; anything else is dropped. The server reads the record
@@ -710,9 +725,14 @@ lives in the browser for the session only.
 `label` (`S` labels, or `GM` for what the GM said); each shows a card whose Create is
 `POST …/relationships`. `edit_connection` takes the
 same pair with the new `kind` or `label`, opens the first record's page with the change filled
-in, and the GM saves it. The browser matches names exactly, ignoring case; no match, two
+in (on the mind map, when that is open, the panel there), and the GM saves it. The browser matches names exactly, ignoring case; no match, two
 matches, or a drafted pair that is connected already opens nothing and the chat says why; the
 other pairs still open. A change to a pair that is not connected yet opens a draft card instead.
+
+**The mind map uses one** ([ADR-0049](adr/adr-0049-mind-map-page.md)). `open_mind_map` takes an
+optional `name` with its `type`, and `show`, a list of the kinds to leave on. It opens the page
+around that record, saves nothing, and refuses an unknown name, a name two records share, and a
+page with unsaved changes.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls
 `propose_memory`; the server streams the call and writes nothing

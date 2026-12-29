@@ -89,7 +89,6 @@ Quillbert/
 │   │   ├── app/              # router, providers, shell
 │   │   ├── screens/          # login, campaigns, workspace views
 │   │   ├── domains/          # auth, campaign, cast, maps, quests, relationships, sessions, library, assistant
-│   │   │                     #   (graph planned)
 │   │   ├── ui/               # Radix wrappers + design-token primitives
 │   │   ├── styles/           # tokens.css, reset, global
 │   │   └── lib/              # api client, hooks, utils

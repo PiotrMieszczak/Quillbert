@@ -38,7 +38,7 @@ canon without your Save.
 assistant's, their sheet and notes become context, and you talk to them directly.
 
 Around all of it sits the session-running workspace the design defines: NPCs, players,
-factions, a quest log, session records, and a knowledge graph of how everyone relates.
+factions, a quest log, session records, and a mind map of how everyone relates.
 
 ### Who it is for
 
@@ -51,7 +51,7 @@ virtual tabletop, not a campaign-sharing platform.
 
 1. **Prepare** — upload rulebooks, modules, and notes; they are extracted and indexed.
 2. **Populate** — record NPCs, players, factions, and quests for the campaign.
-3. **Run** — during a session, ask the assistant, consult the graph, update quest state.
+3. **Run** — during a session, ask the assistant, consult the mind map, update quest state.
 4. **Record** — write a session log; it becomes searchable material for next time.
 
 ## Product principles

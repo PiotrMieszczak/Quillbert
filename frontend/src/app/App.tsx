@@ -17,6 +17,7 @@ import { Settings } from "../screens/settings/Settings";
 import { tabFromHash } from "../screens/settings/tabs";
 import { Documents, type DocumentFocus } from "../screens/workspace/Documents";
 import { Factions } from "../screens/workspace/Factions";
+import { MindMap } from "../screens/workspace/MindMap";
 import { Maps } from "../screens/workspace/Maps";
 import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
@@ -42,6 +43,7 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   quests: Quests,
   regions: Regions,
   maps: Maps,
+  mindmap: MindMap,
   crucible: Crucible,
   sessions: Sessions,
   documents: Documents,
