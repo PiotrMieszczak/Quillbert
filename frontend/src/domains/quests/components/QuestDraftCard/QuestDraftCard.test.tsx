@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { parseQuestDraft, putQuestInChat, useQuestInbox } from "../../model/assistantDraft";
 import { emptyQuest, type Quest } from "../../model/types";
 import { QuestDraftCard } from "./QuestDraftCard";
@@ -24,14 +25,14 @@ function show(args: object, props: Partial<Parameters<typeof QuestDraftCard>[0]>
   putQuestInChat(parsed, "c1", "57", "call_1");
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <QuestDraftCard campaignId="c1" origin="57/call_1" people={[{ id: "9", name: "Selma Varde" }]} onShowLog={() => {}} onOpen={() => {}} {...props} />
+      {inCampaign(<QuestDraftCard campaignId="c1" origin="57/call_1" people={[{ id: "9", name: "Selma Varde" }]} onShowForm={() => {}} onLeave={() => {}} {...props} />)}
     </QueryClientProvider>,
   );
 }
 
 describe("QuestDraftCard", () => {
   beforeEach(() => {
-    useQuestInbox.setState({ chat: {}, created: {}, incoming: null, show: null, unsaved: false });
+    useQuestInbox.setState({ chat: {}, created: {}, incoming: null, unsaved: false });
     saveQuest.mockReset();
     quests = [bell];
   });
@@ -59,7 +60,7 @@ describe("QuestDraftCard", () => {
     expect(saveQuest).toHaveBeenCalledWith("c1", null, expect.objectContaining({ title: "Find the clapper", parentId: "4", giverId: "9", notes: "" }));
     view.rerender(
       <QueryClientProvider client={new QueryClient()}>
-        <QuestDraftCard campaignId="c1" origin="57/call_1" people={[]} onShowLog={() => {}} onOpen={() => {}} />
+        {inCampaign(<QuestDraftCard campaignId="c1" origin="57/call_1" people={[]} onShowForm={() => {}} onLeave={() => {}} />)}
       </QueryClientProvider>,
     );
     expect(screen.getByRole("article", { name: "Created Find the clapper" })).toBeTruthy();
@@ -72,15 +73,15 @@ describe("QuestDraftCard", () => {
   });
 
   it("opens the draft on the Quest Log, but never over unsaved writing", () => {
-    const onShowLog = vi.fn();
+    const onShowForm = vi.fn();
     useQuestInbox.setState({ unsaved: true });
-    show({ title: "Find the clapper" }, { onShowLog });
+    show({ title: "Find the clapper" }, { onShowForm });
     fireEvent.click(screen.getByRole("button", { name: "Edit on page" }));
     expect(screen.getByRole("alert").textContent).toMatch(/Save or discard/);
-    expect(onShowLog).not.toHaveBeenCalled();
+    expect(onShowForm).not.toHaveBeenCalled();
     useQuestInbox.setState({ unsaved: false });
     fireEvent.click(screen.getByRole("button", { name: "Edit on page" }));
-    expect(onShowLog).toHaveBeenCalled();
+    expect(onShowForm).toHaveBeenCalled();
     expect(useQuestInbox.getState().incoming).toMatchObject({ campaignId: "c1", origin: "57/call_1", draft: { title: "Find the clapper" } });
   });
 

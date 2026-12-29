@@ -1,24 +1,25 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
 import { ApiError } from "../../../../lib/api";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { RELATIONSHIP_TONE } from "../../../cast";
 import { connectionsKey, createConnection, useConnections } from "../../api/connections";
 import { useRecords } from "../../api/records";
 import { dropConnectionDraft, useConnectionInbox } from "../../model/fromChat";
-import { showRecord, UNSAVED } from "../../model/showRecord";
-import { kindLabel, recordWord, refKey, type NamedRecord } from "../../model/types";
+import { kindLabel, placeOf, recordWord, refKey, type NamedRecord } from "../../model/types";
 import styles from "./ConnectionDraftCard.module.css";
 
 type ConnectionDraftCardProps = {
   campaignId: string;
   /** Where the draft came from: the reply and its tool call. */
   origin: string;
-  onNavigate: (view: string) => void;
+  /** The GM follows a link out of the chat. */
+  onLeave: () => void;
 };
 
 /** A connection Quillbert drafted, under its reply (ADR-0048). Nothing is saved until the GM
  *  presses Create; then the card shows the saved one. */
-export function ConnectionDraftCard({ campaignId, origin, onNavigate }: ConnectionDraftCardProps) {
+export function ConnectionDraftCard({ campaignId, origin, onLeave }: ConnectionDraftCardProps) {
   const draft = useConnectionInbox((state) => state.drafts[origin]);
   const createdId = useConnectionInbox((state) => state.created[origin]);
   const connections = useConnections(campaignId).data;
@@ -31,25 +32,15 @@ export function ConnectionDraftCard({ campaignId, origin, onNavigate }: Connecti
   if (saved) {
     // Past the lists' first page a name is not known; the card must still say it was saved.
     const [from, to] = [saved.source, saved.target].map((end): NamedRecord => records?.get(refKey(end)) ?? { ...end, name: `${recordWord(end)} not in the list` });
-    const open = () => {
-      const view = showRecord(from);
-      setError(view ? null : UNSAVED);
-      if (view) onNavigate(view);
-    };
     return (
       <article className={styles.card} aria-label={`Connected ${from.name} and ${to.name}`}>
         <Pair from={from} to={to} tone={RELATIONSHIP_TONE[saved.kind]} />
         <p className={styles.how}>{[kindLabel(saved.kind), saved.label].filter(Boolean).join(" · ")}</p>
         <p className={styles.state}>Saved</p>
-        {error && (
-          <p className={styles.error} role="alert">
-            {error}
-          </p>
-        )}
         <div className={styles.actions}>
-          <button type="button" className={styles.secondary} onClick={open}>
+          <PlaceLink to={placeOf(from)} className={styles.secondary} onClick={onLeave}>
             Open {from.name}
-          </button>
+          </PlaceLink>
         </div>
       </article>
     );

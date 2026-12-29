@@ -1,6 +1,7 @@
 export { deleteEncounter, encountersKey, saveEncounter, useEncounters } from "./api/crucible";
 export { EncounterList, ForecastView, ReplayView, Setup, crucibleStyles } from "./components";
 export {
+  cruciblePlace,
   crucibleView,
   discard,
   enterCampaign,

@@ -11,7 +11,7 @@ type MessageListProps = {
   error?: string;
   onRetry: () => void;
   onEditQuestion: () => void;
-  onOpenSource: (documentId: string) => void;
+  onLeave: () => void;
   onAddDocuments: () => void;
   /** What the app shows under a stored reply, such as the character a tool call created. */
   replyExtra?: (message: Message) => ReactNode;
@@ -29,7 +29,7 @@ const INTRO: Message = {
 };
 
 export function MessageList(props: MessageListProps) {
-  const { messages, intro, error, onRetry, onEditQuestion, onOpenSource, onAddDocuments, replyExtra, talk } = props;
+  const { messages, intro, error, onRetry, onEditQuestion, onLeave, onAddDocuments, replyExtra, talk } = props;
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -38,7 +38,7 @@ export function MessageList(props: MessageListProps) {
 
   return (
     <div className={styles.list}>
-      {intro && !talk && <MessageBubble message={INTRO} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} />}
+      {intro && !talk && <MessageBubble message={INTRO} onLeave={onLeave} onAddDocuments={onAddDocuments} />}
       {intro && talk && (
         <p className={styles.talkIntro}>
           Speak as the players do. {talk.name} answers in character, from what the record says. Put notes to {talk.name} in [brackets].
@@ -52,7 +52,7 @@ export function MessageList(props: MessageListProps) {
         <MessageBubble
           key={message.id}
           message={message}
-          onOpenSource={onOpenSource}
+          onLeave={onLeave}
           onAddDocuments={onAddDocuments}
           extra={message.role === "assistant" && !message.phase ? replyExtra?.(message) : undefined}
         />

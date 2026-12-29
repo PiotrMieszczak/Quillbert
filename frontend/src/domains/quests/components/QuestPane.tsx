@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
+import { PlaceLink } from "../../../lib/PlaceLink";
 import { Combobox } from "../../../ui/components";
 import { errorMessage } from "../model/errorMessage";
 import { canReactivate, descendantsOf, MAX_STEPS, QUEST_STATUSES, STATUS_LABEL, STATUS_TONE, type Quest, type QuestDraft, type QuestStatus } from "../model/types";
@@ -25,18 +26,16 @@ type QuestPaneProps = {
   onDelete: () => Promise<unknown>;
   /** A new quest was created, or the GM backed out of one. */
   onDone: (savedId: string | null) => void;
-  onOpen: (id: string) => void;
-  onAddSubquest: (parentId: string) => void;
-  /** Reported so the list can refuse to switch away from unsaved work. */
+  /** Reported so leaving can ask first. */
   onDirty: (dirty: boolean) => void;
-  /** On a phone the pane fills the view; this goes back to the list. */
-  onBack: () => void;
+  /** On a phone the pane fills the view; this list is the way back. */
+  list: string;
 };
 
 /** One quest, open beside the log and edited in place like the NPC page. Status and steps save
  *  as soon as they change, for use at the table; the writing saves with Save changes. */
 export function QuestPane(props: QuestPaneProps) {
-  const { quest, start, all, people, places, onSave, onQuick, onDelete, onDone, onOpen, onAddSubquest, onDirty, onBack, connections } = props;
+  const { quest, start, all, people, places, onSave, onQuick, onDelete, onDone, onDirty, list, connections } = props;
   const isNew = quest === null;
   const [draft, setDraftState] = useState<QuestDraft | null>(isNew ? start : null);
   const [busy, setBusy] = useState(false);
@@ -76,8 +75,9 @@ export function QuestPane(props: QuestPaneProps) {
   const save = () =>
     void run(async () => {
       const result = await onSave(shown);
-      setDraft(null);
+      // A new one keeps its form until its address opens.
       if (isNew) onDone(result.id);
+      else setDraft(null);
     });
 
   const parentChoices = all.filter((other) => other.id !== quest?.id && !(quest && descendantsOf(all, quest.id).has(other.id)));
@@ -86,9 +86,9 @@ export function QuestPane(props: QuestPaneProps) {
 
   return (
     <section className={styles.pane} aria-label={isNew ? "New quest" : shown.title}>
-      <button type="button" className={styles.back} onClick={onBack}>
+      <PlaceLink to={list} className={styles.back}>
         ← Quest Log
-      </button>
+      </PlaceLink>
       <div className={styles.head}>
         <QuestTile quest={shown} size="large" />
         <div className={styles.headText}>
@@ -105,9 +105,9 @@ export function QuestPane(props: QuestPaneProps) {
             onChange={(event) => set("title", event.target.value.replace(/\n/g, " "))}
           />
           {parent && (
-            <button type="button" className={styles.subquestLink} onClick={() => onOpen(parent.id)}>
+            <PlaceLink to={`quests/${parent.id}`} className={styles.subquestLink}>
               Subquest of {parent.title}
-            </button>
+            </PlaceLink>
           )}
           <div className={styles.controls}>
             <label className={styles.inline} htmlFor={ids.status}>
@@ -238,9 +238,9 @@ export function QuestPane(props: QuestPaneProps) {
             <div className={styles.field}>
               <div className={styles.subHead}>
                 <span className={styles.label}>Subquests</span>
-                <button type="button" className={styles.quiet} onClick={() => onAddSubquest(quest.id)}>
+                <PlaceLink to={`quests/new?parent=${quest.id}`} className={styles.quiet}>
                   + Add subquest
-                </button>
+                </PlaceLink>
               </div>
               {kids.length === 0 ? (
                 <p className={styles.untracked}>None yet.</p>
@@ -248,13 +248,13 @@ export function QuestPane(props: QuestPaneProps) {
                 <ul className={styles.kids} aria-label="Subquests">
                   {kids.map((kid) => (
                     <li key={kid.id}>
-                      <button type="button" className={styles.kid} onClick={() => onOpen(kid.id)}>
+                      <PlaceLink to={`quests/${kid.id}`} className={styles.kid}>
                         <QuestTile quest={kid} />
                         <span className={styles.itemTitle}>{kid.title}</span>
                         <span className={styles.pill} style={{ color: STATUS_TONE[kid.status] }}>
                           {STATUS_LABEL[kid.status]}
                         </span>
-                      </button>
+                      </PlaceLink>
                     </li>
                   ))}
                 </ul>

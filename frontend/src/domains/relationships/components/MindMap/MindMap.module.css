@@ -110,6 +110,8 @@
 }
 
 .button {
+  display: inline-flex;
+  align-items: center;
   background: var(--surface-elevated);
   border: 1px solid var(--border-emphasis);
   color: var(--text-primary);

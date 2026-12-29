@@ -54,3 +54,10 @@ button {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Links to a place in the campaign look like the card, row or button they are. */
+:where(a[data-place]) {
+  display: inline-block;
+  color: inherit;
+  text-decoration: none;
+}

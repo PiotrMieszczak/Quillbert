@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mapToolFromChat } from "./fromChat";
-import { closeMap, openMapAt, setMarkerUnsaved, useMapInbox } from "./inbox";
+import { clearMapInbox, openFromChat, setMarkerUnsaved, useMapInbox } from "./inbox";
 
 const api = vi.hoisted(() => ({ listMaps: vi.fn(), listMarkers: vi.fn() }));
 vi.mock("../api/maps", () => api);
@@ -10,7 +10,7 @@ const link = (args: object = {}) =>
   mapToolFromChat("link_marker", "c1", { map: "the vale", marker: "salt gate", targetType: "region", targetName: "Salt Gate", ...args }, find);
 
 beforeEach(() => {
-  closeMap();
+  clearMapInbox();
   find.mockReset().mockResolvedValue([4]);
   api.listMaps.mockResolvedValue([
     { id: 1, name: "The Vale" },
@@ -25,25 +25,24 @@ beforeEach(() => {
 
 describe("open_map", () => {
   it("opens a map, or a marker on it", async () => {
-    expect(await mapToolFromChat("open_map", "c1", { map: "Undercity" }, find)).toEqual({ failed: false, text: "Opened Undercity." });
-    expect(useMapInbox.getState().open).toMatchObject({ campaignId: "c1", mapId: 2, markerId: null });
-    expect(await mapToolFromChat("open_map", "c1", { map: "The Vale", marker: "Salt Gate" }, find)).toMatchObject({ failed: false });
-    expect(useMapInbox.getState()).toMatchObject({ open: { mapId: 1, markerId: 7 }, link: null, unsaved: false });
+    expect(await mapToolFromChat("open_map", "c1", { map: "Undercity" }, find)).toEqual({ failed: false, text: "Opened Undercity.", place: "maps/2" });
+    expect(await mapToolFromChat("open_map", "c1", { map: "The Vale", marker: "Salt Gate" }, find)).toMatchObject({ failed: false, place: "maps/1?marker=7" });
+    expect(useMapInbox.getState()).toMatchObject({ link: null, unsaved: false });
   });
 });
 
 describe("link_marker", () => {
   it("hands the form a link and tells the GM to save it", async () => {
     const result = await link();
-    expect(result.failed).toBe(false);
+    expect(result).toMatchObject({ failed: false, place: "maps/1?marker=7" });
     expect(result.text).toContain("Press Save");
-    expect(useMapInbox.getState()).toMatchObject({ open: { mapId: 1, markerId: 7 }, link: { type: "region", id: 4 }, unsaved: true });
+    expect(useMapInbox.getState()).toMatchObject({ link: { type: "region", id: 4, markerId: 7 }, unsaved: true });
   });
 
   it("links to another map, never to its own", async () => {
     expect(await link({ targetType: "map", targetName: "Undercity" })).toMatchObject({ failed: false });
-    expect(useMapInbox.getState().link).toEqual({ type: "map", id: 2 });
-    closeMap();
+    expect(useMapInbox.getState().link).toEqual({ type: "map", id: 2, markerId: 7 });
+    clearMapInbox();
     expect(await link({ targetType: "map", targetName: "The Vale" })).toMatchObject({ failed: true });
   });
 
@@ -57,12 +56,14 @@ describe("link_marker", () => {
     ["no marker", { marker: undefined }, [4]],
   ])("changes nothing for %s", async (_, args, ids) => {
     find.mockResolvedValue(ids);
-    expect(await link(args)).toMatchObject({ failed: true });
-    expect(useMapInbox.getState()).toMatchObject({ open: null, link: null });
+    const result = await link(args);
+    expect(result).toMatchObject({ failed: true });
+    expect(result.place).toBeUndefined();
+    expect(useMapInbox.getState()).toMatchObject({ link: null });
   });
 
   it("never replaces unsaved edits, even ones begun during the lookup", async () => {
-    openMapAt("c1", 2);
+    openFromChat();
     setMarkerUnsaved(true);
     expect(await link()).toMatchObject({ failed: true, text: expect.stringContaining("unsaved") });
     setMarkerUnsaved(false);
@@ -71,6 +72,6 @@ describe("link_marker", () => {
       return [4];
     });
     expect(await link()).toMatchObject({ failed: true });
-    expect(useMapInbox.getState().open).toMatchObject({ mapId: 2 });
+    expect(useMapInbox.getState().link).toBeNull();
   });
 });

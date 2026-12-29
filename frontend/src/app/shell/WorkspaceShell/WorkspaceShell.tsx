@@ -17,7 +17,6 @@ type WorkspaceShellProps = {
   /** The address of a view in the open campaign. */
   pathOf: (id: string) => string;
   onSignOut: () => void;
-  onOpenSource: (documentId: string) => void;
   onAddDocuments: () => void;
   /** Runs a UI tool Quillbert called (ADR-0037). */
   onTool: RunTool;
@@ -37,7 +36,6 @@ export function WorkspaceShell({
   email,
   pathOf,
   onSignOut,
-  onOpenSource,
   onAddDocuments,
   onTool,
   onLeaveChat,
@@ -110,9 +108,8 @@ export function WorkspaceShell({
             wide={wide}
             onToggleWide={mob || !canWiden ? undefined : () => setPanelSize(wide ? "normal" : "wide")}
             // On a phone the sheet covers the library, so step aside to show the source.
-            onOpenSource={(documentId) => {
+            onLeave={() => {
               if (mob) closePanel();
-              onOpenSource(documentId);
             }}
             onAddDocuments={() => {
               if (mob) closePanel();

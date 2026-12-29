@@ -4,7 +4,7 @@ import { signOut } from "../domains/auth";
 import { resetCrucible } from "../domains/crucible";
 import { anyUnsaved, resetSessions } from "../domains/sessions";
 import { clearCampaignDrafts } from "./campaignDrafts";
-import { confirmLeave, withoutAsking } from "./leaving";
+import { confirmLeave, withoutAsking } from "../lib/place";
 
 /** Signs the GM out and leaves nothing of theirs behind for the next one. */
 export function useSignOut() {

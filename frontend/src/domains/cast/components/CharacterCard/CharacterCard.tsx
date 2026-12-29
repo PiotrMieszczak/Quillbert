@@ -1,12 +1,13 @@
 import type { CSSProperties } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { Badge } from "../../../../ui/components";
 import { usePortrait } from "../../api/characters";
 import { RELATIONSHIP_TONE, type Character } from "../../model/types";
 import styles from "./CharacterCard.module.css";
 
 /** NPC or player-character card. A player character shows its player and class line.
- *  With `onOpen` the card is one button into the character's detail view. */
-export function CharacterCard({ character, onOpen }: { character: Character; onOpen?: () => void }) {
+ *  With `to` the card is one link to the character's own page. */
+export function CharacterCard({ character, to, state }: { character: Character; to?: string; state?: unknown }) {
   const { player } = character;
   const portrait = usePortrait(character.portraitUrl).data;
   const level = character.level != null ? `Level ${character.level}` : null;
@@ -22,11 +23,11 @@ export function CharacterCard({ character, onOpen }: { character: Character; onO
       </div>
       <div className={styles.body}>
         <h3 className={styles.name}>
-          {onOpen ? (
+          {to ? (
             // Its ::after covers the card, so the whole card opens the detail view.
-            <button type="button" className={styles.open} onClick={onOpen}>
+            <PlaceLink to={to} state={state} className={styles.open}>
               {character.name}
-            </button>
+            </PlaceLink>
           ) : (
             character.name
           )}

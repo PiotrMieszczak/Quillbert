@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { useSessions } from "../../api/sessions";
 import { useCreateSession, useSaveSession } from "../../api/useSaveSession";
 import { FIELD_LABELS, type SessionChange } from "../../model/assistantDraft";
@@ -16,8 +17,8 @@ type SessionCardProps = {
   origin: string;
   /** Show the Sessions page. */
   onShow: () => void;
-  /** Show one session there. False when unsaved writing is in the way. */
-  onOpen: (id: string) => boolean;
+  /** The GM follows a link out of the chat. */
+  onLeave: () => void;
 };
 
 /** What Quillbert did with a session, under the reply that did it (ADR-0037): a draft of a new
@@ -143,10 +144,9 @@ function EditCard({ campaignId, origin, onShow }: SessionCardProps) {
   );
 }
 
-function CreatedCard({ campaignId, origin, onOpen }: SessionCardProps) {
+function CreatedCard({ campaignId, origin, onLeave }: SessionCardProps) {
   const id = useSessionStore((state) => state.created[origin]);
   const session = useSessions(campaignId).data?.find((candidate) => candidate.id === id);
-  const [error, setError] = useState<string | null>(null);
   if (!session) return null;
   return (
     <article className={styles.cardDone} aria-label={`Created ${session.title}`}>
@@ -158,11 +158,10 @@ function CreatedCard({ campaignId, origin, onOpen }: SessionCardProps) {
           <p className={styles.from}>{longDay(session.playedOn)}</p>
         </div>
       </div>
-      <Problem text={error} />
       <div className={styles.actions}>
-        <button type="button" className={styles.secondary} onClick={() => setError(onOpen(session.id) ? null : UNSAVED)}>
+        <PlaceLink to={`sessions/${session.id}`} className={styles.secondary} onClick={onLeave}>
           Open session
-        </button>
+        </PlaceLink>
       </div>
     </article>
   );

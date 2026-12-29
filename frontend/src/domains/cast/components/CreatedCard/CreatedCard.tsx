@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { charactersKey, uploadPortrait, useCharacter, usePortrait } from "../../api/characters";
 import { useDraftInbox } from "../../model/assistantDraft";
 import { RELATIONSHIP_TONE } from "../../model/types";
@@ -18,8 +19,8 @@ function short(text: string) {
 /** The NPC a chat reply drafted, once the GM created it (ADR-0037). Renders nothing until then.
  *  Reads the saved record, so it shows what the GM kept, not what Quillbert proposed. Without a
  *  portrait it offers to generate one (ADR-0036), open at once if the GM asked for one. */
-export function CreatedCard(props: { campaignId: string; origin: string; onOpen: (id: string, isPlayer: boolean) => void }) {
-  const { campaignId, origin, onOpen } = props;
+export function CreatedCard(props: { campaignId: string; origin: string; onLeave: () => void }) {
+  const { campaignId, origin, onLeave } = props;
   const id = useDraftInbox((state) => state.created[origin] ?? null);
   const asked = useDraftInbox((state) => state.portraitAsked[origin] ?? false);
   const character = useCharacter(campaignId, id).data;
@@ -65,9 +66,9 @@ export function CreatedCard(props: { campaignId: string; origin: string; onOpen:
         </p>
       )}
       <div className={styles.actions}>
-        <button type="button" className={styles.open} onClick={() => onOpen(character.id, character.isPlayer)}>
+        <PlaceLink to={`${character.isPlayer ? "players" : "npcs"}/${character.id}`} className={styles.open} onClick={onLeave}>
           Open {character.name}
-        </button>
+        </PlaceLink>
         {!character.portraitUrl && !showGenerator && (
           <button type="button" className={styles.open} onClick={() => setGenerating(true)}>
             Generate portrait

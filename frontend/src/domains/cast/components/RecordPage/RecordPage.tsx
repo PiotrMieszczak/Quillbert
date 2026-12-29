@@ -1,4 +1,6 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useGoTo } from "../../../../lib/place";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { RELATIONSHIP_TONE, RELATIONSHIPS, type Relationship } from "../../model/types";
 import { useDraftInbox } from "../../model/assistantDraft";
 import { PortraitViewer } from "../PortraitViewer";
@@ -118,6 +120,7 @@ export type RecordTab = { key: string; label: string; content: ReactNode };
 type RecordPageProps = {
   /** The list this page was opened from, for the back link. */
   listLabel: string;
+  list: string;
   name: string;
   onName: (value: string) => void;
   namePlaceholder: string;
@@ -143,12 +146,13 @@ type RecordPageProps = {
   canSave: boolean;
   saveLabel: string;
   error: string | null;
-  onClose: () => void;
   onSave: () => void;
   onDiscard: () => void;
   onRemove: () => void;
   /** The record's parts, the first shown first. */
   tabs: RecordTab[];
+  /** The tab the address asks for. */
+  tab?: string;
   /** Short facts shown as pills after the relationship, e.g. "Human · Warlock". Blank ones are left out. */
   pills?: string[];
   /** Cards beside every tab, such as the GM secret; they stack under the tab below 900px. */
@@ -161,8 +165,14 @@ type RecordPageProps = {
  *  place, like a paper sheet; Save sits beside the tabs and stays in view while scrolling. */
 export function RecordPage(props: RecordPageProps) {
   const { listLabel, name, relationship, isNew, dirty, busy, canSave, error, tabs } = props;
+  const goTo = useGoTo();
   const [confirming, setConfirming] = useState(false);
-  const [tabKey, setTabKey] = useState(tabs[0].key);
+  const [tabKey, setTabKey] = useState(props.tab ?? tabs[0].key);
+  const [asked, setAsked] = useState(props.tab);
+  if (props.tab !== asked) {
+    setAsked(props.tab);
+    if (props.tab) setTabKey(props.tab);
+  }
   const unsaved = props.unsaved ?? dirty;
   const setUnsaved = useDraftInbox((state) => state.setUnsaved);
   useEffect(() => {
@@ -183,14 +193,9 @@ export function RecordPage(props: RecordPageProps) {
     event.preventDefault();
     if (dirty && canSave && !busy) props.onSave();
   };
-  const back = () => {
-    // A new record with nothing typed has nothing to lose.
-    if (dirty && (!isNew || name.trim() !== "") && !window.confirm("Leave without saving your changes?")) return;
-    props.onClose();
-  };
   return (
     <form className={styles.page} onSubmit={submit} style={{ "--tone": RELATIONSHIP_TONE[relationship] } as CSSProperties}>
-      <BackLink label={listLabel} onClick={back} />
+      <BackLink label={listLabel} to={props.list} />
       <header className={styles.hero}>
         <Portrait name={name} picture={props.portrait} />
         <div className={styles.identity}>
@@ -281,7 +286,7 @@ export function RecordPage(props: RecordPageProps) {
             <span className={styles.status} role="status">
               {isNew ? "Not saved yet" : "Unsaved changes"}
             </span>
-            <button type="button" className={styles.ghost} onClick={isNew ? props.onClose : props.onDiscard} disabled={busy}>
+            <button type="button" className={styles.ghost} onClick={isNew ? () => goTo(props.list, { replace: true }) : props.onDiscard} disabled={busy}>
               {isNew ? "Cancel" : "Discard"}
             </button>
             <button type="submit" className={styles.primary} disabled={busy || !dirty || !canSave}>
@@ -448,22 +453,22 @@ function Portrait({ name, picture }: PortraitProps) {
   );
 }
 
-function BackLink({ label, onClick }: { label: string; onClick: () => void }) {
+function BackLink({ label, to }: { label: string; to: string }) {
   return (
-    <button type="button" className={styles.back} onClick={onClick}>
+    <PlaceLink to={to} className={styles.back}>
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden>
         <path d="M8.5 3L4.5 7l4 4" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       {label}
-    </button>
+    </PlaceLink>
   );
 }
 
 /** Shown in place of a page whose record is loading or failed to load. */
-export function RecordMessage({ listLabel, onClose, error }: { listLabel: string; onClose: () => void; error: string | null }) {
+export function RecordMessage({ listLabel, list, error }: { listLabel: string; list: string; error: string | null }) {
   return (
     <div className={styles.page}>
-      <BackLink label={listLabel} onClick={onClose} />
+      <BackLink label={listLabel} to={list} />
       <p className={styles.message} role={error ? "alert" : undefined}>
         {error ? `Could not load. ${error}` : "Loading…"}
       </p>

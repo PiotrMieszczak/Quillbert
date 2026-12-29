@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../lib/inCampaign";
 import type { Citation } from "../domains/assistant";
 import { useDraftInbox } from "../domains/cast";
 import { clearConnectionDrafts, ConnectionDraftCard, Connections, useMindMap, useReplyConnections } from "../domains/relationships";
@@ -44,8 +45,8 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const Reply = () => useReplyConnections("57").map((origin) => <ConnectionDraftCard key={origin} campaignId="c1" origin={origin} onNavigate={showView} />);
-const show = (node: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
+const Reply = () => useReplyConnections("57").map((origin) => <ConnectionDraftCard key={origin} campaignId="c1" origin={origin} onLeave={showView} />);
+const show = (node: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{inCampaign(node)}</QueryClientProvider>);
 
 describe("open_connection_draft", () => {
   it("shows a card with where each part came from, and saves only on Create", async () => {
@@ -145,9 +146,8 @@ describe("edit_connection", () => {
 
   it("opens the saved connection with the change filled in and unsaved", async () => {
     expect(await tool("edit_connection", { ...COURT, fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "enemy", label: "hunts her" })).toMatchObject({ failed: false });
-    expect(showView).toHaveBeenCalledWith("npcs");
-    expect(useDraftInbox.getState().show).toMatchObject({ id: "1" });
-    show(<Connections campaignId="c1" type="character" id="1" onNavigate={() => {}} />);
+    expect(showView).toHaveBeenCalledWith("npcs/1");
+    show(<Connections campaignId="c1" type="character" id="1" />);
     expect(((await screen.findByLabelText("Kind")) as HTMLSelectElement).value).toBe("enemy");
     expect((screen.getByLabelText("In a few words") as HTMLInputElement).value).toBe("hunts her");
     expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(false);
@@ -161,13 +161,14 @@ describe("edit_connection", () => {
     show(<Map />);
     useMindMap.setState({ shown: ["faction"] });
     expect(await tool("edit_connection", { ...COURT, fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: false });
-    expect(showView).toHaveBeenCalledWith("mindmap");
+    expect(showView).toHaveBeenCalledWith("mindmap?focus=character:1");
     expect(useMindMap.getState()).toMatchObject({ focus: { type: "character", id: "1" }, shown: ["character", "faction"] });
   });
 
   it("changes nothing over unsaved work, or without a kind for a pair that is not connected", async () => {
     expect(await tool("edit_connection", PAIR)).toMatchObject({ failed: true, text: expect.stringMatching(/not connected yet/) });
-    useDraftInbox.setState({ unsaved: true });
+    const Unsaved = () => (useScreenView({ page: "npcs", unsaved: true }), null);
+    show(<Unsaved />);
     expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved changes/) });
     expect(showView).not.toHaveBeenCalled();
   });

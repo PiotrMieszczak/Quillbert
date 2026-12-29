@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { offerDraft, parseAssistantDraft, recordCreated, showCharacter, useDraftInbox } from "./assistantDraft";
+import { offerDraft, parseAssistantDraft, recordCreated, useDraftInbox } from "./assistantDraft";
 
 const names: Record<string, string> = { S1: "Paal.pdf, p. 4", S2: "Paal.pdf, p. 5" };
 const sourceName = (label: string) => names[label];
@@ -59,20 +59,12 @@ describe("offerDraft", () => {
   });
 });
 
-describe("recordCreated and showCharacter", () => {
+describe("recordCreated", () => {
   beforeEach(() => useDraftInbox.setState({ incoming: null, unsaved: false, created: {}, show: null }));
 
   it("remembers which message drafted a created character", () => {
     recordCreated("57", "9");
     expect(useDraftInbox.getState().created).toEqual({ "57": "9" });
-  });
-
-  it("shows a character unless unsaved work is open", () => {
-    expect(showCharacter("9", false)).toBe(true);
-    expect(useDraftInbox.getState().show).toMatchObject({ id: "9", isPlayer: false });
-    useDraftInbox.setState({ show: null, unsaved: true });
-    expect(showCharacter("9", false)).toBe(false);
-    expect(useDraftInbox.getState().show).toBeNull();
   });
 });
 

@@ -91,13 +91,11 @@ type RegionInbox = {
   created: Record<string, string>;
   /** The draft the Regions page opens in its create state ("Edit on page"). */
   incoming: { draft: RegionDraft; at: number; campaignId: string; origin: string } | null;
-  /** A place the chat asked the Regions page to show. */
-  show: { id: string; at: number } | null;
   /** The Regions page has unsaved writing open; nothing may replace it. */
   unsaved: boolean;
 };
 
-export const useRegionInbox = create<RegionInbox>(() => ({ chat: {}, created: {}, incoming: null, show: null, unsaved: false }));
+export const useRegionInbox = create<RegionInbox>(() => ({ chat: {}, created: {}, incoming: null, unsaved: false }));
 
 /** Shows a place draft as a card under the reply that drafted it. */
 export function putRegionInChat(drafted: AssistantRegionDraft, campaignId: string, messageId: string, callId: string) {
@@ -133,21 +131,14 @@ export function recordRegionCreated(origin: string, regionId: string) {
 /** Hands a draft to the Regions page. False, and nothing changes, while unsaved writing is open. */
 export function offerRegionDraft(draft: RegionDraft, campaignId: string, origin: string): boolean {
   if (useRegionInbox.getState().unsaved) return false;
-  useRegionInbox.setState({ incoming: { draft, at: Date.now(), campaignId, origin }, show: null });
-  return true;
-}
-
-/** Asks the Regions page to show a place. False while unsaved writing is open. */
-export function showRegion(id: string): boolean {
-  if (useRegionInbox.getState().unsaved) return false;
-  useRegionInbox.setState({ incoming: null, show: { id, at: Date.now() } });
+  useRegionInbox.setState({ incoming: { draft, at: Date.now(), campaignId, origin } });
   return true;
 }
 
 export const setRegionsUnsaved = (unsaved: boolean) => useRegionInbox.setState({ unsaved });
-export const takeRegionInbox = () => useRegionInbox.setState({ incoming: null, show: null });
+export const takeRegionInbox = () => useRegionInbox.setState({ incoming: null });
 
 /** Drops every place draft, e.g. when the GM leaves the campaign. */
 export function clearRegionDrafts() {
-  useRegionInbox.setState({ chat: {}, created: {}, incoming: null, show: null });
+  useRegionInbox.setState({ chat: {}, created: {}, incoming: null });
 }

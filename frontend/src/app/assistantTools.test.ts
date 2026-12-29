@@ -132,8 +132,8 @@ describe("place drafts", () => {
     expect(await run("Nobody")).toMatchObject({ failed: true });
     expect(showView).not.toHaveBeenCalled();
     expect(await run("selma varde")).toEqual({ failed: false, text: "Opened Selma Varde’s portrait." });
-    expect(showView).toHaveBeenCalledWith("npcs");
-    expect(useDraftInbox.getState().show).toMatchObject({ id: "7", isPlayer: false, portrait: true });
+    expect(showView).toHaveBeenCalledWith("npcs/7");
+    expect(useDraftInbox.getState().show).toMatchObject({ id: "7", portrait: true });
     useDraftInbox.setState({ unsaved: true, show: null });
     expect(await run("Selma Varde")).toMatchObject({ failed: true });
     expect(useDraftInbox.getState().show).toBeNull();

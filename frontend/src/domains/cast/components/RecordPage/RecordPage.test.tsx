@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { RecordPage } from "./RecordPage";
 
 afterEach(cleanup);
 
 const noop = () => {};
-const page = (dirty: boolean, pills?: string[]) => (
+const page = (dirty: boolean, pills?: string[]) => inCampaign(
   <RecordPage
     listLabel="NPCs"
+    list="npcs"
     name="Vex"
     onName={noop}
     namePlaceholder="Name"
@@ -23,7 +25,6 @@ const page = (dirty: boolean, pills?: string[]) => (
     canSave
     saveLabel="Save changes"
     error={null}
-    onClose={noop}
     onSave={noop}
     onDiscard={noop}
     onRemove={noop}
@@ -32,7 +33,7 @@ const page = (dirty: boolean, pills?: string[]) => (
       { key: "sheet", label: "Sheet", content: <p>the sheet</p> },
       { key: "notes", label: "GM notes", content: <p>the notes</p> },
     ]}
-  />
+  />,
 );
 
 describe("RecordPage", () => {

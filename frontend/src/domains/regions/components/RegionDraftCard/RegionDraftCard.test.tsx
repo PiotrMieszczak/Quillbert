@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../../../lib/inCampaign";
 import { parseRegionDraft, putRegionInChat, useRegionInbox } from "../../model/assistantDraft";
 import { type Region } from "../../model/types";
 import { RegionDraftCard } from "./RegionDraftCard";
@@ -25,14 +26,14 @@ function show(args: object, props: Partial<Parameters<typeof RegionDraftCard>[0]
   putRegionInChat(parsed, "c1", "57", "call_1");
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <RegionDraftCard campaignId="c1" origin="57/call_1" onShowRegions={() => {}} onOpen={() => {}} {...props} />
+      {inCampaign(<RegionDraftCard campaignId="c1" origin="57/call_1" onShowForm={() => {}} onLeave={() => {}} {...props} />)}
     </QueryClientProvider>,
   );
 }
 
 describe("RegionDraftCard", () => {
   beforeEach(() => {
-    useRegionInbox.setState({ chat: {}, created: {}, incoming: null, show: null, unsaved: false });
+    useRegionInbox.setState({ chat: {}, created: {}, incoming: null, unsaved: false });
     saveRegion.mockReset();
     regions = [kessel];
     pending = false;
@@ -45,17 +46,18 @@ describe("RegionDraftCard", () => {
     expect((screen.getByRole("button", { name: "Create The Gilded Flagon" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("says why Open does nothing while the Regions page has unsaved writing", () => {
-    const onOpen = vi.fn();
-    useRegionInbox.setState({ created: { "57/call_1": "4" }, unsaved: true });
+  it("links a created place's card to that place", () => {
+    const onLeave = vi.fn();
+    useRegionInbox.setState({ created: { "57/call_1": "4" } });
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <RegionDraftCard campaignId="c1" origin="57/call_1" onShowRegions={() => {}} onOpen={onOpen} />
+        {inCampaign(<RegionDraftCard campaignId="c1" origin="57/call_1" onShowForm={() => {}} onLeave={onLeave} />)}
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Open Port Kessel" }));
-    expect(screen.getByRole("alert").textContent).toMatch(/Save or discard/);
-    expect(onOpen).not.toHaveBeenCalled();
+    const link = screen.getByRole("link", { name: "Open Port Kessel" });
+    expect(link.getAttribute("href")).toBe("/c/c1/regions/4");
+    fireEvent.click(link);
+    expect(onLeave).toHaveBeenCalled();
   });
 
   it("shows every filled field with its source or an idea mark", () => {
@@ -81,7 +83,7 @@ describe("RegionDraftCard", () => {
     expect(saveRegion).toHaveBeenCalledWith("c1", null, expect.objectContaining({ name: "The Gilded Flagon", parentId: "4", notes: "", tags: "" }));
     view.rerender(
       <QueryClientProvider client={new QueryClient()}>
-        <RegionDraftCard campaignId="c1" origin="57/call_1" onShowRegions={() => {}} onOpen={() => {}} />
+        {inCampaign(<RegionDraftCard campaignId="c1" origin="57/call_1" onShowForm={() => {}} onLeave={() => {}} />)}
       </QueryClientProvider>,
     );
     expect(screen.getByRole("article", { name: "Created The Gilded Flagon" })).toBeTruthy();
@@ -94,15 +96,15 @@ describe("RegionDraftCard", () => {
   });
 
   it("opens the draft on the Regions page, but never over unsaved writing", () => {
-    const onShowRegions = vi.fn();
+    const onShowForm = vi.fn();
     useRegionInbox.setState({ unsaved: true });
-    show({ name: "The Gilded Flagon" }, { onShowRegions });
+    show({ name: "The Gilded Flagon" }, { onShowForm });
     fireEvent.click(screen.getByRole("button", { name: "Edit on page" }));
     expect(screen.getByRole("alert").textContent).toMatch(/Save or discard/);
-    expect(onShowRegions).not.toHaveBeenCalled();
+    expect(onShowForm).not.toHaveBeenCalled();
     useRegionInbox.setState({ unsaved: false });
     fireEvent.click(screen.getByRole("button", { name: "Edit on page" }));
-    expect(onShowRegions).toHaveBeenCalled();
+    expect(onShowForm).toHaveBeenCalled();
     expect(useRegionInbox.getState().incoming).toMatchObject({ campaignId: "c1", origin: "57/call_1", draft: { name: "The Gilded Flagon" } });
   });
 

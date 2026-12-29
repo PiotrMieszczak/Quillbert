@@ -1,8 +1,9 @@
 import { listMaps, listMarkers } from "../api/maps";
-import { openMapAt, useMapInbox, type MarkerLink } from "./inbox";
+import { openFromChat, useMapInbox, type MarkerLink } from "./inbox";
 import type { TargetType } from "./types";
 
-type Result = { text: string; failed: boolean };
+/** `place` is the address of the map and marker found, never one the model gave. */
+type Result = { text: string; failed: boolean; place?: string };
 /** The ids of the campaign's records of this type with exactly this name. */
 export type FindRecord = (type: Exclude<TargetType, "map">, name: string) => Promise<number[]>;
 
@@ -58,13 +59,15 @@ export async function mapToolFromChat(name: "open_map" | "link_marker", campaign
 
     // The GM may have started typing while the names were looked up.
     if (useMapInbox.getState().unsaved) return fail(UNSAVED);
-    openMapAt(campaignId, map.id, marker?.id ?? null, link);
+    openFromChat(marker && link && { ...link, markerId: marker.id });
+    const place = `maps/${map.id}${marker ? `?marker=${marker.id}` : ""}`;
     if (name === "link_marker")
       return {
         failed: false,
+        place,
         text: link ? `Filled in ${marker!.title}’s link to ${targetName}. Press Save on the marker to keep it.` : `${marker!.title} already links to ${targetName}.`,
       };
-    return { failed: false, text: marker ? `Opened ${marker.title} on ${map.name}.` : `Opened ${map.name}.` };
+    return { failed: false, place, text: marker ? `Opened ${marker.title} on ${map.name}.` : `Opened ${map.name}.` };
   } catch {
     return fail("Couldn’t look that up. Check your connection and ask again.");
   }

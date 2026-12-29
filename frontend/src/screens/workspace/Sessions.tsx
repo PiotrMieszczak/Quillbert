@@ -1,14 +1,15 @@
 import { useState } from "react";
-import type { Campaign } from "../../domains/campaign";
 import {
   SessionPage,
   SessionStrip,
   discardWriting,
+  deskOf,
   draftSummary,
   dropSummary,
   emptySession,
   errorMessage,
   openSession,
+  sessionPlace,
   startSession,
   toDraft,
   useDeleteSession,
@@ -19,15 +20,19 @@ import {
   useSummaries,
   writeSession,
 } from "../../domains/sessions";
+import { useStorePlace } from "../../lib/place";
+import { PlaceLink } from "../../lib/PlaceLink";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
+import { Missing } from "./Missing";
+import type { PageProps } from "./page";
 import styles from "./Sessions.module.css";
 
 const FIRST = "Save or discard this session first.";
 
 /** Sessions, layout A (docs/design/overview.md §4): every session along the top as date tiles,
  *  the open one below with its log beside its summary. */
-export function Sessions({ campaign }: { campaign: Campaign }) {
+export function Sessions({ campaign, record }: PageProps) {
   const sessions = useSessions(campaign.id);
   const desk = useDesk(campaign.id);
   const save = useSaveSession(campaign.id);
@@ -36,8 +41,24 @@ export function Sessions({ campaign }: { campaign: Campaign }) {
   const remove = useDeleteSession(campaign.id);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // The desk keeps unsaved writing while the GM is elsewhere, so the address follows the desk: with
+  // writing open, any other session's address leads back to it.
+  useStorePlace({
+    here: record ? `sessions/${record}` : "sessions",
+    arrive: () => {
+      const { creating, draft, openId } = deskOf(campaign.id);
+      if (record === "new" ? creating : !creating && openId === record) return true;
+      const moved = record === "new" ? startSession(campaign.id) : openSession(campaign.id, record);
+      setNotice(moved || draft === null || record === null ? null : FIRST);
+      return true;
+    },
+    now: () => sessionPlace(campaign.id),
+    // From one session to another is a step to go back from; a save or a delete is not.
+    replace: (from, to) => from.endsWith("/new") || !from.includes("/") || !to.includes("/"),
+  });
+
   const all = sessions.data ?? [];
-  const current = desk.creating ? null : (all.find((session) => session.id === desk.openId) ?? all[0] ?? null);
+  const current = desk.creating ? null : (all.find((session) => session.id === desk.openId) ?? (desk.openId === null ? all[0] : undefined) ?? null);
   // The open session was deleted elsewhere: its unsaved text must not land on another one.
   const orphan = !desk.creating && desk.draft !== null && desk.openId !== current?.id;
   const shown = desk.draft ?? (current ? toDraft(current) : emptySession());
@@ -56,12 +77,12 @@ export function Sessions({ campaign }: { campaign: Campaign }) {
     );
   }
 
-  /** Unsaved writing is never thrown away by a click elsewhere. */
-  const go = (moved: boolean) => setNotice(moved ? null : FIRST);
+  if (record && record !== "new" && desk.openId === record && !current && !orphan && !desk.creating) return <Missing what="session" list="sessions" label="Sessions" />;
+
   const newSession = (
-    <button type="button" className={styles.add} onClick={() => go(startSession(campaign.id))}>
+    <PlaceLink to="sessions/new" className={styles.add}>
       New session
-    </button>
+    </PlaceLink>
   );
 
   return (
@@ -70,7 +91,7 @@ export function Sessions({ campaign }: { campaign: Campaign }) {
         <PageTitle>Sessions</PageTitle>
         {(all.length > 0 || desk.creating) && newSession}
       </div>
-      {all.length > 0 && <SessionStrip sessions={all} currentId={current?.id ?? null} inDraft={(id) => summaryOf(id)?.status === "ready"} onOpen={(id) => go(openSession(campaign.id, id))} />}
+      {all.length > 0 && <SessionStrip sessions={all} currentId={current?.id ?? null} inDraft={(id) => summaryOf(id)?.status === "ready"} />}
       {notice && desk.draft && (
         <p className={styles.notice} role="status">
           {notice}

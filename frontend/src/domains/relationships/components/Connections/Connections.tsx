@@ -1,16 +1,15 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ApiError } from "../../../../lib/api";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { Combobox } from "../../../../ui/components";
 import { RELATIONSHIP_TONE, RELATIONSHIPS, type Relationship } from "../../../cast";
 import { useQuests } from "../../../quests";
 import { connectionsKey, createConnection, deleteConnection, updateConnection, useConnections } from "../../api/connections";
 import { useRecords } from "../../api/records";
 import { editForm, newForm, setForm, useConnectionForms, type ConnectionForm } from "../../model/form";
-import { MIND_MAP, showOnMap } from "../../model/mindMap";
-import { showRecord, UNSAVED } from "../../model/showRecord";
-import { leavingLosesWork } from "../../../../lib/screenView";
-import { kindLabel, MAX_LABEL, otherEnd, recordWord, refKey, type Connection, type NamedRecord, type Ref, type RefType } from "../../model/types";
+import { mapPlaceOf } from "../../model/mindMap";
+import { kindLabel, MAX_LABEL, otherEnd, placeOf, recordWord, refKey, type Connection, type NamedRecord, type Ref, type RefType } from "../../model/types";
 import styles from "./Connections.module.css";
 
 type ConnectionsProps = {
@@ -18,8 +17,6 @@ type ConnectionsProps = {
   /** The saved record whose page this sits on. */
   type: RefType;
   id: string;
-  /** Shows another page, once its record has been asked for. */
-  onNavigate: (view: string) => void;
   /** On the mind map: every link kept as a field of a quest or a place, not only the quests. */
   links?: { record: NamedRecord; how: string }[];
   /** On the mind map: picking a record moves the map to it instead of leaving. */
@@ -33,7 +30,7 @@ const reason = (failure: unknown) => (failure instanceof ApiError ? failure.mess
 /** How one record is connected to others (ADR-0048), beside its page. Each connection is saved by
  *  its own form, apart from the page's Save. Quests a character gave, or that are set in a place,
  *  are listed too: those are fields of the quest, changed there. */
-export function Connections({ campaignId, type, id, onNavigate, links, onPick }: ConnectionsProps) {
+export function Connections({ campaignId, type, id, links, onPick }: ConnectionsProps) {
   const self: Ref = { type, id };
   const headingId = useId();
   const queryClient = useQueryClient();
@@ -41,19 +38,9 @@ export function Connections({ campaignId, type, id, onNavigate, links, onPick }:
   const records = useRecords(campaignId);
   const quests = useQuests(campaignId).data ?? [];
   const form = useConnectionForms((state) => state.forms[refKey(self)]);
-  const [error, setError] = useState<string | null>(null);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: connectionsKey(campaignId) });
-  const open = (record: NamedRecord) => {
-    if (onPick) return onPick(record);
-    const view = showRecord(record);
-    setError(view ? null : UNSAVED);
-    if (view) onNavigate(view);
-  };
-  const edit = (next: ConnectionForm | null) => {
-    setError(null);
-    setForm(self, next);
-  };
+  const edit = (next: ConnectionForm | null) => setForm(self, next);
 
   const mine = (connections.data ?? []).flatMap((connection) => {
     const other = otherEnd(connection, self);
@@ -123,18 +110,18 @@ export function Connections({ campaignId, type, id, onNavigate, links, onPick }:
                     />
                   </li>
                 ) : (
-                  <Row key={connection.id} connection={connection} other={other} onOpen={() => open(other)} onEdit={form?.dirty ? undefined : () => edit(editForm(connection))} />
+                  <Row key={connection.id} connection={connection} other={other} onPick={onPick} onEdit={form?.dirty ? undefined : () => edit(editForm(connection))} />
                 ),
               )}
               {fields.map(({ record, how }) => (
                 <li key={`${how} ${refKey(record)}`} className={styles.row}>
-                  <button type="button" className={styles.open} onClick={() => open(record)}>
+                  <Open record={record} onPick={onPick}>
                     <span className={styles.ring} aria-hidden />
                     <span className={styles.text}>
                       <span className={styles.name}>{record.name}</span>{" "}
                       <span className={styles.how}>{`${recordWord(record)} · ${how}`}</span>
                     </span>
-                  </button>
+                  </Open>
                 </li>
               ))}
             </ul>
@@ -142,37 +129,37 @@ export function Connections({ campaignId, type, id, onNavigate, links, onPick }:
         </>
       )}
       {!onPick && (
-        <button
-          type="button"
-          className={styles.map}
-          onClick={() => {
-            if (leavingLosesWork()) return setError(UNSAVED);
-            showOnMap(self);
-            onNavigate(MIND_MAP);
-          }}
-        >
+        <PlaceLink to={mapPlaceOf(self)} className={styles.map}>
           Show on the mind map
-        </button>
-      )}
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
+        </PlaceLink>
       )}
     </section>
   );
 }
 
-function Row({ connection, other, onOpen, onEdit }: { connection: Connection; other: NamedRecord; onOpen: () => void; onEdit?: () => void }) {
+/** The other record: a link to its page, or on the mind map a button that moves the map to it. */
+function Open({ record, onPick, children }: { record: NamedRecord; onPick?: (record: NamedRecord) => void; children: ReactNode }) {
+  return onPick ? (
+    <button type="button" className={styles.open} onClick={() => onPick(record)}>
+      {children}
+    </button>
+  ) : (
+    <PlaceLink to={placeOf(record)} className={styles.open}>
+      {children}
+    </PlaceLink>
+  );
+}
+
+function Row({ connection, other, onPick, onEdit }: { connection: Connection; other: NamedRecord; onPick?: (record: NamedRecord) => void; onEdit?: () => void }) {
   return (
     <li className={styles.row} style={{ "--tone": RELATIONSHIP_TONE[connection.kind] } as CSSProperties}>
-      <button type="button" className={styles.open} onClick={onOpen}>
+      <Open record={other} onPick={onPick}>
         <span className={styles.dot} aria-hidden />
         <span className={styles.text}>
           <span className={styles.name}>{other.name}</span>{" "}
           <span className={styles.how}>{[recordWord(other), kindLabel(connection.kind).toLowerCase(), connection.label].filter(Boolean).join(" · ")}</span>
         </span>
-      </button>
+      </Open>
       {/* Hidden while another connection has typed changes, so they are never dropped. */}
       {onEdit && (
         <button type="button" className={styles.edit} aria-label={`Change the connection with ${other.name}`} title="Change" onClick={onEdit}>
