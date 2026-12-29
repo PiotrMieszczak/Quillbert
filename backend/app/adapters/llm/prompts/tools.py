@@ -935,8 +935,9 @@ REVIEW_DOCUMENT = {
                     "type": "string",
                     "maxLength": 300,
                     "description": (
-                        "The file, by its name in Sources or as the game master gave "
-                        "it, or the title of a written adventure. An empty string only "
+                        "The adventure this message names, as they wrote it: a file "
+                        "in Sources or a written adventure, never another one that is "
+                        "on the screen or in the lists. An empty string only "
                         "for the one open on the Adventures page."
                     ),
                 },
@@ -1012,8 +1013,9 @@ PICK_FIXES = {
                 "start": {
                     "type": "boolean",
                     "description": (
-                        "True when they ask to make the adventure or to work the "
-                        "fixes in; false when they only choose."
+                        "True only when they ask for the adventure itself, or to "
+                        "work the fixes in. False when they only name which fix or "
+                        "hook to use: that ticks it, and they go on choosing."
                     ),
                 },
             },

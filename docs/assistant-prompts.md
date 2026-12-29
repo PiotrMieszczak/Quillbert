@@ -782,8 +782,10 @@ Making a checked adventure editable ([ADR-0057](adr/adr-0057-upgrading-a-checked
 is one non-streaming call, `LLMProvider.rewrite`, with its prompt in
 `backend/app/adapters/llm/prompts/rewrite.py`. It gets the same passages as the check, the titles of
 its scenes and the ticked fixes, fenced. One JSON object comes back: first what the file says, with
-its faults, then `changes`, so that no fix hides in the outline. For an adventure written here a
-shorter prompt asks for `changes` alone. Model, token ceiling and effort are the check's.
+its faults, then `plan` (the model's notes: what settles each problem, and every part that has to say
+so), then `changes`, so that no fix hides in the outline. Without the notes a fix went into one
+sentence and the problem stayed. For an adventure written here a
+shorter prompt asks for `plan` and `changes` alone. Model, token ceiling and effort are the check's.
 
 `python -m evals.rewrite --runs 5` checks the invented adventure, picks every fix, and checks the
 result: no repaired hole may be reported again in 4 of 5 runs. Run it after changing this prompt or

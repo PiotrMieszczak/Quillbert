@@ -41,8 +41,9 @@ AGAIN = {
     "one page is the only way down": r"^(one_way|dead_end).*(hymn|page|stron|kart)",
     "an hour of air, three hours down": r"^(timing|contradiction).*(\bair\b|powietrz)",
     "the Bellmouth lets everyone go": r"^motive.*(villagers|asks for|mieszka|wieśnia)",
-    "the healer burns the ropes": r"^(motive|dead_end).*(Cael|Kael|healer|uzdrowiciel)",
+    # Before the healer, who may be the one who knows the coin.
     "the coin leads nowhere": r"^dead_end.*(coin|Marrow|monet)",
+    "the healer burns the ropes": r"^(motive|dead_end).*(Cael|Kael|healer|uzdrowiciel)",
 }
 
 
@@ -138,6 +139,8 @@ def run(chat: OpenRouterChat, name: str, most: int) -> tuple[bool, str]:
         f" {time.monotonic() - started:.0f} s"
     )
     line += "".join(f"\n    BACK: {b}" for b in back)
+    if back:
+        line += "".join(f"\n    picked {n}: {h.idea}" for n, h in enumerate(holes))
     line += "".join(f"\n    after: {h.kind}: {h.problem}" for h in second.holes)
     if most < 40:
         line += "".join(f"\n    fix: {h.problem} -> {h.idea}" for h in holes)

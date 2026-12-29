@@ -9,6 +9,17 @@ from app.adapters.llm.prompts.review import fenced
 from app.domain.documents import Fix, Passage
 
 _CHANGES = """\
+- `plan`: your working notes, one entry for each fix on the list. `settles` says in one
+  sentence what is true in the adventure once the problem is gone, and `parts` names
+  every part that has to say so. Begin with the fix the game master picked. When it
+  leaves some of the problem standing, add the least that ends it, using people and
+  places the text has:
+  a clue or thread that led nowhere now gives the party something to do with it, and a
+  later scene says what comes of that, so it takes two parts;
+  a deed without a reason has its reason stated in the scene where it is done;
+  a story that hung on one clue, roll or person has a second way on, and no part still
+  calls the first the only one;
+  of two statements that disagreed, only one is left anywhere.
 - `changes`: the fixes the game master picked, worked in. Use every fix on the list, and
   repair nothing that is not on it, however wrong it looks: leave it as the text has it.
   One entry for each part of the adventure that a fix changes. `fixes` are the numbers
@@ -21,9 +32,10 @@ _CHANGES = """\
   `text` is the whole part as it reads afterwards, not a note about it: keep everything
   in it that still holds, take out what the fix makes wrong, and say the fix as plainly
   as the rest, so that a game master who reads only this part can run it.
-  A fix may need more than one part. When a clue or a way on is added, the summary of
-  the scene where the party finds it says so. When two statements disagree, every part
-  that holds the wrong one changes.
+  Send every part that `plan` names. A person who has read only the changed adventure
+  must no longer be able to raise the problem.
+- Write each part as the adventure itself, never about it: no words on what the text,
+  the file or the scene does not say or explain. What it leaves open, leave out.
 - Write everything in the language of the adventure. Never write "Idea:" or the number
   of a fix in a text.
 - The adventure sits between <text-KEY> and </text-KEY>, and the fixes between
@@ -47,10 +59,11 @@ in this order:
  "scenes": [{"number": 1, "purpose": "...", "summary": "...", "read_aloud": "..."}],
  "characters": [{"name": "...", "role": "..."}],
  "factions": [{"name": "...", "role": "..."}],
+ "plan": [{"fix": 1, "settles": "...", "parts": ["summary 2", "summary 5"]}],
  "changes": [{"fixes": [1], "part": "summary", "scene": 2, "title": null,
               "text": "..."}]}
 
-- Everything before `changes` says only what the text says, with its faults: add
+- Everything before `plan` says only what the text says, with its faults: add
   nothing, explain nothing the text leaves open, and repair nothing. No fix shows there.
 - `title`, `levels` and `place` are the text's own words, or null when it has none.
   `place` is the one town, site or region where it happens.
@@ -81,7 +94,8 @@ plot holes. You work the fixes in.
 
 Read every passage first, first to last. Then reply with one JSON object only:
 
-{"changes": [{"fixes": [1], "part": "summary", "scene": 2, "title": null,
+{"plan": [{"fix": 1, "settles": "...", "parts": ["summary 2", "summary 5"]}],
+ "changes": [{"fixes": [1], "part": "summary", "scene": 2, "title": null,
               "text": "..."}]}
 
 - In the text, a scene's paragraph after its purpose and place is its summary, and the
