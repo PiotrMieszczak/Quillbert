@@ -1,10 +1,13 @@
+from collections.abc import Mapping
+
 from sqlalchemy import and_, delete, or_, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.adapters.persistence.sqlalchemy import mappers
-from app.adapters.persistence.sqlalchemy.tables import RelationshipRow
-from app.domain.relationships import Edge, End
+from app.adapters.persistence.sqlalchemy.tables import GraphSpotRow, RelationshipRow
+from app.domain.relationships import Edge, End, EndType, Spot
 from app.domain.shared import Conflict, NotFound
 
 
@@ -69,6 +72,14 @@ class SqlEdgeRepo:
                     ),
                 )
             )
+            spot = GraphSpotRow
+            session.execute(
+                delete(spot).where(
+                    spot.campaign_id == campaign_id,
+                    spot.record_type == end.type.value,
+                    spot.record_id == end.id,
+                )
+            )
 
     def list(self, campaign_id: str) -> list[Edge]:
         query = select(RelationshipRow).where(
@@ -77,3 +88,34 @@ class SqlEdgeRepo:
         with self._sessions() as session:
             rows = session.scalars(query.order_by(RelationshipRow.id))
             return [mappers.edge_from_row(row) for row in rows]
+
+    def spots(self, campaign_id: str) -> dict[End, Spot]:
+        query = select(GraphSpotRow).where(GraphSpotRow.campaign_id == campaign_id)
+        with self._sessions() as session:
+            return {
+                End(EndType(row.record_type), row.record_id): Spot(row.x, row.y)
+                for row in session.scalars(query)
+            }
+
+    def arrange(self, campaign_id: str, spots: Mapping[End, Spot]) -> None:
+        if not spots:
+            return
+        rows = [
+            {
+                "campaign_id": campaign_id,
+                "record_type": end.type.value,
+                "record_id": end.id,
+                "x": spot.x,
+                "y": spot.y,
+            }
+            # One order for every writer, so two tabs saving at once cannot deadlock.
+            for end, spot in sorted(spots.items(), key=lambda item: item[0])
+        ]
+        new = insert(GraphSpotRow).values(rows)
+        with self._sessions.begin() as session:
+            session.execute(
+                new.on_conflict_do_update(
+                    index_elements=["campaign_id", "record_type", "record_id"],
+                    set_={"x": new.excluded.x, "y": new.excluded.y},
+                )
+            )

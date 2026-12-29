@@ -13,6 +13,7 @@ import { Crucible } from "../screens/workspace/Crucible";
 import { Documents, type DocumentFocus } from "../screens/workspace/Documents";
 import { Factions } from "../screens/workspace/Factions";
 import { Maps } from "../screens/workspace/Maps";
+import { MindMap } from "../screens/workspace/MindMap";
 import { Npcs } from "../screens/workspace/Npcs";
 import { Players } from "../screens/workspace/Players";
 import { Quests } from "../screens/workspace/Quests";
@@ -37,6 +38,7 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   quests: Quests,
   regions: Regions,
   maps: Maps,
+  mindmap: MindMap,
   crucible: Crucible,
   sessions: Sessions,
   documents: Documents,

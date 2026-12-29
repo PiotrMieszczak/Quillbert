@@ -32,7 +32,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Quests | Built | #249 (under #215) |
 | Connections | Built | Between characters, factions, quests and places, on their pages and from the chat (#151, ADR-0048) |
 | Sessions | Built | Log and summary, both a source (#276); Quillbert drafts a log from the chat, and a summary from the whole log (#277, ADR-0042) |
-| Knowledge Graph | Planned | The mind map page, in the MVP since 2026-12-28 (#304) |
+| Mind map | Built | Records and connections on a board the GM arranges (#304, ADR-0050) |
 
 ### MVP focus (2026-12-12)
 
@@ -177,15 +177,16 @@ The entities a GM needs to *build* a campaign, not only run one.
 - Quillbert opens a session, drafts a new log and fills in changes; the GM saves
 - A summary drafted from the whole log, each statement tied to its line (AC-012, ADR-0042)
 
-### Knowledge Graph — Read-only
+### Mind map
 
-Rendered from real relationship data, not mock data.
+Built ([ADR-0050](adr/adr-0050-mind-map-page.md)). Rendered from stored connections.
 
-- Force-directed layout of characters and factions
-- Relationship-coloured edges with legend
-- Search highlights matches and dims the rest
-- Hover info card; click navigates to entity detail
-- **Deferred:** editing relationships from the graph; graph-backed AI queries
+- Characters, factions, quests and places as cards the GM moves; the arrangement is kept
+- Connections in their kind's colour and words, and the links quests and places hold
+- Pick a card to see and change its connections; draw a line to add one
+- Search and filters by kind of record and quest status
+- Quillbert opens it around a record and fills in changes; the GM saves
+- **Deferred:** story blocks for building quests and campaigns (#305); faction members (#150)
 
 ## Out of scope for v1
 
@@ -216,7 +217,7 @@ The MVP is done when all of the following hold:
   changing it serves the next message from the new model with no code change, and the
   Gateway only ever routes to a zero-retention (non-training) provider on the allowlist.
 - **AC-005** Characters, factions, and quests survive a restart (real persistence).
-- **AC-006** The knowledge graph renders actual relationships from stored data.
+- **AC-006** The mind map renders actual relationships from stored data.
 - **AC-007** Every designed screen matches the spec's tokens, spacing, and states at both
   desktop and ≤900px.
 - **AC-008** Document processing never blocks the UI.

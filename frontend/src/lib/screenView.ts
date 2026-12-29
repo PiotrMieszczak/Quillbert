@@ -7,13 +7,16 @@ export type ScreenView = {
   page: string;
   /** The saved record open on it; null when the page shows its list. */
   recordId?: string | number | null;
+  /** What `recordId` is, on the mind map; every other page implies it. */
+  recordType?: string | null;
   /** The marker selected on the open map. */
   markerId?: number | null;
   /** A new record is being written there. */
   creating?: boolean;
   /** The open record has changes that are not saved. */
   unsaved?: boolean;
-  /** What the list is narrowed to: a relationship, a quest status or a document shelf. */
+  /** What the list is narrowed to: a relationship, a quest status, a document shelf, or on the
+   *  mind map the kinds of record and quest status shown, comma-separated. */
   filter?: string | null;
 };
 

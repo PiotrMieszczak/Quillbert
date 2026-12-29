@@ -8,7 +8,7 @@ Screens, layout, and behaviour. Exact values live in [reference.md](reference.md
 
 This is the source of truth. It is the running prototype, not a picture of one — click
 through the login and campaign picker into the workspace, switch views from the nav rail,
-hover a graph node, toggle the assistant panel, and resize below 900px to see the mobile
+pick a card on the mind map, toggle the assistant panel, and resize below 900px to see the mobile
 shell.
 
 Prefer it over any screenshot. A screenshot captures one frame of one state and goes stale
@@ -52,8 +52,8 @@ stateDiagram-v2
         Factions --> FactionDetail
         Overview --> Quests
         Overview --> Documents
-        Overview --> Graph
-        Graph --> CharacterDetail: click node
+        Overview --> MindMap
+        MindMap --> CharacterDetail: Open page
         Overview --> Sessions
         Overview --> Settings: avatar
     }
@@ -181,7 +181,7 @@ expands to 232px over the page on hover or keyboard focus. `--surface-raised`,
 
 A brand block heads the rail: the quill mark in a 42px tile, then the **Quillbert** wordmark,
 divided from the items by a `--border-subtle` rule. Items, in order: Overview, NPCs, Players,
-Factions, Regions, Quest Log, Documents, Maps, Crucible, Knowledge Graph, Sessions, each a 40px row with an 18px
+Factions, Regions, Quest Log, Documents, Maps, Crucible, Mind map, Sessions, each a 40px row with an 18px
 stroke icon (`frontend/src/app/shell/NavIcon.tsx`; Crucible's is two crossed swords). The active item sits on
 `--surface-elevated` with a `--text-primary` 600 label and a gold icon, and carries
 `aria-current="page"`; hover fills `--surface-subtle` and turns the icon gold. No edge bar,
@@ -331,7 +331,7 @@ opens it from anywhere and focuses the composer.
 a refused file stays as a red `Failed` row with the server's reason and a dismiss button;
 a stored document has a remove (trash) button that turns into **Remove** / **Keep** before
 anything is deleted; bytes the campaign already has show "already in the library as …" and add no row. The list polls while anything is queued or processing. Loading, load-error (with *Try again*) and empty states sit where the list goes |
-| **Knowledge Graph** | Interactive node graph with relationship legend and search |
+| **Mind map** | Built (#304), layout C as approved 2026-12-29: a free board of records and their connections. See [§5](#5-mind-map) |
 | **Sessions** | Built (#276), layout A as approved 2026-12-27. A gold *New session* button by the title; under it every session, newest first, as a sideways-scrolling strip of date tiles (day over month in a 46px tile) with the title and *Summary saved* or *No summary yet*, the open one outlined in `--accent`. The open session is one card, edited in place: its date tile, the title in Source Serif 4, *Played on*, *Length* and *Tags* on one line, then **Log** (Inter) beside **Summary** (Source Serif 4), both plain text that grows with the writing. *Not saved yet*, *Discard* and *Save changes* pin to the card's foot while there is unsaved writing, which is kept when the GM moves to another page or campaign, as is a drafted card in the chat; signing out, closing the tab or starting a new conversation asks before losing either; switching sessions over it is refused with a note. The overflow menu holds Delete, confirmed in place. **Summarise the log** sits by the Summary label once a log is saved. The draft takes the summary's place on a gold wash (*Draft from this log, not saved*): each paragraph ends with the numbers of the log lines it rests on, and a number selects that line in the log and scrolls to it, while the draft stays in view beside it. An idea sits in a dashed box, *Idea, not from your log. It isn't saved.* Under it, *Save summary* / *Edit* / *Draft again* / *Discard draft*; the tile reads *Summary in draft* (#277). Under 620px of card width (a phone, or a narrow window beside the open panel) a Log / Summary switch shows one column at a time. In the chat, a drafted session is a card with its date tile, a source line per field, and *Create session* / *Edit on page* / *Discard*; changes to a saved one are filled in on the page, with *Save changes* / *Undo* / *Show the page* on the card |
 | **Settings** | Reached via avatar, not the rail |
 | **My library** | A top-level screen from the Campaign Picker header (*My library*), and the *My library* tab on Documents. The Documents list and upload. Upload and page-wide drop open the same popup as Documents; its staged list shows each file with a system select (*All systems* by default; from a campaign's tab, that campaign's system), a *Set all* select, and *Upload N files* / *Cancel*. Rows show a mono tag chip per system, none for every system. Every one of the GM's campaigns reads it ([ADR-0027](../adr/adr-0027-layered-knowledge-admin-vault.md)). A citation from the library shows *My library* in the chip's tooltip and doesn't open Documents. The shared vault is an external service ([#112](https://github.com/PiotrMieszczak/Quillbert/issues/112)) |
@@ -516,16 +516,30 @@ while Documents is open.
   `role="status"`, failure is `role="alert"`. None takes focus. They enter with `rise .25s`,
   or at once under reduced motion
 
-## 5. Knowledge Graph
+## 5. Mind map
 
-- Nodes are characters and factions; edges are coloured by relationship kind
-- A legend lists all five relationship colours
-- **Search** highlights matching nodes and dims the rest
-- **Hover** pops an info card with relationship, role, faction, and level
-- **Click** navigates to that entity's detail view
+Layout C, *free board* ([ADR-0050](../adr/adr-0050-mind-map-page.md)).
 
-v1 renders real relationship data and supports search, hover, and navigation. Editing
-relationships from the graph is deferred (see [mvp-scope.md](../mvp-scope.md)).
+- **Cards**: 178×48 in the map's units. Kinds differ by shape and picture, not colour alone:
+  a character is a pill with an initial and its ring in the relationship colour, filled with
+  the accent wash for a player; a faction has square corners and a banner; a quest has
+  rounded corners and a page; a place has a dashed border and a pin
+- **Lines** run straight between card centres, under the cards. A connection has its kind's
+  colour and words, *Enemy: rivals*; a link kept on a quest or a place is thinner and grey
+  (*Gave it*, *Set here*, *Subquest*, *Inside*); anything not saved is dashed
+- **Picking a card** keeps it, its neighbours and their lines lit and dims the rest. The side
+  panel shows its name, *Open page*, and the same **Connections** section as its record page.
+  With nothing picked, the panel explains the board and lists the kinds
+- **Moving a card** saves its place by itself. Dragging from the dot on a card's edge to
+  another card opens the connection's form in the panel; nothing is stored until *Connect*
+- **Header**: chips for the four kinds of record (turning the last one off brings all back),
+  quest status, *Search the map* (lights matches; Enter moves to them) and the gold *Add
+  connection*
+- **Keyboard**: Tab reaches each card, Enter picks it, arrow keys move the picked card
+- **Empty**: no records explains what to add first; no connections says how to draw one
+- **At ≤900px** there is no board: a list of records with a count of connections, then one
+  record with its Connections section and *All records* to go back
+- Every record page's Connections section has *Show on the mind map*
 
 ## 6. Mobile (≤900px)
 
@@ -533,7 +547,7 @@ relationships from the graph is deferred (see [mvp-scope.md](../mvp-scope.md)).
 - **Bottom tab bar** — fixed, `--tabbar-height`, `--surface-tabbar` (no blur), top border `1px --border-subtle`. Five items: Home,
   NPCs, Party, Quests, More. Active `--accent`, inactive `--text-muted`
 - **More sheet** — bottom sheet, `--surface-raised`, rounded top `--radius-rail`, grab
-  handle, `rise` entrance, dimming backdrop. Rows: Factions, Documents, Maps, Knowledge Graph,
+  handle, `rise` entrance, dimming backdrop. Rows: Factions, Documents, Maps, Mind map,
   Sessions
 - **AI panel** — a bottom sheet, `--panel-height-mobile` (86vh), rounded top `20px`, grab
   handle, `transform: translateY(105% | 0)` over `--transition-sheet`, with backdrop.

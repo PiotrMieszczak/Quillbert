@@ -2,7 +2,7 @@ import dataclasses
 
 import pytest
 from app.domain.cast import Relationship
-from app.domain.relationships import Edge, End, EndType, clean_edge
+from app.domain.relationships import Edge, End, EndType, Spot, clean_edge
 from app.domain.shared import Conflict, NotFound
 from app.ports.repositories import EdgeRepo
 
@@ -64,3 +64,17 @@ def test_removing_an_end_takes_only_its_edges(edge_repo: EdgeRepo) -> None:
     assert edge_repo.list("ashfall") == [kept]
     assert edge_repo.remove("ashfall", kept.id) == kept
     assert edge_repo.list("ashfall") == []
+
+
+def test_spots_are_set_per_campaign_and_go_with_the_record(
+    edge_repo: EdgeRepo,
+) -> None:
+    edge_repo.arrange("ashfall", {VESPERA: Spot(1.5, -2), COURT: Spot(3, 4)})
+    edge_repo.arrange("other", {VESPERA: Spot(9, 9)})
+    edge_repo.arrange("ashfall", {VESPERA: Spot(5, 6)})
+    edge_repo.arrange("ashfall", {})
+    assert edge_repo.spots("ashfall") == {VESPERA: Spot(5, 6), COURT: Spot(3, 4)}
+    # A faction with the same number is not the character.
+    edge_repo.remove_end("ashfall", VESPERA)
+    assert edge_repo.spots("ashfall") == {COURT: Spot(3, 4)}
+    assert edge_repo.spots("other") == {VESPERA: Spot(9, 9)}

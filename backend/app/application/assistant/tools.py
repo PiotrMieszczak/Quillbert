@@ -41,6 +41,8 @@ OPEN_PAGE = "open_page"
 # Connections between two records (ADR-0048).
 OPEN_CONNECTION_DRAFT = "open_connection_draft"
 EDIT_CONNECTION = "edit_connection"
+# The mind map, whole or around one record (ADR-0050).
+OPEN_MIND_MAP = "open_mind_map"
 # Speak as an NPC: opens that NPC's talk (ADR-0051).
 OPEN_TALK = "open_talk"
 
@@ -66,6 +68,7 @@ UI_TOOLS = frozenset(
         OPEN_PAGE,
         OPEN_CONNECTION_DRAFT,
         EDIT_CONNECTION,
+        OPEN_MIND_MAP,
         OPEN_TALK,
     }
 )

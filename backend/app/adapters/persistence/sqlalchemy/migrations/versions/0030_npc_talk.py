@@ -1,7 +1,7 @@
 """An NPC's voice, and talks held in character (#229, ADR-0051)
 
 Revision ID: 0030
-Revises: 0028
+Revises: 0029
 Create Date: 2026-12-29
 
 `character.voice` is how the NPC speaks and moves, optional text. A conversation gets
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0030"
-down_revision: str | None = "0028"
+down_revision: str | None = "0029"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

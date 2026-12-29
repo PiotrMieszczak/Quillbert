@@ -6,7 +6,7 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from app.application.relationships import ConnectionLines
+from app.application.relationships import ConnectionLines, GetGraph, LinkKind
 from app.domain.cast import Relationship
 from app.domain.documents import Shelf
 from app.domain.quests import QuestStatus
@@ -29,6 +29,7 @@ _PAGES = {
     "quests": "Quest Log",
     "regions": "Regions",
     "maps": "Maps",
+    "mindmap": "Mind map",
     "sessions": "Sessions",
     "documents": "Document Library",
     "crucible": "Crucible (fight forecasts)",
@@ -38,6 +39,14 @@ _FILTERS = {
     "npcs": {r.value for r in Relationship},
     "quests": {s.value for s in QuestStatus},
     "documents": {"campaign", "library"},
+}
+# The mind map can show several kinds of record, and one quest status, at once.
+_MAP_FILTERS = {t.value for t in EndType} | {s.value for s in QuestStatus}
+_LINK_WORDS = {
+    LinkKind.GIVER: "gave",
+    LinkKind.PLACE: "where",
+    LinkKind.SUBQUEST: "subquest of",
+    LinkKind.INSIDE: "inside",
 }
 # Which kind of record a page's id names, for its connections.
 _ENDS = {
@@ -64,6 +73,8 @@ class ScreenView:
     # The open record has writing that is not saved.
     unsaved: bool = False
     filter: str | None = None
+    # What the record focused on the mind map is; other pages imply it.
+    record_type: EndType | None = None
 
 
 def screen_view(context: list[tuple[str, str]]) -> ScreenView | None:
@@ -80,7 +91,13 @@ def screen_view(context: list[tuple[str, str]]) -> ScreenView | None:
     if not isinstance(page, str) or page not in _PAGES:
         return None
     chosen = view.get("filter")
-    known = isinstance(chosen, str) and chosen in _FILTERS.get(page, ())
+    known = isinstance(chosen, str) and (
+        _MAP_FILTERS.issuperset(chosen.split(","))
+        if page == "mindmap"
+        else chosen in _FILTERS.get(page, ())
+    )
+    kind = view.get("recordType")
+    ends = {t.value: t for t in EndType}
     return ScreenView(
         page,
         _id(view.get("recordId")),
@@ -88,6 +105,7 @@ def screen_view(context: list[tuple[str, str]]) -> ScreenView | None:
         view.get("creating") is True,
         view.get("unsaved") is True,
         chosen if known else None,
+        ends.get(kind) if isinstance(kind, str) else None,
     )
 
 
@@ -106,12 +124,12 @@ def _fields(*pairs: tuple[str, object]) -> list[str]:
     return [f"{label}: {_cut(value)}" for label, value in pairs if value]
 
 
-def _names(label: str, names: Iterable[str]) -> list[str]:
+def _names(label: str, names: Iterable[str], between: str = ", ") -> list[str]:
     every = list(names)
     if not every:
         return [f"{label}: none yet"]
     more = f", and {len(every) - _LIST} more" if len(every) > _LIST else ""
-    return [f"{label}: {', '.join(every[:_LIST])}{more}"]
+    return [f"{label}: {between.join(every[:_LIST])}{more}"]
 
 
 class ScreenReader:
@@ -128,6 +146,7 @@ class ScreenReader:
         sessions: SessionRepo,
         documents: DocumentRepo,
         connections: ConnectionLines | None = None,
+        graph: GetGraph | None = None,
     ) -> None:
         self._characters = characters
         self._factions = factions
@@ -137,6 +156,7 @@ class ScreenReader:
         self._sessions = sessions
         self._documents = documents
         self._connections = connections
+        self._graph = graph
 
     def read(self, view: ScreenView, campaign_id: str, owner_id: str | None) -> str:
         lines = [f"Page: {_PAGES[view.page]}"]
@@ -146,6 +166,8 @@ class ScreenReader:
                 "see what it says"
             )
             return "\n".join(lines)
+        if view.page == "mindmap":
+            return "\n".join([*lines, *self._mind_map(view, campaign_id)])
         record = self._record(view, campaign_id) if view.record_id else None
         if record is None:
             return "\n".join([*lines, *self._list(view, campaign_id, owner_id)])
@@ -165,6 +187,50 @@ class ScreenReader:
             return []
         others = self._connections.of(campaign_id, End(end, view.record_id or 0))
         return _names("Connections", others)
+
+    def _mind_map(self, view: ScreenView, campaign_id: str) -> list[str]:
+        """The record in focus with all it is linked to, or the whole map as the
+        filters leave it (ADR-0050)."""
+        if self._graph is None:
+            return []
+        graph = self._graph.execute(campaign_id=campaign_id)
+        shown = set((view.filter or "").split(","))
+        kinds = shown & {t.value for t in EndType}
+        statuses = shown & {s.value for s in QuestStatus}
+        names = {
+            node.end: node.name
+            for node in graph.nodes
+            if (not kinds or node.end.type.value in kinds)
+            and (not statuses or node.status is None or node.status.value in statuses)
+        }
+        said = []
+        pairs = [(e.source, e.target, e.kind.value, e.label) for e in graph.edges]
+        pairs += [(k.source, k.target, _LINK_WORDS[k.kind], None) for k in graph.links]
+        focus = (
+            End(view.record_type, view.record_id)
+            if view.record_type and view.record_id
+            else None
+        )
+        for source, target, how, label in pairs:
+            if source not in names or target not in names:
+                continue
+            if focus is not None and focus not in (source, target):
+                continue
+            # "gave" is said of the giver, the others of the record holding the field.
+            first, second = (target, source) if how == "gave" else (source, target)
+            words = f"{how}, {label}" if label else how
+            said.append(f"{names[first]} - {words} - {names[second]}")
+        read = {
+            EndType.CHARACTER: self._character,
+            EndType.FACTION: self._faction,
+            EndType.QUEST: self._quest,
+            EndType.REGION: self._region,
+        }
+        record = read[focus.type](campaign_id, focus.id) if focus else None
+        lines = ["In focus on it:", *record] if record else []
+        if kinds or statuses:
+            lines.append(f"Showing only: {', '.join(sorted(kinds | statuses))}")
+        return [*lines, *_names("Connections shown", said, "; ")]
 
     def _record(self, view: ScreenView, campaign_id: str) -> list[str] | None:
         read = {
