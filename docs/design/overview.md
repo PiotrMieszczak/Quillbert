@@ -245,8 +245,8 @@ opens it from anywhere and focuses the composer.
   appears in the reply's cited text, and never a list item or an "Idea:" line (#226). Any
   other short line may be a claim, so it keeps the label.
   A paragraph Quillbert marked `[Crucible]` quotes the Crucible engine: a
-  2px `--border-emphasis` left border and the same mono label, "From Crucible's
-  forecast", with the marker and any source label left out (ADR-0040)
+  2px `--border-emphasis` left border and the same mono label, "From
+  Crucible", with the marker and any source label left out (ADR-0040)
 - **Cut-off note**: a reply the token ceiling cut ends with "Cut off at the length limit.
   Ask Quillbert to continue, or for a shorter version." in `--text-secondary` 13px, under
   the reply text
