@@ -30,7 +30,7 @@ decision 2 of [ADR-0026](adr-0026-one-assistant-claim-provenance.md). The rest o
 1. **Three to five questions in one message**, on what the GM has not said: kind and mood, subject,
    length and party level, and who or where from the campaign. Each may name a few choices.
 2. **The server decides when to wait.** An ask to make an adventure in fewer than twelve words, not
-   in answer to a question and without "surprise me", goes to the model without
+   in answer to a reply with two or more questions and without "surprise me", goes to the model without
    `open_adventure_draft`. When the message is only that order ("Make me a pirate adventure"), it
    goes without any tool: left with the others, the model called one of them, with no text, in 3 of
    10 tries. Everything else follows the prompt as before.

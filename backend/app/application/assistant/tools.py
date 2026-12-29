@@ -141,13 +141,14 @@ _ONLY_MAKE = re.compile(
 
 def asks_first(text: str, reply_before: str | None) -> bool:
     """Whether a new adventure is asked for in so few words that Quillbert asks what
-    kind first (ADR-0055). An answer to its question, however short, is enough."""
+    kind first (ADR-0056). An answer to its list of questions, however short, is
+    enough; one question about something else before it is not."""
     return (
         len(text.split()) < _FEW_WORDS
         and _ADVENTURE_ASK.search(text) is not None
         and _MAKE_ASK.search(text) is not None
         and _SURPRISE.search(text) is None
-        and "?" not in (reply_before or "")
+        and (reply_before or "").count("?") < 2
     )
 
 

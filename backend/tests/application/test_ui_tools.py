@@ -1126,7 +1126,8 @@ def test_an_ask_about_a_fight_also_looks_for_the_gms_own_rules(ask, found) -> No
         ("Zrób mi przygodę", "Drafted Low Tide.", True),
         ("Pomóż mi stworzyć piracką przygodę", None, True),
         # Answered, told to choose, or said in full.
-        ("A short mystery adventure, make it dark", "What kind?", False),
+        ("A short mystery adventure, make it dark", "- What kind?\n- How long?", False),
+        ("Help me create an adventure", "Want Yae's full profile?", True),
         ("Make me an adventure, surprise me", None, False),
         (
             "Make me an adventure for one evening about the tide in Saltmarket that"
