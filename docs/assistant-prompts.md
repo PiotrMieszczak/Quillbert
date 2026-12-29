@@ -217,7 +217,7 @@ draft at the top and says so on the card. The map tools name a map and a marker 
 titles, listed only when one of those tools is offered); `link_marker` fills the marker's
 form, which the GM saves. The Crucible tools draw nothing as a card
 (`open_encounter_draft` takes each kind of foe once with a `count`, and the page merges
-identical repeats, #292): each
+repeats of one foe, a second weapon included, #292): each
 changes the Crucible page, which refuses while the GM has unsaved edits there. Where the
 campaign's system has no rules pack, the server withholds these four and tells the model so
 in place of the view (#283); `set_posture` alone is withheld where the pack has no posture. While that

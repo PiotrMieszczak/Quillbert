@@ -36,9 +36,18 @@ describe("Crucible from the chat", () => {
     expect(counts([{ ...boarder, count: 3 }, { ...boarder, count: 3 }, { ...boarder, count: 3 }])).toEqual([3]);
     expect(counts([{ ...boarder, count: 3 }, boarder, { ...boarder, name: "pirate" }])).toEqual([3]);
     expect(counts([boarder, boarder, boarder])).toEqual([3]);
-    expect(counts([{ ...boarder, count: 2 }, { ...boarder, damage: "2D", count: 2 }])).toEqual([2, 2]);
+    // The two shapes the real model sent (#292): a bare name, and a second weapon as a second foe.
+    expect(counts([{ ...boarder, count: 3 }, { name: "Pirate" }])).toEqual([3]);
+    expect(counts([{ name: "Pirate" }, boarder, { name: "Pirate" }])).toEqual([3]);
+    const armed = parseEncounterDraft({ name: "Boarding", foes: [{ ...boarder, count: 3 }, { ...boarder, weaponName: "Pistol", damage: "3D-3", count: 1 }] }, "traveller");
+    expect("error" in armed ? armed : armed.foes.map((f) => [f.count, f.traveller?.weapons.map((w) => w.name)])).toEqual([[3, ["Cutlass", "Pistol"]]]);
+    expect(counts([boarder, { ...boarder, weaponName: "Pistol" }])).toEqual([1]);
+    // Another name or other stats is another foe.
+    expect(counts([{ ...boarder, count: 2 }, { ...boarder, strength: 12, count: 1 }, { ...boarder, name: "Captain" }])).toEqual([2, 1, 1]);
+    const ogres = parseEncounterDraft({ name: "Ford", foes: [{ name: "Ogre", ac: 11, hp: 68, toHit: 6, damage: "2d8+4", count: 2 }, { name: "Ogre" }, { name: "Goblin", count: 4 }] });
+    expect("error" in ogres ? ogres : ogres.foes.map((f) => [f.name, f.count, f.attacks.length])).toEqual([["Ogre", 2, 1], ["Goblin", 4, 0]]);
     const parsed = parseEncounterDraft({ name: "Bridge", posture: "reckless", foes: [{ name: "Ogre", ac: 11, hp: 68, toHit: 6, damage: "2d8+4", count: 99 }] });
-    expect(parsed).toMatchObject({ posture: "steady", foes: [{ name: "Ogre", count: 1, ac: 11, attack: { name: "Attack", toHit: 6, damage: "2d8+4" } }] });
+    expect(parsed).toMatchObject({ posture: "steady", foes: [{ name: "Ogre", count: 1, ac: 11, attacks: [{ name: "Attack", toHit: 6, damage: "2d8+4" }] }] });
   });
 
   it("fills setup with cast values and marks other foes as Quillbert's idea, saving nothing", async () => {
