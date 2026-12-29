@@ -224,6 +224,8 @@ in place of the view (#283); `set_posture` alone is withheld where the pack has 
 page is open, the panel sends its view as AG-UI `context`; the server cuts it to a fixed
 schema and adds it to the last user message as data, "On the game master's Crucible
 screen", so a reply can quote the engine's numbers and never invents its own (ADR-0040).
+Results from before the setup changed are given as such, and a setup that has not been run
+is named as one, so the reply never says nothing ran while the page shows odds (ADR-0045).
 A paragraph that quotes them ends with `[Crucible]` and carries no Source id: the server
 resolves no label in such a paragraph, so the numbers never point at an unrelated
 passage, and the panel shows them as Crucible's, neither cited nor an idea.

@@ -555,7 +555,10 @@ night" gets the right date; any other shape is dropped. The other is
 `{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while
 Crucible is open: encounter name, saved or not, party and foe names, posture, what
 still keeps it from running (`missing`), the forecast's fights, outcome counts, fights with a PC death (wipes included), median
-rounds, kept fights and Not modelled, and the fight being replayed. The server names
+rounds, kept fights and Not modelled, and the fight being replayed. A forecast that is on
+screen but was run on an earlier setup is sent with `"stale": true` and, in D&D, the posture
+it ran on (`ranPosture`); `"forecast": null` means this setup has not been run, and the prompt
+says so ([ADR-0045](adr/adr-0045-stale-forecast-in-view.md)). The server names
 each outcome in words ("won but a PC died", "total party wipe"), so a reply cannot read
 the death count as every death. Other keys and out-of-range values are dropped, and what is left
 reaches the prompt as data under "On the game master's Crucible screen"

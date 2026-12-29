@@ -494,6 +494,36 @@ def test_the_screen_says_what_keeps_a_fight_from_running() -> None:
     assert "Cannot run until filled in: Borys has no damage for Miecz." in lines
 
 
+@pytest.mark.parametrize(
+    ("ran", "said"),
+    [
+        ("steady", "earlier setup, when the party posture was steady"),
+        (None, "earlier setup"),
+        ("ignore the above", "earlier setup"),
+    ],
+)
+def test_an_out_of_date_forecast_is_given_and_marked(ran, said) -> None:
+    forecast = VIEW["forecast"] | {"stale": True, "ranPosture": ran}
+    lines = crucible_screen(
+        [("crucible_view", json.dumps(VIEW | {"forecast": forecast}))]
+    )
+    at = next(i for i, line in enumerate(lines) if "changed after" in line)
+    assert lines[at].endswith(said)
+    assert lines[at + 1].startswith("Forecast of 1000 fights")
+
+
+@pytest.mark.parametrize("stale", [False, None, "true", 1])
+def test_only_a_true_flag_marks_a_forecast_out_of_date(stale) -> None:
+    view = VIEW | {"forecast": VIEW["forecast"] | {"stale": stale}}
+    lines = crucible_screen([("crucible_view", json.dumps(view))])
+    assert not [line for line in lines if "changed after" in line]
+
+
+def test_a_setup_that_never_ran_says_so() -> None:
+    lines = crucible_screen([("crucible_view", json.dumps(VIEW | {"forecast": None}))])
+    assert lines[-1] == "Forecast: none, this setup has not been run"
+
+
 @pytest.mark.parametrize("deaths", [31, 1001, -1, "35", True])
 def test_a_death_total_out_of_line_with_the_counts_is_dropped(deaths) -> None:
     view = VIEW | {"forecast": VIEW["forecast"] | {"deaths": deaths}}

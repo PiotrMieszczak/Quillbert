@@ -145,7 +145,7 @@ function Paragraphs({ message }: { message: Message }) {
         // material, not an idea. What follows it is marked as usual.
         block.crucible ? (
           <div key={index} className={styles.engine}>
-            <span className={styles.ideaLabel}>From Crucible&apos;s forecast</span>
+            <span className={styles.ideaLabel}>From Crucible</span>
             <p className={styles.body}>{block.text}</p>
           </div>
         ) : block.title ? (

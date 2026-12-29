@@ -98,7 +98,7 @@ describe("MessageBubble", () => {
       />,
     );
 
-    expect(screen.getByText("From Crucible's forecast")).toBeTruthy();
+    expect(screen.getByText("From Crucible")).toBeTruthy();
     expect(screen.getByText("The party wins 592 of 1,000 fights.")).toBeTruthy();
     expect(screen.queryByText("Idea — not from your material")).toBeNull();
   });

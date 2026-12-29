@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { runForecast, runReplay } from "../api/crucible";
 import { fromCharacter, type SheetStats } from "./prefill";
-import { blankFighter, fullHp, missingStats, problems, validDamage } from "./types";
-import { crucibleView, edit, enterCampaign, isUnsaved, markSaved, openNew, openSaved, parseEncounterDraft, resetCrucible, setMounted, rereadFromChat, rereadSheets, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
+import { blankFighter, fullHp, missingStats, problems, validDamage, type Encounter, type Fight, type Forecast } from "./types";
+import { crucibleView, discard, edit, enterCampaign, isUnsaved, markSaved, openNew, openSaved, parseEncounterDraft, replay, rereadFromChat, rereadSheets, resetCrucible, run, setMounted, setPostureByHand, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
 
 vi.mock("../api/crucible", () => ({
   fetchCast: async () => [
@@ -120,6 +121,70 @@ describe("reading the sheets again", () => {
     open({ hp: null });
     setMounted(true);
     expect(JSON.parse(crucibleView()[0].value).missing).toContain("Bram has no HP.");
+  });
+});
+
+describe("Crucible's results after the setup changes (#302)", () => {
+  const sent = () => JSON.parse(crucibleView()[0].value).forecast as { stale: boolean; ranPosture: string | null; counts: { tpk: number } } | null;
+  // Each posture loses a different number of fights, so a mix-up shows.
+  const LOST = { steady: 1000, conserve: 700, blaze: 400 };
+  let stored: Encounter;
+
+  beforeEach(async () => {
+    vi.mocked(runForecast).mockImplementation(async (_c, _id, draft) => ({ fights: 1000, counts: { tpk: { n: LOST[draft.posture] } }, deaths: 1000, medianRounds: 4, kept: [], notModelled: [] }) as unknown as Forecast);
+    vi.mocked(runReplay).mockResolvedValue({ outcome: "tpk", rounds: 4, events: [] } as unknown as Fight);
+    resetCrucible();
+    enterCampaign("c1");
+    setMounted(true);
+    openNew();
+    const fighter = (side: "party" | "foes", name: string) => ({ ...blankFighter(side, name, []), attacks: [{ name: "Blade", toHit: 3, damage: "1d6" }] });
+    edit((draft) => ({ ...draft, combatants: [fighter("party", "Bram"), fighter("foes", "Ogre")] }));
+    stored = { ...useCrucible.getState().draft!, id: "1", engineVersion: "0.1" };
+    markSaved(stored);
+    expect(await run()).toBeNull();
+  });
+
+  it("still sends results the page shows as out of date, marked with the posture they ran on", () => {
+    expect(sent()).toMatchObject({ stale: false, ranPosture: null, counts: { tpk: 1000 } });
+    setPostureByHand("blaze");
+    expect(sent()).toMatchObject({ stale: true, ranPosture: "steady", counts: { tpk: 1000 } });
+  });
+
+  it("brings a setup's own results back when the GM returns to it, however they do", async () => {
+    const back = () => expect(sent()).toMatchObject({ stale: false, counts: { tpk: 1000 } });
+    const away = async () => {
+      setPostureByHand("blaze");
+      await run();
+      expect(sent()).toMatchObject({ stale: false, counts: { tpk: 400 } });
+    };
+    await away();
+    setPostureByHand("steady");
+    back();
+    await away();
+    discard();
+    back();
+    await away();
+    openSaved(stored);
+    back();
+    expect(setPostureFromChat({ posture: "blaze" }).failed).toBe(false);
+    expect(sent()).toMatchObject({ stale: false, counts: { tpk: 400 } });
+  });
+
+  it("closes a replay of the other setup's fight", async () => {
+    setPostureByHand("blaze");
+    await run();
+    await replay(3);
+    expect(setPostureFromChat({ posture: "steady" }).failed).toBe(true); // hand edits
+    setPostureByHand("steady");
+    expect(useCrucible.getState()).toMatchObject({ replay: null, tab: "forecast" });
+  });
+
+  it("says nothing ran on a setup that never did, and forgets results with the campaign", () => {
+    openNew();
+    expect(sent()).toBeNull();
+    enterCampaign("c2");
+    openSaved(stored);
+    expect(sent()).toBeNull();
   });
 });
 
