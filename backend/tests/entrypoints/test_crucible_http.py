@@ -246,3 +246,25 @@ def test_a_system_with_no_rules_pack_is_never_run(
         assert refused.status_code == 400, path
         assert "D&D 2014" in refused.text
     assert gm.delete(saved).status_code == 204
+
+
+def test_the_encounter_budget_is_served_for_2024_only(
+    gm: TestClient,  # noqa: F811
+    rival: TestClient,  # noqa: F811
+    campaign: str,
+) -> None:
+    size = gm.get(f"{campaign}/crucible/difficulty").json()
+    assert size["budget"]["17"] == [4500, 7200, 11700]
+    assert {"cr": "1/4", "xp": 50}.items() <= size["creatures"][2].items()
+    assert "CC BY 4.0" in size["credit"]
+    other = gm.get(f"{_campaign(gm, 'dnd-2014')}/crucible/difficulty")
+    assert (other.status_code, other.json()) == (200, None)
+    assert rival.get(f"{campaign}/crucible/difficulty").status_code == 404
+
+
+def test_a_foe_keeps_its_challenge_rating(gm: TestClient, campaign: str) -> None:  # noqa: F811
+    foe = FOES[0] | {"cr": "1/4"}
+    saved = _create(gm, campaign, combatants=[*PARTY, foe])
+    assert [c["cr"] for c in saved["combatants"]] == [None, None, "1/4"]
+    body = {"name": "Odd", "combatants": [*PARTY, FOES[0] | {"cr": "31"}]}
+    assert gm.post(f"{campaign}/encounters", json=body).status_code == 422

@@ -2,7 +2,7 @@ import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
-import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
+import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDifficultyFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
 import { draftConnectionsFromChat, editConnectionFromChat, type FindNamed } from "../domains/relationships";
 import { openPageFromChat } from "./openPage";
@@ -30,6 +30,7 @@ const WHAT: Record<string, string> = {
   summarise_session: "session",
   open_encounter_draft: "encounter",
   set_posture: "posture",
+  set_difficulty: "difficulty",
   reread_sheets: "sheets",
   run_forecast: "forecast",
   open_replay: "replay",
@@ -43,11 +44,12 @@ const WHAT: Record<string, string> = {
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection"]);
+const REQUESTS = new Set(["set_posture", "set_difficulty", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
   set_posture: async (_, args) => setPostureFromChat(args),
+  set_difficulty: (_, args) => setDifficultyFromChat(args),
   reread_sheets: () => rereadFromChat(),
   run_forecast: () => runFromChat(),
   open_replay: (_, args) => replayFromChat(args),

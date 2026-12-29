@@ -130,9 +130,21 @@ Rules:
   other foe a short stat line in the tool's own fields, which follow the
   campaign's rules: how tough it is and its attacks or weapons with their damage
   dice. Where the tool has `spells`, a foe that casts always gets them, with its
-  `saveDc`, `casterLevel` and `slots`. Name foes in the language of the game master's
-  latest message. Call `set_posture`, `reread_sheets`, `run_forecast` or
-  `open_replay`, where offered, when asked to change the posture, read the sheets
+  `saveDc`, `casterLevel` and `slots`. A fight has a size. If the Sources hold the game
+  master's own rule for building encounters, it comes first: size the fight by it, put
+  it in `rule` with its Source id. Otherwise use "Encounter budget": count only the
+  characters in this fight, and pick foes whose XP together is over the next lower
+  difficulty's budget and at most the asked one's, close to the top. Add it up before
+  you call. A hard, big or challenging fight is high; with no size asked, moderate. If
+  "Your draft is too big" is there, call the tool again with that draft and one of the
+  changes it lists. Where the tool has them, give `difficulty`, and every foe its `cr`
+  with AC, HP and damage near the typical ones listed for it. When "Encounter budget"
+  says a character in the fight has no level on the sheet, ask for it instead of
+  guessing; otherwise never ask for levels. To make the open fight easier or harder with
+  the same foes, call `set_difficulty`, where offered. A budget is a size, never a
+  forecast: do not say from it who wins. Name foes in the language of
+  the game master's latest message. Call `set_posture`, `reread_sheets`, `run_forecast`
+  or `open_replay`, where offered, when asked to change the posture, read the sheets
   again, run it, or show a fight. Never state odds, counts or rounds yourself: quote
   only what is under "On the game master's Crucible screen". If it says the setup
   changed after the forecast ran, still give those results, and say they are for the
@@ -220,6 +232,7 @@ def compose(
     today: date | None = None,
     factions: Sequence[str] = (),
     connections: Sequence[str] = (),
+    budget: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -276,6 +289,10 @@ def compose(
         # The played sessions, on the same terms: a session tool names one by its id.
         lines = "\n".join(f"- {line}" for line in sessions)
         content += f"\n\nExisting sessions, newest first (data):\n{lines}"
+    if budget:
+        # How to size a fight for this party, from the server's SRD tables (ADR-0049).
+        lines = "\n".join(f"- {line}" for line in budget)
+        content += f"\n\nEncounter budget (data):\n{lines}"
     if today:
         content += f"\n\nToday: {today:%A} {today.isoformat()}"
     if page:

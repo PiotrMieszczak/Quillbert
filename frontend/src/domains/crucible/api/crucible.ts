@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "../../../lib/api";
+import type { SrdDifficulty } from "../model/difficulty";
 import type { SheetStats } from "../model/prefill";
 import type { Combatant, Encounter, EncounterDraft, Fight, Forecast, Posture } from "../model/types";
 
@@ -45,6 +46,11 @@ export async function runReplay(campaignId: string, savedId: string | null, draf
   const path = savedId ? `${encounterPath(campaignId, savedId)}/replay` : `${base(campaignId)}/crucible/replay`;
   const body = savedId ? { index } : { combatants: draft.combatants, posture: draft.posture, seed: draft.baseSeed, index };
   return (await apiFetch<Fight>(path, json("POST", body))).data;
+}
+
+/** How to size a fight in this campaign's system; null where its open rules do not say. */
+export async function fetchDifficulty(campaignId: string) {
+  return (await apiFetch<SrdDifficulty | null>(`${base(campaignId)}/crucible/difficulty`)).data;
 }
 
 /** The campaign's characters, as far as a fight needs them. */

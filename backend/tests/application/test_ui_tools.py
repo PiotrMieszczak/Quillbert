@@ -7,6 +7,7 @@ from app.adapters.llm.prompts.tools import schemas
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
 from app.application.assistant import ListMessages, RunAssistantTurn, StartConversation
 from app.application.assistant.tools import (
+    FIGHT_ASK,
     crucible_screen,
     draft_name,
     fit_draft,
@@ -14,14 +15,14 @@ from app.application.assistant.tools import (
     offered,
     source_labels_in,
 )
-from app.application.dto import TurnCited, TurnFinished, TurnToolCall
+from app.application.dto import TurnCited, TurnDelta, TurnFinished, TurnToolCall
 from app.composition import UseCases
 from app.domain.assistant import Mode
 from app.domain.cast import Relationship
 from app.domain.combat import Rules
 from app.domain.relationships import End, EndType
 from app.domain.sheets import Sheet
-from app.ports.llm import ToolCall
+from app.ports.llm import LLMError, ToolCall
 from tests.conftest import index_document
 
 DRAFT = "open_character_draft"
@@ -55,6 +56,10 @@ def test_source_labels_are_read_from_the_sources_map_only() -> None:
         sources={"bio": ["S2", "S1"], "role": ["S2", "x", 3], "quote": "S4"},
     )
     assert source_labels_in(arguments) == ["S2", "S1"]
+    # An encounter's own rule names its Source in the sentence.
+    rule = "Count one extra PC [S3, S1]. S4 is a street."
+    assert source_labels_in(json.dumps({"rule": rule})) == ["S3", "S1"]
+    assert source_labels_in(json.dumps({"rule": 5})) == []
     assert source_labels_in("not json") == []
     assert source_labels_in("[1, 2]") == []
     assert draft_name(arguments) == "Selma [S9]"
@@ -536,6 +541,7 @@ def test_the_crucible_tools_are_offered_with_server_schemas() -> None:
     crucible = [
         "open_encounter_draft",
         "set_posture",
+        "set_difficulty",
         "reread_sheets",
         "run_forecast",
         "open_replay",
@@ -573,14 +579,15 @@ def test_the_screen_reaches_the_model_as_data(
     assert "clean win 588" in prompt
 
 
-CRUCIBLE = ["open_encounter_draft", "set_posture", "run_forecast"]
+CRUCIBLE = ["open_encounter_draft", "set_posture", "set_difficulty", "run_forecast"]
 
 
 @pytest.mark.parametrize(
     ("system_id", "rules", "given"),
     [
         ("dnd-2024", "dnd5e", CRUCIBLE),
-        ("dnd-2014", "dnd5e", CRUCIBLE),
+        # The SRD 5.1 has no such budget table, so nothing to resize a fight by.
+        ("dnd-2014", "dnd5e", [t for t in CRUCIBLE if t != "set_difficulty"]),
         # A Traveller party has nothing to spend or save, so there is no posture.
         ("traveller-2e", "traveller", ["open_encounter_draft", "run_forecast"]),
         ("homebrew", None, []),
@@ -626,6 +633,155 @@ def test_a_traveller_foe_is_drafted_in_its_own_stat_block() -> None:
     assert "posture" not in properties(Rules.TRAVELLER)
     assert {"ac", "hp", "attacks"} <= foe(Rules.DND5E)
     assert "posture" in properties(Rules.DND5E)
+
+
+def test_a_foe_has_a_cr_only_where_there_is_a_budget_to_spend() -> None:
+    def properties(names: list[str]) -> dict:
+        schema = next(
+            s for s in schemas(names, None, Rules.DND5E) if "foes" in json.dumps(s)
+        )
+        return schema["function"]["parameters"]["properties"]
+
+    sized = properties(["open_encounter_draft", "set_difficulty"])
+    assert "difficulty" in sized and "cr" in sized["foes"]["items"]["properties"]
+    plain = properties(["open_encounter_draft"])
+    assert "difficulty" not in plain
+    assert "cr" not in plain["foes"]["items"]["properties"]
+    # The GM may have a rule of their own in any system.
+    assert "rule" in plain
+
+
+def _fight_prompt(use_cases: UseCases, fake_llm: FakeLLM, system: str) -> str:
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Spore wyzwanie dla drużyny",
+            system_id=system,
+            tools=CRUCIBLE,
+        )
+    )
+    return fake_llm.calls[-1].messages[-1]["content"]
+
+
+def test_the_party_budget_reaches_the_model_and_a_missing_level_is_asked_for(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    def player(name: str, **values) -> None:
+        use_cases.create_character.execute(
+            campaign_id="ashfall",
+            system_id=None,
+            name=name,
+            is_player=True,
+            relationship=Relationship.ALLY,
+            **values,
+        )
+
+    player("Borys", level=17)
+    player("Ilse", stats={"combat": {"hit_dice": "17d6+34"}})
+    player("Tomas")
+    prompt = _fight_prompt(use_cases, fake_llm, "dnd-2024")
+    assert "Borys (level 17), Ilse (level 17): low up to 9,000 XP" in prompt
+    assert "high over 14,400 up to 23,400" in prompt
+    assert "No level on the sheet, ask for it: Tomas" in prompt
+
+    # A long campaign's budget leaves nobody out.
+    for n in range(20):
+        player(f"Guest {n}", level=1)
+    assert "Guest 19 (level 1)" in _fight_prompt(use_cases, fake_llm, "dnd-2024")
+
+    other = _fight_prompt(use_cases, fake_llm, "dnd-2014")
+    assert "This game system has no encounter budget here." in other
+    assert "17: 4500/7200/11700" not in other
+
+
+def _fight(cr: str, **values) -> str:
+    """One foe of `cr` and one CR 14 against Borys, who is level 17."""
+    foes = [{"name": "Balor", "cr": cr}, {"name": "Demon", "cr": "14", "count": 1}]
+    draft = {"name": "Otchłań", "party": ["borys"], "difficulty": "high", "foes": foes}
+    return json.dumps(draft | values, ensure_ascii=False)
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "calls", "kept"),
+    [
+        # Level 17 alone: high is over 7,200 and at most 11,700 XP; CR 14 is 11,500.
+        (_fight("21"), _fight("1/2"), 2, _fight("1/2")),
+        # The second try is still too big, or not a fight for the same budget.
+        (_fight("21"), _fight("20"), 2, _fight("21")),
+        (_fight("21"), _fight("0", difficulty="low"), 2, _fight("21")),
+        (_fight("21"), "not json", 2, _fight("21")),
+        (_fight("21"), None, 2, _fight("21")),
+        # It fits; the game master's rule sized it; a character with no level known.
+        (_fight("1/2"), None, 1, _fight("1/2")),
+        (_fight("21", rule="As big as I like [S1]."), None, 1, None),
+        (_fight("21", party=["Borys", "Nobody"]), None, 1, None),
+        (_fight("99"), None, 1, None),
+    ],
+)
+def test_an_oversized_fight_goes_back_to_the_model_once(
+    use_cases: UseCases,
+    fake_llm: FakeLLM,
+    monkeypatch: pytest.MonkeyPatch,
+    first: str,
+    second: str | None,
+    calls: int,
+    kept: str | None,
+) -> None:
+    use_cases.create_character.execute(
+        campaign_id="ashfall",
+        system_id=None,
+        name="Borys",
+        is_player=True,
+        relationship=Relationship.ALLY,
+        level=17,
+    )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    replies = [first, second]
+    stream = fake_llm.stream
+
+    def scripted(**asked):
+        said = replies[len(fake_llm.calls)]
+        if said is None:
+            fake_llm.calls.append(None)
+            raise LLMError("down")
+        fake_llm.tool_calls = [ToolCall("c", "open_encounter_draft", said)]
+        yield from stream(**asked)
+
+    monkeypatch.setattr(fake_llm, "stream", scripted)
+    events = list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Spore wyzwanie",
+            system_id="dnd-2024",
+            tools=CRUCIBLE,
+        )
+    )
+    (call,) = [e for e in events if isinstance(e, TurnToolCall)]
+    assert json.loads(call.arguments) == json.loads(kept or first)
+    assert isinstance(events[-1], TurnFinished)
+    assert len(fake_llm.calls) == calls
+    if calls == 2 and second is not None:
+        prompt = fake_llm.calls[1].messages[-1]["content"]
+        assert "Your draft is too big: 44,500 XP, and high is at most 11,700" in prompt
+        assert "Balor at CR 1 instead of 21" in prompt
+        # The reply is not said twice.
+        text = "".join(e.text for e in events if isinstance(e, TurnDelta))
+        assert text.count("Scripted reply") == 1
+
+
+def test_the_gms_own_encounter_rule_is_found_for_a_fight_asked_in_other_words(
+    use_cases: UseCases, fake_llm: FakeLLM, document_repo: InMemoryDocumentRepo
+) -> None:
+    rule = "House rules for encounters: count one extra PC in the XP budget."
+    index_document(document_repo, "ashfall", "house.pdf", rule)
+    assert rule in _fight_prompt(use_cases, fake_llm, "dnd-2024")
 
 
 SESSION = "open_session_draft"
@@ -863,3 +1019,49 @@ def test_the_connection_tools_take_every_end_type_and_the_edit_needs_no_change()
             assert ends[key]["enum"] == ["character", "faction", "quest", "region"]
     required = edit["function"]["parameters"]["required"]
     assert "kind" not in required and "label" not in required
+
+
+SIZE = {
+    "level": "high",
+    "xp": 26000,
+    "budget": [13500, 21600, 35100],
+    "aboveParty": [],
+    "odd": ["Knight"],
+    "crowded": False,
+}
+
+
+def _size_lines(size: object) -> str:
+    view = VIEW | {"difficulty": size}
+    return "\n".join(crucible_screen([("crucible_view", json.dumps(view))]))
+
+
+def test_the_screen_gives_the_fights_size_and_the_rule_it_was_sized_by() -> None:
+    said = _size_lines(SIZE | {"rule": "Count one extra character."})
+    assert "SRD size, not a prediction: High, 26,000 XP" in said
+    assert "high up to 35,100)" in said
+    assert "own rule: Count one extra character." in said
+    assert "Values far from SRD creatures of that CR: Knight" in said
+    assert "More than two foes" not in said
+
+
+@pytest.mark.parametrize(
+    "size",
+    [None, [], SIZE | {"level": "win"}, SIZE | {"xp": -1}, SIZE | {"budget": [1, 2]}],
+)
+def test_a_malformed_size_is_dropped(size) -> None:
+    assert "SRD size" not in _size_lines(size)
+
+
+@pytest.mark.parametrize(
+    ("ask", "found"),
+    [
+        ("Spore wyzwanie dla drużyny", True),
+        ("Zrób trudną walkę", True),
+        ("Set up an ambush", True),
+        ("Kim jest burmistrz?", False),
+        ("Who runs the harbour?", False),
+    ],
+)
+def test_an_ask_about_a_fight_also_looks_for_the_gms_own_rules(ask, found) -> None:
+    assert bool(FIGHT_ASK.search(ask)) is found

@@ -452,6 +452,7 @@ place clears `regionId` on its quests. `notes` is GM-private (DEC-004). A quest'
 | `POST` | `/campaigns/{cid}/encounters/{id}/replay` | One fight, `{ "index": 0..999 }` |
 | `POST` | `/campaigns/{cid}/crucible/forecast` | Forecast an unsaved encounter |
 | `POST` | `/campaigns/{cid}/crucible/replay` | Replay one fight of an unsaved encounter |
+| `GET` | `/campaigns/{cid}/crucible/difficulty` | The SRD encounter budget; `null` where the system has none |
 
 Saving, forecasting and replaying use the rules pack of the campaign's system, and answer
 `400` when it has none or when a combatant lacks that pack's own values. Saved encounters
@@ -471,7 +472,7 @@ can always be listed and deleted.
       "source": "sheet", "characterId": 12 },
     { "key": "goblin", "name": "Goblin", "side": "foes", "count": 4, "ac": 15, "hp": 10,
       "attacks": [{ "name": "Scimitar", "toHit": 4, "damage": "1d6+2" }],
-      "features": ["Nimble Escape"], "source": "idea" } ] }
+      "features": ["Nimble Escape"], "cr": "1/4", "source": "idea" } ] }
 
 // A Traveller combatant: `ac` and `hp` are null, and `traveller` holds its values. `skill`
 // and `unarmed` are levels, -3 untrained; `damage` is 3D-3, 2D or D3
@@ -479,6 +480,11 @@ can always be listed and deleted.
   "traveller": { "strength": 7, "dexterity": 10, "endurance": 8, "intellect": 9,
     "protection": 3, "unarmed": -3,
     "weapons": [{ "name": "Rifle", "skill": 1, "melee": false, "damage": "3D" }] } }
+
+// DifficultyOut (D&D 2024): XP a character by level [low, moderate, high]; per rating, its XP
+// and the lowest and highest AC, HP and damage a turn of SRD creatures of about it
+{ "budget": { "17": [4500, 7200, 11700], … }, "credit": "SRD 5.2.1, …",
+  "creatures": [{ "cr": "17", "xp": 18000, "ac": [16, 20], "hp": [199, 356], "damage": [22, 135] }] }
 
 // ForecastOut
 { "baseSeed": 31415, "fights": 1000, "engineVersion": "0.3", "engineChanged": false,
@@ -511,7 +517,9 @@ the name ([ADR-0044](adr/adr-0044-crucible-reads-sheets.md)); saving one is allo
 `spells` may be in English or Polish; those the campaign's edition of the SRD has are cast,
 by either side, from `slots`, and a foe's cantrips grow with its `level`
 ([ADR-0047](adr/adr-0047-crucible-spellcasting.md)). An event's `kind` is `action`, `heal`,
-`down`, `death`, `fled`, `save`, `stable` or `ended` (a spell that stops). `source` (`sheet`, `npc`, `idea`, `manual`) and
+`down`, `death`, `fled`, `save`, `stable` or `ended` (a spell that stops). `cr` (`0`, `1/8`, `1/4`,
+`1/2`, `1` to `30`, or null) sizes the fight and is not read by the engine
+([ADR-0049](adr/adr-0049-encounter-difficulty.md)). `source` (`sheet`, `npc`, `idea`, `manual`) and
 `characterId` only label where the values came from: saving an encounter never writes
 to a character. Changing an encounter keeps `baseSeed` and moves `engineVersion` to the
 current engine; `engineChanged` says a saved encounter last ran on another one. A
@@ -562,7 +570,7 @@ The send body is AG-UI's `RunAgentInput`, so any AG-UI client can drive the endp
 it reads **only the content of the last user message** and ignores client-sent history
 and `state`. Of `tools` it reads only the names: a name on the server's UI tool list
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
-`open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
+`open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
 `edit_connection`) is offered to the model with the server's own
@@ -586,7 +594,8 @@ It carries ids and known words only; anything else is dropped. The server reads 
 from the path's campaign, without GM notes (DEC-004), and an id the campaign does not have
 adds nothing. The third entry is
 `{"description": "crucible_view", "value": "<JSON>"}`, which the panel sends while
-Crucible is open: encounter name, saved or not, party and foe names, posture, what
+Crucible is open: encounter name, saved or not, party and foe names, posture, the
+fight's SRD size with what stands out in it and the GM's rule it was sized by (`difficulty`), what
 still keeps it from running (`missing`), the forecast's fights, outcome counts, fights with a PC death (wipes included), median
 rounds, kept fights and Not modelled, and the fight being replayed. A forecast that is on
 screen but was run on an earlier setup is sent with `"stale": true` and, in D&D, the posture
