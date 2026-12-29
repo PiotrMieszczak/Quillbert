@@ -62,7 +62,8 @@ knowing why it was made, it belongs in an ADR.
 | [0052](adr-0052-page-addresses.md) | Every page has an address, and an address gives no access | Accepted |
 | [0053](adr-0053-adventure-review.md) | An uploaded adventure is checked whole, in a call of its own, and every finding is quoted | Accepted |
 | [0054](adr-0054-written-adventures.md) | A written adventure is saved whole, and is cited as a plan until it is played | Accepted |
-| [0055](adr-0055-adventure-draft-in-one-call.md) | A new adventure is drafted as one outline, in one call, on one card | Accepted |
+| [0055](adr-0055-adventure-draft-in-one-call.md) | A new adventure is drafted as one outline, in one call, on one card | Accepted, decision 1 replaced by 0056 |
+| [0056](adr-0056-questions-before-an-adventure.md) | A bare ask for an adventure is answered with questions, and the draft tool waits | Accepted |
 
 ## Format
 

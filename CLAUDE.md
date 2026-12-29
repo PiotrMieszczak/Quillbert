@@ -55,6 +55,7 @@ as current, cite what replaced them: 0003, 0005, 0006, 0007, 0008, 0010, 0013, 0
 profile split). Partly replaced by 0029: 0027 (its vault layer; campaign and GM library stand).
 Partly replaced by 0031: 0029 (its transport; the vault as a source stands).
 Partly replaced by 0035: 0031 (the connection cap in decision 5, and decision 6; the rest stands).
+Partly replaced by 0056: 0055 (how many questions come before a draft; the rest stands).
 
 ### The four that break the product if broken
 

@@ -35,6 +35,7 @@ from app.application.assistant.tools import (
     fit_draft,
     offered,
     source_labels_in,
+    while_asking,
 )
 from app.application.dto import (
     TurnCited,
@@ -292,6 +293,8 @@ class RunAssistantTurn:
         history = conversation.messages[-self._history_messages :]
         while history and history[0].role is not Role.USER:
             history = history[1:]
+
+        tools = while_asking(tools, text, self._reply_before(history))
 
         hits = self._search.search(*reach, text, self._query_vector(text), self._top_k)
         earlier = self._earlier_ask(history)
@@ -629,6 +632,12 @@ class RunAssistantTurn:
         """The user message before the latest, when the window holds one."""
         asks = [m.content for m in history if m.role is Role.USER]
         return asks[-2] if len(asks) > 1 else None
+
+    @staticmethod
+    def _reply_before(history: list[Message]) -> str | None:
+        """Quillbert's latest reply, when the window holds one."""
+        replies = [m.content for m in history if m.role is Role.ASSISTANT]
+        return replies[-1] if replies else None
 
     def _style_guide(self, owner_id: str | None) -> str | None:
         """The campaign owner's style guide (ADR-0026); never another GM's."""

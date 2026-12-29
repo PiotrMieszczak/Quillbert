@@ -15,7 +15,7 @@ from datetime import UTC, date, datetime
 
 from app.adapters.llm.openrouter import OpenRouterChat
 from app.application.assistant.adventure_screen import adventure_lines
-from app.application.assistant.tools import UI_TOOLS
+from app.application.assistant.tools import UI_TOOLS, while_asking
 from app.config import Settings
 from app.domain.adventures import Adventure, Names, Scene
 from app.domain.assistant import Message, Mode, Role
@@ -52,6 +52,7 @@ ASK_PL = (
     " odpływać. Użyj Brannoca Veya."
 )
 ANSWER_PL = "O zatopionym dzwonie, na jeden wieczór, z Harbourmaster Yae"
+QUESTIONS_EN = "What kind of adventure, how long, and who should be in it?"
 QUESTIONS_PL = "O czym ma być, na ile czasu, i kogo z kampanii użyć?"
 # Read by hand: the read-aloud text must not give the background away.
 WRITTEN = "\n".join(
@@ -78,7 +79,25 @@ WRITTEN = "\n".join(
 # name, the messages (the GM's first, then in turn), what is wanted
 CASES = [
     ("vague en", ["Make me an adventure"], "questions"),
-    ("vague pl", ["Zrób mi przygodę"], "questions"),
+    ("vague pl", ["Zrób mi przygodę"], "questions pl"),
+    ("help en", ["Help me create an adventure"], "questions"),
+    ("help pl", ["Pomóż mi stworzyć przygodę"], "questions pl"),
+    ("one word en", ["Make me a pirate adventure"], "questions"),
+    ("one word pl", ["Zrób mi piracką przygodę"], "questions pl"),
+    (
+        "no guard en",
+        [
+            "I'd love your help with something to run on Friday, a whole new"
+            " adventure for my table"
+        ],
+        "questions",
+    ),
+    ("surprise en", ["Make me an adventure", QUESTIONS_EN, "Surprise me"], "draft"),
+    (
+        "answered en",
+        ["Help me create an adventure", QUESTIONS_EN, "A short mystery"],
+        "draft",
+    ),
     ("detailed en", [ASK_EN], "draft"),
     ("detailed pl", [ASK_PL], "draft pl"),
     ("answered pl", ["Zrób mi przygodę", QUESTIONS_PL, ANSWER_PL], "draft pl"),
@@ -132,7 +151,9 @@ def run(job):
             mode=MODE,
             history=history,
             hits=hits("grapple", "bargain", "maren"),
-            tools=UI_TOOLS,
+            tools=while_asking(
+                UI_TOOLS, turns[-1], turns[-2] if len(turns) > 1 else None
+            ),
             cast=CAST,
             factions=FACTIONS,
             places=PLACES,
@@ -153,11 +174,20 @@ def run(job):
         args = json.loads(calls[0].arguments) if calls else {}
     except ValueError:
         args, bad = {}, ["the call is not JSON"]
-    if wanted == "questions":
+    if wanted.startswith("questions"):
         if calls:
             bad.append(f"called {tools}")
-        if not 1 <= text.count("?") <= 4:
-            bad.append("not one to three questions")
+        if not 3 <= text.count("?") <= 6:
+            bad.append("not three to five questions")
+        if "Idea:" in text:
+            bad.append("an idea among the questions")
+        if bool(POLISH.search(text)) != wanted.endswith("pl"):
+            bad.append("wrong language")
+        if not any(
+            name in text
+            for name in ("Mira", "Brannoc", "Yae", "Undertow", "Saltmarket", "Guild")
+        ):
+            bad.append("names nothing from the campaign")
     elif wanted == "npc pl":
         if tools != ["open_character_draft"] or not POLISH.search(args.get("bio", "")):
             bad.append("no Polish NPC draft")
@@ -176,7 +206,11 @@ def run(job):
         bad = wrong(args, polish=wanted.endswith("pl"))
     tokens = usage and usage.completion_tokens
     mark = "FAIL" if bad else "ok  "
-    said = f" {text[:600]!r}" if wanted in ("questions", "scene") or bad else ""
+    said = (
+        f" {text[:600]!r}"
+        if wanted.startswith("questions") or wanted == "scene" or bad
+        else ""
+    )
     return not bad, f"{mark} {name} #{n} {tokens} tokens {bad}{said}", draft
 
 

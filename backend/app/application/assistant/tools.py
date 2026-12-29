@@ -114,6 +114,57 @@ FIGHT_RULES_QUERY = (
     " Zasady budowania starć: trudność, budżet PD, liczba przeciwników."
 )
 
+# "Help me create an adventure" says nothing about it. Told to ask first, the model
+# still drafts one in seven, so the tool waits until the game master has said more.
+_ADVENTURE_ASK = re.compile(r"adventure|one-?shot|przyg[oó]d", re.IGNORECASE)
+_MAKE_ASK = re.compile(
+    r"\b(?:make|creat|build|writ|draft|generat|design|prepar|plan|invent|give|need|want"
+    r"|help|new|stw[oó]rz|zr[oó]b|napisz|wymy[sś]l|przygotuj|u[lł][oó][zż]|zaplanuj"
+    r"|potrzebuj|chc|pom[oó][zż]|daj|now[aąey])",
+    re.IGNORECASE,
+)
+_SURPRISE = re.compile(r"surpris|whatever|anything|zaskocz|cokolwiek", re.IGNORECASE)
+_FEW_WORDS = 12
+# The whole order in one phrase, with no "in" or "for" that would make it about a
+# part of an adventure: "make me a pirate adventure", "zrób mi piracką przygodę".
+_ONLY_MAKE = re.compile(
+    r"\b(?:make|create|build|write|draft|generate|design|invent|plan|prepare)"
+    r"(?: me| us| up)?(?: an?| another| some)?(?: new)?"
+    r"(?: (?!(?:for|in|to|of|this|that|my|our|the)\b)[\w-]+){0,2}"
+    r" (?:adventure|one-?shot)"
+    r"|\b(?:stwórz|stworzyć|zrób|zrobić|napisz|napisać|wymyśl|wymyślić|przygotuj"
+    r"|przygotować)(?: mi| nam)?(?: (?!(?:do|w|z|dla|tej|tę|mojej)\b)[\w-]+){0,2}"
+    r" przygod",
+    re.IGNORECASE,
+)
+
+
+def asks_first(text: str, reply_before: str | None) -> bool:
+    """Whether a new adventure is asked for in so few words that Quillbert asks what
+    kind first (ADR-0056). An answer to its list of questions, however short, is
+    enough; one question about something else before it is not."""
+    return (
+        len(text.split()) < _FEW_WORDS
+        and _ADVENTURE_ASK.search(text) is not None
+        and _MAKE_ASK.search(text) is not None
+        and _SURPRISE.search(text) is None
+        and (reply_before or "").count("?") < 2
+    )
+
+
+def while_asking(
+    tools: frozenset[str], text: str, reply_before: str | None
+) -> frozenset[str]:
+    """The tools left while Quillbert asks what kind of adventure. A message that is
+    only the order to make one means no other tool, and without the drafting tool the
+    model sometimes reaches for another."""
+    if not asks_first(text, reply_before):
+        return tools
+    if _ONLY_MAKE.search(text):
+        return frozenset()
+    return tools - {OPEN_ADVENTURE_DRAFT}
+
+
 _LABEL = re.compile(r"^S\d+$")
 # A label written into a sentence: [S1], or either one of [S1, S2].
 _RULE_LABEL = re.compile(r"\bS\d+\b(?=[^\[\]]*\])")

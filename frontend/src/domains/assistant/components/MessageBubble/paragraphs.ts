@@ -2,8 +2,9 @@ const LABELS = /S\d+/g;
 const CITE_GROUP = /\[(S\d+(?:[,\s]+S\d+)*)\]/g;
 // A blank line, or a line break before a line that opens with "Idea:": an idea the model
 // put right under a cited line is still its own block, never part of the cited one.
-const PARAGRAPH_BREAK = /\n\s*\n|\n(?=[ \t]*idea:)/i;
-const IDEA = /^idea:/i;
+const PARAGRAPH_BREAK = /\n\s*\n|\n(?=[ \t]*(?:\*\*)?idea:)/i;
+/** The opening "Idea:", which the model sometimes puts in bold. */
+export const IDEA = /^(?:\*\*idea:\*\*|(\*\*)?idea:)\s*/i;
 // Quillbert's marks on a paragraph that quotes Crucible's numbers (ADR-0040) or the page the GM
 // has open (ADR-0046).
 const CRUCIBLE = /\[crucible\]/i;
@@ -19,6 +20,15 @@ const LABEL_WORDS = new Set(
 );
 const wordsOf = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
+/** A line as the reply shows it: a list item, or plain. The prompt asks for plain text, but the
+ *  model writes Markdown now and then, and its marks are not for reading. */
+export type Line = { text: string; item: boolean };
+export const linesOf = (text: string): Line[] =>
+  text.split("\n").map((line) => {
+    const item = /^\s*[-*•]\s+(?=\S)/.exec(line);
+    return item ? { text: line.slice(item[0].length), item: true } : { text: line.replace(/^#{1,6}\s+(.+)$/, "**$1**"), item: false };
+  });
+
 /** One line that only names what follows: a Markdown heading, or under eight words with no
  *  sentence end, all of them label words or words of the reply's cited text. Any other word
  *  may be a claim ("Selma secretly works for the Vales"), so it stays an idea (BND-008).
@@ -29,6 +39,18 @@ function isTitle(text: string, cited: ReadonlySet<string>) {
   if (text.split(/\s+/).length >= TITLE_WORDS || /[.!?…]["”’)]*$/.test(text)) return false;
   return wordsOf(text).every((word) => LABEL_WORDS.has(word) || cited.has(word));
 }
+
+const LEAD_WORDS = 20;
+
+/** Quillbert asking before it drafts: a list of at least two questions, with at most one line above
+ *  it. It claims nothing, so it is no idea (ADR-0056). One question in a sentence may still slip a
+ *  claim in, so that stays an idea. */
+function isAsking(text: string) {
+  const lines = linesOf(text).filter((line) => line.text.trim());
+  const items = lines.filter((line) => line.item);
+  return items.length >= 2 && items.every((line) => line.text.includes("?")) && (lines.length === items.length || (lines.length === items.length + 1 && isLead(lines[0])));
+}
+const isLead = ({ text, item }: Line) => !item && text.split(/\s+/).length <= LEAD_WORDS;
 
 /** `from`: what a paragraph with no source label rests on instead. */
 type Block = { text: string; idea: boolean; from?: "crucible" | "screen"; title?: boolean };
@@ -61,6 +83,8 @@ export function paragraphs(content: string, resolved: ReadonlySet<string>): Bloc
   const cited = new Set(blocks.filter((block) => !block.idea && !block.from).flatMap((block) => wordsOf(block.text)));
   return blocks.map((block, index) => {
     const next = blocks[index + 1];
+    const lead = !block.text.includes("\n") && isLead(linesOf(block.text)[0]) && next?.idea && isAsking(next.text);
+    if (block.idea && !IDEA.test(block.text) && (isAsking(block.text) || lead)) return { ...block, idea: false };
     const titles = block.idea && next && !next.idea && !next.from && isTitle(block.text, cited);
     return titles ? { text: block.text.replace(HEADING_MARKS, ""), idea: false, title: true } : block;
   });

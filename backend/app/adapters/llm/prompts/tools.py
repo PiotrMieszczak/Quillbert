@@ -1070,7 +1070,7 @@ OPEN_ADVENTURE_DRAFT = {
             "new, unsaved adventure, which they create, edit or discard. Only for an "
             "adventure whose subject the game master has given in their own words, now "
             'or earlier. For a bare "make me an adventure", do not call it: ask what '
-            "it is about. It saves nothing. "
+            "kind they want. It saves nothing. "
             "One call carries everything: premise, background, hooks, scenes and "
             "endings. Never for one that is listed under "
             '"Existing adventures": that is edit_adventure_draft.'
@@ -1156,7 +1156,10 @@ OPEN_ADVENTURE_DRAFT = {
                         **_HOOK_FACTS,
                         sources=_ITEM_SOURCES,
                     ),
-                    "At least three, of different kinds.",
+                    "At least three. The first one starts from a player character, "
+                    "when any are marked, and its text names them. The first three "
+                    "are of three different kinds: social, investigation, and "
+                    "exploration or combat.",
                     6,
                 )
                 | {"minItems": 3},

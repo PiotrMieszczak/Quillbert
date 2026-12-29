@@ -2,7 +2,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { PlaceLink } from "../../../../lib/PlaceLink";
 import type { Message } from "../../model/types";
 import { ThinkingIndicator } from "../ThinkingIndicator";
-import { paragraphs } from "./paragraphs";
+import { IDEA, linesOf, paragraphs } from "./paragraphs";
 import { useWordReveal } from "./useWordReveal";
 import styles from "./MessageBubble.module.css";
 
@@ -30,6 +30,33 @@ function withCitations(content: string) {
       </sup>
     ) : (
       <Fragment key={index}>{part}</Fragment>
+    ),
+  );
+}
+
+const BOLD = /\*\*(\S(?:[^\n]*?\S)?)\*\*/g;
+
+/** A paragraph with its bold and its lists drawn, not spelled out. */
+function Body({ text }: { text: string }) {
+  const inline = (line: string) => line.split(BOLD).map((part, index) => (index % 2 === 1 ? <strong key={index}>{withCitations(part)}</strong> : <Fragment key={index}>{withCitations(part)}</Fragment>));
+  // Neighbouring lines of one kind stand together.
+  const runs: { item: boolean; lines: string[] }[] = [];
+  for (const { text: line, item } of linesOf(text)) {
+    const last = runs.at(-1);
+    if (last?.item === item) last.lines.push(line);
+    else runs.push({ item, lines: [line] });
+  }
+  return runs.map(({ item, lines }, index) =>
+    item ? (
+      <ul key={index} className={`${styles.body} ${styles.list}`}>
+        {lines.map((line, at) => (
+          <li key={at}>{inline(line)}</li>
+        ))}
+      </ul>
+    ) : (
+      <p key={index} className={styles.body}>
+        {inline(lines.join("\n"))}
+      </p>
     ),
   );
 }
@@ -68,7 +95,7 @@ function Reply({ message, onLeave, onAddDocuments, extra }: MessageBubbleProps) 
         <p className={styles.body}>
           {words.slice(0, shown).map((word, index) => (
             <span key={index} className={styles.ink}>
-              {withCitations(word)}
+              {withCitations(word.replaceAll("**", ""))}
             </span>
           ))}
           <span className={styles.cursor} aria-hidden />
@@ -150,23 +177,21 @@ function Paragraphs({ message }: { message: Message }) {
         block.from ? (
           <div key={index} className={styles.engine}>
             <span className={styles.ideaLabel}>{block.from === "crucible" ? "From Crucible" : "From your screen"}</span>
-            <p className={styles.body}>{block.text}</p>
+            <Body text={block.text} />
           </div>
         ) : block.title ? (
           <h3 key={index} className={styles.titleLine}>
-            {withCitations(block.text)}
+            {withCitations(block.text.replaceAll("**", ""))}
           </h3>
         ) : block.idea && !(message.refused && index === 0) ? (
           <div key={index} className={styles.idea}>
             <span className={styles.ideaLabel}>
               <span aria-hidden>✦ </span>Idea — not from your material
             </span>
-            <p className={styles.body}>{withCitations(block.text.replace(/^Idea:\s*/i, ""))}</p>
+            <Body text={block.text.replace(IDEA, "$1")} />
           </div>
         ) : (
-          <p key={index} className={styles.body}>
-            {withCitations(block.text)}
-          </p>
+          <Body key={index} text={block.text} />
         ),
       )}
     </div>
