@@ -270,18 +270,46 @@ _FOE = {
             "maxLength": 120,
             "description": (
                 'A foe\'s name. An exact name from "Existing characters" takes that '
-                "character's values on screen."
+                "character's values on screen. Any other name is in the language of "
+                "the game master's latest message."
             ),
         },
-        "count": {"type": "integer", "minimum": 1, "maximum": 20},
-        "ac": {"type": "integer", "minimum": 5, "maximum": 30},
-        "hp": {"type": "integer", "minimum": 1, "maximum": 700},
-        "attackName": {"type": "string", "maxLength": 60},
-        "toHit": {"type": "integer", "minimum": -2, "maximum": 20},
-        "damage": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Dice such as 1d6+2.",
+        "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "How many of this foe fight, 1 when left out.",
+        },
+        "ac": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 30,
+            "description": "Always give it, unless the foe is an existing character.",
+        },
+        "hp": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 700,
+            "description": "Always give it, unless the foe is an existing character.",
+        },
+        "attacks": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Every weapon or natural attack this foe has.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "maxLength": 60},
+                    "toHit": {"type": "integer", "minimum": -2, "maximum": 20},
+                    "damage": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "description": "Dice such as 1d6+2.",
+                    },
+                },
+                "required": ["name", "toHit", "damage"],
+                "additionalProperties": False,
+            },
         },
         "multiattack": {"type": "integer", "minimum": 1, "maximum": 6},
     },
@@ -317,7 +345,12 @@ OPEN_ENCOUNTER_DRAFT = {
                     "items": {"type": "string", "maxLength": 120},
                     "description": 'Exact names from "Existing characters".',
                 },
-                "foes": {"type": "array", "maxItems": 12, "items": _FOE},
+                "foes": {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": _FOE,
+                    "description": "One item per kind of foe; never repeat one.",
+                },
                 "posture": _POSTURE,
             },
             "required": ["name", "foes"],
@@ -346,18 +379,33 @@ _TRAVELLER_FOE = {
             "maximum": 50,
             "description": "The armour's Protection, 0 without armour.",
         },
-        "weaponName": {"type": "string", "maxLength": 60},
-        "weaponSkill": {
-            "type": "integer",
-            "minimum": -3,
-            "maximum": 6,
-            "description": "Skill level with that weapon; -3 is untrained.",
-        },
-        "melee": {"type": "boolean", "description": "True for a melee weapon."},
-        "damage": {
-            "type": "string",
-            "maxLength": 20,
-            "description": "Dice such as 3D-3 or 2D.",
+        "weapons": {
+            "type": "array",
+            "maxItems": 4,
+            "description": "Every weapon this foe carries; empty for bare hands.",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "maxLength": 60},
+                    "skill": {
+                        "type": "integer",
+                        "minimum": -3,
+                        "maximum": 6,
+                        "description": "Skill level with it; -3 is untrained.",
+                    },
+                    "melee": {
+                        "type": "boolean",
+                        "description": "True for a melee weapon.",
+                    },
+                    "damage": {
+                        "type": "string",
+                        "maxLength": 20,
+                        "description": "Dice such as 3D-3 or 2D.",
+                    },
+                },
+                "required": ["name", "damage"],
+                "additionalProperties": False,
+            },
         },
     },
     "required": ["name"],
@@ -657,9 +705,11 @@ EDIT_SESSION_DRAFT = {
     "function": {
         "name": "edit_session_draft",
         "description": (
-            "Fill changes into a session on the Sessions page, unsaved, for the "
-            "game master to save or undo. Send only what changes. It refuses while "
-            "they have unsaved writing there."
+            "Fill changes into a session that is already saved, on the Sessions "
+            "page, unsaved, for the game master to save or undo. Send only what "
+            "changes. Never for a session they ask you to log: that is a new one, "
+            "for open_session_draft. It refuses while they have unsaved writing "
+            "there."
         ),
         "parameters": {
             "type": "object",

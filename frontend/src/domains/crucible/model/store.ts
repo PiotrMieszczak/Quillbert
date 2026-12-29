@@ -216,12 +216,17 @@ const int = (value: unknown, low: number, high: number) =>
   typeof value === "number" && Number.isInteger(value) && value >= low && value <= high ? value : null;
 const text = (value: unknown, limit: number) => (typeof value === "string" && value.trim() ? value.trim().slice(0, limit) : null);
 
-type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attack: Combatant["attacks"][number] | null; multiattack: number };
+type FoeArgs = { name: string; count: number; traveller: TravellerStats | null; ac: number | null; hp: number | null; attacks: Combatant["attacks"]; multiattack: number };
 
 /** A Traveller foe line; a characteristic Quillbert left out is an average 7. */
 function travellerFoe(foe: Record<string, unknown>): TravellerStats {
-  const damage = text(foe.damage, 20);
-  const name = text(foe.weaponName, 60);
+  const listed = Array.isArray(foe.weapons) ? foe.weapons.slice(0, 4).map(record).filter((w) => !!w) : [];
+  const weapons = listed.flatMap((w) => {
+    const damage = text(w.damage, 20);
+    const name = text(w.name, 60);
+    // A weapon named without usable dice stays, and setup asks for its damage.
+    return name || damage ? [{ name: name ?? "Weapon", skill: int(w.skill, -3, 6) ?? 0, melee: w.melee === true, damage: damage && validDamage(damage, "traveller") ? damage : "" }] : [];
+  });
   return {
     ...NO_STATS,
     strength: int(foe.strength, 1, 30) ?? 7,
@@ -229,8 +234,7 @@ function travellerFoe(foe: Record<string, unknown>): TravellerStats {
     endurance: int(foe.endurance, 1, 30) ?? 7,
     protection: int(foe.protection, 0, 50) ?? 0,
     unarmed: 0,
-    // A weapon named without usable dice stays, and setup asks for its damage.
-    weapons: name || damage ? [{ name: name ?? "Weapon", skill: int(foe.weaponSkill, -3, 6) ?? 0, melee: foe.melee === true, damage: damage && validDamage(damage, "traveller") ? damage : "" }] : [],
+    weapons,
   };
 }
 
@@ -245,6 +249,37 @@ const mixed = (sheet: TravellerStats, idea: TravellerStats, armoured: boolean): 
   weapons: sheet.weapons.length ? sheet.weapons : idea.weapons,
 });
 
+/** One row per kind of foe (#292). Quillbert may repeat a foe: with the full count on a row, a row
+ *  for each, a row holding only the name, or a row for a second weapon. Rows of one name whose stats
+ *  match apart from count and weapon become one foe with every weapon, and the largest count, or the
+ *  number of rows when each stands for one foe. Same name with other stats stays apart. */
+function mergeRepeats(rows: { foe: FoeArgs; nameOnly: boolean }[]): FoeArgs[] {
+  const nameOf = (foe: FoeArgs) => foe.name.toLocaleLowerCase();
+  const body = (foe: FoeArgs) => JSON.stringify([nameOf(foe), foe.ac, foe.hp, foe.traveller && { ...foe.traveller, weapons: [] }]);
+  const distinct = <T>(items: T[]) => [...new Map(items.map((item) => [JSON.stringify(item), item])).values()];
+  const groups = new Map<string, FoeArgs[]>();
+  for (const { foe, nameOnly } of rows) {
+    // A bare name repeats the described foe of that name, wherever it stands in the list.
+    const described = nameOnly ? rows.find((row) => !row.nameOnly && nameOf(row.foe) === nameOf(foe)) : undefined;
+    const key = body(described?.foe ?? foe);
+    groups.set(key, described ? [...(groups.get(key) ?? []), { ...described.foe, count: foe.count }] : [...(groups.get(key) ?? []), foe]);
+  }
+  return [...groups.values()].map((same) => {
+    const [first] = same;
+    const largest = Math.max(...same.map((foe) => foe.count));
+    const weapons = distinct(same.flatMap((foe) => foe.traveller?.weapons ?? [])).slice(0, 6);
+    // Only rows that name the same weapon stand for one foe each; another weapon is the same foe's.
+    const alike = Math.max(...distinct(same.map((foe) => arms(foe))).map((key) => same.filter((foe) => arms(foe) === key).length));
+    return {
+      ...first,
+      count: largest === 1 ? alike : largest,
+      attacks: distinct(same.flatMap((foe) => foe.attacks)).slice(0, 6),
+      traveller: first.traveller && { ...first.traveller, weapons },
+    };
+  });
+}
+const arms = (foe: FoeArgs) => JSON.stringify([foe.attacks, foe.traveller?.weapons]);
+
 /** Checks `open_encounter_draft`'s arguments against the schema the server offered. */
 export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { name: string; posture: Posture; party: string[]; foes: FoeArgs[] } | { error: string } {
   const given = record(args);
@@ -254,24 +289,29 @@ export function parseEncounterDraft(args: unknown, rules: Rules = "dnd5e"): { na
   const posture = POSTURES.includes(given.posture as Posture) ? (given.posture as Posture) : "steady";
   const party = Array.isArray(given.party) ? given.party.map((n) => text(n, 120)).filter((n): n is string => !!n).slice(0, 8) : [];
   if (!Array.isArray(given.foes) || !given.foes.length) return { error: "The encounter had no foes." };
-  const foes: FoeArgs[] = [];
+  const foes: { foe: FoeArgs; nameOnly: boolean }[] = [];
   for (const raw of given.foes.slice(0, 12)) {
     const foe = record(raw);
     const foeName = foe && text(foe.name, 120);
     if (!foe || !foeName) return { error: "A foe had no name." };
-    const damage = text(foe.damage, 20);
-    const toHit = int(foe.toHit, -2, 20);
-    foes.push({
+    const attacks = (Array.isArray(foe.attacks) ? foe.attacks.slice(0, 4) : []).flatMap((raw) => {
+      const attack = record(raw);
+      const damage = text(attack?.damage, 20);
+      const toHit = int(attack?.toHit, -2, 20);
+      return damage && validDamage(damage) && toHit !== null ? [{ name: text(attack?.name, 60) ?? "Attack", toHit, damage }] : [];
+    });
+    const nameOnly = Object.keys(foe).every((key) => key === "name" || key === "count");
+    foes.push({ nameOnly, foe: {
       name: foeName,
       count: int(foe.count, 1, 20) ?? 1,
       traveller: rules === "traveller" ? travellerFoe(foe) : null,
       ac: int(foe.ac, 5, 30),
       hp: int(foe.hp, 1, 700),
-      attack: damage && validDamage(damage) && toHit !== null ? { name: text(foe.attackName, 60) ?? "Attack", toHit, damage } : null,
+      attacks,
       multiattack: int(foe.multiattack, 1, 6) ?? 1,
-    });
+    } });
   }
-  return { name, posture, party, foes };
+  return { name, posture, party, foes: mergeRepeats(foes) };
 }
 
 const sameName = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
@@ -316,7 +356,7 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
           combatants.push({ ...fighter, count: foe.count, traveller, source: idea ? "idea" : fighter.source });
           continue;
         }
-        const attacks = fighter.attacks.length ? fighter.attacks : foe.attack ? [foe.attack] : [];
+        const attacks = fighter.attacks.length ? fighter.attacks : foe.attacks;
         const filled = { ...fighter, count: foe.count, attacks, ac: fighter.ac ?? foe.ac, hp: fighter.hp ?? foe.hp };
         // A value the sheet lacked is Quillbert's, so the row says so (BND-008).
         const idea = attacks.length !== fighter.attacks.length || filled.ac !== fighter.ac || filled.hp !== fighter.hp;
@@ -330,9 +370,10 @@ export async function openEncounterDraft(campaignId: string, args: unknown, rule
     combatants.push({
       ...fighter,
       count: foe.count,
-      ac: rules === "traveller" ? null : (foe.ac ?? fighter.ac),
-      hp: rules === "traveller" ? null : (foe.hp ?? fighter.hp),
-      attacks: foe.attack && rules !== "traveller" ? [foe.attack] : [],
+      // Left out by Quillbert: setup asks for it, never a stand-in (#283).
+      ac: rules === "traveller" ? null : foe.ac,
+      hp: rules === "traveller" ? null : foe.hp,
+      attacks: rules === "traveller" ? [] : foe.attacks,
       multiattack: foe.multiattack,
       traveller: foe.traveller,
       source: "idea",
