@@ -17,12 +17,13 @@ describe("quest mapping", () => {
       stepsTotal: 3,
       giverCharacterId: null,
       regionId: 5,
+      adventureId: 6,
     });
-    expect(quest).toMatchObject({ id: "4", parentId: "1", giverId: null, regionId: "5", summary: "", description: "Copies of every key." });
+    expect(quest).toMatchObject({ id: "4", parentId: "1", giverId: null, regionId: "5", adventureId: "6", summary: "", description: "Copies of every key." });
   });
 
   it("sends blank text as null, trims the title and keeps done within the total", () => {
-    const body = toQuestBody({ ...emptyQuest("inprogress", "2"), title: " The Ledger ", reward: "  ", stepsDone: 5, stepsTotal: 3, giverId: "7" });
+    const body = toQuestBody({ ...emptyQuest("inprogress", "2"), title: " The Ledger ", reward: "  ", stepsDone: 5, stepsTotal: 3, giverId: "7", adventureId: "6" });
     expect(body).toEqual({
       title: "The Ledger",
       status: "inprogress",
@@ -31,6 +32,7 @@ describe("quest mapping", () => {
       stepsTotal: 3,
       giverCharacterId: 7,
       regionId: null,
+      adventureId: 6,
       summary: null,
       description: null,
       reward: null,

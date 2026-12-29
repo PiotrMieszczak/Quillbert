@@ -84,3 +84,14 @@ class SqlQuestRepo:
                 )
                 .values(region_id=None)
             )
+
+    def clear_adventure(self, campaign_id: str, adventure_id: int) -> None:
+        with self._sessions.begin() as session:
+            session.execute(
+                update(QuestRow)
+                .where(
+                    QuestRow.campaign_id == campaign_id,
+                    QuestRow.adventure_id == adventure_id,
+                )
+                .values(adventure_id=None)
+            )

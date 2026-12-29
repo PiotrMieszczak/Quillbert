@@ -19,6 +19,8 @@ type QuestPaneProps = {
   all: Quest[];
   people: Person[];
   places: Place[];
+  /** The written adventures a quest can be part of. */
+  adventures: Place[];
   /** Saves the whole page: creates when the quest is new. Resolves to the saved quest. */
   onSave: (draft: QuestDraft) => Promise<Quest>;
   /** One change from the controls row, saved at once (status, +1 or −1 step). */
@@ -35,13 +37,13 @@ type QuestPaneProps = {
 /** One quest, open beside the log and edited in place like the NPC page. Status and steps save
  *  as soon as they change, for use at the table; the writing saves with Save changes. */
 export function QuestPane(props: QuestPaneProps) {
-  const { quest, start, all, people, places, onSave, onQuick, onDelete, onDone, onDirty, list, connections } = props;
+  const { quest, start, all, people, places, adventures, onSave, onQuick, onDelete, onDone, onDirty, list, connections } = props;
   const isNew = quest === null;
   const [draft, setDraftState] = useState<QuestDraft | null>(isNew ? start : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [menu, setMenu] = useState<"closed" | "open" | "confirm">("closed");
-  const ids = { title: useId(), status: useId(), summary: useId(), known: useId(), giver: useId(), where: useId(), parent: useId(), reward: useId(), steps: useId(), notes: useId() };
+  const ids = { title: useId(), status: useId(), summary: useId(), known: useId(), giver: useId(), where: useId(), adventure: useId(), parent: useId(), reward: useId(), steps: useId(), notes: useId() };
 
   const saved: QuestDraft | null = quest && { ...quest };
   const shown = (draft ?? saved)!;
@@ -205,6 +207,10 @@ export function QuestPane(props: QuestPaneProps) {
               Where
             </label>
             <Combobox id={ids.where} value={shown.regionId ?? ""} emptyLabel="No place" options={places.map(({ id, name }) => ({ value: id, label: name }))} onChange={(id) => set("regionId", id || null)} />
+            <label className={styles.label} htmlFor={ids.adventure}>
+              Adventure
+            </label>
+            <Combobox id={ids.adventure} value={shown.adventureId ?? ""} emptyLabel="No adventure" options={adventures.map(({ id, name }) => ({ value: id, label: name }))} onChange={(id) => set("adventureId", id || null)} />
             <label className={styles.label} htmlFor={ids.parent}>
               Subquest of
             </label>

@@ -6,13 +6,19 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from app.application.assistant.adventure_screen import (
+    adventure_form,
+    adventure_lines,
+)
 from app.application.assistant.review_screen import review_screen
 from app.application.relationships import ConnectionLines, GetGraph, LinkKind
+from app.domain.adventures import Names
 from app.domain.cast import Relationship
 from app.domain.documents import Shelf
-from app.domain.quests import QuestStatus
+from app.domain.quests import Quest, QuestStatus
 from app.domain.relationships import End, EndType
 from app.ports.repositories import (
+    AdventureRepo,
     CharacterRepo,
     DocumentRepo,
     FactionRepo,
@@ -34,7 +40,7 @@ _PAGES = {
     "mindmap": "Mind map",
     "sessions": "Sessions",
     "documents": "Document Library",
-    _ADVENTURES: "Adventures (the check of an uploaded adventure)",
+    _ADVENTURES: "Adventures",
     "crucible": "Crucible (fight forecasts)",
 }
 # What each page's list can be narrowed to; any other filter is dropped.
@@ -76,8 +82,14 @@ class ScreenView:
     # The open record has writing that is not saved.
     unsaved: bool = False
     filter: str | None = None
-    # What the check on the Adventures page found (ADR-0053).
+    # On the Adventures page: the record is a file being checked (ADR-0053), not a
+    # written adventure, and what the check found.
+    checking: bool = False
     findings: tuple[str, ...] = ()
+    # The open scene of a written adventure, and its form while it has unsaved
+    # changes (ADR-0054).
+    scene_id: int | None = None
+    form: tuple[str, ...] = ()
     # What the record focused on the mind map is; other pages imply it.
     record_type: EndType | None = None
 
@@ -110,7 +122,10 @@ def screen_view(context: list[tuple[str, str]]) -> ScreenView | None:
         view.get("creating") is True,
         view.get("unsaved") is True,
         chosen if known else None,
+        page == _ADVENTURES and view.get("checking") is True,
         review_screen(context) if page == _ADVENTURES else (),
+        _id(view.get("sceneId")),
+        adventure_form(context) if page == _ADVENTURES else (),
         ends.get(kind) if isinstance(kind, str) else None,
     )
 
@@ -153,6 +168,7 @@ class ScreenReader:
         documents: DocumentRepo,
         connections: ConnectionLines | None = None,
         graph: GetGraph | None = None,
+        adventures: AdventureRepo | None = None,
     ) -> None:
         self._characters = characters
         self._factions = factions
@@ -163,17 +179,25 @@ class ScreenReader:
         self._documents = documents
         self._connections = connections
         self._graph = graph
+        self._adventures = adventures
 
     def read(self, view: ScreenView, campaign_id: str, owner_id: str | None) -> str:
         lines = [f"Page: {_PAGES[view.page]}"]
+        if view.checking:
+            lines[0] += " (the check of an uploaded adventure)"
+            return "\n".join([*lines, *self._checked(view, campaign_id, owner_id)])
+        if view.form:
+            lines.append(
+                "An adventure is open for editing there. This is the form as it "
+                "stands, with changes that are not saved. GM notes are left out:"
+            )
+            return "\n".join([*lines, *view.form])
         if view.creating:
             lines.append(
                 "A new record is being written there. It is not saved, so you cannot "
                 "see what it says"
             )
             return "\n".join(lines)
-        if view.page == _ADVENTURES:
-            return "\n".join([*lines, *self._checked(view, campaign_id, owner_id)])
         if view.page == "mindmap":
             return "\n".join([*lines, *self._mind_map(view, campaign_id)])
         record = self._record(view, campaign_id) if view.record_id else None
@@ -263,6 +287,8 @@ class ScreenReader:
             "regions": self._region,
             "sessions": self._session,
         }.get(view.page)
+        if view.page == _ADVENTURES:
+            return self._adventure(campaign_id, view.record_id or 0, view.scene_id)
         if view.page == "maps":
             return self._map(campaign_id, view.record_id or 0, view.marker_id)
         return read(campaign_id, view.record_id or 0) if read else None
@@ -323,10 +349,17 @@ class ScreenReader:
             ("Subquest of", parent and parent.title),
             ("Given by", giver and giver.name),
             ("Where", self._place(campaign_id, q.region_id)),
+            ("Part of the adventure", self._adventure_title(campaign_id, q)),
             ("Summary", q.summary),
             ("What the party knows", q.description),
             ("Reward", q.reward),
         )
+
+    def _adventure_title(self, campaign_id: str, quest: Quest) -> str | None:
+        if self._adventures is None or quest.adventure_id is None:
+            return None
+        adventure = self._adventures.get(campaign_id, quest.adventure_id)
+        return adventure.title if adventure else None
 
     def _place(self, campaign_id: str, ident: int | None) -> str | None:
         region = ident and self._regions.get(campaign_id, ident)
@@ -384,6 +417,28 @@ class ScreenReader:
             f"Log: {_cut(s.log, _LOG)}" if s.log else "Log: empty",
         ]
 
+    def _adventure(
+        self, campaign_id: str, ident: int, scene_id: int | None
+    ) -> list[str] | None:
+        a = self._adventures and self._adventures.get(campaign_id, ident)
+        if not a:
+            return None
+
+        def names(ids: Iterable[int | None], get) -> dict[int, str]:
+            found = {i: get(campaign_id, i) for i in ids if i}
+            return {i: record.name for i, record in found.items() if record}
+
+        who = Names(
+            names((c.id for c in a.characters), self._characters.get),
+            names((f.id for f in a.factions), self._factions.get),
+            names([a.region_id], self._regions.get),
+        )
+        lines = adventure_lines(a, who, scene_id)
+        quests = [
+            q.title for q in self._quests.list(campaign_id) if q.adventure_id == a.id
+        ]
+        return [*lines, *(_names("Its quests", quests) if quests else [])]
+
     def _list(
         self, view: ScreenView, campaign_id: str, owner_id: str | None
     ) -> list[str]:
@@ -409,6 +464,9 @@ class ScreenReader:
             return _names(f"Listed{shown}", (q.title for q in quests))
         if page == "regions":
             return _names("Listed", (r.name for r in self._regions.list(campaign_id)))
+        if page == _ADVENTURES and self._adventures is not None:
+            written = self._adventures.list(campaign_id)
+            return _names("Written", (f"{a.title} ({a.status.value})" for a in written))
         if page == "maps":
             return _names("Listed", (m.name for m in self._maps.list_maps(campaign_id)))
         if page == "sessions":

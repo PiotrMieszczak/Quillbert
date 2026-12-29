@@ -42,6 +42,8 @@ class Quest:
     giver_character_id: int | None = None
     # Where it takes place (#250).
     region_id: int | None = None
+    # The adventure it belongs to (#219); None stands alone.
+    adventure_id: int | None = None
 
 
 def clean_quest(quest: Quest) -> Quest:

@@ -226,11 +226,11 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-two tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-five tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044, ADR-0049), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -273,7 +273,8 @@ the saved record on it, or the names listed when none is open (ADR-0046). The se
 the record by the id the browser sends, without GM notes, cuts long text (2,000 characters
 a field, 8,000 for a session log), and fences it like a source. A paragraph that rests on it
 ends with `[Screen]` and carries no Source id; the panel labels it *From your screen*.
-Unsaved writing is never sent: the prompt says only that there is some. On the mind map it lists
+Unsaved writing is not sent, only that there is some; Crucible's setup and a written adventure's
+form are the exceptions. On the mind map it lists
 the record in focus, the filters, and the connections shown, up to 60 (ADR-0050). A
 question that the open map already answers is answered in words; the model used to open the
 same map again and say nothing.
@@ -291,6 +292,13 @@ reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no
 `review_document` starts the check of a whole file on the Adventures page (see
 [Review prompt](#review-prompt)), and the reply lists no findings of its own; once they are on
 screen they come with each message, numbered, and `show_finding` opens one.
+`edit_adventure_draft` fills changes into the form of a written adventure: scenes added after a
+named one, changed, moved or removed, hooks, endings, who is in it. It names the adventure and
+its scenes from "Existing adventures" (the 20 newest, each with its scene titles), and can only
+add to a scene's GM notes, which it never sees. While that form has unsaved changes, it comes with
+each message in place of the saved record, without GM notes; the browser marks what the tool
+filled in until the GM saves (ADR-0054). A written adventure's passages say "planned, not
+played" in their heading, and the prompt says never to report them as events.
 The page tools refuse while the GM has unsaved writing there, and nothing is saved until
 the GM clicks.
 

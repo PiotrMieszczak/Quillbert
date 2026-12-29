@@ -298,3 +298,79 @@ def test_the_mind_map_says_what_it_shows(client: TestClient, fake_llm, records) 
     # One unknown word drops the filter; it never reaches the prompt.
     prompt = _ask(client, fake_llm, {"page": "mindmap", "filter": "quest,obey me"})
     assert "obey me" not in prompt and "Showing only" not in prompt
+
+
+def test_a_written_adventure_is_read_without_its_gm_notes(
+    client: TestClient, fake_llm, records: dict[str, int]
+) -> None:
+    ident = _post(
+        client,
+        "adventures",
+        title="Low Tide",
+        status="ready",
+        background="The bell calls it.",
+        notes=SECRET,
+        endings=["The bell sinks"],
+        regionId=records["regions"],
+        hooks=[{"text": "A widow asks"}],
+        scenes=[
+            {"title": "The pier", "purpose": "Hook", "gmNotes": SECRET},
+            {"title": "The ambush", "summary": "Rocks fall.", "gmNotes": SECRET},
+        ],
+        characters=[{"id": records["npcs"], "role": "the client"}],
+    )
+    saved = client.get(f"{BASE}/adventures").json()[0]
+    client.patch(f"{BASE}/quests/{records['quests']}", json={"adventureId": ident})
+    view = {
+        "page": "adventures",
+        "recordId": ident,
+        "sceneId": saved["scenes"][1]["id"],
+    }
+    asked = _ask(client, fake_llm, view)
+    for said in (
+        "Page: Adventures",
+        "Adventure: Low Tide",
+        "Where: Port Kessel",
+        "Background, GM only: The bell calls it.",
+        "Involved: Yae (the client)",
+        "Hook 1: A widow asks",
+        "Scene 1: The pier (Hook)",
+        "Scene 2: The ambush (open on screen). Summary: Rocks fall.",
+        "Its quests: The Drowned Bell",
+    ):
+        assert said in asked, said
+    assert SECRET not in asked
+    listed = _ask(client, fake_llm, {"page": "adventures"})
+    assert "Written: Low Tide (ready)" in listed
+    quest = _ask(client, fake_llm, {"page": "quests", "recordId": records["quests"]})
+    assert "Part of the adventure: Low Tide" in quest
+
+
+def test_an_adventures_form_is_cut_to_its_schema() -> None:
+    form = {
+        "title": "Low  Tide",
+        "notes": SECRET,
+        "scenes": [
+            {"title": "The pier", "gmNotes": SECRET, "summary": "x" * 9000},
+            {"title": 7, "purpose": "Setback"},
+            "nonsense",
+        ],
+        "hooks": ["A widow asks", 3],
+        "openScene": 2,
+    }
+    screen = {"page": "adventures", "creating": True}
+    view = screen_view(
+        [("screen_view", json.dumps(screen)), ("adventure_form", json.dumps(form))]
+    )
+    assert view is not None
+    said = "\n".join(view.form)
+    assert view.form[:2] == ("Adventure: Low Tide", "Hook 1: A widow asks")
+    assert view.form[-1] == "Scene 2: untitled (Setback) (open on screen)"
+    assert SECRET not in said and len(said) < 1000
+    elsewhere = screen_view(
+        [
+            ("screen_view", json.dumps({"page": "quests"})),
+            ("adventure_form", json.dumps(form)),
+        ]
+    )
+    assert elsewhere is not None and elsewhere.form == ()

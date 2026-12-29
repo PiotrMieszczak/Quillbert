@@ -58,3 +58,8 @@ class InMemoryQuestRepo:
         for quest in self._quests.values():
             if quest.campaign_id == campaign_id and quest.region_id == region_id:
                 quest.region_id = None
+
+    def clear_adventure(self, campaign_id: str, adventure_id: int) -> None:
+        for quest in self._quests.values():
+            if quest.campaign_id == campaign_id and quest.adventure_id == adventure_id:
+                quest.adventure_id = None

@@ -37,6 +37,8 @@ export type Quest = {
   giverId: string | null;
   /** Where it happens (#250). */
   regionId: string | null;
+  /** The written adventure it is part of (#219). */
+  adventureId: string | null;
 };
 
 export type QuestDraft = Omit<Quest, "id">;
@@ -55,6 +57,7 @@ export const emptyQuest = (status: QuestStatus = "available", parentId: string |
   stepsTotal: 0,
   giverId: null,
   regionId: null,
+  adventureId: null,
 });
 
 /** The tile's letter: the title's first, past a leading "The". */

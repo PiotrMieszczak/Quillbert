@@ -91,7 +91,7 @@ backend/
 │   │   ├── connections/           # a GM's MCP server (ADR-0031)
 │   │   ├── shared/                # domain errors
 │   │   ├── sessions/              # GameSession, its source text (#276)
-│   │   └── adventure/             # (planned) Adventure, Scene, Front, Clue
+│   │   └── adventures/            # Adventure, Hook, Scene, their source text (ADR-0054)
 │   │
 │   ├── ports/                     # Interfaces the domain declares. No implementations.
 │   │   ├── repositories.py        # one protocol per aggregate
@@ -221,13 +221,12 @@ stops being a useful double.
 
 - Scenes, beats, and read-aloud text are reached **through** the Adventure root, never
   loaded independently
-- `ReadAloud` and `PrivateNote` are distinct value objects, not two strings. The type
-  system prevents assigning one where the other belongs — reading a secret aloud at the
-  table is unrecoverable, so it should be a compile-time error rather than a convention
-- Clues are their own aggregate, referenced by id. A clue can surface in several scenes,
+- Read-aloud text and GM notes are two named fields, and `domain/adventures/source.py` is the
+  one place that decides what Quillbert may read. A test keeps the notes out of it
+- Clues (planned) are their own aggregate, referenced by id. A clue can surface in several scenes,
   so owning it inside one would be the single point of failure the three-clue rule exists
   to prevent
-- `AdventureRepo.save()` persists the whole aggregate transactionally
+- `AdventureRepo.add()` and `update()` persist the whole aggregate in one transaction
 
 Elsewhere, entities are simpler and the aggregate machinery would be ceremony. Use it
 where invariants exist; do not spread it evenly for symmetry.
@@ -276,11 +275,11 @@ frontend/
 │   │   ├── library/
 │   │   ├── assistant/
 │   │   ├── world/                 # (planned)
-│   │   └── adventure/             # the check of an uploaded adventure (ADR-0053)
-│   │       ├── model/             # below: planned with #219
-│   │       │   ├── clue-coverage.ts    # the three-clue check
-│   │       │   ├── structure.ts        # beat shapes, template outlines
-│   │       │   └── proposal.ts         # draft vs accepted state machine
+│   │   └── adventure/             # writing adventures (ADR-0054), checking uploaded ones (ADR-0053)
+│   │       ├── model/
+│   │       │   ├── written.ts          # an adventure, starting layouts
+│   │       │   ├── desk.ts             # what is being written, and which of it is Quillbert's idea
+│   │       │   └── editFromChat.ts     # Quillbert's changes to the form
 │   │       ├── api/
 │   │       ├── components/
 │   │       └── index.ts
@@ -355,11 +354,10 @@ Bounded contexts and published interfaces: yes, throughout. Tactical patterns: o
 `model/`, and only where the client holds a rule the server does not decide for it.
 
 Most domains have thin models — types and formatting. `adventure/model/` is the exception,
-because authoring is genuinely client-side: clue coverage must warn *as the GM types*,
-draft-versus-accepted is a state machine the UI owns until submission, and beat structure
-is read live to show an adventure's shape. Those are pure functions and discriminated
-unions over data the server returned — not aggregates, and not a second copy of the
-server's validation.
+because authoring is genuinely client-side: what is Quillbert's idea and what the GM accepted
+is a state the UI owns until Save, and changes from the chat are applied to an unsaved form.
+Clue coverage, which must warn *as the GM types*, is planned. Those are pure functions over data
+the server returned — not aggregates, and not a second copy of the server's validation.
 
 The rule: if the server decides it, the client does not model it. If the client decides it
 before a request is made, the client models it properly.

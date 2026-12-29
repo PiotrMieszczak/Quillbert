@@ -45,6 +45,8 @@ EDIT_CONNECTION = "edit_connection"
 # The check of an adventure (ADR-0053): run it, or show one of its findings.
 REVIEW_DOCUMENT = "review_document"
 SHOW_FINDING = "show_finding"
+# A written adventure: fills changes into its form (ADR-0054).
+EDIT_ADVENTURE_DRAFT = "edit_adventure_draft"
 # The mind map, whole or around one record (ADR-0050).
 OPEN_MIND_MAP = "open_mind_map"
 # Speak as an NPC: opens that NPC's talk (ADR-0051).
@@ -74,6 +76,7 @@ UI_TOOLS = frozenset(
         EDIT_CONNECTION,
         REVIEW_DOCUMENT,
         SHOW_FINDING,
+        EDIT_ADVENTURE_DRAFT,
         OPEN_MIND_MAP,
         OPEN_TALK,
     }

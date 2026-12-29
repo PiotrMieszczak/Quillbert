@@ -247,6 +247,7 @@ class OpenRouterChat:
         factions: Sequence[str] = (),
         connections: Sequence[str] = (),
         budget: Sequence[str] = (),
+        adventures: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
         messages, _ = quillbert.compose(
             history,
@@ -263,6 +264,7 @@ class OpenRouterChat:
             factions,
             connections,
             budget,
+            adventures,
         )
         body = self._chat_body(messages, session_id)
         offered = schemas(sorted(tools), sheet, fight_rules)

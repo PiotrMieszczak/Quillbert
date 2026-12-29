@@ -204,8 +204,7 @@ the tile is drawn from the status and the title, and the person mark from the gi
 | `steps_total` | int | `max`, 0 to 99; `0` means untracked |
 | `giver_character_id` | int? FK | who gave it; cleared when that character is deleted |
 | `region_id` | int? FK | where it happens (#250); cleared when that region is deleted |
-
-Planned with a later story: `adventure_id` (#219).
+| `adventure_id` | int? FK | the adventure it is part of (#219); cleared when that adventure is deleted |
 
 ### Encounter
 
@@ -298,34 +297,28 @@ not in the map's generated source.
 
 ### Adventure
 
-A story unit above quests: premise, the reasons a party gets involved, and the scenes it is
-made of. Modelled on how published modules are actually structured — background, hooks,
-acts, NPCs, rewards.
+Built (#219, [ADR-0054](adr/adr-0054-written-adventures.md)), with its hooks, scenes and who
+is in it. A story unit above quests: premise, the reasons a party gets involved, and the
+scenes it is made of. It is saved whole. Modelled on how published modules are actually
+structured — background, hooks, acts, NPCs, rewards.
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | int PK | |
 | `campaign_id` | text FK | |
-| `title` | text | "The Broker's Old Bargain" |
-| `premise` | text? | One paragraph: what this is about |
-| `background` | text? | **GM-private.** What is really happening, which players discover through play |
+| `title` | text | "The Broker's Old Bargain"; the only required field |
 | `status` | enum | `draft` \| `ready` \| `running` \| `completed` \| `abandoned` |
+| `premise` | text? | One paragraph: what this is about |
+| `background` | text? | What is really happening, which players discover through play. For the GM, but Quillbert reads it |
+| `timeline` | text? | What happens if nobody steps in. For the GM, but Quillbert reads it |
+| `endings` | json | The ways it can end, in order; at most 20 |
 | `level_range` | text? | "3–5"; free-form, systems differ |
-| `expected_sessions` | int? | Rough length |
-| `region_id` | int? FK | Where it takes place |
-| `structure` | enum | How PCs move between scenes — see below |
-| `notes` | text? | GM-private |
-| `tags` | json | `["Intrigue","Urban"]` |
+| `region_id` | int? FK | Where it takes place; cleared when that region is deleted |
+| `notes` | text? | GM-private (DEC-004) |
+| `source_document_id` | int? FK | Its generated document ([ADR-0034](adr/adr-0034-marker-text-as-source.md)) |
 
-**`structure`** distinguishes two families a GM prepares very differently:
-
-| Family | Values | Prep it needs |
-|--------|--------|---------------|
-| **Procedural** — emergent | `dungeon_crawl` \| `hex_crawl` \| `point_crawl` \| `node_based` | Flexible **tools**: maps, tables, clue lists |
-| **Story-driven** — directed | `linear` \| `branching` \| `mystery` | Prepared **plans**: outlines, scripts, set pieces |
-
-An adventure may blend or nest them, so this is the dominant shape rather than an exclusive
-category.
+A shape for the whole adventure (dungeon crawl, node-based, branching) was planned as
+`structure`, and is not built: nothing on the page would read it.
 
 **`hook`** — a dramatic challenge the party is motivated to take on. Hooks are the
 adventure's *objectives*, not merely its opening.
@@ -334,6 +327,7 @@ adventure's *objectives*, not merely its opening.
 |-------|------|-------|
 | `id` | int PK | |
 | `adventure_id` | int FK | |
+| `ordinal` | int | Order; at most 20 hooks |
 | `text` | text | "Recover the Envoy's cipher before the Court does" |
 | `kind` | enum | `combat` \| `exploration` \| `investigation` \| `social` |
 | `is_proactive` | bool | Proactive hooks come looking for the PCs; reactive ones must be found |
@@ -349,13 +343,13 @@ order the table produces.
 |-------|------|-------|
 | `id` | int PK | |
 | `adventure_id` | int FK | |
-| `ordinal` | int | Suggested order |
+| `ordinal` | int | Suggested order; at most 60 scenes |
 | `title` | text | "Smoke over Riverside" |
 | `purpose` | text? | Free-form beat label — see templates below |
 | `summary` | text? | What happens, in a line |
 | `read_aloud` | text? | Boxed text |
-| `gm_notes` | text? | GM-private: what can go wrong, what the NPCs want |
-| `region_id` | int? FK | Where it happens |
+| `gm_notes` | text? | GM-private (DEC-004): what can go wrong, what the NPCs want |
+| `region_id` | int? FK | Where it happens; cleared when that region is deleted |
 | `is_optional` | bool | Skippable if time runs short |
 
 **`purpose` is free text, not an enum**, because the useful beat labels differ by template:
@@ -366,7 +360,8 @@ order the table produces.
 | **Five-Node Mystery** | Hook · three POIs · Reveal |
 | **The Quest** | Hook · Acquisition · Challenges · Complications · Closure |
 
-Templates are *starting points a GM outlines from*, not a schema. Constraining `purpose` to
+Templates are *starting points a GM outlines from*, not a schema: the page lays out empty scenes
+and stores nothing about which one was picked. Constraining `purpose` to
 one template's vocabulary would have made the other two awkward to express.
 
 Scenes are called scenes, not rooms, deliberately: the same structures drive urban intrigue
@@ -376,12 +371,14 @@ and investigation, not only dungeons.
 
 | Table | Purpose |
 |-------|---------|
-| `adventure_character` | Which NPCs appear, with a `role` note ("the client", "the twist") |
+| `adventure_character` | Which characters appear, with a `role` note ("the client", "the twist"); at most 60 |
 | `adventure_faction` | Which factions are involved and how |
-| `scene_character` | Which NPCs are present in a given scene |
-| `scene_clue` | Which clues *can* surface in a scene — many-to-many, deliberately |
+| `scene_character` | Planned (#305): which NPCs are present in a given scene |
+| `scene_clue` | Planned: which clues *can* surface in a scene — many-to-many, deliberately |
 
-Quests gain `adventure_id` (nullable) so a quest can belong to an adventure or stand alone.
+A quest belongs to an adventure through its own `adventure_id`, or stands alone. Deleting an
+adventure deletes its hooks, scenes and joins, and keeps its quests, characters, factions and
+places.
 
 ### Front
 

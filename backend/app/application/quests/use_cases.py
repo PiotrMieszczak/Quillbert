@@ -7,7 +7,13 @@ from typing import Any
 from app.domain.quests import Quest, QuestStatus, clean_quest
 from app.domain.relationships import End, EndType
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.repositories import CharacterRepo, EdgeRepo, QuestRepo, RegionRepo
+from app.ports.repositories import (
+    AdventureRepo,
+    CharacterRepo,
+    EdgeRepo,
+    QuestRepo,
+    RegionRepo,
+)
 
 # Fields a quest always has: sending null for one is an error, not a clear.
 REQUIRED = {"title", "status", "steps_done", "steps_total"}
@@ -19,6 +25,7 @@ EDITABLE = REQUIRED | {
     "notes",
     "giver_character_id",
     "region_id",
+    "adventure_id",
 }
 
 
@@ -30,10 +37,12 @@ class _Links:
         quests: QuestRepo,
         characters: CharacterRepo,
         regions: RegionRepo | None = None,
+        adventures: AdventureRepo | None = None,
     ) -> None:
         self._quests = quests
         self._characters = characters
         self._regions = regions
+        self._adventures = adventures
 
     def check(self, quest: Quest) -> None:
         if quest.region_id is not None and (
@@ -41,6 +50,11 @@ class _Links:
             or self._regions.get(quest.campaign_id, quest.region_id) is None
         ):
             raise ValidationFailed("the quest's region is not in this campaign")
+        if quest.adventure_id is not None and (
+            self._adventures is None
+            or self._adventures.get(quest.campaign_id, quest.adventure_id) is None
+        ):
+            raise ValidationFailed("the quest's adventure is not in this campaign")
         if quest.giver_character_id is not None and (
             self._characters.get(quest.campaign_id, quest.giver_character_id) is None
         ):
@@ -66,9 +80,10 @@ class CreateQuest:
         repo: QuestRepo,
         characters: CharacterRepo,
         regions: RegionRepo | None = None,
+        adventures: AdventureRepo | None = None,
     ) -> None:
         self._repo = repo
-        self._links = _Links(repo, characters, regions)
+        self._links = _Links(repo, characters, regions, adventures)
 
     def execute(self, *, campaign_id: str, title: str, **fields: Any) -> Quest:
         quest = clean_quest(Quest(id=0, campaign_id=campaign_id, title=title, **fields))
@@ -109,9 +124,10 @@ class UpdateQuest:
         repo: QuestRepo,
         characters: CharacterRepo,
         regions: RegionRepo | None = None,
+        adventures: AdventureRepo | None = None,
     ) -> None:
         self._repo = repo
-        self._links = _Links(repo, characters, regions)
+        self._links = _Links(repo, characters, regions, adventures)
 
     def execute(
         self, *, campaign_id: str, quest_id: int, changes: dict[str, Any]

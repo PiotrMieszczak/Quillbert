@@ -11,6 +11,10 @@ export type ScreenView = {
   recordType?: string | null;
   /** The marker selected on the open map. */
   markerId?: number | null;
+  /** On Adventures: `recordId` is a file being checked, not a written adventure. */
+  checking?: boolean;
+  /** The saved scene open in the written adventure. */
+  sceneId?: number | null;
   /** A new record is being written there. */
   creating?: boolean;
   /** The open record has changes that are not saved. */
@@ -38,7 +42,7 @@ export function useScreenView(view: ScreenView) {
 export const screenView = () => current;
 
 // Their writing outlives the page, so leaving them loses nothing.
-const KEEPS_WRITING = new Set(["sessions", "crucible"]);
+const KEEPS_WRITING = new Set(["sessions", "crucible", "adventures"]);
 
 const forms = new Set<symbol>();
 

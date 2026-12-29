@@ -3,6 +3,9 @@
 import dataclasses
 
 from app.adapters.persistence.sqlalchemy.tables import (
+    AdventureCharacterRow,
+    AdventureFactionRow,
+    AdventureRow,
     CampaignRow,
     CharacterRow,
     CitationRow,
@@ -10,12 +13,22 @@ from app.adapters.persistence.sqlalchemy.tables import (
     DocumentRow,
     EncounterRow,
     FactionRow,
+    HookRow,
     McpServerRow,
     MessageRow,
     QuestRow,
     RegionRow,
     RelationshipRow,
+    SceneRow,
     SessionRow,
+)
+from app.domain.adventures import (
+    Adventure,
+    AdventureStatus,
+    Hook,
+    HookKind,
+    Involved,
+    Scene,
 )
 from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
 from app.domain.campaigns import Campaign, System
@@ -281,6 +294,65 @@ def quest_from_row(row: QuestRow) -> Quest:
         steps_total=row.steps_total,
         giver_character_id=row.giver_character_id,
         region_id=row.region_id,
+        adventure_id=row.adventure_id,
+    )
+
+
+def adventure_to_row(adventure: Adventure) -> AdventureRow:
+    """The row with its lists, in order. An item with no id yet has none here either,
+    so the database gives it one."""
+    a = adventure
+    fields = {f.name: getattr(a, f.name) for f in dataclasses.fields(Adventure)}
+    return AdventureRow(
+        **fields
+        | {
+            "status": a.status.value,
+            "endings": list(a.endings),
+            "hooks": [
+                HookRow(
+                    **dataclasses.asdict(h)
+                    | {"id": h.id or None, "kind": h.kind.value, "ordinal": n}
+                )
+                for n, h in enumerate(a.hooks)
+            ],
+            "scenes": [
+                SceneRow(**dataclasses.asdict(s) | {"id": s.id or None, "ordinal": n})
+                for n, s in enumerate(a.scenes)
+            ],
+            "characters": [
+                AdventureCharacterRow(
+                    adventure_id=a.id, character_id=c.id, role=c.role, ordinal=n
+                )
+                for n, c in enumerate(a.characters)
+            ],
+            "factions": [
+                AdventureFactionRow(
+                    adventure_id=a.id, faction_id=f.id, role=f.role, ordinal=n
+                )
+                for n, f in enumerate(a.factions)
+            ],
+        }
+    )
+
+
+def adventure_from_row(row: AdventureRow) -> Adventure:
+    def read(kind, item):
+        return {f.name: getattr(item, f.name) for f in dataclasses.fields(kind)}
+
+    return Adventure(
+        **read(Adventure, row)
+        | {
+            "status": AdventureStatus(row.status),
+            "endings": tuple(row.endings),
+            "hooks": tuple(
+                Hook(**read(Hook, h) | {"kind": HookKind(h.kind)}) for h in row.hooks
+            ),
+            "scenes": tuple(Scene(**read(Scene, s)) for s in row.scenes),
+            "characters": tuple(
+                Involved(c.character_id, c.role) for c in row.characters
+            ),
+            "factions": tuple(Involved(f.faction_id, f.role) for f in row.factions),
+        }
     )
 
 

@@ -1,3 +1,4 @@
+import { adventuresByName } from "../domains/adventure";
 import { charactersByName, factionsByName } from "../domains/cast";
 import { questsByName } from "../domains/quests";
 import { regionsByName } from "../domains/regions";
@@ -26,6 +27,7 @@ const RECORDS: Record<string, { what: string; find: (campaignId: string, name: s
   factions: { what: "faction", find: factionsByName },
   quests: { what: "quest", find: questsByName },
   regions: { what: "place", find: regionsByName },
+  adventures: { what: "written adventure", find: adventuresByName },
 };
 
 const fail = (text: string): Result => ({ text, failed: true });

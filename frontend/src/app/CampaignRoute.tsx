@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type ComponentType } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
-import { reviewView } from "../domains/adventure";
+import { formView, reviewView } from "../domains/adventure";
 import { setScreenContext } from "../domains/assistant";
 import { useAuthStore } from "../domains/auth";
 import { useCampaigns, type Campaign } from "../domains/campaign";
@@ -47,17 +47,17 @@ const VIEWS: Record<string, ComponentType<PageProps>> = {
 };
 
 // Sent with each turn: the open page and record (ADR-0046), Crucible's numbers (ADR-0040), an
-// adventure's findings (ADR-0053), and the GM's date, so "last night" lands on the right day in a session draft.
-setScreenContext(() => [...screenViewContext(), ...crucibleView(), ...reviewView(), { description: "today", value: localDay() }]);
+// adventure's findings (ADR-0053) or unsaved form (ADR-0054), and the GM's date, so "last night" lands on the right day in a session draft.
+setScreenContext(() => [...screenViewContext(), ...crucibleView(), ...reviewView(), ...formView(), { description: "today", value: localDay() }]);
 
 /** What follows the page in an address: a record's id or "new", and an NPC's talks. Null when it
  *  makes no sense there. */
 function recordIn(view: string, rest: string): Omit<PageProps, "campaign"> | null {
   if (rest === "") return { record: null };
   if (view === "adventures") {
-    // The check of an uploaded file. Written adventures get ids of their own (#219).
-    const file = /^check\/(\d+)\/?$/.exec(rest);
-    return file && { record: file[1] };
+    // A written adventure, or the check of a file.
+    const [, check, id] = /^(check\/)?(new|\d+)\/?$/.exec(rest) ?? [];
+    return !id || (check && id === "new") ? null : { record: id, checking: Boolean(check) };
   }
   const [, record, talks, talk] = /^(new|\d+)(?:(\/talks)(?:\/(\d+))?)?\/?$/.exec(rest) ?? [];
   if (!record || view === "mindmap") return null;

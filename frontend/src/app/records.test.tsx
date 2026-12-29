@@ -116,13 +116,15 @@ describe("a record's address", () => {
     ["maps/99", "/c/3/maps"],
     ["sessions/99", "/c/3/sessions"],
     ["crucible/99", "/c/3/crucible"],
+    ["adventures/99", "/c/3/adventures"],
+    ["adventures/check/99", "/c/3/adventures"],
   ])("says %s is not here, with a way to its list", async (place, list) => {
     open(place);
     const alert = await screen.findByText(/is not in this campaign/);
     expect(within(alert.parentElement!).getByRole("link").getAttribute("href")).toBe(list);
   });
 
-  it.each(["npcs/abc", "npcs/1/nope", "quests/1/talks", "npcs/new/talks", "mindmap/1"])("knows no page at %s", async (place) => {
+  it.each(["npcs/abc", "npcs/1/nope", "quests/1/talks", "npcs/new/talks", "mindmap/1", "adventures/check/new", "adventures/1/talks"])("knows no page at %s", async (place) => {
     open(place);
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
   });

@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import { useAdventures } from "../../domains/adventure";
 import { useCharacters } from "../../domains/cast";
 import {
   QUEST_STATUSES,
@@ -41,6 +42,7 @@ export function Quests({ campaign, record }: PageProps) {
   const npcs = useCharacters(campaign.id, { isPlayer: false });
   const party = useCharacters(campaign.id, { isPlayer: true });
   const regions = useRegions(campaign.id);
+  const adventures = useAdventures(campaign.id);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -167,6 +169,7 @@ export function Quests({ campaign, record }: PageProps) {
                 all={all}
                 people={people}
                 places={places}
+                adventures={(adventures.data ?? []).map(({ id, title }) => ({ id, name: title }))}
                 onSave={async (draft) => {
                   const saved = await saveQuest(campaign.id, selected?.id ?? null, draft);
                   if (drafted?.origin) recordQuestCreated(drafted.origin, saved.id);

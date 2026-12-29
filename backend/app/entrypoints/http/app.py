@@ -4,6 +4,7 @@ from contextlib import AbstractAsyncContextManager
 from fastapi import FastAPI
 
 from app.entrypoints.http.errors import register_error_handlers
+from app.entrypoints.http.routers.adventures import router as adventures_router
 from app.entrypoints.http.routers.assistant import router as assistant_router
 from app.entrypoints.http.routers.campaigns import router as campaigns_router
 from app.entrypoints.http.routers.characters import router as characters_router
@@ -43,6 +44,7 @@ def create_http_app(
     app.include_router(characters_router)
     app.include_router(factions_router)
     app.include_router(quests_router)
+    app.include_router(adventures_router)
     app.include_router(crucible_router)
     app.include_router(regions_router)
     app.include_router(relationships_router)

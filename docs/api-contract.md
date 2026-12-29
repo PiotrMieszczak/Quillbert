@@ -444,7 +444,8 @@ not in the campaign, and takes at most 5,000 with coordinates within ±100,000 (
 { "id": 4, "parentQuestId": 1, "title": "Bribe the archivist", "status": "inprogress",
   "summary": "Get the key copies.", "description": "The archivist keeps copies of every key.",
   "reward": "A copy of the vestry key", "notes": "The archivist is the thief.",
-  "stepsDone": 1, "stepsTotal": 3, "giverCharacterId": 7, "regionId": 3 }
+  "stepsDone": 1, "stepsTotal": 3, "giverCharacterId": 7, "regionId": 3,
+  "adventureId": 5 }
 ```
 
 Only `title` is required; `status` defaults to `available`, both counters to `0`.
@@ -453,7 +454,7 @@ Only `title` is required; `status` defaults to `available`, both counters to `0`
 quest cannot sit under itself or its own subquest (`400`). Deleting the giver clears
 `giverCharacterId`. `PATCH` changes only the fields sent and `null` clears one; `title`,
 `status`, `stepsDone` and `stepsTotal` cannot be cleared (`400`). `regionId` is where it happens
-(Regions below). Status transitions,
+(Regions below), and `adventureId` the adventure it is part of (Adventures below). Status transitions,
 including Reactivate from `failed` or `inactive` back to `inprogress`, are ordinary
 `PATCH` calls on `status`, as is +1 step on `stepsDone`. `notes` is GM-private (DEC-004).
 
@@ -478,8 +479,41 @@ Only `name` is required; `kind` defaults to `site` (an unknown kind is `422`), `
 to `false`. `parentRegionId` must exist in the campaign, and a place cannot sit inside
 itself or anything under it (`400`). `PATCH` changes only the fields sent and `null`
 clears one; `name`, `kind`, `isNotable` and `tags` cannot be cleared (`400`). Deleting a
-place clears `regionId` on its quests. `notes` is GM-private (DEC-004). A quest's
+place clears `regionId` on its quests, and on adventures and their scenes. `notes` is GM-private (DEC-004). A quest's
 `regionId` (Quests above) must be a place in the campaign (`400`).
+
+## Adventures
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `GET` | `/campaigns/{cid}/adventures` | Every written adventure, whole, newest first |
+| `POST` | `/campaigns/{cid}/adventures` | Create |
+| `PATCH` | `/campaigns/{cid}/adventures/{id}` | Update fields; a list sent is replaced whole |
+| `DELETE` | `/campaigns/{cid}/adventures/{id}` | Delete with its hooks, scenes and source; quests, people and places stay |
+
+```jsonc
+{ "id": 5, "title": "Low Tide", "status": "ready", "levelRange": "4 to 6", "regionId": 3,
+  "premise": "The tide stopped going out.", "background": "Maerwyn sold it.",
+  "timeline": "Night one: the wells turn salt.", "notes": "Bring the handout.",
+  "endings": ["The bell sinks"],
+  "hooks": [{ "id": 8, "text": "A widow asks for help.", "kind": "social",
+              "motivation": "Duty", "isProactive": true }],
+  "scenes": [{ "id": 12, "title": "The ambush", "purpose": "Setback", "summary": "Rocks fall.",
+               "readAloud": "The path narrows…", "gmNotes": "Yae pays them.",
+               "regionId": null, "isOptional": false }],
+  "characters": [{ "id": 7, "role": "the client" }], "factions": [],
+  "sourceDocumentId": 31 }
+```
+
+Only `title` is required; `status` defaults to `draft` and a hook's `kind` to `social` (an
+unknown word is `422`). The order of a list is its order on the page. In `PATCH`, a hook or scene
+sent with its `id` keeps it, one without an `id` (or with one this adventure does not have) is
+new, and one left out is removed. `null` clears a text or a place; the title, status and lists
+cannot be cleared (`400`), but a list may be empty. At most 60 scenes, 20 hooks, 20 endings, and
+60 characters and factions each. Every id must be in the campaign, and a character or faction
+appears once (`400`). `notes` and `gmNotes` are GM-private (DEC-004) and never reach the
+generated source `sourceDocumentId` ([ADR-0054](adr/adr-0054-written-adventures.md)); the check
+of uploaded adventures reads that source too.
 
 ## Crucible ([ADR-0038](adr/adr-0038-combat-forecasting-prep-tool.md))
 
@@ -615,10 +649,10 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
-`edit_connection`, `review_document`, `show_finding`,
+`edit_connection`, `review_document`, `show_finding`, `edit_adventure_draft`,
 `open_mind_map`, `open_talk`) is offered to the model with the server's own
 description and schema; any other is dropped
-([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads five entries.
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads six entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
 night" gets the right date; any other shape is dropped.
 `{"description": "screen_view", "value": "<JSON>"}` says what the GM has open
@@ -629,6 +663,8 @@ night" gets the right date; any other shape is dropped.
   "recordId": 7,         // the open saved record, or null for the list
   "recordType": null,    // mindmap: character | faction | quest | region
   "markerId": null,      // maps: the selected marker
+  "checking": false,     // adventures: recordId is a document being checked, not a written adventure
+  "sceneId": null,       // adventures: the saved scene open in the written adventure
   "creating": false,     // a new record is being written there
   "unsaved": false,      // the open record has unsaved changes
   "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | library;
@@ -651,11 +687,15 @@ the death count as every death. Other keys and out-of-range values are dropped, 
 reaches the prompt as data under "On the game master's Crucible screen"
 ([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). The fourth is
 `{"description": "review_view", "value": "<JSON>"}`, read only while the Adventures page is
-open, where `recordId` is the checked document: `{"checking": true}`, or the `holes` (`kind`,
+open with `checking`, where `recordId` is the checked document: `{"checking": true}`, or the `holes` (`kind`,
 `problem`, `idea`, `scene` title, `page`) and `hooks` (`title`, `missing`, `page`) in the order
 on screen, up to 40 of each, cut short ([ADR-0053](adr/adr-0053-adventure-review.md)). The fifth,
 `{"description": "npc_secret", "value": "on"}`, is read only in a talk: the NPC is given the
-GM's notes on it ([ADR-0051](adr/adr-0051-npc-talks.md), DEC-004). Any other entry is ignored. `threadId`
+GM's notes on it ([ADR-0051](adr/adr-0051-npc-talks.md), DEC-004). The sixth, `{"description": "adventure_form", "value": "<JSON>"}`, is a written adventure's
+form while it is new or has unsaved changes: `title`, `premise`, `background`, `timeline`, `endings`,
+`hooks` (their text), `scenes` (`title`, `purpose`, `summary`, `readAloud`) and `openScene`, counted
+from 1. It stands in place of the saved record, never holds GM notes, and is cut to that schema
+([ADR-0054](adr/adr-0054-written-adventures.md)). Any other entry is ignored. `threadId`
 must equal the conversation id in the path.
 
 ```jsonc
@@ -784,8 +824,8 @@ in (on the mind map, when that is open, the panel there), and the GM saves it. T
 matches, or a drafted pair that is connected already opens nothing and the chat says why; the
 other pairs still open. A change to a pair that is not connected yet opens a draft card instead.
 
-**The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes an
-optional `name` with its `type`, and `show`, a list of the kinds to leave on. It opens the page
+**The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes a
+`name`, empty for the whole map, with its `type`, and `show`, a list of the kinds to leave on. It opens the page
 around that record, saves nothing, and refuses an unknown name, a name two records share, and a
 page with unsaved changes.
 

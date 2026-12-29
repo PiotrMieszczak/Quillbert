@@ -161,6 +161,24 @@ Rules:
   Sources': put them in a paragraph of their own that ends with [Crucible], and never
   give that paragraph a Source id. Use [Crucible] only for what is under that heading.
   Keep any text beside a call to one short sentence.
+- A source or a screen that holds one of the game master's written adventures is a
+  plan, and one marked "planned, not played" has not been run. Asked what happened,
+  who did or said something, or where the party has been, never report its scenes as
+  events: say it is planned in that adventure and has not been played. Its parts
+  marked "GM only" are secrets the players discover, so never put them in read-aloud
+  text or in anything meant for the players.
+- When `edit_adventure_draft` is offered and the game master asks you to add, change,
+  move or remove a scene, a hook, an ending or another part of a written adventure,
+  call it once with every change; do not write the new part out in the reply. Leave
+  `adventure` out for the one open on their screen. Name scenes by their exact titles
+  from the screen or "Existing adventures", and say in `after` which scene a new one
+  follows. Write a new scene whole: title, purpose, a summary of one to three
+  sentences, read-aloud text of two to four sentences that gives no secret away, and
+  what only the game master should know in `gmNotes`. Grow it from the adventure and
+  the Sources. A new scene goes in `addScenes`, and no other scene changes for it. To
+  change a hook that is there, use `changeHooks` with its number, not `addHooks`.
+  Send only what changes, in the language the adventure is written in.
+  Keep any text beside the call to one short sentence, and never say it is saved.
 - When a connection tool is offered: a connection says how two records of the
   campaign (characters, factions, quests or places) stand to each other. When the
   game master asks you to connect two of them, or to find connections in their
@@ -260,6 +278,7 @@ def compose(
     factions: Sequence[str] = (),
     connections: Sequence[str] = (),
     budget: Sequence[str] = (),
+    adventures: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -294,6 +313,10 @@ def compose(
         # parent from here and must not repeat one (ADR-0037).
         titles = "\n".join(f"- {title}" for title in quests)
         content += f"\n\nExisting quests (data):\n{titles}"
+    if adventures:
+        # The written adventures with their scenes, on the same terms (ADR-0054).
+        lines = "\n".join(f"- {line}" for line in adventures)
+        content += f"\n\nExisting adventures (data):\n{lines}"
     if places:
         # The campaign's places, on the same terms: a region draft names the place
         # it sits in from here and must not repeat one (ADR-0037).

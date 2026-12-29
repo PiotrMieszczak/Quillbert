@@ -37,14 +37,14 @@ describe("review_document", () => {
   });
 
   it("takes the open file when no name is given", async () => {
-    await ask({}, "8");
+    await ask({ filename: "" }, "8");
     expect(checkDocument).toHaveBeenCalledWith("c1", "8", ALL_PAGES);
   });
 
   it.each([
     ["a name two files hold", { filename: "bell" }, "Say which one"],
     ["a name no file has", { filename: "Phandelver" }, "No file named Phandelver"],
-    ["no name and no open file", {}, "Say which file"],
+    ["no name and no open file", { filename: "" }, "Say which file"],
     ["a file still being read", { filename: "Harbour" }, "not ready yet"],
   ])("checks nothing for %s", async (_, args, said) => {
     expect(await ask(args)).toEqual({ failed: true, text: expect.stringContaining(said) });
