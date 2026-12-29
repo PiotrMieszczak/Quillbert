@@ -1,4 +1,4 @@
-"""Where the GM put each record on the mind map (#304, ADR-0049)
+"""Where the GM put each record on the mind map (#304, ADR-0050)
 
 Revision ID: 0029
 Revises: 0028

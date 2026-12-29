@@ -33,7 +33,7 @@ const usePhone = () => useSyncExternalStore(onPhoneChange, () => media()?.matche
 
 type MindMapProps = { campaignId: string; onNavigate: (view: string) => void };
 
-/** How everyone and everything in the campaign connects (#304, ADR-0049). Wide screens get the free
+/** How everyone and everything in the campaign connects (#304, ADR-0050). Wide screens get the free
  *  board; a phone gets one record at a time with the list of its connections. */
 export function MindMap({ campaignId, onNavigate }: MindMapProps) {
   const queryClient = useQueryClient();

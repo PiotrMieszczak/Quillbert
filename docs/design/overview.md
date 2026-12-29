@@ -480,7 +480,7 @@ while Documents is open.
 
 ## 5. Mind map
 
-Layout C, *free board* ([ADR-0049](../adr/adr-0049-mind-map-page.md)).
+Layout C, *free board* ([ADR-0050](../adr/adr-0050-mind-map-page.md)).
 
 - **Cards**: 178×48 in the map's units. Kinds differ by shape and picture, not colour alone:
   a character is a pill with an initial and its ring in the relationship colour, filled with

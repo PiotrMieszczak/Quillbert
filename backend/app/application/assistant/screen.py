@@ -190,7 +190,7 @@ class ScreenReader:
 
     def _mind_map(self, view: ScreenView, campaign_id: str) -> list[str]:
         """The record in focus with all it is linked to, or the whole map as the
-        filters leave it (ADR-0049)."""
+        filters leave it (ADR-0050)."""
         if self._graph is None:
             return []
         graph = self._graph.execute(campaign_id=campaign_id)

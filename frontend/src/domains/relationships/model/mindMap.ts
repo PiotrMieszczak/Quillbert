@@ -44,7 +44,7 @@ export const resetMindMap = () => useMindMap.setState(START);
 
 const fail = (text: string) => ({ text, failed: true });
 
-/** Quillbert's `open_mind_map` tool (ADR-0049): shows the map, whole or around one record. It
+/** Quillbert's `open_mind_map` tool (ADR-0050): shows the map, whole or around one record. It
  *  saves nothing, never leaves unsaved changes and never guesses between two records of one name. */
 export async function mindMapFromChat(args: unknown, find: FindNamed, showView: (view: string) => void): Promise<{ text: string; failed: boolean }> {
   const given = (typeof args === "object" && args !== null ? args : {}) as Record<string, unknown>;

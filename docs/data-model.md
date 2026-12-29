@@ -178,7 +178,7 @@ Deleting a record deletes its rows, in the use case; there is no foreign key to 
 A quest's giver, place and parent and a region's parent are fields, never rows here.
 
 `graph_spot` holds where the GM put a record's card on the mind map
-([ADR-0049](adr/adr-0049-mind-map-page.md)): `campaign_id`, `record_type` (same four values)
+([ADR-0050](adr/adr-0050-mind-map-page.md)): `campaign_id`, `record_type` (same four values)
 and `record_id` together as the key, then `x` and `y`, floats in the map's own units. No row
 means the map places the card itself. Deleting a record deletes its spot, in the use case.
 

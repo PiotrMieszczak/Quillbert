@@ -31,7 +31,7 @@ OPEN_PAGE = "open_page"
 # Connections between two records (ADR-0048).
 OPEN_CONNECTION_DRAFT = "open_connection_draft"
 EDIT_CONNECTION = "edit_connection"
-# The mind map, whole or around one record (ADR-0049).
+# The mind map, whole or around one record (ADR-0050).
 OPEN_MIND_MAP = "open_mind_map"
 
 UI_TOOLS = frozenset(

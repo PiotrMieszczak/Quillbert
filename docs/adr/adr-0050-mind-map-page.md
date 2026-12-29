@@ -1,5 +1,5 @@
 ---
-title: "ADR-0049: The mind map is a free board that reads connections and stores only places"
+title: "ADR-0050: The mind map is a free board that reads connections and stores only places"
 status: "Accepted"
 date: "2026-12-29"
 authors: "Piotr Mieszczak"
@@ -8,7 +8,7 @@ supersedes: ""
 superseded_by: ""
 ---
 
-# ADR-0049: The mind map is a free board that reads connections and stores only places
+# ADR-0050: The mind map is a free board that reads connections and stores only places
 
 ## Status
 

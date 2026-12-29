@@ -215,7 +215,7 @@ class EdgeRepo(Protocol):
         ...
 
     def spots(self, campaign_id: str) -> dict[End, Spot]:
-        """Where the GM put records on the mind map (ADR-0049)."""
+        """Where the GM put records on the mind map (ADR-0050)."""
         ...
 
     def arrange(self, campaign_id: str, spots: Mapping[End, Spot]) -> None:

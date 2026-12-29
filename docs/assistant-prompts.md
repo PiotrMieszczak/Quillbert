@@ -223,7 +223,7 @@ Protection and a list of weapons, with no posture (ADR-0041; both versions are i
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0049), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -259,7 +259,7 @@ the record by the id the browser sends, without GM notes, cuts long text (2,000 
 a field, 8,000 for a session log), and fences it like a source. A paragraph that rests on it
 ends with `[Screen]` and carries no Source id; the panel labels it *From your screen*.
 Unsaved writing is never sent: the prompt says only that there is some. On the mind map it lists
-the record in focus, the filters, and the connections shown, up to 60 (ADR-0049). A
+the record in focus, the filters, and the connections shown, up to 60 (ADR-0050). A
 question that the open map already answers is answered in words; the model used to open the
 same map again and say nothing.
 

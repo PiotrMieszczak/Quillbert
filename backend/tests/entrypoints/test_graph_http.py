@@ -1,4 +1,4 @@
-"""The mind map's data (#304, ADR-0049)."""
+"""The mind map's data (#304, ADR-0050)."""
 
 import pytest
 from fastapi.testclient import TestClient

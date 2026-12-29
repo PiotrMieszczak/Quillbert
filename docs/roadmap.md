@@ -14,7 +14,7 @@ Phases are not dated. They are sized relative to one another and gated on eviden
 | 2 — Documents and retrieval | Built | BND-001 is test-enforced |
 | 3 — Assistant | Partial | Quillbert profile, citations, ideas, GM MCP sources. Tools, `propose_*`, memory, style guide and in-character are Planned; the ADR-0026 model eval has not run |
 | 4 — Campaign entities | Partial | Characters, factions, sheets, maps, quests, regions and sessions Built. Adventures Planned; the overview still shows fixture data |
-| 5 — Mind map | Built | #304, ADR-0049 |
+| 5 — Mind map | Built | #304, ADR-0050 |
 | 6 — Hardening | Planned | |
 
 The work being picked next is the GitHub milestone **MVP**, not the phase order below.

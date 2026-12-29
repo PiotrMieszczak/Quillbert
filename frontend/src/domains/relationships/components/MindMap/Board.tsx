@@ -94,7 +94,7 @@ const edgeTypes = { line: Join };
 const NEVER = null;
 const reduced = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** The free board (ADR-0049): cards the GM puts where they like, and lines between them. Its own
+/** The free board (ADR-0050): cards the GM puts where they like, and lines between them. Its own
  *  file, so React Flow and d3-force load only when the map opens on a screen wide enough. */
 export default function Board(props: BoardProps) {
   return (

@@ -399,7 +399,7 @@ A record cannot be connected to itself (`400`), and a pair that is connected alr
 (a place in a place). `status` is set on quests, `regionKind` on places. `x` and `y` are
 `null` until the GM moves a card. `PUT` changes only the cards sent, ignores a record that is
 not in the campaign, and takes at most 5,000 with coordinates within ±100,000 (`422`)
-([ADR-0049](adr/adr-0049-mind-map-page.md)).
+([ADR-0050](adr/adr-0050-mind-map-page.md)).
 
 ## Quests
 
@@ -729,7 +729,7 @@ in (on the mind map, when that is open, the panel there), and the GM saves it. T
 matches, or a drafted pair that is connected already opens nothing and the chat says why; the
 other pairs still open. A change to a pair that is not connected yet opens a draft card instead.
 
-**The mind map uses one** ([ADR-0049](adr/adr-0049-mind-map-page.md)). `open_mind_map` takes an
+**The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes an
 optional `name` with its `type`, and `show`, a list of the kinds to leave on. It opens the page
 around that record, saves nothing, and refuses an unknown name, a name two records share, and a
 page with unsaved changes.

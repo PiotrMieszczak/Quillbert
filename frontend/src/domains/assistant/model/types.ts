@@ -66,7 +66,7 @@ export const UI_TOOLS = [
   // Connections (ADR-0048): a draft card, or a saved one opened with a change filled in.
   { name: "open_connection_draft", description: "", parameters: {} },
   { name: "edit_connection", description: "", parameters: {} },
-  // The mind map, whole or around one record (ADR-0049).
+  // The mind map, whole or around one record (ADR-0050).
   { name: "open_mind_map", description: "", parameters: {} },
 ];
 

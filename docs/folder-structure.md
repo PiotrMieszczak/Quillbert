@@ -268,7 +268,7 @@ frontend/
 │   │   ├── maps/                  # the campaign atlas (ADR-0032)
 │   │   ├── quests/                # the quest log (#249)
 │   │   ├── regions/               # places, the tree, Notable here (#250)
-│   │   ├── relationships/         # connections, their chat card (ADR-0048), the mind map (ADR-0049)
+│   │   ├── relationships/         # connections, their chat card (ADR-0048), the mind map (ADR-0050)
 │   │   ├── crucible/              # encounters, the fight field, replays (#259)
 │   │   ├── sessions/              # session log and summary, chat cards (#276)
 │   │   ├── library/
