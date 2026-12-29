@@ -264,9 +264,10 @@ const foeSaves = (value: unknown): Combatant["saves"] =>
   Object.fromEntries(Object.entries(record(value) ?? {}).filter(([key, bonus]) => /^(STR|DEX|CON|INT|WIS|CHA)$/.test(key) && int(bonus, -5, 20) !== null)) as Combatant["saves"];
 
 /** What a foe casts with. Its attack bonus and modifier follow from the DC and level, as the rules
- *  have them: DC = 8 + proficiency + modifier. */
+ *  have them: DC = 8 + proficiency + modifier. Quillbert may list more spells than it was asked for:
+ *  all are kept, and the forecast names the ones it does not play. */
 function foeMagic(foe: Record<string, unknown>): Magic | null {
-  const spells = (Array.isArray(foe.spells) ? foe.spells : []).map((name) => text(name, 60)).filter((name): name is string => !!name).slice(0, 12);
+  const spells = (Array.isArray(foe.spells) ? foe.spells : []).map((name) => text(name, 60)).filter((name): name is string => !!name).slice(0, 30);
   if (!spells.length) return null;
   const level = int(foe.casterLevel, 1, 20) ?? 1;
   const proficiency = 2 + Math.floor((level - 1) / 4);
