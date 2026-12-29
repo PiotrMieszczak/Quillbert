@@ -11,6 +11,7 @@ from app.application.assistant import (
     RunAssistantTurn,
     StartConversation,
 )
+from app.application.assistant.screen import screen_view
 from app.application.assistant.tools import crucible_screen, local_today
 from app.application.dto import ConversationView, MessageView
 from app.domain.shared import ValidationFailed
@@ -146,9 +147,11 @@ def send_message(
         system_id=campaign.system.id,
         # Names only: descriptions and schemas are the server's (ADR-0037).
         tools=[tool.name for tool in body.tools],
-        # Two fixed-schema entries, the Crucible view (ADR-0040) and the GM's date;
+        # Three fixed-schema entries: the Crucible view (ADR-0040), the open page and
+        # record's id (ADR-0046) and the GM's date;
         # the rest is ignored.
         screen=crucible_screen(context),
+        view=screen_view(context),
         today=local_today(context),
     )
     # Validation and not-found errors surface here as HTTP errors, before streaming.

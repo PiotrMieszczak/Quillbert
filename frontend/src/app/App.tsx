@@ -26,6 +26,7 @@ import { Crucible } from "../screens/workspace/Crucible";
 // Off for now (#227): the moving background distracted. Restore this import and the
 // <AmbientCanvas /> below to bring the scene back; app/ambient/ is kept unchanged.
 // import { AmbientCanvas } from "./ambient";
+import { screenViewContext } from "../lib/screenView";
 import { assistantTools } from "./assistantTools";
 import { DocumentToasts } from "./DocumentToasts";
 import { DraftReply } from "./DraftReply";
@@ -45,9 +46,9 @@ const VIEWS: Record<string, ComponentType<{ campaign: Campaign; focus: DocumentF
   documents: Documents,
 };
 
-// Sent with each turn: the open page's own description, which only Crucible has (ADR-0040), and
+// Sent with each turn: the open page and record (ADR-0046), Crucible's numbers (ADR-0040), and
 // the GM's date, so "last night" lands on the right day in a session draft.
-setScreenContext(() => [...crucibleView(), { description: "today", value: localDay() }]);
+setScreenContext(() => [...screenViewContext(), ...crucibleView(), { description: "today", value: localDay() }]);
 
 export function App() {
   return (

@@ -53,6 +53,7 @@ knowing why it was made, it belongs in an ADR.
 | [0043](adr-0043-map-ag-ui-tools.md) | Quillbert opens maps and fills in a marker's link | Accepted |
 | [0044](adr-0044-crucible-reads-sheets.md) | Crucible reads sheets in the GM's language and says what it could not read | Accepted |
 | [0045](adr-0045-stale-forecast-in-view.md) | The Crucible view sends an out-of-date forecast, marked | Accepted |
+| [0046](adr-0046-screen-awareness.md) | Quillbert knows the open page and record, read by the server from an id | Accepted |
 
 ## Format
 

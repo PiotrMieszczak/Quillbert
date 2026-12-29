@@ -199,11 +199,11 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Sixteen tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Seventeen tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), and Crucible's `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -229,6 +229,13 @@ is named as one, so the reply never says nothing ran while the page shows odds (
 A paragraph that quotes them ends with `[Crucible]` and carries no Source id: the server
 resolves no label in such a paragraph, so the numbers never point at an unrelated
 passage, and the panel shows them as Crucible's, neither cited nor an idea.
+
+Every message also says what the GM has open, "On the game master's screen": the page, and
+the saved record on it, or the names listed when none is open (ADR-0046). The server reads
+the record by the id the browser sends, without GM notes, cuts long text (2,000 characters
+a field, 8,000 for a session log), and fences it like a source. A paragraph that rests on it
+ends with `[Screen]` and carries no Source id; the panel labels it *From your screen*.
+Unsaved writing is never sent: the prompt says only that there is some.
 
 The session tools (#276) also get "Existing sessions, newest first" (id, date and title,
 never the log) and "Today", the GM's calendar day. A log is a record, so it holds only what

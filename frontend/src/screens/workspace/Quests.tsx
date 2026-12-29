@@ -23,6 +23,7 @@ import {
   type QuestStatus,
 } from "../../domains/quests";
 import { useRegions } from "../../domains/regions";
+import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Quests.module.css";
 
@@ -58,6 +59,7 @@ export function Quests({ campaign }: { campaign: Campaign }) {
     const within = all.find((other) => other.id === region.parentId);
     return { id: region.id, name: within ? `${region.name} (${within.name})` : region.name };
   });
+  useScreenView({ page: "quests", recordId: selected?.id, creating: creating !== null, unsaved: dirty || creating !== null, filter: tab });
   const refresh = () => queryClient.invalidateQueries({ queryKey: questsKey(campaign.id) });
 
   /** Unsaved writing is never thrown away by a click elsewhere. */

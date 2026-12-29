@@ -143,9 +143,9 @@ function Paragraphs({ message }: { message: Message }) {
       {paragraphs(message.content, resolved).map((block, index) =>
         // A refusal opens with "not in your material": a statement about the
         // material, not an idea. What follows it is marked as usual.
-        block.crucible ? (
+        block.from ? (
           <div key={index} className={styles.engine}>
-            <span className={styles.ideaLabel}>From Crucible</span>
+            <span className={styles.ideaLabel}>{block.from === "crucible" ? "From Crucible" : "From your screen"}</span>
             <p className={styles.body}>{block.text}</p>
           </div>
         ) : block.title ? (

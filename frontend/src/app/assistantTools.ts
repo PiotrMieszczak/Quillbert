@@ -4,6 +4,7 @@ import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
+import { openPageFromChat } from "./openPage";
 import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
 
@@ -35,10 +36,11 @@ const WHAT: Record<string, string> = {
   show_portrait: "portrait",
   open_map: "map",
   link_marker: "marker link",
+  open_page: "page",
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker"]);
+const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -58,7 +60,8 @@ const findRecord =
 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
  *  place draft, a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
- *  the chat's width, a portrait, or a map and its marker's link (ADR-0043).
+ *  the chat's width, a portrait, a map and its marker's link (ADR-0043), or any page or record
+ *  by name (ADR-0046).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
  *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
  *  the Sessions page, and nothing is saved until the GM clicks. */
@@ -84,6 +87,10 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
         if (!result.failed) showView("maps");
         return result;
       });
+    }
+    if (call.name === "open_page") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      return openPageFromChat(campaignId, args, showView);
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };

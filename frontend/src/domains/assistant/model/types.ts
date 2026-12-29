@@ -61,6 +61,8 @@ export const UI_TOOLS = [
   // Maps (ADR-0043): show a map, or fill a marker's link for the GM to save.
   { name: "open_map", description: "", parameters: {} },
   { name: "link_marker", description: "", parameters: {} },
+  // Any page, or a record on it by name (ADR-0046).
+  { name: "open_page", description: "", parameters: {} },
 ];
 
 /** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app

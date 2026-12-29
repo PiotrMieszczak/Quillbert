@@ -26,6 +26,8 @@ SHOW_PORTRAIT = "show_portrait"
 # Maps (ADR-0043): show a map, or fill a marker's link for the GM to save.
 OPEN_MAP = "open_map"
 LINK_MARKER = "link_marker"
+# Any page, or a record on it by name (ADR-0046).
+OPEN_PAGE = "open_page"
 
 UI_TOOLS = frozenset(
     {
@@ -45,6 +47,7 @@ UI_TOOLS = frozenset(
         SHOW_PORTRAIT,
         OPEN_MAP,
         LINK_MARKER,
+        OPEN_PAGE,
     }
 )
 

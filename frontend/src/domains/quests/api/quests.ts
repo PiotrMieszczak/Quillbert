@@ -47,12 +47,18 @@ export const questsKey = (campaignId: string) => ["quests", campaignId] as const
 const questPath = (campaignId: string, id?: string) =>
   `/campaigns/${encodeURIComponent(campaignId)}/quests${id ? `/${encodeURIComponent(id)}` : ""}`;
 
+const listQuests = async (campaignId: string) => (await apiFetch<QuestDto[]>(questPath(campaignId))).data.map(toQuest);
+
+/** The campaign's quests with exactly this title, ignoring case. */
+export const questsByName = async (campaignId: string, title: string) =>
+  (await listQuests(campaignId)).filter((quest) => quest.title.toLowerCase() === title.toLowerCase());
+
 /** Every quest of the campaign, in creation order. The tabs filter it here, so each tab's
  *  count and a subquest's parent are known without another request. */
 export function useQuests(campaignId: string) {
   return useQuery({
     queryKey: questsKey(campaignId),
-    queryFn: async () => (await apiFetch<QuestDto[]>(questPath(campaignId))).data.map(toQuest),
+    queryFn: () => listQuests(campaignId),
   });
 }
 
