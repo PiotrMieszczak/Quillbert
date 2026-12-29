@@ -42,6 +42,8 @@ type CrucibleState = {
   forecast: Forecast | null;
   /** The setup the forecast was run on, so a changed setup shows its odds as out of date. */
   forecastOf: string | null;
+  /** What each setup gave in this visit, newest last, so going back to one brings its results back. */
+  ran: { of: string; forecast: Forecast }[];
   running: boolean;
   error: string | null;
   replay: { index: number; label: KeptLabel | null; fight: Fight } | null;
@@ -61,6 +63,7 @@ const initial: CrucibleState = {
   fromChat: false,
   forecast: null,
   forecastOf: null,
+  ran: [],
   running: false,
   error: null,
   replay: null,
@@ -99,8 +102,23 @@ export const resetCrucible = () => set(initial);
 export const setMounted = (mounted: boolean) => set({ mounted });
 export const showTab = (tab: CrucibleTab) => set({ tab });
 
-const opened = (draft: EncounterDraft, saved: Encounter | null, fromChat = false) =>
+const RAN_KEPT = 20;
+
+/** The setup changed to `draft`: if that one already ran, its own results come back (the engine
+ *  gives the same ones for the same setup). If not, nothing here changes and the last results
+ *  stay on screen as out of date. */
+function resultsOf(draft: EncounterDraft): Partial<CrucibleState> {
+  const { ran, forecastOf, tab } = get();
+  const of = setupKey(draft);
+  const known = of === forecastOf ? undefined : ran.find((r) => r.of === of);
+  // The open replay is of the other setup's fight.
+  return known ? { forecast: known.forecast, forecastOf: of, replay: null, step: 0, tab: tab === "replay" ? "forecast" : tab } : {};
+}
+
+const opened = (draft: EncounterDraft, saved: Encounter | null, fromChat = false) => {
   set({ draft, saved, handEdits: false, fromChat, forecast: null, forecastOf: null, replay: null, step: 0, error: null, tab: "setup" });
+  set(resultsOf(draft));
+};
 
 export const openNew = () => opened(emptyEncounter(), null);
 
@@ -131,7 +149,9 @@ async function refill(encounterId: string, rows: Combatant[]) {
 /** The GM's own edit in setup. */
 export function edit(change: (draft: EncounterDraft) => EncounterDraft) {
   const { draft } = get();
-  if (draft) set({ draft: change(draft), handEdits: true });
+  if (!draft) return;
+  const next = change(draft);
+  set({ draft: next, handEdits: true, ...resultsOf(next) });
 }
 
 export function setPostureByHand(posture: Posture) {
@@ -174,7 +194,8 @@ export async function run(): Promise<string | null> {
   set({ running: true, error: null });
   try {
     const forecast = await runForecast(state.campaignId, isUnsaved(state) ? null : state.saved!.id, draft);
-    set({ forecast, forecastOf: setupKey(draft), running: false, tab: "forecast", replay: null });
+    const of = setupKey(draft);
+    set({ forecast, forecastOf: of, ran: [...get().ran.filter((r) => r.of !== of), { of, forecast }].slice(-RAN_KEPT), running: false, tab: "forecast", replay: null });
     return null;
   } catch (failure) {
     set({ running: false, error: message(failure) });
@@ -391,7 +412,9 @@ export function setPostureFromChat(args: unknown): ToolResult {
   if (rules === "traveller") return no("Traveller fights have no party posture.");
   if (!draft) return no("Open an encounter in Crucible first.");
   if (handEdits) return no(UNSAVED);
-  set({ draft: { ...draft, posture: posture as Posture }, tab: get().tab === "list" ? "setup" : get().tab });
+  const next = { ...draft, posture: posture as Posture };
+  set({ draft: next, tab: get().tab === "list" ? "setup" : get().tab });
+  set(resultsOf(next));
   return ok(`Switched the party to ${posture}.`);
 }
 
@@ -417,7 +440,7 @@ export async function replayFromChat(args: unknown): Promise<ToolResult> {
   return failure ? no(`The replay didn’t open: ${failure}`) : ok(`Opened fight ${index + 1}.`);
 }
 
-// ——— The view the panel sends as AG-UI context (ADR-0040 decision 3). ———
+// ——— The view the panel sends as AG-UI context (ADR-0040 decision 3, ADR-0045). ———
 
 const sideNames = (combatants: Combatant[], side: Combatant["side"]) =>
   combatants.filter((c) => c.side === side).map((c) => (c.count > 1 ? `${c.name} ×${c.count}` : c.name));
@@ -426,7 +449,8 @@ const sideNames = (combatants: Combatant[], side: Combatant["side"]) =>
 export function crucibleView(): { description: string; value: string }[] {
   const state = get();
   if (!state.mounted || !state.draft) return [];
-  const forecast = state.forecast && !isStale(state) ? state.forecast : null;
+  const { forecast } = state;
+  const stale = isStale(state);
   const view = {
     encounter: state.draft.name,
     saved: !isUnsaved(state),
@@ -434,6 +458,9 @@ export function crucibleView(): { description: string; value: string }[] {
     foes: sideNames(state.draft.combatants, "foes"),
     posture: state.rules === "traveller" ? null : state.draft.posture,
     forecast: forecast && {
+      // Out of date but still on screen: sent, and marked, so Quillbert doesn't say nothing ran.
+      stale,
+      ranPosture: stale && state.rules !== "traveller" ? (JSON.parse(state.forecastOf!) as [Posture])[0] : null,
       fights: forecast.fights,
       counts: Object.fromEntries(Object.entries(forecast.counts).map(([k, c]) => [k, c.n])),
       // Fights in which a PC died, wipes included: "death" alone counts only wins.

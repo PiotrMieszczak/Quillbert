@@ -156,7 +156,8 @@ def _names(value: object) -> list[str]:
 
 
 def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
-    """What the GM's Crucible view shows, as lines for the prompt (ADR-0040 dec. 3).
+    """What the GM's Crucible view shows, as lines for the prompt (ADR-0040 dec. 3,
+    ADR-0045: an out-of-date forecast is marked, and a missing one is said).
     `context` is the client's (description, value) pairs. Only the `crucible_view`
     entry is read, and only the keys below; numbers must be in range and text is
     cut short. Anything else, or a value that is not a JSON object, gives none."""
@@ -181,10 +182,19 @@ def crucible_screen(context: list[tuple[str, str]]) -> list[str]:
     if posture in _POSTURES:
         lines.append(f"Party posture: {posture}")
     forecast = view.get("forecast")
+    if forecast is None:
+        lines.append("Forecast: none, this setup has not been run")
     if isinstance(forecast, dict):
         fights = _count(forecast.get("fights"))
         counts = forecast.get("counts")
         if fights and isinstance(counts, dict):
+            if forecast.get("stale") is True:
+                ran = forecast.get("ranPosture")
+                was = f", when the party posture was {ran}" if ran in _POSTURES else ""
+                lines.append(
+                    "The setup above changed after this forecast ran. The results"
+                    f" below are for the earlier setup{was}"
+                )
             parts = [
                 f"{words} {n}"
                 for outcome, words in _OUTCOMES.items()
