@@ -2,9 +2,9 @@
 
     python -m evals.review --env ../.env --runs 3
 
-Two invented adventures, English and Polish, with six planted holes and four hooks, and a
-sound one. Passes when every run finds five holes and all four hooks, and reports at most
-two holes in the sound one. Not part of pytest: it spends money.
+Two invented adventures, English and Polish, with six planted holes and four hooks, and
+a sound one. Passes when every run finds five holes and all four hooks, and reports at
+most two holes in the sound one. Not part of pytest: it spends money.
 """
 
 import argparse
@@ -33,12 +33,14 @@ HOLES = {
     "the healer burns the ropes": r"lamp oil|not seen again|olejem do lamp|nikt go więcej",
     "the coin leads nowhere": r"House Marrow|old gold|rodu Marrow|starym złotem",
 }
-HOOKS = (
-    r"brother Tam|brat Tam",
-    r"Eel and Anchor|Pod Węgorzem",
-    r"toll ferry|by the bow|Prom tonie|za dziób",
-    r"Lantern Guild|Gildia Latarników",
-)
+# The section whose paragraphs are the four hooks.
+HOOK_SECTIONS = ("## Getting the party involved", "## Jak wciągnąć drużynę")
+
+
+def _hooks(name: str) -> list[str]:
+    parts = (HERE / name).read_text().split("\n\n")
+    start = next(i for i, part in enumerate(parts) if part in HOOK_SECTIONS)
+    return parts[start + 1 : start + 5]
 
 
 def _load(name: str):
@@ -55,7 +57,8 @@ def run(chat: OpenRouterChat, name: str) -> tuple[bool, str]:
     read = _load(name)
     started = time.monotonic()
     try:
-        review = read_review(chat.review(title=name, passages=read, party=PARTY), read)
+        reply = chat.review(title=name, passages=read, party=PARTY)
+        review = read_review(reply, read)
     except (LLMError, ValueError) as exc:
         return False, f"{name}: failed, {exc}"
     took = f"{time.monotonic() - started:.0f} s"
@@ -72,18 +75,21 @@ def run(chat: OpenRouterChat, name: str) -> tuple[bool, str]:
     missed = [
         w for w, seen in HOLES.items() if not any(re.search(seen, q) for q in quoted)
     ]
-    hooks = sum(
-        any(re.search(h, hook.quote.text) for hook in review.hooks) for h in HOOKS
-    )
+    # Any words of a hook's paragraph name it: the model may quote its first sentence.
+    pulls = [hook.quote.text for hook in review.hooks]
+    lost = [h for h in _hooks(name) if not any(p.strip(" .") in h for p in pulls)]
     extra = [
         hole.problem
         for hole, quote in zip(review.holes, quoted, strict=True)
         if not any(re.search(seen, quote) for seen in HOLES.values())
     ]
-    line = f"{name}: {6 - len(missed)} of 6 holes, {hooks} of 4 hooks, {took}"
+    line = f"{name}: {6 - len(missed)} of 6 holes, {4 - len(lost)} of 4 hooks, {took}"
     line += "".join(f"\n    missed: {w}" for w in missed)
+    if lost:
+        line += "".join(f"\n    missed hook: {h[:60]}" for h in lost)
+        line += f"\n    hooks quoted: {pulls}"
     line += "".join(f"\n    also: {w}" for w in extra)
-    return len(missed) <= 1 and hooks == 4, line
+    return len(missed) <= 1 and not lost, line
 
 
 def main() -> None:
@@ -92,9 +98,13 @@ def main() -> None:
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--effort", default=None)
     args = parser.parse_args()
-    settings = Settings(_env_file=args.env)
+    # The same file holds the frontend's and the deploy's values, which Settings refuses,
+    # printing them.
+    env = dotenv_values(args.env)
+    known = {k.lower(): v for k, v in env.items() if k.lower() in Settings.model_fields}
+    settings = Settings(_env_file=None, **known)
     chat = OpenRouterChat(
-        api_key=dotenv_values(args.env)["OPEN_ROUTER_API_KEY"],
+        api_key=env["OPEN_ROUTER_API_KEY"],
         model=settings.chat_model,
         provider=settings.chat_provider,
         max_tokens=settings.chat_max_tokens,
