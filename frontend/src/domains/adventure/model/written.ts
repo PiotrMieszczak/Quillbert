@@ -73,6 +73,9 @@ export const newScene = (some: Partial<WrittenScene> = {}): WrittenScene => ({
 });
 export const newHook = (some: Partial<WrittenHook> = {}): WrittenHook => ({ text: "", kind: "social", motivation: "", isProactive: false, ...some, id: newId() });
 
+/** The chat opens an idea with "Idea:". In a field the page marks it, and nobody reads that word out. */
+export const withoutIdeaWord = (text: string) => text.trim().replace(/^idea:\s*/i, "");
+
 /** Starting layouts: the beats of a known adventure shape, each an empty scene to write or drop. */
 export const LAYOUTS = [
   { id: "five-room", name: "Five-room dungeon", about: "One place, played in an evening.", beats: ["Entrance", "Obstacle", "Setback", "Climax", "Reward"] },

@@ -1,4 +1,4 @@
-import { editAdventureFromChat, NEW, reviewFromChat, showFindingFromChat, type NamedFile } from "../domains/adventure";
+import { editAdventureFromChat, NEW, parseAdventureDraft, putAdventureInChat, reviewFromChat, showFindingFromChat, type NamedFile } from "../domains/adventure";
 import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { fetchDocuments } from "../domains/library";
@@ -47,6 +47,7 @@ const WHAT: Record<string, string> = {
   edit_connection: "connection change",
   review_document: "check",
   show_finding: "finding",
+  open_adventure_draft: "adventure",
   edit_adventure_draft: "adventure",
   open_mind_map: "mind map",
   open_talk: "talk",
@@ -89,7 +90,7 @@ const filesOf = async (campaignId: string): Promise<NamedFile[]> => {
 };
 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
- *  place draft, a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
+ *  place draft, a whole adventure (ADR-0055), a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
  *  the chat's width, a portrait, a map and its marker's link (ADR-0043), any page or record by
  *  name (ADR-0046), a connection between two records to draft or change (ADR-0048), the mind map (ADR-0050),
  *  the check of an uploaded adventure and its findings (ADR-0053), or changes to a written one (ADR-0054).
@@ -189,6 +190,14 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
       if (!call.messageId) return { text: "Quillbert’s draft arrived without its reply, so nothing opened. Ask again.", failed: true };
       putRegionInChat(place, campaignId, call.messageId, call.id);
       return { text: `Drafted ${place.region.name}.`, failed: false };
+    }
+    if (call.name === "open_adventure_draft") {
+      const adventure = parseAdventureDraft(args, sourceName(citations));
+      if ("error" in adventure) return { text: `Quillbert’s adventure draft couldn’t open: ${adventure.error}`, failed: true };
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (!call.messageId) return { text: "Quillbert’s draft arrived without its reply, so nothing opened. Ask again.", failed: true };
+      putAdventureInChat(adventure, campaignId, call.messageId, call.id);
+      return { text: `Drafted ${adventure.draft.title}.`, failed: false };
     }
     if (call.name === "open_quest_draft") {
       const quest = parseQuestDraft(args, sourceName(citations));

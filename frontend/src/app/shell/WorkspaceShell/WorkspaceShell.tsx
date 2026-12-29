@@ -24,9 +24,9 @@ type WorkspaceShellProps = {
   onLeaveChat?: () => boolean;
   /** A talk's Keep in notes (ADR-0051); false when the NPC page could not take it. */
   onKeepInNotes?: (characterId: number, text: string) => boolean;
-  /** What the panel shows under a stored reply. */
-  /** Shown under a reply; `leave` closes the panel on a phone before the reply opens a page. */
-  replyExtra?: (message: Message, leave: () => void) => ReactNode;
+  /** Shown under a reply; `leave` closes the panel on a phone before the reply opens a page, `ask`
+   *  sends a message to Quillbert. */
+  replyExtra?: (message: Message, leave: () => void, ask?: (content: string) => void) => ReactNode;
   children: ReactNode;
 };
 
@@ -117,11 +117,15 @@ export function WorkspaceShell({
             }}
             replyExtra={
               replyExtra &&
-              ((message) =>
-                replyExtra(message, () => {
-                  // On a phone the sheet covers the page the reply opens.
-                  if (mob) closePanel();
-                }))
+              ((message, ask) =>
+                replyExtra(
+                  message,
+                  () => {
+                    // On a phone the sheet covers the page the reply opens.
+                    if (mob) closePanel();
+                  },
+                  ask,
+                ))
             }
             onTool={onTool}
             onLeaveChat={onLeaveChat}

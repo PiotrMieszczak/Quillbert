@@ -231,6 +231,55 @@ def test_a_turn_drafts_at_most_ten_characters(
     assert [draft.id for draft in drafts] == [f"call-{n}" for n in range(10)]
 
 
+ADVENTURE = "open_adventure_draft"
+
+
+def test_an_adventure_draft_is_named_in_the_chip_and_cites_its_hooks_and_scenes(
+    start: StartConversation, run_turn: RunAssistantTurn, fake_llm: FakeLLM
+) -> None:
+    arguments = _args(
+        title="Low Tide",
+        sources={"premise": ["S1"]},
+        hooks=[{"text": "A widow asks.", "sources": ["S3", "S1"]}],
+        scenes=[{"title": "The docks"}, {"title": "The bell", "sources": ["S2"]}],
+    )
+    assert source_labels_in(arguments) == ["S1", "S3", "S2"]
+    assert source_labels_in(_args(hooks="none", scenes=[7, {"sources": "S1"}])) == []
+    fake_llm.tool_calls = [ToolCall("call-1", ADVENTURE, arguments)]
+
+    _, events = _ask(run_turn, start, [ADVENTURE])
+
+    assert [e.name for e in events if isinstance(e, TurnToolCall)] == [ADVENTURE]
+
+
+def test_a_player_character_is_marked_so_a_hook_can_be_theirs(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    for name, is_player, role in (("Mira Vell", True, "Smuggler"), ("Yae", False, "")):
+        use_cases.create_character.execute(
+            campaign_id="ashfall",
+            system_id="dnd-2024",
+            name=name,
+            is_player=is_player,
+            relationship=Relationship.PROFESSIONAL,
+            role=role or None,
+        )
+    conversation_id = use_cases.start_conversation.execute(
+        campaign_id="ashfall", mode=Mode.RESEARCH
+    ).id
+    list(
+        use_cases.run_turn.execute(
+            campaign_id="ashfall",
+            conversation_id=conversation_id,
+            content="Make me an adventure about the tide",
+            tools=[ADVENTURE],
+        )
+    )
+    asked = fake_llm.calls[-1].messages[-1]["content"]
+    assert "- Mira Vell, player character, Smuggler\n" in asked
+    assert "- Yae\n" in asked + "\n"
+
+
 def test_existing_characters_reach_the_model_only_when_it_may_draft(
     use_cases: UseCases, fake_llm: FakeLLM
 ) -> None:

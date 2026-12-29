@@ -27,8 +27,9 @@ type AssistantPanelProps = {
   onAddDocuments: () => void;
   /** Runs a UI tool the reply called, such as opening an NPC draft (ADR-0037). */
   onTool: RunTool;
-  /** What to show under a stored reply, such as the character its draft became. */
-  replyExtra?: (message: Message) => ReactNode;
+  /** What to show under a stored reply, such as the character its draft became. `ask` sends a
+   *  message as the GM's; absent while a reply is running. */
+  replyExtra?: (message: Message, ask?: (content: string) => void) => ReactNode;
   /** Asked before a new conversation replaces this one; false keeps it. */
   onLeaveChat?: () => boolean;
   /** A talk's "Keep in notes": open the NPC with the reply added to its GM notes, unsaved
@@ -227,7 +228,7 @@ export function AssistantPanel({
         onEditQuestion={editQuestion}
         onLeave={onLeave}
         onAddDocuments={onAddDocuments}
-        replyExtra={replyExtra}
+        replyExtra={replyExtra && ((message) => replyExtra(message, chat.sending ? undefined : send))}
         talk={
           talk
             ? {

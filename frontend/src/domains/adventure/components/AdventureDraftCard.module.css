@@ -1,0 +1,149 @@
+/* The draft cards' frame (ConnectionDraftCard), around a whole outline. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 4px;
+  padding: 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  animation: global(qb-pop) 0.5s var(--ease-spring) backwards;
+}
+
+.card p,
+.card h3,
+.card h4 {
+  margin: 0;
+}
+
+.state,
+.facts,
+.note,
+.from,
+.idea {
+  color: var(--text-muted);
+  font: 500 11.5px/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.idea {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.name {
+  color: var(--text-primary);
+  font: 600 20px/1.2 var(--font-display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.heading {
+  color: var(--text-primary);
+  font: 600 14px/1.4 var(--font-body);
+}
+
+.part {
+  display: grid;
+  gap: 6px;
+}
+
+.text {
+  color: var(--text-primary);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.list,
+.names,
+.scenes {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.names {
+  gap: 6px;
+}
+
+/* The order is the story, so the scenes keep their numbers. */
+.scenes {
+  padding-left: 22px;
+  list-style: decimal;
+}
+
+.scenes li::marker {
+  color: var(--text-muted);
+  font: 500 12px var(--font-mono);
+}
+
+.scene {
+  color: var(--text-primary);
+  font: 600 14px/1.4 var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+.missing {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.missing .secondary {
+  flex-shrink: 0;
+}
+
+.error {
+  color: var(--rel-enemy);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.primary,
+.secondary {
+  padding: 6px 12px;
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-size: 12.5px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--accent);
+  color: var(--surface-app);
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.secondary {
+  border: 1px solid var(--border-subtle);
+  background: none;
+  color: var(--text-primary);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

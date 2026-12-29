@@ -68,7 +68,8 @@ class Settings(BaseSettings):
 
     # Ceiling on the reply, in tokens, reasoning included. It stops a runaway reply;
     # the prompt sets length. A reply it cuts is flagged (docs/assistant-prompts.md).
-    chat_max_tokens: int = 3000
+    # An adventure's outline is one tool call, the longest thing it must hold.
+    chat_max_tokens: int = 8000
 
     # A review of a whole adventure (ADR-0053): its own ceiling, as the reply lists
     # every finding, and more thought than a chat reply, as low effort misses holes.

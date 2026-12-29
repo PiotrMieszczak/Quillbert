@@ -15,6 +15,7 @@ import {
   newScene,
   openDesk,
   openUnsavedScene,
+  recordAdventureCreated,
   showAdventure,
   undoFill,
   useAdventures,
@@ -199,7 +200,10 @@ function Page({ campaign, adventure }: { campaign: Campaign; adventure: Adventur
       const at = scenes.findIndex((scene) => scene.id === openId);
       const saved = await save(adventure?.id ?? null, desk!.draft);
       if (adventure) closeDesk(campaign.id, id);
-      else markSavedAs(campaign.id, saved.id);
+      else {
+        markSavedAs(campaign.id, saved.id);
+        if (desk!.origin) recordAdventureCreated(desk!.origin, saved.id);
+      }
       setBusy(false);
       goTo(`adventures/${saved.id}${saved.scenes[at] ? `?scene=${saved.scenes[at].id}` : ""}`, { replace: true, saved: true });
     });

@@ -13,7 +13,7 @@ Phases are not dated. They are sized relative to one another and gated on eviden
 | 1 — Authentication and campaigns | Built | |
 | 2 — Documents and retrieval | Built | BND-001 is test-enforced |
 | 3 — Assistant | Partial | Quillbert profile, citations, ideas, GM MCP sources. Tools, `propose_*`, memory, style guide and in-character are Planned; the ADR-0026 model eval has not run |
-| 4 — Campaign entities | Partial | Characters, factions, sheets, maps, quests, regions and sessions Built. Adventures can be written and checked, not yet drafted; the overview still shows fixture data |
+| 4 — Campaign entities | Partial | Characters, factions, sheets, maps, quests, regions and sessions Built. Adventures can be drafted, written and checked; the overview still shows fixture data |
 | 5 — Mind map | Built | #304, ADR-0050 |
 | 6 — Hardening | Planned | |
 

@@ -125,7 +125,7 @@ function Workspace({ campaign, view, place }: { campaign: Campaign; view: string
         withoutAsking(() => setView(`npcs/${characterId}`));
         return true;
       }}
-      replyExtra={(message, closePanel) => (
+      replyExtra={(message, closePanel, ask) => (
         <DraftReply
           campaign={campaign}
           messageId={message.id}
@@ -134,6 +134,7 @@ function Workspace({ campaign, view, place }: { campaign: Campaign; view: string
             setView(to);
           }}
           onLeave={closePanel}
+          onAsk={ask}
         />
       )}
     >

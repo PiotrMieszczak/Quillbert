@@ -611,6 +611,11 @@ what is not saved yet, then *Check an uploaded adventure*.
 - **From Quillbert** — what it fills in is dashed `--accent` with the word *Idea*, on the field and
   on the scene in the line, until the GM rewrites or saves it. *Undo Quillbert's changes* takes
   back only its own
+- **Drafted in the chat** ([ADR-0055](../adr/adr-0055-adventure-draft-in-one-call.md)) — a card under
+  the reply with the whole outline: premise, the two *Only for you* boxes, hooks, numbered scenes,
+  endings, each part with its source or *✦ Idea*. *From your campaign* lists the names it found,
+  *Not in the campaign yet* the others, each with a button to draft or add it. *Create*, *Edit on
+  page*, *Discard*
 - **Adventure | Check** — the second tab runs the check below on what is saved, and shows the
   number of plot holes found
 - **Narrow** — on a phone the line runs down the page, the open scene sits inside it, and the bar

@@ -19,6 +19,7 @@ from app.application.assistant.tools import (
     FIGHT_RULES_QUERY,
     LINK_MARKER,
     NO_PACK,
+    OPEN_ADVENTURE_DRAFT,
     OPEN_CHARACTER_DRAFT,
     OPEN_CONNECTION_DRAFT,
     OPEN_ENCOUNTER_DRAFT,
@@ -96,6 +97,7 @@ _UNNAMED = {
     OPEN_QUEST_DRAFT: ("title", "a quest"),
     OPEN_REGION_DRAFT: ("name", "a place"),
     OPEN_SESSION_DRAFT: ("title", "a session"),
+    OPEN_ADVENTURE_DRAFT: ("title", "an adventure"),
     OPEN_ENCOUNTER_DRAFT: ("name", "an encounter"),
 }
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
@@ -379,7 +381,7 @@ class RunAssistantTurn:
             sessions=self._session_titles(campaign_id) if tools else (),
             today=today if tools else None,
             factions=self._faction_names(campaign_id)
-            if tools & (CONNECTION_TOOLS | {EDIT_ADVENTURE_DRAFT})
+            if tools & (CONNECTION_TOOLS | {OPEN_ADVENTURE_DRAFT, EDIT_ADVENTURE_DRAFT})
             else (),
             connections=self._connections.every(campaign_id, _CAST_LIMIT)
             if tools & CONNECTION_TOOLS and self._connections
@@ -494,7 +496,8 @@ class RunAssistantTurn:
 
     def _cast(self, campaign_id: str) -> list[str]:
         """ "Name, role" for the campaign's characters, so a draft does not repeat
-        one. GM notes are never read (DEC-004)."""
+        one, a player's marked so a hook can be theirs (ADR-0055). GM notes are never
+        read (DEC-004)."""
         if self._characters is None:
             return []
         cast = self._characters.page(
@@ -505,7 +508,14 @@ class RunAssistantTurn:
             after=None,
             limit=_CAST_LIMIT,
         )
-        return [f"{c.name}, {c.role}"[:200] if c.role else c.name[:200] for c in cast]
+        return [
+            ", ".join(
+                part
+                for part in (c.name, c.is_player and "player character", c.role)
+                if part
+            )[:200]
+            for c in cast
+        ]
 
     @staticmethod
     def _redraft(

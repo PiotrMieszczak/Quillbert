@@ -45,6 +45,8 @@ EDIT_CONNECTION = "edit_connection"
 # The check of an adventure (ADR-0053): run it, or show one of its findings.
 REVIEW_DOCUMENT = "review_document"
 SHOW_FINDING = "show_finding"
+# A new adventure as one draft card (ADR-0055).
+OPEN_ADVENTURE_DRAFT = "open_adventure_draft"
 # A written adventure: fills changes into its form (ADR-0054).
 EDIT_ADVENTURE_DRAFT = "edit_adventure_draft"
 # The mind map, whole or around one record (ADR-0050).
@@ -76,6 +78,7 @@ UI_TOOLS = frozenset(
         EDIT_CONNECTION,
         REVIEW_DOCUMENT,
         SHOW_FINDING,
+        OPEN_ADVENTURE_DRAFT,
         EDIT_ADVENTURE_DRAFT,
         OPEN_MIND_MAP,
         OPEN_TALK,
@@ -123,16 +126,21 @@ def offered(names: list[str]) -> frozenset[str]:
 
 def source_labels_in(arguments: str) -> list[str]:
     """The `S` labels a draft names in its `sources` map, or in those of the
-    connections it lists, and in an encounter's `rule`, in order of first mention.
+    connections it lists, on an adventure's hooks and scenes, and in an encounter's
+    `rule`, in order of first mention.
     Malformed JSON names none: the browser shows the bad call as an error."""
     try:
         draft = json.loads(arguments)
     except ValueError:
         return []
     labels: list[str] = []
-    for item in [draft, *_connections_in(draft)]:
+    listed = [
+        item for key in ("connections", "hooks", "scenes") for item in _list(draft, key)
+    ]
+    for item in [draft, *listed]:
         sources = item.get("sources") if isinstance(item, dict) else None
-        for value in sources.values() if isinstance(sources, dict) else []:
+        # A map of fields, or one hook's or scene's own list.
+        for value in sources.values() if isinstance(sources, dict) else [sources]:
             for label in value if isinstance(value, list) else []:
                 if (
                     isinstance(label, str)
@@ -202,15 +210,15 @@ def fight_size(arguments: str, levels: Mapping[str, int]) -> FightSize | None:
     return FightSize(xp, over, most, note)
 
 
-def _connections_in(draft: object) -> list[object]:
-    listed = draft.get("connections") if isinstance(draft, dict) else None
+def _list(draft: object, key: str) -> list[object]:
+    listed = draft.get(key) if isinstance(draft, dict) else None
     return listed if isinstance(listed, list) else []
 
 
 def connection_names(arguments: str) -> list[str]:
     """Each connection a call drafts, as "X with Y" for the chip."""
     try:
-        listed = _connections_in(json.loads(arguments))
+        listed = _list(json.loads(arguments), "connections")
     except ValueError:
         listed = []
     names = []
@@ -221,9 +229,8 @@ def connection_names(arguments: str) -> list[str]:
 
 
 def draft_name(arguments: str, key: str = "name") -> str | None:
-    """The drafted NPC's or place's name, or a quest's or session's `title`,
-    for the chip;
-    None when the call is malformed."""
+    """The drafted NPC's or place's name, or a quest's, session's or adventure's
+    `title`, for the chip; None when the call is malformed."""
     try:
         name = json.loads(arguments).get(key)
     except (ValueError, AttributeError):

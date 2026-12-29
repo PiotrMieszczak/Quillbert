@@ -25,6 +25,7 @@ const DRAFT_NAME: Record<string, [string, string]> = {
   open_quest_draft: ["title", "a quest"],
   open_region_draft: ["name", "a place"],
   open_encounter_draft: ["name", "an encounter"],
+  open_adventure_draft: ["title", "an adventure"],
 };
 
 /** Tools that write a draft card; the Crucible ones change the page and show no "Drafting…". */
