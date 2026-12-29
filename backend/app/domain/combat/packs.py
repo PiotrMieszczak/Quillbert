@@ -10,7 +10,7 @@ from typing import Any
 
 from app.domain.combat import engine, rules5e, traveller
 from app.domain.combat.loop import Fight
-from app.domain.combat.model import Setup, combatant_from
+from app.domain.combat.model import Setup
 from app.domain.shared import ValidationFailed
 
 
@@ -31,23 +31,31 @@ class Pack:
     not_modelled: Callable[[Setup], list[str]]
     assumptions: tuple[str, ...]
     postures: bool = True  # the party has something to spend or to save
+    # Refuses a setup that could be saved but not fought.
+    check: Callable[[Setup], None] = lambda setup: None
+    # Party members the pack plays with less than their sheet gives them.
+    left_out: Callable[[Setup], list[str]] = lambda setup: []
 
 
 DND_2024 = Pack(
     rules5e.PACK_ID,
     Rules.DND5E,
-    combatant_from,
+    engine.fighter,
     engine.simulate,
     engine.not_modelled,
     rules5e.ASSUMPTIONS,
+    check=engine.check,
+    left_out=engine.left_out,
 )
 DND_2014 = Pack(
     rules5e.PACK_ID_2014,
     Rules.DND5E,
-    combatant_from,
+    engine.fighter,
     partial(engine.simulate, spells=rules5e.SPELLS_2014),
     partial(engine.not_modelled, spells=rules5e.SPELLS_2014),
     rules5e.ASSUMPTIONS,
+    check=engine.check,
+    left_out=engine.left_out,
 )
 TRAVELLER_2E = Pack(
     traveller.PACK_ID,

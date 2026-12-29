@@ -2,12 +2,15 @@
 shared loop (ADR-0041). No model call ever reaches this module (BND-001's spirit: the
 numbers are computed, not written)."""
 
+from typing import Any
+
 from app.domain.combat import rules5e
 from app.domain.combat.dice import Dice
 from app.domain.combat.loop import Fight, FightLoop, Option
 from app.domain.combat.loop import State as _State
-from app.domain.combat.model import Combatant, Posture, Setup, Side
-from app.domain.combat.rules5e import Kind, Spell
+from app.domain.combat.model import Combatant, Posture, Setup, Side, combatant_from
+from app.domain.combat.rules5e import Kind, Spell, spell_key
+from app.domain.shared import ValidationFailed
 
 
 def _save_bonus(c: Combatant, ability: str | None) -> int:
@@ -143,7 +146,7 @@ class _Fight(FightLoop):
                     )
                 )
         for name in st.c.spells:
-            spell = self.spells.get(name.strip().lower())
+            spell = self.spells.get(spell_key(name))
             if spell is None or spell.bonus_action:
                 continue
             if spell.level and slots_spent:
@@ -215,7 +218,7 @@ class _Fight(FightLoop):
     def bonus_heal(self, st: _State) -> bool:
         """Healing Word on a downed ally, as a bonus action, before the action."""
         for name in st.c.spells:
-            spell = self.spells.get(name.strip().lower())
+            spell = self.spells.get(spell_key(name))
             if spell is None or not spell.bonus_action or spell.kind != Kind.HEAL:
                 continue
             slot = self.has_slot(st, spell.level)
@@ -420,13 +423,69 @@ def simulate(
     return _Fight(setup, seed, spells).run()
 
 
+def fighter(raw: dict[str, Any]) -> Combatant:
+    """One stored combatant. A caster's attack list may hold a spell whose target saves
+    (Sacred Flame, its DC written as a bonus): that one is cast, not rolled to hit."""
+    c = combatant_from(raw)
+    if not c.spells:
+        return c
+    saved = [
+        a.name
+        for a in c.attacks
+        if (s := rules5e.SPELLS.get(spell_key(a.name))) and s.kind == Kind.SAVE
+    ]
+    if saved:
+        c.attacks = [a for a in c.attacks if a.name not in saved]
+        has = {spell_key(name) for name in c.spells}
+        c.spells = c.spells + [n for n in saved if spell_key(n) not in has]
+    return c
+
+
+def _castable(c: Combatant, spell: Spell) -> bool:
+    return not spell.level or any(n and lv >= spell.level for lv, n in c.slots.items())
+
+
+def check(setup: Setup) -> None:
+    """Refuses a fighter who would stand through the whole fight doing nothing."""
+    for c in setup.combatants:
+        known = [rules5e.SPELLS.get(spell_key(name)) for name in c.spells]
+        if c.attacks or any(
+            s and not s.bonus_action and _castable(c, s) for s in known
+        ):
+            continue
+        raise ValidationFailed(
+            f"{c.name} has nothing to fight with: no attack, and no spell Crucible "
+            "knows with a slot to cast it."
+        )
+
+
+def _unplayed(c: Combatant, spells: dict[str, Spell]) -> list[str]:
+    """The spells `c` lists that never come up in a fight."""
+    rolled = {spell_key(a.name) for a in c.attacks}
+    out = []
+    for name in c.spells:
+        key = spell_key(name)
+        spell = spells.get(key)
+        if key in rolled:
+            continue  # in the attack list too, and fought with from there
+        if spell is None:
+            out.append(name)
+        elif not _castable(c, spell):
+            out.append(f"{name} (no slot for it)")
+    return out
+
+
 def not_modelled(setup: Setup, spells: dict[str, Spell] = rules5e.SPELLS) -> list[str]:
     """What this pack ignores, for the forecast's Not modelled list (#259)."""
-    items: list[str] = []
-    for c in setup.combatants:
-        for f in c.features:
-            items.append(f"{c.name}: {f}")
-        for name in c.spells:
-            if name.strip().lower() not in spells:
-                items.append(f"{c.name}: {name}")
-    return list(dict.fromkeys(items)) + list(rules5e.ALWAYS_NOT_MODELLED)
+    left = [f"{c.name}: {s}" for c in setup.combatants for s in _unplayed(c, spells)]
+    left += [f"{c.name}: {f}" for c in setup.combatants for f in c.features]
+    return list(dict.fromkeys(left)) + list(rules5e.ALWAYS_NOT_MODELLED)
+
+
+def left_out(setup: Setup) -> list[str]:
+    """Party members who fight without some of their spells."""
+    return [
+        c.name
+        for c in setup.combatants
+        if c.side == Side.PARTY and _unplayed(c, rules5e.SPELLS)
+    ]

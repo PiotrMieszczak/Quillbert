@@ -9,42 +9,55 @@ from dataclasses import dataclass
 
 from app.domain.shared import ValidationFailed
 
-_EXPR = re.compile(r"^\s*(?:(\d+)\s*[dD]\s*(\d+))?\s*(?:([+-])?\s*(\d+))?\s*$")
+# One part of an expression: dice (a Polish sheet writes 2k6) or a flat number.
+_PART = re.compile(r"\s*([+-])?\s*(?:(\d+)\s*[dDkK]\s*(\d+)|(\d+))\s*")
 
 
 @dataclass(frozen=True)
 class Dice:
-    """`count`d`sides` + `bonus`. `0d0+5` is a flat 5."""
+    """`count`d`sides` + `bonus`. `0d0+5` is a flat 5. `more` holds further dice, as in
+    a sword's 2d6 and the 1d8 of fire on it."""
 
     count: int = 0
     sides: int = 0
     bonus: int = 0
+    more: tuple[tuple[int, int], ...] = ()
 
     @classmethod
     def parse(cls, text: str) -> "Dice":
-        m = _EXPR.match(text or "")
-        if (
-            not m
-            or not (m.group(1) or m.group(4))
-            or (m.group(1) and m.group(4) and not m.group(3))
-        ):
-            raise ValidationFailed(
-                f"Not a dice expression: {text!r}. Use a form like 2d8+4."
-            )
-        count = int(m.group(1) or 0)
-        sides = int(m.group(2) or 0)
-        bonus = int(m.group(4) or 0) * (-1 if m.group(3) == "-" else 1)
-        # 1d0 would ask for a roll of 1 to 0; a flat number has no dice at all.
-        if count > 40 or sides > 100 or (count and sides < 1):
+        text = text or ""
+        bad = ValidationFailed(
+            f"Not a dice expression: {text!r}. Use a form like 2d8+4."
+        )
+        dice: dict[int, int] = {}  # sides -> how many, in the order written
+        bonus, at = 0, 0
+        while at < len(text) or not at:
+            m = _PART.match(text, at)
+            # Only the first part may go without a sign, and dice are never taken away.
+            if not m or (at and not m[1]) or (m[2] and m[1] == "-"):
+                raise bad
+            at = m.end()
+            if m[4]:
+                bonus += int(m[4]) * (-1 if m[1] == "-" else 1)
+            else:
+                count, sides = int(m[2]), int(m[3])
+                # 1d0 would ask for a roll of 1 to 0; a flat number has no dice at all.
+                if sides > 100 or (count and sides < 1):
+                    raise ValidationFailed(f"Dice expression too large: {text!r}.")
+                dice[sides] = dice.get(sides, 0) + count
+        if sum(dice.values()) > 40:
             raise ValidationFailed(f"Dice expression too large: {text!r}.")
-        return cls(count, sides, bonus)
+        (sides, count), *more = dice.items() or ((0, 0),)
+        return cls(count, sides, bonus, tuple((n, d) for d, n in more))
 
     @property
     def average(self) -> float:
-        return self.count * (self.sides + 1) / 2 + self.bonus
+        dice = ((self.count, self.sides), *self.more)
+        return sum(n * (sides + 1) / 2 for n, sides in dice) + self.bonus
 
     def __str__(self) -> str:
-        dice = f"{self.count}d{self.sides}" if self.count else ""
+        parts = ((self.count, self.sides), *self.more)
+        dice = "+".join(f"{n}d{sides}" for n, sides in parts if n)
         if not self.bonus:
             return dice or "0"
         sign = "+" if self.bonus > 0 else "-"
@@ -65,8 +78,10 @@ class Roller:
 
     def roll(self, dice: Dice, crit: bool = False) -> int:
         """Rolls `dice`; a critical hit doubles the dice, never the bonus (5e 2024)."""
-        count = dice.count * (2 if crit else 1)
-        return max(0, sum(self.die(dice.sides) for _ in range(count)) + dice.bonus)
+        total = dice.bonus
+        for count, sides in ((dice.count, dice.sides), *dice.more):
+            total += sum(self.die(sides) for _ in range(count * (2 if crit else 1)))
+        return max(0, total)
 
 
 def fight_seed(base: int, index: int) -> int:

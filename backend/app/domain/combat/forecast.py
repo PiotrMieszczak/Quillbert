@@ -53,6 +53,7 @@ class Forecast:
     kept: list[Kept]
     not_modelled: list[str]
     assumptions: list[str]
+    left_out: list[str]  # party members fought without some of their spells
     spent: dict[str, float]  # average uses per fight
 
 
@@ -115,6 +116,7 @@ def summarise(
         kept=_kept(results),
         not_modelled=pack.not_modelled(setup),
         assumptions=list(pack.assumptions),
+        left_out=pack.left_out(setup),
         spent={k: round(v / n, 2) for k, v in sorted(spent.items())},
     )
 

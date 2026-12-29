@@ -56,6 +56,8 @@ export type Combatant = {
   hp: number | null;
   attacks: Attack[];
   multiattack: number;
+  /** What `multiattack` was worked out from, e.g. "Wojownik 17"; empty when it was typed or is one. */
+  multiattackFrom: string;
   initiative: number;
   saves: Record<string, number>;
   spellAttack: number;
@@ -96,6 +98,8 @@ export type Forecast = {
   kept: Kept[];
   notModelled: string[];
   assumptions: string[];
+  /** Party members who fought without some of their spells. */
+  leftOut: string[];
 };
 
 export type FighterState = { key: string; hp: number; status: "ok" | "down" | "stable" | "dead" | "fled" };
@@ -132,6 +136,7 @@ export function blankFighter(side: Side, name: string, taken: string[], rules: R
     hp: traveller ? null : side === "party" ? 30 : 11,
     attacks: [],
     multiattack: 1,
+    multiattackFrom: "",
     initiative: 0,
     saves: {},
     spellAttack: 0,
@@ -159,7 +164,8 @@ export const headcount = (combatants: Combatant[], side: Side) =>
 /** What the fighter still lacks; it cannot be saved or run without them. A Traveller weapon needs
  *  damage; a fighter with no weapon uses bare hands. */
 export function missingStats(c: Combatant): string[] {
-  if (!c.traveller) return [c.ac === null && "AC", c.hp === null && "HP"].filter((label): label is string => !!label);
+  if (!c.traveller)
+    return [c.ac === null && "AC", c.hp === null && "HP", ...c.attacks.map((a) => !validDamage(a.damage) && `damage for ${a.name || "an attack"}`)].filter((label): label is string => !!label);
   const { weapons, ...stats } = c.traveller;
   return [
     ...STATS.filter(([key]) => stats[key] === null).map(([, label]) => label),
@@ -186,8 +192,9 @@ export function problems(draft: EncounterDraft): string[] {
 }
 
 /** "d20 17 + 6 = 23" and the like; `2d8+4`, `1d6-1` or `5` is a damage expression. */
-export const DICE = /^\s*(\d+d\d+)?\s*([+-]?\s*\d+)?\s*$/i;
+const PART = "(?:\\d+\\s*[dk]\\s*[1-9]\\d*|\\d+)";
+export const DICE = new RegExp(`^\\s*-?\\s*${PART}(?:\\s*\\+\\s*${PART}|\\s*-\\s*\\d+(?!\\s*[dk\\d]))*\\s*$`, "i");
 /** Traveller writes its dice 3D-3: six-sided, or D3. */
 const TRAVELLER_DICE = /^\s*(([1-9]\d?)?D[36]?(\s*[+-]\s*\d+)?|\d+)\s*$/i;
 export const validDamage = (text: string, rules: Rules = "dnd5e") =>
-  rules === "traveller" ? TRAVELLER_DICE.test(text) : text.trim() !== "" && DICE.test(text) && !/^\s*\d+d\d+\s+\d+\s*$/i.test(text) && !/^\s*[1-9]\d*d0+(?!\d)/i.test(text);
+  (rules === "traveller" ? TRAVELLER_DICE : DICE).test(text);

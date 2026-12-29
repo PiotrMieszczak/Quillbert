@@ -7,6 +7,8 @@ const ORDER: Record<Outcome, number> = { clean: 0, drop: 1, stalled: 2, death: 3
 
 const pts = (low: number, high: number) => `±${(((high - low) / 2) * 100).toFixed(1)} pts`;
 
+const inWords = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
+
 /** The fight field: one dot per fight, the counts under it, and the kept fights (ADR-0038). */
 export function ForecastView() {
   const state = useCrucible();
@@ -43,6 +45,11 @@ export function ForecastView() {
           </button>
         </div>
       </div>
+      {forecast.leftOut.length > 0 && (
+        <p className={styles.banner} role="note">
+          {inWords(forecast.leftOut)} fought without some of their spells, named under Not modelled. The party may do better at the table than these odds say.
+        </p>
+      )}
       {stale && (
         <p className={styles.banner} role="status">
           The setup changed since this ran. These odds are for the old setup; run again to update them.

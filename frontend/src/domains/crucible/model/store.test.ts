@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runForecast, runReplay } from "../api/crucible";
 import { fromCharacter, type SheetStats } from "./prefill";
 import { blankFighter, fullHp, missingStats, problems, validDamage, type Encounter, type Fight, type Forecast } from "./types";
-import { crucibleView, discard, edit, enterCampaign, isUnsaved, markSaved, openNew, openSaved, parseEncounterDraft, replay, resetCrucible, run, setMounted, setPostureByHand, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
+import { crucibleView, discard, edit, enterCampaign, isUnsaved, markSaved, openNew, openSaved, parseEncounterDraft, replay, rereadFromChat, rereadSheets, resetCrucible, run, setMounted, setPostureByHand, setPostureFromChat, useCrucible, openEncounterDraft } from "./store";
 
 vi.mock("../api/crucible", () => ({
   fetchCast: async () => [
@@ -88,6 +88,47 @@ describe("Crucible from the chat", () => {
     const [entry] = crucibleView();
     expect(entry.description).toBe("crucible_view");
     expect(JSON.parse(entry.value)).toMatchObject({ encounter: "New encounter", saved: false, posture: "steady", forecast: null });
+  });
+});
+
+describe("reading the sheets again", () => {
+  beforeEach(() => resetCrucible());
+  const open = (more = {}) => {
+    enterCampaign("c1");
+    const bram = { ...blankFighter("party", "Bram", []), hp: 1, attacks: [{ name: "Sword", toHit: 7, damage: "1d8" }], characterId: 3, source: "sheet" as const };
+    openSaved({ id: "1", name: "Bridge", posture: "blaze", baseSeed: 5, engineVersion: "0.1", combatants: [{ ...bram, ...more }, { ...blankFighter("foes", "Goblin", ["bram"]), count: 4 }] });
+  };
+
+  it("takes the sheet's values, keeps what it lacks, and leaves the rest of the fight alone", async () => {
+    open();
+    expect(await rereadSheets()).toEqual({ read: 1, failed: [] });
+    const { draft, saved, handEdits } = useCrucible.getState();
+    expect(draft!.combatants[0]).toMatchObject({ key: "bram", ac: 18, hp: 44, level: 5, attacks: [{ name: "Sword" }] });
+    expect(draft!.combatants[1]).toMatchObject({ name: "Goblin", count: 4 });
+    expect([draft!.posture, draft!.baseSeed, saved!.combatants[0].hp, handEdits]).toEqual(["blaze", 5, 1, true]);
+  });
+
+  it("keeps every value the sheet says nothing about", async () => {
+    const typed = { level: 9, initiative: 3, saves: { WIS: 6 }, multiattack: 2, multiattackFrom: "", spells: ["Fireball"], slots: { "3": 2 }, spellAttack: 8, spellDc: 16, spellMod: 4, features: ["Lucky"] };
+    open(typed);
+    await rereadSheets();
+    // Bram's sheet has only AC, HP and a level.
+    expect(useCrucible.getState().draft!.combatants[0]).toMatchObject({ ...typed, ac: 18, hp: 44, level: 5 });
+  });
+
+  it("works from the chat, but never over the GM's unsaved edits", async () => {
+    open();
+    expect(await rereadFromChat()).toEqual({ failed: false, text: "Read 1 sheet again." });
+    expect(useCrucible.getState().handEdits).toBe(false);
+    expect(isUnsaved(useCrucible.getState())).toBe(true);
+    edit((draft) => ({ ...draft, name: "Mine" }));
+    expect((await rereadFromChat()).failed).toBe(true);
+  });
+
+  it("tells Quillbert what keeps the fight from running", () => {
+    open({ hp: null });
+    setMounted(true);
+    expect(JSON.parse(crucibleView()[0].value).missing).toContain("Bram has no HP.");
   });
 });
 

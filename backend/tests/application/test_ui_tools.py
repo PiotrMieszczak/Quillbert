@@ -488,6 +488,12 @@ def test_other_context_entries_and_bad_values_give_nothing() -> None:
     ]
 
 
+def test_the_screen_says_what_keeps_a_fight_from_running() -> None:
+    view = {"encounter": "Lich", "missing": ["Borys has no damage for Miecz.", 7]}
+    lines = crucible_screen([("crucible_view", json.dumps(view))])
+    assert "Cannot run until filled in: Borys has no damage for Miecz." in lines
+
+
 @pytest.mark.parametrize(
     ("ran", "said"),
     [
@@ -526,7 +532,13 @@ def test_a_death_total_out_of_line_with_the_counts_is_dropped(deaths) -> None:
 
 
 def test_the_crucible_tools_are_offered_with_server_schemas() -> None:
-    crucible = ["open_encounter_draft", "set_posture", "run_forecast", "open_replay"]
+    crucible = [
+        "open_encounter_draft",
+        "set_posture",
+        "reread_sheets",
+        "run_forecast",
+        "open_replay",
+    ]
     assert offered([*crucible, "save_encounter"]) == set(crucible)
     names = [schema["function"]["name"] for schema in schemas(sorted(crucible), None)]
     assert names == sorted(crucible)
