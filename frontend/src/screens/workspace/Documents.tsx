@@ -1,19 +1,25 @@
-import { useState } from "react";
-import { type Campaign, useSystems } from "../../domains/campaign";
+import { useLocation, useSearchParams } from "react-router";
+import { checkDocument } from "../../domains/adventure";
+import { useSystems } from "../../domains/campaign";
 import { DocumentLibrary } from "../../domains/library";
+import { useGoTo } from "../../lib/place";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Documents.module.css";
+import type { PageProps } from "./page";
 
-/** A document to scroll to and highlight, e.g. from a citation chip; without one, the upload zone. */
-export type DocumentFocus = { documentId?: string; at: number };
-
-export function Documents({ campaign, focus, onCheck }: { campaign: Campaign; focus: DocumentFocus | null; onCheck: (documentId: string) => void }) {
+export function Documents({ campaign, record }: PageProps) {
+  const goTo = useGoTo();
+  const check = (documentId: string) => {
+    void checkDocument(campaign.id, documentId);
+    goTo(`adventures/check/${documentId}`);
+  };
   // The GM's library is read by every campaign of theirs (ADR-0027); add to it from here too.
-  const [chosen, setChosen] = useState<{ shelf: "campaign" | "library"; at: number }>({ shelf: "campaign", at: 0 });
-  // A citation chip or "Add documents" opens This campaign, so a request newer than the tab choice wins.
-  const shelf = focus && focus.at > chosen.at ? "campaign" : chosen.shelf;
-  const setShelf = (next: "campaign" | "library") => setChosen({ shelf: next, at: focus?.at ?? 0 });
+  const shelf = useSearchParams()[0].get("shelf") === "library" ? "library" : "campaign";
+  // An address names the document to scroll to and flash, or "new" for the upload popup. The key
+  // changes on every visit, so following the same citation again flashes it again.
+  const { key } = useLocation();
+  const focus = record === null ? null : { documentId: record === "new" ? undefined : record, at: key };
   // Files added from a campaign start on its system; the campaign carries the name, not the id.
   const systemId = useSystems().data?.find((system) => system.name === campaign.system)?.id;
 
@@ -42,16 +48,16 @@ export function Documents({ campaign, focus, onCheck }: { campaign: Campaign; fo
             role="tab"
             aria-selected={shelf === id}
             className={shelf === id ? styles.tabActive : styles.tab}
-            onClick={() => setShelf(id)}
+            onClick={() => goTo(id === "library" ? "documents?shelf=library" : "documents", { replace: true })}
           >
             {label}
           </button>
         ))}
       </div>
       {shelf === "campaign" ? (
-        <DocumentLibrary source={{ campaignId: campaign.id }} focus={focus} onCheck={onCheck} />
+        <DocumentLibrary key="campaign" source={{ campaignId: campaign.id }} focus={focus} onCheck={check} onUploadClosed={() => goTo("documents", { replace: true })} />
       ) : (
-        <DocumentLibrary source="library" defaultSystem={systemId} onCheck={onCheck} />
+        <DocumentLibrary key="library" source="library" defaultSystem={systemId} focus={focus} onCheck={check} onUploadClosed={() => goTo("documents?shelf=library", { replace: true })} />
       )}
     </div>
   );

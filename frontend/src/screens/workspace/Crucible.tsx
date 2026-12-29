@@ -1,11 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Campaign } from "../../domains/campaign";
 import {
   EncounterList,
   ForecastView,
   ReplayView,
   Setup,
+  cruciblePlace,
   crucibleStyles as styles,
   deleteEncounter,
   discard,
@@ -26,8 +26,12 @@ import {
   useEncounters,
   type CrucibleTab,
 } from "../../domains/crucible";
+import { useStorePlace } from "../../lib/place";
+import { PlaceLink } from "../../lib/PlaceLink";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
+import { Missing } from "./Missing";
+import type { PageProps } from "./page";
 import page from "./Quests.module.css";
 
 const TABS: [CrucibleTab, string][] = [
@@ -39,7 +43,7 @@ const TABS: [CrucibleTab, string][] = [
 
 /** Crucible: build a fight, run it 1,000 times, replay any one (ADR-0038, docs/design/overview.md).
  *  Quillbert drives the same state from the chat (ADR-0040); only Save encounter stores anything. */
-export function Crucible({ campaign }: { campaign: Campaign }) {
+export function Crucible({ campaign, record }: PageProps) {
   const queryClient = useQueryClient();
   const encounters = useEncounters(campaign.id);
   const state = useCrucible();
@@ -51,6 +55,38 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
     setMounted(true);
     return () => setMounted(false);
   }, [campaign.id, campaign.crucible]);
+
+  // The store keeps the open encounter while the GM is elsewhere, so the address follows it: with
+  // unsaved setup open, another encounter's address leads back to it.
+  useStorePlace({
+    here: record ? `crucible/${record}` : "crucible",
+    arrive: () => {
+      const { campaignId, draft, saved, tab } = useCrucible.getState();
+      if (campaignId !== campaign.id) return false;
+      if (record === null || !fights) {
+        showTab("list");
+        return true;
+      }
+      if (draft && (saved?.id ?? "new") === record) {
+        if (tab === "list") showTab("setup");
+        return true;
+      }
+      if (isUnsaved({ draft, saved })) {
+        setSaveError("Save or discard the open encounter first.");
+        showTab("setup");
+        return true;
+      }
+      const encounter = encounters.data?.find((each) => each.id === record);
+      if (record !== "new" && !encounter) return false;
+      setSaveError(null);
+      if (encounter) openSaved(encounter);
+      else openNew();
+      return true;
+    },
+    now: cruciblePlace,
+    // A new encounter's address ends when it is saved or dropped.
+    replace: (from) => from.endsWith("/new"),
+  });
 
   const unsaved = isUnsaved(state);
   // Its numbers go in an entry of their own (ADR-0040).
@@ -78,6 +114,8 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
     replay: state.replay ? `Replay · fight ${state.replay.index + 1} of ${state.forecast?.fights ?? 1000}` : "Replay",
   }[tab];
   const blocked = state.draft ? problems(state.draft) : [];
+  const gone = record !== null && record !== "new" && state.saved?.id !== record && !unsaved && encounters.isSuccess && !encounters.data.some((each) => each.id === record);
+  if (fights && gone) return <Missing what="encounter" list="crucible" label="Crucible" />;
 
   return (
     <div className={page.view}>
@@ -108,9 +146,9 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
           )}
           <div className={styles.actions}>
             {fights && (
-              <button type="button" className={page.add} onClick={openNew}>
+              <PlaceLink to="crucible/new" className={page.add}>
                 New encounter
-              </button>
+              </PlaceLink>
             )}
             {fights && state.draft && unsaved && (
               <button type="button" className={styles.button} onClick={() => showTab("setup")}>
@@ -127,14 +165,7 @@ export function Crucible({ campaign }: { campaign: Campaign }) {
           ) : (
             <EncounterList
               encounters={encounters.data}
-              onOpen={!fights ? null : (e) => {
-                if (state.draft && unsaved && state.saved?.id !== e.id) {
-                  setSaveError("Save or discard the open encounter first.");
-                  showTab("setup");
-                  return;
-                }
-                openSaved(e);
-              }}
+              canOpen={fights}
               onDelete={async (e) => {
                 await deleteEncounter(campaign.id, e.id);
                 forgetDeleted(e.id);

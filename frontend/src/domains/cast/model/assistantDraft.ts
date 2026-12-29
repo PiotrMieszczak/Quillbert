@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { emptyDraft, RELATIONSHIPS, type CharacterDraft, type Relationship, type Stats } from "./types";
@@ -111,12 +111,11 @@ type DraftInbox = {
   created: Record<string, string>;
   /** Created characters whose draft asked for a portrait, by the same chat message. */
   portraitAsked: Record<string, boolean>;
-  /** A character the chat asked the NPC page to show. */
-  show: { id: string; isPlayer: boolean; at: number; portrait?: boolean; keep?: string } | null;
+  /** What a character's page does once it opens: shows the portrait, or takes a line to keep. */
+  show: { id: string; at: number; portrait?: boolean; keep?: string } | null;
   /** A record page with unsaved work is on screen; nothing may replace it. */
   unsaved: boolean;
   setUnsaved: (unsaved: boolean) => void;
-  clear: () => void;
 };
 
 export const useDraftInbox = create<DraftInbox>((set) => ({
@@ -127,7 +126,6 @@ export const useDraftInbox = create<DraftInbox>((set) => ({
   show: null,
   unsaved: false,
   setUnsaved: (unsaved) => set({ unsaved }),
-  clear: () => set({ incoming: null, show: null }),
 }));
 
 /** Where a drafted character came from: the reply and the tool call within it. */
@@ -177,21 +175,15 @@ export function recordCreated(origin: string, characterId: string) {
   });
 }
 
-/** Asks the NPC page to show a character, with its portrait full size when `portrait` is set.
- *  False while unsaved work is open. */
-export function showCharacter(id: string, isPlayer: boolean, portrait = false): boolean {
-  if (useDraftInbox.getState().unsaved) return false;
-  useDraftInbox.setState({ incoming: null, show: { id, isPlayer, at: Date.now(), portrait } });
-  return true;
-}
+/** The next time this character's page opens, it shows the portrait full size. */
+export const showPortrait = (id: string) => useDraftInbox.setState({ show: { id, at: Date.now(), portrait: true } });
 
-/** Opens an NPC's page with `text` added to its GM notes, unsaved, for the GM to save
- *  (ADR-0051, ADR-0011). False while unsaved work is open. */
-export function keepInNotes(id: string, text: string): boolean {
-  if (useDraftInbox.getState().unsaved) return false;
-  useDraftInbox.setState({ incoming: null, show: { id, isPlayer: false, at: Date.now(), keep: text } });
-  return true;
-}
+/** The next time this NPC's page opens, `text` is added to the GM notes, unsaved, for the GM to
+ *  save (ADR-0051, ADR-0011). */
+export const keepInNotes = (id: string, text: string) => useDraftInbox.setState({ show: { id, at: Date.now(), keep: text } });
+
+/** An empty new character, not the draft that waited for the form. */
+export const dropIncoming = () => useDraftInbox.setState({ incoming: null });
 
 /** Drops a waiting draft and what was created, e.g. when the GM leaves the campaign. */
 export function clearDraft() {
@@ -200,34 +192,34 @@ export function clearDraft() {
 
 type OpenRecord = { id: string | null; key: string | number; portrait?: boolean; keep?: string; drafted?: NonNullable<DraftInbox["incoming"]> };
 
-/** Which character a cast list (NPCs or the party) shows in place of itself: a draft or a
- *  character the chat sent, else the one the GM picked. A created draft stays open as the saved
- *  record and can never reopen as a new one (ADR-0037). */
-export function useOpenRecord(campaignId: string, isPlayer: boolean) {
-  const [picked, setPicked] = useState<{ id: string | null; key?: number } | null>(null);
+/** What a cast page (NPCs or the party) shows for the record in its address: null for the list.
+ *  "new" is the draft sent from the chat, or an empty form. The page of a record just created
+ *  stays the same page, so a portrait still uploading is not cut off (ADR-0037). */
+export function useOpenRecord(campaignId: string, isPlayer: boolean, record: string | null) {
+  const [held, setHeld] = useState<{ id: string; key: string | number; made?: boolean; portrait?: boolean; keep?: string } | null>(null);
   const incoming = useDraftInbox((state) => state.incoming);
   const show = useDraftInbox((state) => state.show);
-  const clear = useDraftInbox((state) => state.clear);
   // A draft from another campaign, or for the other list, never opens here.
   const drafted = incoming?.campaignId === campaignId && incoming.draft.isPlayer === isPlayer ? incoming : null;
-  const sent = show?.isPlayer === isPlayer ? show : null;
-  const open: OpenRecord | null = drafted
-    ? { id: null, key: drafted.at, drafted }
-    : sent
-      ? { id: sent.id, key: sent.at, portrait: sent.portrait, keep: sent.keep }
-      : picked && { id: picked.id, key: picked.key ?? picked.id ?? "new" };
+  if (show && show.id === record && held?.key !== show.at) setHeld({ ...show, key: show.at });
+  else if (held && record !== "new" && held.id !== record) setHeld(null);
+  // Its address has caught up, so "new" means a new one again.
+  else if (held?.made && held.id === record) setHeld({ ...held, made: false });
+  const shown = show && held?.key === show.at;
+  useEffect(() => {
+    // Once only: coming back to the record must not repeat it.
+    if (shown) useDraftInbox.setState({ show: null });
+  }, [shown]);
+
+  let open: OpenRecord | null = null;
+  if (record === "new") open = held?.made ? held : drafted ? { id: null, key: drafted.at, drafted } : { id: null, key: "new" };
+  else if (record !== null) open = held?.id === record ? held : { id: record, key: record };
   return {
     open,
-    pick: (id: string | null) => setPicked({ id }),
-    close: () => {
-      clear();
-      setPicked(null);
-    },
     created: (id: string) => {
-      if (!drafted) return;
-      if (drafted.origin) recordCreated(drafted.origin, id);
-      clear();
-      setPicked({ id, key: drafted.at });
+      setHeld({ id, key: drafted?.at ?? "new", made: true });
+      if (drafted?.origin) recordCreated(drafted.origin, id);
+      dropIncoming();
     },
   };
 }

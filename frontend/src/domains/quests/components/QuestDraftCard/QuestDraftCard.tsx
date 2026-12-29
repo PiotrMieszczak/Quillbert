@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { questsKey, saveQuest, useQuests } from "../../api/quests";
 import {
   QUEST_DRAFT_LABELS,
@@ -26,16 +27,17 @@ type QuestDraftCardProps = {
   origin: string;
   /** The campaign's characters, which a draft's giver is matched to. */
   people: Person[];
-  /** Show the Quest Log, where an opened draft is. */
-  onShowLog: () => void;
-  onOpen: (id: string) => void;
+  /** Shows the form, where the opened draft is. */
+  onShowForm: () => void;
+  /** The GM follows a link out of the chat. */
+  onLeave: () => void;
 };
 
 /** A quest Quillbert drafted, under the reply that drafted it (ADR-0037, AG-UI generative UI).
  *  Every field shows its source or an Idea mark. Nothing is saved until the GM clicks Create,
  *  the ordinary create call (BND-007); "Edit on page" opens the Quest Log's create state. Once
  *  created, the card shows the saved quest. */
-export function QuestDraftCard({ campaignId, origin, people, onShowLog, onOpen }: QuestDraftCardProps) {
+export function QuestDraftCard({ campaignId, origin, people, onShowForm, onLeave }: QuestDraftCardProps) {
   const drafted = useQuestInbox((state) => state.chat[origin]);
   const createdId = useQuestInbox((state) => state.created[origin]);
   const quests = useQuests(campaignId).data ?? [];
@@ -58,9 +60,9 @@ export function QuestDraftCard({ campaignId, origin, people, onShowLog, onOpen }
         </div>
         {quest.summary && <p className={styles.summary}>{quest.summary}</p>}
         <div className={styles.actions}>
-          <button type="button" className={styles.secondary} onClick={() => onOpen(quest.id)}>
+          <PlaceLink to={`quests/${quest.id}`} className={styles.secondary} onClick={onLeave}>
             Open {quest.title}
-          </button>
+          </PlaceLink>
         </div>
       </article>
     );
@@ -85,7 +87,7 @@ export function QuestDraftCard({ campaignId, origin, people, onShowLog, onOpen }
       setError("Save or discard the quest you’re writing first.");
       return;
     }
-    onShowLog();
+    onShowForm();
   };
   const titleSources = drafted.sources.title ?? [];
 

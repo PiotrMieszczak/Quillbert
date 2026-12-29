@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Campaign } from "../../domains/campaign";
+import { useSearchParams } from "react-router";
 import { useCharacters } from "../../domains/cast";
 import {
   QUEST_STATUSES,
@@ -19,73 +19,65 @@ import {
   useQuestInbox,
   useQuests,
   type Quest,
-  type QuestDraft,
   type QuestStatus,
 } from "../../domains/quests";
 import { useRegions } from "../../domains/regions";
 import { Connections } from "../../domains/relationships";
+import { useGoTo } from "../../lib/place";
+import { PlaceLink } from "../../lib/PlaceLink";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
+import { Missing } from "./Missing";
+import type { PageProps } from "./page";
 import styles from "./Quests.module.css";
 
 /** The Quest Log: status tabs over the tab's quests, the selected one open beside them
  *  (layout C, docs/design/overview.md §4). On a phone the open quest fills the view. */
-export function Quests({ campaign, onNavigate }: { campaign: Campaign; onNavigate: (view: string) => void }) {
+export function Quests({ campaign, record }: PageProps) {
+  const goTo = useGoTo();
+  const [params] = useSearchParams();
   const queryClient = useQueryClient();
   const quests = useQuests(campaign.id);
   const npcs = useCharacters(campaign.id, { isPlayer: false });
   const party = useCharacters(campaign.id, { isPlayer: true });
   const regions = useRegions(campaign.id);
-  const [tab, setTab] = useState<QuestStatus>("inprogress");
-  const [picked, setPicked] = useState<string | null>(null);
-  // A new quest being written, in place of the selected one.
-  const [creating, setCreating] = useState<QuestDraft | null>(null);
-  // On a phone: the pane, not the list, is showing.
-  const [paneOpen, setPaneOpen] = useState(false);
-  const [dirty, setDirty] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
-  // The chat draft the new quest came from, so its card shows the quest once saved (ADR-0037).
-  const [creatingOrigin, setCreatingOrigin] = useState<string | null>(null);
   const incoming = useQuestInbox((state) => state.incoming);
-  const show = useQuestInbox((state) => state.show);
 
   const all = quests.data ?? [];
+  const creating = record === "new";
+  const opened = creating ? null : (all.find((quest) => quest.id === record) ?? null);
+  // An open quest sits in its own status's tab, also after its status changed.
+  const tab: QuestStatus = opened?.status ?? QUEST_STATUSES.find((status) => status === params.get("status")) ?? "inprogress";
   const inTab = all.filter((quest) => quest.status === tab);
-  const selected = creating ? null : (inTab.find((quest) => quest.id === picked) ?? all.find((quest) => quest.id === picked && paneOpen) ?? inTab[0] ?? null);
+  // With no quest in the address the tab's first one shows beside the list; a phone shows the list.
+  const selected = creating ? null : (opened ?? (record === null ? (inTab[0] ?? null) : null));
+  // The chat draft being written, so its card shows the quest once saved (ADR-0037).
+  const drafted = creating && incoming?.campaignId === campaign.id ? incoming : null;
+  // Another draft sent from the chat, or another parent, is another form.
+  const [draftAt, setDraftAt] = useState(0);
+  if (drafted ? drafted.at !== draftAt : !creating && draftAt !== 0) setDraftAt(drafted?.at ?? 0);
+  const parentId = params.get("parent");
+  const paneKey = creating ? `new ${draftAt} ${parentId}` : (selected?.id ?? null);
+  // Which pane has unsaved writing; another pane starts clean.
+  const [dirtyPane, setDirtyPane] = useState<string | null>(null);
+  if (dirtyPane !== null && dirtyPane !== paneKey) setDirtyPane(null);
+  const dirty = dirtyPane !== null && dirtyPane === paneKey;
   const people = [...(party.data ?? []), ...(npcs.data ?? [])].map(({ id, name }) => ({ id, name }));
   // A place is named with the one it sits in, so two "Market Square"s stay apart.
   const places = (regions.data ?? []).map((region, _, all) => {
     const within = all.find((other) => other.id === region.parentId);
     return { id: region.id, name: within ? `${region.name} (${within.name})` : region.name };
   });
-  useScreenView({ page: "quests", recordId: selected?.id, creating: creating !== null, unsaved: dirty || creating !== null, filter: tab });
+  // An empty new form is nothing to lose.
+  const unsaved = dirty || drafted !== null;
+  useScreenView({ page: "quests", recordId: selected?.id, creating, unsaved, filter: tab });
   const refresh = () => queryClient.invalidateQueries({ queryKey: questsKey(campaign.id) });
 
-  /** Unsaved writing is never thrown away by a click elsewhere. */
-  const guard = (go: () => void) => {
-    if (dirty || creating) {
-      setNotice("Save or discard the open quest first.");
-      return;
-    }
-    setNotice(null);
-    go();
-  };
-  const open = (id: string) =>
-    guard(() => {
-      const quest = all.find((other) => other.id === id);
-      if (quest && quest.status !== tab) setTab(quest.status);
-      setPicked(id);
-      setPaneOpen(true);
-    });
-  const start = (draft: QuestDraft) =>
-    guard(() => {
-      setCreatingOrigin(null);
-      setCreating(draft);
-      setPaneOpen(true);
-    });
   const step = async (quest: Quest) => {
+    setNotice(null);
     // The open quest's unsaved writing would send the old count back on Save.
     if (dirty && selected?.id === quest.id) {
       setNotice("Save or discard the open quest first, or use its own +1 step.");
@@ -105,37 +97,22 @@ export function Quests({ campaign, onNavigate }: { campaign: Campaign; onNavigat
 
   // Quillbert never replaces unsaved writing (ADR-0037 decision 6).
   useEffect(() => {
-    setQuestsUnsaved(dirty || creating !== null);
-  }, [dirty, creating]);
+    setQuestsUnsaved(unsaved);
+  }, [unsaved]);
   useEffect(() => () => setQuestsUnsaved(false), []);
-  // "Edit on page" on a chat draft opens it here in the create state, and "Open" on a created
-  // quest's card shows it in its tab: each once per click, adjusted during render.
-  const [seen, setSeen] = useState<{ draft: number | null; show: number | null }>({ draft: null, show: null });
-  if (incoming && incoming.campaignId === campaign.id && incoming.at !== seen.draft) {
-    setSeen({ ...seen, draft: incoming.at });
-    setCreating(incoming.draft);
-    setCreatingOrigin(incoming.origin);
-    setNotice(null);
-    setPaneOpen(true);
-  }
-  const shown = show && show.at !== seen.show ? all.find((quest) => quest.id === show.id) : undefined;
-  if (show && shown) {
-    setSeen({ ...seen, show: show.at });
-    setTab(shown.status);
-    setPicked(shown.id);
-    setPaneOpen(true);
-  }
-
   const counts = Object.fromEntries(QUEST_STATUSES.map((status) => [status, all.filter((quest) => quest.status === status).length]));
   const newStatus: QuestStatus = tab === "inprogress" ? "inprogress" : "available";
+  const list = `quests?status=${tab}`;
+  if (record && !creating && quests.data && !opened) return <Missing what="quest" list="quests" label="the Quest Log" />;
 
   return (
     <div className={styles.view}>
       <header className={styles.header}>
         <PageTitle>Quest Log</PageTitle>
-        <button type="button" className={styles.add} onClick={() => start(emptyQuest(newStatus))}>
+        {/* A draft waiting for the form stays in the chat; this starts an empty one. */}
+        <PlaceLink to={`quests/new?status=${newStatus}`} className={styles.add} onClick={() => !creating && takeQuestInbox()}>
           New quest
-        </button>
+        </PlaceLink>
       </header>
       <div className={styles.tabs} role="tablist" aria-label="Quest status">
         {QUEST_STATUSES.map((status) => (
@@ -145,13 +122,7 @@ export function Quests({ campaign, onNavigate }: { campaign: Campaign; onNavigat
             role="tab"
             aria-selected={status === tab}
             className={status === tab ? styles.tabOn : styles.tab}
-            onClick={() =>
-              guard(() => {
-                setTab(status);
-                setPicked(null);
-                setPaneOpen(false);
-              })
-            }
+            onClick={() => goTo(`quests?status=${status}`, { replace: record === null })}
           >
             {STATUS_LABEL[status]}
             <span className={styles.tabCount}>{counts[status]}</span>
@@ -173,10 +144,10 @@ export function Quests({ campaign, onNavigate }: { campaign: Campaign; onNavigat
           </button>
         </div>
       ) : (
-        <div className={paneOpen ? `${styles.split} ${styles.paneOpen}` : styles.split}>
+        <div className={record ? `${styles.split} ${styles.paneOpen}` : styles.split}>
           <div className={styles.listCol}>
             {inTab.length ? (
-              <QuestList quests={inTab} all={all} selectedId={selected?.id ?? null} onSelect={open} onStep={(quest) => void step(quest)} busyId={busyId} />
+              <QuestList quests={inTab} all={all} selectedId={selected?.id ?? null} onStep={(quest) => void step(quest)} busyId={busyId} />
             ) : (
               <p className={styles.empty}>{all.length ? `No ${STATUS_LABEL[tab].toLowerCase()} quests.` : "No quests in this campaign yet. Start one with New quest."}</p>
             )}
@@ -189,16 +160,16 @@ export function Quests({ campaign, onNavigate }: { campaign: Campaign; onNavigat
           <div className={styles.paneCol}>
             {(creating || selected) && (
               <QuestPane
-                connections={!creating && selected && <Connections campaignId={campaign.id} type="quest" id={selected.id} onNavigate={onNavigate} />}
-                key={creating ? "new" : selected!.id}
-                quest={creating ? null : selected}
-                start={creating ?? emptyQuest()}
+                connections={!creating && selected && <Connections campaignId={campaign.id} type="quest" id={selected.id} />}
+                key={paneKey}
+                quest={selected}
+                start={drafted?.draft ?? emptyQuest(newStatus, parentId)}
                 all={all}
                 people={people}
                 places={places}
                 onSave={async (draft) => {
-                  const saved = await saveQuest(campaign.id, creating ? null : selected!.id, draft);
-                  if (creating && creatingOrigin) recordQuestCreated(creatingOrigin, saved.id);
+                  const saved = await saveQuest(campaign.id, selected?.id ?? null, draft);
+                  if (drafted?.origin) recordQuestCreated(drafted.origin, saved.id);
                   await refresh();
                   return saved;
                 }}
@@ -206,37 +177,24 @@ export function Quests({ campaign, onNavigate }: { campaign: Campaign; onNavigat
                   await patchQuest(campaign.id, selected!.id, changes);
                   await refresh();
                   // A quest whose status changed follows itself to its new tab.
-                  if (changes.status) {
-                    setTab(changes.status);
-                    setPicked(selected!.id);
-                  }
+                  if (changes.status) goTo(`quests/${selected!.id}`, { replace: true, saved: true });
                 }}
                 onDelete={async () => {
                   await deleteQuest(campaign.id, selected!.id);
-                  setDirty(false);
-                  setPicked(null);
-                  setPaneOpen(false);
+                  goTo(list, { replace: true, saved: true });
                   await refresh();
                 }}
                 onDone={(savedId) => {
-                  const status = creating?.status;
-                  setCreating(null);
-                  setCreatingOrigin(null);
                   takeQuestInbox();
-                  setDirty(false);
-                  setNotice(null);
-                  if (savedId && status) {
-                    setTab(status);
-                    setPicked(savedId);
-                  } else setPaneOpen(false);
+                  goTo(savedId ? `quests/${savedId}` : list, { replace: true, saved: true });
                 }}
-                onOpen={open}
-                onAddSubquest={(parentId) => start(emptyQuest(newStatus, parentId))}
                 onDirty={(value) => {
-                  setDirty(value);
-                  if (!value) setNotice(null);
+                  setDirtyPane(value ? paneKey : null);
+                  setNotice(null);
+                  // Writing on the tab's first quest gives it its address.
+                  if (value && record === null) goTo(`quests/${selected!.id}`, { replace: true, saved: true });
                 }}
-                onBack={() => guard(() => setPaneOpen(false))}
+                list={list}
               />
             )}
           </div>

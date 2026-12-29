@@ -1,37 +1,31 @@
-import { charactersByName, factionsByName, showCharacter, showFaction } from "../domains/cast";
-import { questsByName, showQuest } from "../domains/quests";
-import { regionsByName, showRegion } from "../domains/regions";
+import { charactersByName, factionsByName } from "../domains/cast";
+import { questsByName } from "../domains/quests";
+import { regionsByName } from "../domains/regions";
 import { leavingLosesWork } from "../lib/screenView";
 import { SETTINGS_TABS, settingsTab } from "../screens/settings/tabs";
 import { NAV_ITEMS } from "./shell/navItems";
 
 type Result = { text: string; failed: boolean };
-type Named = { id: string };
+/** `page`: where the record is, when not the page asked for. */
+type Named = { id: string; page?: string };
 
 export const UNSAVED = "The open page has unsaved changes. Save or discard them, then ask again.";
 
-/** Pages whose records open by name: how each finds one, and shows it (false: unsaved work there). */
-const RECORDS: Record<string, { what: string; find: (campaignId: string, name: string) => Promise<Named[]>; show: (id: string) => boolean }> = {
-  npcs: {
-    what: "NPC",
-    find: async (campaignId, name) => (await charactersByName(campaignId, name)).filter((character) => character.player === null),
-    show: (id) => showCharacter(id, false),
-  },
-  players: {
-    what: "player character",
-    find: async (campaignId, name) => (await charactersByName(campaignId, name)).filter((character) => character.player !== null),
-    show: (id) => showCharacter(id, true),
-  },
-  factions: {
-    what: "faction",
-    find: factionsByName,
-    show: (id) => {
-      showFaction(id);
-      return true;
-    },
-  },
-  quests: { what: "quest", find: questsByName, show: showQuest },
-  regions: { what: "place", find: regionsByName, show: showRegion },
+/** Characters of that name on the page asked for, or else on the other one: the model is not told
+ *  who is a player, and a character has one page wherever it was looked for. */
+const onCastPage = (isPlayer: boolean) => async (campaignId: string, name: string) => {
+  const all = (await charactersByName(campaignId, name)).map(({ id, player }) => ({ id, page: player === null ? "npcs" : "players" }));
+  const asked = all.filter(({ page }) => page === (isPlayer ? "players" : "npcs"));
+  return asked.length > 0 ? asked : all;
+};
+
+/** Pages whose records open by name, and how each finds one. */
+const RECORDS: Record<string, { what: string; find: (campaignId: string, name: string) => Promise<Named[]> }> = {
+  npcs: { what: "character", find: onCastPage(false) },
+  players: { what: "character", find: onCastPage(true) },
+  factions: { what: "faction", find: factionsByName },
+  quests: { what: "quest", find: questsByName },
+  regions: { what: "place", find: regionsByName },
 };
 
 const fail = (text: string): Result => ({ text, failed: true });
@@ -67,7 +61,7 @@ export async function openPageFromChat(campaignId: string, args: unknown, showVi
   if (found.length === 0) return fail(`No ${records.what} named ${name} in this campaign.`);
   if (found.length > 1) return fail(`${found.length} records are named ${name}, so nothing opened. Pick it on the page.`);
   // The GM may have started typing while the name was looked up.
-  if (leavingLosesWork() || !records.show(found[0].id)) return fail(UNSAVED);
-  showView(page.id);
+  if (leavingLosesWork()) return fail(UNSAVED);
+  showView(`${found[0].page ?? page.id}/${found[0].id}`);
   return { text: `Opened ${name}.`, failed: false };
 }

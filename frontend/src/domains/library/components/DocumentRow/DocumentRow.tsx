@@ -24,7 +24,7 @@ type DocumentRowProps = {
   /** An indexed document: look for plot holes in it, on the Adventures page. */
   onCheck?: () => void;
   /** Set (to a new value each time) to scroll this row into view and flash it. */
-  flash?: number;
+  flash?: string;
 };
 
 export function DocumentRow({ document, tags, onDismiss, onCancel, onRemove, onCheck, flash }: DocumentRowProps) {

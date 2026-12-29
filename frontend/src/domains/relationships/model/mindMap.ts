@@ -2,9 +2,19 @@ import { create } from "zustand";
 import { leavingLosesWork } from "../../../lib/screenView";
 import type { QuestStatus } from "../../quests";
 import type { FindNamed } from "./fromChat";
-import { REF_TYPES, type Ref, type RefType } from "./types";
+import { REF_TYPES, refKey, type Ref, type RefType } from "./types";
 
 export const MIND_MAP = "mindmap";
+
+/** The map's address with a record in focus: "mindmap?focus=character:4". */
+export const mapPlaceOf = (focus: Ref | null) => (focus ? `${MIND_MAP}?focus=${refKey(focus)}` : MIND_MAP);
+/** Where the map is now. */
+export const mindMapPlace = () => mapPlaceOf(useMindMap.getState().focus);
+/** The record an address puts in focus; null for none, or for one that makes no sense. */
+export function focusIn(text: string | null): Ref | null {
+  const [, type, id] = /^([a-z]+):(\d+)$/.exec(text ?? "") ?? [];
+  return REF_TYPES.includes(type as RefType) ? { type: type as RefType, id } : null;
+}
 
 type MindMapView = {
   /** The record the map is about now; its neighbours stay lit and the rest dims. */
@@ -66,6 +76,6 @@ export async function mindMapFromChat(args: unknown, find: FindNamed, showView: 
   // The record itself always shows, whatever kinds were asked for.
   const shown = asked.length ? REF_TYPES.filter((type) => asked.includes(type) || type === focus?.type) : REF_TYPES;
   showOnMap(focus, shown);
-  showView(MIND_MAP);
+  showView(mapPlaceOf(focus));
   return { text: focus ? `Opened the mind map on ${name}.` : "Opened the mind map.", failed: false };
 }

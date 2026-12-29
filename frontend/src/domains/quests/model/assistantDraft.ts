@@ -93,13 +93,11 @@ type QuestInbox = {
   created: Record<string, string>;
   /** The draft the Quest Log opens in its create state ("Edit on page"). */
   incoming: { draft: QuestDraft; at: number; campaignId: string; origin: string } | null;
-  /** A quest the chat asked the Quest Log to show. */
-  show: { id: string; at: number } | null;
   /** The Quest Log has unsaved writing open; nothing may replace it. */
   unsaved: boolean;
 };
 
-export const useQuestInbox = create<QuestInbox>(() => ({ chat: {}, created: {}, incoming: null, show: null, unsaved: false }));
+export const useQuestInbox = create<QuestInbox>(() => ({ chat: {}, created: {}, incoming: null, unsaved: false }));
 
 /** Shows a quest draft as a card under the reply that drafted it. */
 export function putQuestInChat(drafted: AssistantQuestDraft, campaignId: string, messageId: string, callId: string) {
@@ -135,21 +133,14 @@ export function recordQuestCreated(origin: string, questId: string) {
 /** Hands a draft to the Quest Log. False, and nothing changes, while unsaved writing is open. */
 export function offerQuestDraft(draft: QuestDraft, campaignId: string, origin: string): boolean {
   if (useQuestInbox.getState().unsaved) return false;
-  useQuestInbox.setState({ incoming: { draft, at: Date.now(), campaignId, origin }, show: null });
-  return true;
-}
-
-/** Asks the Quest Log to show a quest. False while unsaved writing is open. */
-export function showQuest(id: string): boolean {
-  if (useQuestInbox.getState().unsaved) return false;
-  useQuestInbox.setState({ incoming: null, show: { id, at: Date.now() } });
+  useQuestInbox.setState({ incoming: { draft, at: Date.now(), campaignId, origin } });
   return true;
 }
 
 export const setQuestsUnsaved = (unsaved: boolean) => useQuestInbox.setState({ unsaved });
-export const takeQuestInbox = () => useQuestInbox.setState({ incoming: null, show: null });
+export const takeQuestInbox = () => useQuestInbox.setState({ incoming: null });
 
 /** Drops every quest draft, e.g. when the GM leaves the campaign. */
 export function clearQuestDrafts() {
-  useQuestInbox.setState({ chat: {}, created: {}, incoming: null, show: null });
+  useQuestInbox.setState({ chat: {}, created: {}, incoming: null });
 }

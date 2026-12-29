@@ -1,3 +1,4 @@
+import { leavingLosesWork } from "../../../lib/screenView";
 import { checkDocument } from "../api/checkDocument";
 import { checkOf } from "./store";
 import { ALL_PAGES, findingIn, findingKey, type Pages } from "./types";
@@ -39,6 +40,8 @@ export async function reviewFromChat(campaignId: string, args: unknown, files: (
   if (found.length > 1) return failed(`${found.length} files match ${name}: ${found.map((file) => file.name).join(", ")}. Say which one.`);
   const [file] = found;
   if (!file.ready) return failed(`${file.name} is not ready yet. Ask again once it says Indexed.`);
+  // The GM may have started typing while the files were looked up.
+  if (leavingLosesWork()) return failed("The open page has unsaved changes. Save or discard them, then ask again.");
   const pages: Pages = { from: pageIn(pageFrom), to: pageIn(pageTo) };
   const running = checkOf(campaignId, file.id)?.status === "checking";
   void checkDocument(campaignId, file.id, pages.from || pages.to ? pages : ALL_PAGES);

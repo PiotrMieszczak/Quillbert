@@ -1,6 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useSearchParams } from "react-router";
 import { ApiError } from "../../../../lib/api";
+import { useStorePlace } from "../../../../lib/place";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import { useScreenView } from "../../../../lib/screenView";
 import { Combobox, PageTitle } from "../../../../ui/components";
 import { RELATIONSHIP_TONE, RELATIONSHIPS } from "../../../cast";
@@ -10,9 +13,8 @@ import { useRecords } from "../../api/records";
 import { editForm, hasTypedForm, newForm, setForm, useConnectionForms } from "../../model/form";
 import { useConnectionInbox } from "../../model/fromChat";
 import { connectionWords, linesOf, linksOf, nodeLine, type Graph, type GraphNode, type Line, type Spot } from "../../model/graph";
-import { bringToMap, focusOn, MIND_MAP, toggleShown, useMindMap } from "../../model/mindMap";
-import { showRecord, UNSAVED } from "../../model/showRecord";
-import { between, kindLabel, REF_TYPES, refKey, sameRef, type Ref, type RefType } from "../../model/types";
+import { bringToMap, focusIn, focusOn, mapPlaceOf, MIND_MAP, mindMapPlace, toggleShown, useMindMap } from "../../model/mindMap";
+import { between, kindLabel, placeOf, REF_TYPES, refKey, sameRef, type Ref, type RefType } from "../../model/types";
 import { Connections } from "../Connections";
 import styles from "./MindMap.module.css";
 import { RecordIcon } from "./RecordIcon";
@@ -31,11 +33,24 @@ const onPhoneChange = (changed: () => void) => {
 };
 const usePhone = () => useSyncExternalStore(onPhoneChange, () => media()?.matches ?? false);
 
-type MindMapProps = { campaignId: string; onNavigate: (view: string) => void };
+type MindMapProps = { campaignId: string };
 
 /** How everyone and everything in the campaign connects (#304, ADR-0050). Wide screens get the free
  *  board; a phone gets one record at a time with the list of its connections. */
-export function MindMap({ campaignId, onNavigate }: MindMapProps) {
+export function MindMap({ campaignId }: MindMapProps) {
+  const asked = focusIn(useSearchParams()[0].get("focus"));
+  useStorePlace({
+    here: mapPlaceOf(asked),
+    arrive: () => {
+      const { focus } = useMindMap.getState();
+      if (!asked) focusOn(null);
+      else if (!focus || !sameRef(focus, asked)) bringToMap(asked);
+      return true;
+    },
+    now: mindMapPlace,
+    // Looking from record to record is one visit to the map.
+    replace: () => true,
+  });
   const queryClient = useQueryClient();
   const phone = usePhone();
   const query = useGraph(campaignId);
@@ -137,22 +152,17 @@ export function MindMap({ campaignId, onNavigate }: MindMapProps) {
       setNotice(`Your arrangement was not saved. ${failure instanceof ApiError ? failure.message : "Check your connection and move a card to try again."}`);
     }
   };
-  const openPage = (node: GraphNode) => {
-    const view = showRecord(node);
-    if (view) onNavigate(view);
-    else setNotice(UNSAVED);
-  };
 
   const details = focus && (
     <>
       <div className={styles.about}>
         <h2 className={styles.name}>{focus.name}</h2>
         <p className={styles.quietText}>{nodeLine(focus)}</p>
-        <button type="button" className={styles.button} onClick={() => openPage(focus)}>
+        <PlaceLink to={placeOf(focus)} className={styles.button}>
           Open page
-        </button>
+        </PlaceLink>
       </div>
-      <Connections key={focusKey} campaignId={campaignId} type={focus.type} id={focus.id} onNavigate={onNavigate} links={linksOf(graph, focus)} onPick={bringToMap} />
+      <Connections key={focusKey} campaignId={campaignId} type={focus.type} id={focus.id} links={linksOf(graph, focus)} onPick={bringToMap} />
     </>
   );
   const chooseFirst = (
@@ -237,9 +247,9 @@ export function MindMap({ campaignId, onNavigate }: MindMapProps) {
       ) : graph.nodes.length === 0 ? (
         <div className={styles.empty}>
           <p>Nothing to map yet. Add characters, factions, quests or places, and they show up here ready to connect.</p>
-          <button type="button" className={styles.button} onClick={() => onNavigate("npcs")}>
+          <PlaceLink to="npcs" className={styles.button}>
             Go to NPCs
-          </button>
+          </PlaceLink>
         </div>
       ) : (
         <>

@@ -22,7 +22,7 @@ type AssistantPanelProps = {
   /** Switches between normal and wide; absent on a phone and where there is no room. */
   onToggleWide?: () => void;
   /** A citation chip was clicked: show that document in the library. */
-  onOpenSource: (documentId: string) => void;
+  onLeave: () => void;
   /** A refused reply's "Add documents" was clicked: show the upload zone. */
   onAddDocuments: () => void;
   /** Runs a UI tool the reply called, such as opening an NPC draft (ADR-0037). */
@@ -43,7 +43,7 @@ export function AssistantPanel({
   onClose,
   wide = false,
   onToggleWide,
-  onOpenSource,
+  onLeave,
   onAddDocuments,
   onTool,
   replyExtra,
@@ -225,7 +225,7 @@ export function AssistantPanel({
         error={chat.error}
         onRetry={chat.retry}
         onEditQuestion={editQuestion}
-        onOpenSource={onOpenSource}
+        onLeave={onLeave}
         onAddDocuments={onAddDocuments}
         replyExtra={replyExtra}
         talk={

@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import type { Message } from "../../model/types";
 import { ThinkingIndicator } from "../ThinkingIndicator";
 import { paragraphs } from "./paragraphs";
@@ -7,8 +8,8 @@ import styles from "./MessageBubble.module.css";
 
 type MessageBubbleProps = {
   message: Message;
-  /** Opens a cited document in the library. */
-  onOpenSource: (documentId: string) => void;
+  /** The GM follows a cited document out of the chat. */
+  onLeave: () => void;
   /** A refused reply's "Add documents": shows the upload zone. */
   onAddDocuments: () => void;
   /** Shown under the reply's text, e.g. the character its draft became. */
@@ -33,7 +34,7 @@ function withCitations(content: string) {
   );
 }
 
-export function MessageBubble({ message, onOpenSource, onAddDocuments, extra }: MessageBubbleProps) {
+export function MessageBubble({ message, onLeave, onAddDocuments, extra }: MessageBubbleProps) {
   if (message.role === "user") {
     return (
       <article className={[styles.userRow, message.phase && styles.arrive].filter(Boolean).join(" ")}>
@@ -41,10 +42,10 @@ export function MessageBubble({ message, onOpenSource, onAddDocuments, extra }: 
       </article>
     );
   }
-  return <Reply message={message} onOpenSource={onOpenSource} onAddDocuments={onAddDocuments} extra={extra} />;
+  return <Reply message={message} onLeave={onLeave} onAddDocuments={onAddDocuments} extra={extra} />;
 }
 
-function Reply({ message, onOpenSource, onAddDocuments, extra }: MessageBubbleProps) {
+function Reply({ message, onLeave, onAddDocuments, extra }: MessageBubbleProps) {
   const live = message.phase !== undefined;
   const streaming = message.phase === "waiting" || message.phase === "streaming";
   const words = message.content.match(WORDS) ?? [];
@@ -91,28 +92,31 @@ function Reply({ message, onOpenSource, onAddDocuments, extra }: MessageBubblePr
       )}
       {!writing && message.citations.length > 0 && (
         <ul className={styles.sources} aria-label="Sources">
-          {message.citations.map((citation, index) => (
-            <li key={citation.label}>
-              <button
-                type="button"
-                className={styles.source}
-                style={live ? { animationDelay: `${index * 0.12}s` } : { animation: "none" }}
-                title={[!citation.attribution && "Open in Documents", citation.heading, citation.attribution]
-                  .filter(Boolean)
-                  .join(" · ")}
-                // A library or external passage is not in this campaign's Documents
-                // (ADR-0027, ADR-0031). Not `disabled`: the tooltip carries the layer.
-                aria-disabled={citation.attribution !== null}
-                onClick={() =>
-                  citation.attribution === null && citation.documentId !== null && onOpenSource(citation.documentId)
-                }
-              >
-                <span className={styles.sourceN}>{citation.label.slice(1)}</span>
-                {citation.filename}
-                {citation.page && <span className={styles.sourcePage}>p. {citation.page}</span>}
-              </button>
-            </li>
-          ))}
+          {message.citations.map((citation, index) => {
+            const chip = {
+              className: styles.source,
+              style: live ? { animationDelay: `${index * 0.12}s` } : { animation: "none" },
+              title: [!citation.attribution && "Open in Documents", citation.heading, citation.attribution].filter(Boolean).join(" · "),
+              children: (
+                <>
+                  <span className={styles.sourceN}>{citation.label.slice(1)}</span>
+                  {citation.filename}
+                  {citation.page && <span className={styles.sourcePage}>p. {citation.page}</span>}
+                </>
+              ),
+            };
+            return (
+              <li key={citation.label}>
+                {citation.attribution === null && citation.documentId !== null ? (
+                  <PlaceLink to={`documents/${citation.documentId}`} onClick={onLeave} {...chip} />
+                ) : (
+                  // A library or external passage is not in this campaign's Documents
+                  // (ADR-0027, ADR-0031). Not `disabled`: the tooltip carries the layer.
+                  <button type="button" aria-disabled {...chip} />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
       {!writing && message.refused && (

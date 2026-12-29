@@ -44,7 +44,7 @@ The frame everything else renders inside.
 - Campaign picker, campaign cards, add-campaign modal with mandatory system
 - Workspace shell: header, floating nav rail with hover/pin, AI panel column
 - Mobile shell: bottom tab bar, More sheet, slide-over panel, `mob` behaviour switch
-- Routing `/login`, `/campaigns`, `/library`, `/settings/:tab`, `/c/:campaignId/:view` ([ADR-0052](adr/adr-0052-page-addresses.md))
+- Routing `/login`, `/campaigns`, `/library`, `/settings/:tab`, `/c/:campaignId/:view/:id` ([ADR-0052](adr/adr-0052-page-addresses.md))
 - Campaign CRUD end to end
 
 **Exit gate.** AC-009, AC-010, and AC-011 — a user signs up, logs out, logs back in, and

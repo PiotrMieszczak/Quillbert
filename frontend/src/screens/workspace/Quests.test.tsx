@@ -2,6 +2,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { leavingLosesWork } from "../../lib/screenView";
+import { inCampaign } from "../../lib/inCampaign";
 import type { Campaign } from "../../domains/campaign";
 import { emptyQuest, useQuestInbox } from "../../domains/quests";
 import { Quests } from "./Quests";
@@ -44,13 +46,13 @@ afterEach(() => {
   api.apiFetch.mockReset();
 });
 
-const show = () => {
+const show = (at = "quests") => {
   api.apiFetch.mockImplementation(async (_path: string, init?: RequestInit) =>
     init?.method === "PATCH" ? { status: 200, data: { ...QUESTS[0], ...JSON.parse(String(init.body)) } } : { status: 200, data: QUESTS },
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Quests campaign={{ id: "c1" } as Campaign} onNavigate={() => {}} />
+      {inCampaign((record) => <Quests campaign={{ id: "c1" } as Campaign} record={record} />, at)}
     </QueryClientProvider>,
   );
 };
@@ -83,12 +85,13 @@ describe("Quest Log", () => {
     );
   });
 
-  it("keeps unsaved writing when another quest is clicked", async () => {
+  it("gives a quest its address once it is written on, and says it is unsaved", async () => {
     show();
     const pane = await screen.findByRole("region", { name: "The Ledger of Ash" });
     fireEvent.change(within(pane).getByLabelText("Reward"), { target: { value: "200 gp" } });
-    fireEvent.click(within(screen.getByRole("list", { name: "Quests" })).getByText("Bribe the archivist"));
-    expect(screen.getByRole("status").textContent).toBe("Save or discard the open quest first.");
+    // The guard asks before this is lost (app/leaving.ts).
+    expect(leavingLosesWork()).toBe(true);
+    expect(within(screen.getByRole("list", { name: "Quests" })).getByText("Bribe the archivist").closest("a")!.getAttribute("href")).toBe("/c/c1/quests/2");
     expect((within(pane).getByLabelText("Reward") as HTMLInputElement).value).toBe("200 gp");
   });
 
@@ -116,7 +119,7 @@ describe("Quest Log", () => {
 
   it("opens a chat draft in the create state, and the draft's card shows the saved quest", async () => {
     useQuestInbox.setState({ incoming: { draft: { ...emptyQuest("inactive", "1"), title: "Find the clapper" }, at: 1, campaignId: "c1", origin: "57/a" }, unsaved: false });
-    show();
+    show("quests/new");
     const pane = await screen.findByRole("region", { name: "New quest" });
     expect((within(pane).getByLabelText("Title") as HTMLTextAreaElement).value).toBe("Find the clapper");
     // Writing is open, so Quillbert can't replace it.
@@ -127,5 +130,14 @@ describe("Quest Log", () => {
     fireEvent.click(within(pane).getByRole("button", { name: /create|save/i }));
     await waitFor(() => expect(useQuestInbox.getState().created["57/a"]).toBe("8"));
     expect(useQuestInbox.getState().incoming).toBeNull();
+  });
+
+  it("opens the quest an address names, on its own tab, and says when there is none", async () => {
+    show("quests/3");
+    expect(await screen.findByRole("region", { name: "The drowned bell" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /^Inactive/ }).getAttribute("aria-selected")).toBe("true");
+    cleanup();
+    show("quests/77");
+    expect((await screen.findByRole("link", { name: /Quest Log/ })).getAttribute("href")).toBe("/c/c1/quests");
   });
 });

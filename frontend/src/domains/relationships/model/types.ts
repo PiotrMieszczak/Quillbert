@@ -13,6 +13,9 @@ export type Connection = { id: string; source: Ref; target: Ref; kind: Relations
 export const MAX_LABEL = 120;
 
 export const refKey = ({ type, id }: Ref) => `${type}:${id}`;
+/** The record's own page. */
+export const placeOf = ({ type, id, isPlayer }: { type: RefType; id: string; isPlayer?: boolean }) =>
+  `${{ character: isPlayer ? "players" : "npcs", faction: "factions", quest: "quests", region: "regions" }[type]}/${id}`;
 export const sameRef = (a: Ref, b: Ref) => a.type === b.type && a.id === b.id;
 
 /** The other end of a connection of `self`, or null when it is not one of its connections. */

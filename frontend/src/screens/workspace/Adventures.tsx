@@ -1,28 +1,30 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { ALL_PAGES, checkDocument, findingIn, findingKey, firstOpen, PageRange, pagesRead, showing, Storyline, useCheck, type Pages } from "../../domains/adventure";
 import type { Campaign } from "../../domains/campaign";
 import { useDocuments, type LibraryDocument } from "../../domains/library";
+import { PlaceLink } from "../../lib/PlaceLink";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Adventures.module.css";
+import { Missing } from "./Missing";
+import type { PageProps } from "./page";
 
 /** Adventures (docs/design/overview.md → Adventures): pick an uploaded one, and Quillbert reads the
  *  whole of it for plot hooks and plot holes. The address names the file and the open finding. */
-export function Adventures({ campaign }: { campaign: Campaign }) {
-  const { recordId } = useParams();
+export function Adventures({ campaign, record }: PageProps) {
   const here = useDocuments({ campaignId: campaign.id });
   const library = useDocuments("library");
   const files = [...(here.data ?? []), ...(library.data ?? [])];
-  const file = files.find(({ id }) => id === recordId);
-
-  if (recordId !== undefined && file) return <CheckPage key={file.id} campaign={campaign} file={file} />;
-  return <Picker campaign={campaign} shelves={{ here, library }} missing={recordId !== undefined} />;
+  const file = files.find(({ id }) => id === record);
+  if (file) return <CheckPage key={file.id} campaign={campaign} file={file} />;
+  if (record && here.data && library.data) return <Missing what="file" list="adventures" label="Adventures" />;
+  return <Picker shelves={{ here, library }} />;
 }
 
 type Shelf = ReturnType<typeof useDocuments>;
 
-function Picker({ campaign, shelves, missing }: { campaign: Campaign; shelves: { here: Shelf; library: Shelf }; missing: boolean }) {
+function Picker({ shelves }: { shelves: { here: Shelf; library: Shelf } }) {
   useScreenView({ page: "adventures" });
   const both = [shelves.here, shelves.library];
   const failed = both.find((shelf) => shelf.isError);
@@ -47,26 +49,21 @@ function Picker({ campaign, shelves, missing }: { campaign: Campaign; shelves: {
           </button>
         </p>
       )}
-      {missing && !loading && !failed && (
-        <p className={styles.error} role="status">
-          That file is no longer here. It may have been removed, or it is in another campaign.
-        </p>
-      )}
       {empty && (
         <div className={styles.empty}>
           <p>Nothing uploaded yet. Add an adventure on the Documents page, then check it here.</p>
-          <Link className={styles.primary} to={`/c/${campaign.id}/documents`}>
+          <PlaceLink className={styles.primary} to="documents">
             Go to Documents
-          </Link>
+          </PlaceLink>
         </div>
       )}
-      <FileList title="This campaign" files={shelves.here.data ?? []} campaignId={campaign.id} />
-      <FileList title="My library" files={shelves.library.data ?? []} campaignId={campaign.id} />
+      <FileList title="This campaign" files={shelves.here.data ?? []} />
+      <FileList title="My library" files={shelves.library.data ?? []} />
     </div>
   );
 }
 
-function FileList({ title, files, campaignId }: { title: string; files: LibraryDocument[]; campaignId: string }) {
+function FileList({ title, files }: { title: string; files: LibraryDocument[] }) {
   if (files.length === 0) return null;
   return (
     <section className={styles.shelf}>
@@ -75,10 +72,10 @@ function FileList({ title, files, campaignId }: { title: string; files: LibraryD
         {files.map((file) => (
           <li key={file.id}>
             {file.status === "Indexed" ? (
-              <Link className={styles.file} to={`/c/${campaignId}/adventures/check/${file.id}`}>
+              <PlaceLink className={styles.file} to={`adventures/check/${file.id}`}>
                 <span className={styles.fileName}>{file.name}</span>
                 <span className={styles.muted}>{file.pages === null ? file.kind : file.pages === 1 ? "1 page" : `${file.pages} pages`}</span>
-              </Link>
+              </PlaceLink>
             ) : (
               <span className={styles.fileOff}>
                 <span className={styles.fileName}>{file.name}</span>
@@ -116,9 +113,9 @@ function CheckPage({ campaign, file }: { campaign: Campaign; file: LibraryDocume
   return (
     <div className={styles.view}>
       <div>
-        <Link className={styles.back} to={`/c/${campaign.id}/adventures`}>
+        <PlaceLink className={styles.back} to="adventures">
           ‹ All adventures
-        </Link>
+        </PlaceLink>
         <div className={styles.top}>
           <PageTitle className={styles.name}>{file.name.replace(/\.(pdf|docx?|md|txt)$/i, "")}</PageTitle>
           {review && (

@@ -24,21 +24,22 @@ type DocumentLibraryProps = {
   defaultSystem?: string;
   /** Scroll to and flash this document, or with no document open the upload popup; `at` changes
    *  on every request, so a repeat flashes again. */
-  focus?: { documentId?: string; at: number } | null;
+  focus?: { documentId?: string; at: string } | null;
+  /** The upload popup that `focus` asked for was closed. */
+  onUploadClosed?: () => void;
   /** In a campaign: check a document for plot holes. */
   onCheck?: (documentId: string) => void;
 };
 
-export function DocumentLibrary({ source, defaultSystem = "", focus, onCheck }: DocumentLibraryProps) {
+export function DocumentLibrary({ source, defaultSystem = "", focus, onUploadClosed, onCheck }: DocumentLibraryProps) {
   const documents = useDocuments(source);
   const systems = useSystems();
   // Files wait in the upload popup until the GM adds them; library files also pick a system (ADR-0027).
   const [staged, setStaged] = useState<StagedFile[]>([]);
   const [openedByButton, setOpenedByButton] = useState(false);
-  // A citation's "Add documents" asks for the upload popup; closing it answers that request.
-  const askedAt = focus && !focus.documentId ? focus.at : undefined;
-  const [answeredAt, setAnsweredAt] = useState<number | undefined>(undefined);
-  const uploadOpen = openedByButton || (askedAt !== undefined && askedAt !== answeredAt);
+  // A refused reply's "Add documents" asks for the upload popup.
+  const asked = Boolean(focus && !focus.documentId);
+  const uploadOpen = openedByButton || asked;
   const [dragging, setDragging] = useState(false);
   const shared = typeof source === "string";
   const queryClient = useQueryClient();
@@ -70,7 +71,7 @@ export function DocumentLibrary({ source, defaultSystem = "", focus, onCheck }: 
   function closeUpload() {
     setStaged([]);
     setOpenedByButton(false);
-    setAnsweredAt(askedAt);
+    if (asked) onUploadClosed?.();
   }
 
   async function upload(file: File, tags: UploadTags = {}) {
@@ -163,6 +164,11 @@ export function DocumentLibrary({ source, defaultSystem = "", focus, onCheck }: 
       {notice && (
         <p className={styles.notice} role="status">
           {notice}
+        </p>
+      )}
+      {focus?.documentId && documents.isSuccess && !rows.some((row) => row.id === focus.documentId) && (
+        <p className={styles.error} role="alert">
+          That document is not here. It may have been removed.
         </p>
       )}
       {failure && (

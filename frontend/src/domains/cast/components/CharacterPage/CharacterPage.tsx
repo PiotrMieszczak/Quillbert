@@ -29,9 +29,13 @@ type CharacterPageProps = {
   isPlayer: boolean;
   /** The list this page was opened from, for the back link. */
   listLabel: string;
-  onClose: () => void;
-  /** A new character was saved; the page stays open on it if a portrait upload failed. */
-  onCreated?: (id: string) => void;
+  /** That list's place, with its filter. */
+  list: string;
+  /** The tab the address asks for. */
+  tab?: string;
+  onRemoved: () => void;
+  /** A new character was saved; the page stays open on it, now by its own address. */
+  onCreated: (id: string) => void;
   /** A new NPC Quillbert filled in (ADR-0037): it opens unsaved, with each field's source. */
   assistantDraft?: AssistantDraft;
   /** Open with the portrait shown full size: the chat asked to see it. */
@@ -64,10 +68,7 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
  *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
  *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
-  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft, showPortrait, connections, talk, keepNote } = props;
-  // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
-  const [createdId, setCreatedId] = useState<string | null>(null);
-  const id = characterId ?? createdId;
+  const { campaignId, systemId, systemName, characterId: id, isPlayer, listLabel, list, tab, onRemoved, onCreated, assistantDraft, showPortrait, connections, talk, keepNote } = props;
   const isNew = id === null;
   const queryClient = useQueryClient();
   const character = useCharacter(campaignId, id);
@@ -100,7 +101,7 @@ export function CharacterPage(props: CharacterPageProps) {
 
   const shown = draft ?? character.data;
   if (!shown)
-    return <RecordMessage listLabel={listLabel} onClose={onClose} error={character.error && errorMessage(character.error)} />;
+    return <RecordMessage listLabel={listLabel} list={list} error={character.error && errorMessage(character.error)} />;
 
   const set = <K extends keyof CharacterDraft>(key: K, value: CharacterDraft[K]) => setDraft({ ...shown, [key]: value });
   const text = (key: "role" | "quote" | "voice" | "notes" | "bio" | "species" | "appearance" | (typeof DETAILS)[number][0]) => ({
@@ -141,7 +142,7 @@ export function CharacterPage(props: CharacterPageProps) {
       const body = { ...shown, tags: tags === null ? shown.tags : tags.split(",").map((tag) => tag.trim()).filter(Boolean) };
       // A change of portrait alone needs no write of the fields.
       let saved = isNew || draft || tags !== null ? await saveCharacter(campaignId, id, body, shown.stats === character.data?.stats) : character.data!;
-      if (isNew) onCreated?.(saved.id);
+      if (isNew) onCreated(saved.id);
       if (picked) {
         try {
           saved = await uploadPortrait(campaignId, saved.id, picked.file, picked.generated);
@@ -149,7 +150,6 @@ export function CharacterPage(props: CharacterPageProps) {
           // The fields are saved; say so, and let Save retry just the portrait on a saved character.
           await queryClient.invalidateQueries({ queryKey: charactersKey(campaignId) });
           queryClient.setQueryData([...charactersKey(campaignId), "one", saved.id], saved);
-          setCreatedId(saved.id);
           setDraft(null);
           setTags(null);
           setError(`${isNew ? "The character was created" : "Your changes were saved"}, but the portrait did not upload. ${errorMessage(failure)}`);
@@ -157,8 +157,7 @@ export function CharacterPage(props: CharacterPageProps) {
         }
       }
       await queryClient.invalidateQueries({ queryKey: charactersKey(campaignId) });
-      if (isNew) return onClose();
-      queryClient.setQueryData([...charactersKey(campaignId), "one", id], saved);
+      queryClient.setQueryData([...charactersKey(campaignId), "one", saved.id], saved);
       discard();
     } catch (failure) {
       setError(errorMessage(failure));
@@ -172,7 +171,7 @@ export function CharacterPage(props: CharacterPageProps) {
     try {
       await deleteCharacter(campaignId, id!);
       await queryClient.invalidateQueries({ queryKey: charactersKey(campaignId) });
-      onClose();
+      onRemoved();
     } catch (failure) {
       setError(errorMessage(failure));
       setBusy(false);
@@ -182,6 +181,8 @@ export function CharacterPage(props: CharacterPageProps) {
   return (
     <RecordPage
       listLabel={listLabel}
+      list={list}
+      tab={tab}
       name={shown.name}
       onName={(value) => set("name", value)}
       namePlaceholder={`Name this ${kind}`}
@@ -204,7 +205,6 @@ export function CharacterPage(props: CharacterPageProps) {
       canSave={shown.name.trim() !== ""}
       saveLabel={isNew ? `Create ${kind}` : "Save changes"}
       error={error}
-      onClose={onClose}
       onSave={() => void save()}
       onDiscard={discard}
       onRemove={() => void remove()}

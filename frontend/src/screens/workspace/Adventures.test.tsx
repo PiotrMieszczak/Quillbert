@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, RouterProvider, useParams } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetChecks } from "../../domains/adventure";
 import type { Campaign } from "../../domains/campaign";
@@ -31,8 +31,8 @@ let answer: unknown;
 const asked = vi.fn();
 
 function open(at: string) {
-  const campaign = { id: "3", name: "Blackmoor" } as Campaign;
-  const router = createMemoryRouter([{ path: "/c/:campaignId/:view/:part?/:recordId?", element: <Adventures campaign={campaign} /> }], { initialEntries: [at] });
+  const Page = () => <Adventures campaign={{ id: "3", name: "Blackmoor" } as Campaign} record={useParams().recordId ?? null} />;
+  const router = createMemoryRouter([{ path: "/c/:campaignId/:view/:part?/:recordId?", element: <Page /> }], { initialEntries: [at] });
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <RouterProvider router={router} />
@@ -67,7 +67,7 @@ describe("Adventures", () => {
 
   it("says when the file of an address is gone", async () => {
     open("/c/3/adventures/check/99");
-    expect(await screen.findByText(/no longer here/)).toBeTruthy();
+    expect(await screen.findByText(/This file is not in this campaign/)).toBeTruthy();
   });
 
   it("opens the scene of the worst hole, and shows the holes of no scene", async () => {

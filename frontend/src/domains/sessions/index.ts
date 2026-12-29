@@ -6,12 +6,14 @@ export { errorMessage } from "./model/errorMessage";
 export { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "./model/fromChat";
 export {
   anyUnsaved,
+  deskOf,
   discardWriting,
   dropChatDrafts,
   dropSummary,
   hasChatDraft,
   openSession,
   resetSessions,
+  sessionPlace,
   startSession,
   useDesk,
   useReplySessions,

@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inCampaign } from "../../lib/inCampaign";
 import { assistantTools } from "../../app/assistantTools";
 import type { Campaign } from "../../domains/campaign";
 import { SessionCard, anyUnsaved, dropChatDrafts, hasChatDraft, resetSessions, useReplySessions, useSessionStore } from "../../domains/sessions";
@@ -51,14 +52,18 @@ beforeEach(() => {
 afterEach(cleanup);
 
 function Cards() {
-  return useReplySessions("57").map((origin) => <SessionCard key={origin} campaignId="c1" origin={origin} onShow={() => {}} onOpen={() => true} />);
+  return useReplySessions("57").map((origin) => <SessionCard key={origin} campaignId="c1" origin={origin} onShow={() => {}} onLeave={() => {}} />);
 }
 
-const show = () =>
+const show = (at = "sessions") =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Sessions campaign={{ id: "c1" } as Campaign} />
-      <Cards />
+      {inCampaign((record) => (
+        <>
+          <Sessions campaign={{ id: "c1" } as Campaign} record={record} />
+          <Cards />
+        </>
+      ), at)}
     </QueryClientProvider>,
   );
 
@@ -71,11 +76,11 @@ describe("Sessions", () => {
     const page = await screen.findByRole("region", { name: "The Vaults Below" });
     expect(field(page, "Log").value).toBe("Three wights.");
     const strip = screen.getByRole("navigation", { name: "All sessions" });
-    expect(within(strip).getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(within(strip).getAllByRole("link").map((button) => button.textContent)).toEqual([
       "5JulThe Vaults Below5 July 2026No summary yet",
       "28JunSmoke over Riverside28 June 2026Summary saved",
     ]);
-    fireEvent.click(within(strip).getByRole("button", { name: /Smoke/ }));
+    fireEvent.click(within(strip).getByRole("link", { name: /Smoke/ }));
     expect(field(screen.getByRole("region", { name: "Smoke over Riverside" }), "Summary").value).toBe("A fire at Ansel's shop.");
   });
 
@@ -95,9 +100,9 @@ describe("Sessions", () => {
     const view = show();
     const page = await screen.findByRole("region", { name: "The Vaults Below" });
     fireEvent.change(field(page, "Log"), { target: { value: "Half written" } });
-    fireEvent.click(screen.getByRole("button", { name: /Smoke/ }));
+    fireEvent.click(screen.getByRole("link", { name: /Smoke/ }));
     expect(screen.getByRole("status").textContent).toBe("Save or discard this session first.");
-    fireEvent.click(screen.getByRole("button", { name: "New session" }));
+    fireEvent.click(screen.getByRole("link", { name: "New session" }));
     expect(screen.getByRole("region", { name: "The Vaults Below" })).toBeTruthy();
     view.unmount();
     show();
@@ -119,7 +124,7 @@ describe("Sessions", () => {
   it("creates a session, and deletes one after asking", async () => {
     show();
     await screen.findByRole("region", { name: "The Vaults Below" });
-    fireEvent.click(screen.getByRole("button", { name: "New session" }));
+    fireEvent.click(screen.getByRole("link", { name: "New session" }));
     const fresh = screen.getByRole("region", { name: "New session" });
     expect((within(fresh).getByRole("button", { name: "Create session" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(field(fresh, "Title"), { target: { value: "Down the Stair" } });
@@ -182,7 +187,7 @@ describe("Sessions from the chat (ADR-0037, BND-007)", () => {
     await screen.findByRole("region", { name: "The Vaults Below" });
     const showPage = vi.fn();
     expect(await tool("open_session", { sessionId: 1 }, showPage)).toEqual({ text: "Opened Smoke over Riverside.", failed: false });
-    expect(showPage).toHaveBeenCalledWith("sessions");
+    expect(showPage).toHaveBeenCalledWith("sessions/1");
     expect(await screen.findByRole("region", { name: "Smoke over Riverside" })).toBeTruthy();
     expect(await tool("open_session", { sessionId: 77 })).toMatchObject({ failed: true });
   });
@@ -311,7 +316,7 @@ describe("Sessions from the chat (ADR-0037, BND-007)", () => {
     fireEvent.click(within(page).getByRole("button", { name: "Discard" }));
 
     expect(await tool("summarise_session", { sessionId: 2 }, showPage)).toMatchObject({ failed: false });
-    expect(showPage).toHaveBeenCalledWith("sessions");
+    expect(showPage).toHaveBeenCalledWith("sessions/2");
     expect(await within(page).findByRole("group", { name: "Drafted summary" })).toBeTruthy();
     expect(writes().map(([path]) => path)).toEqual(["/campaigns/c1/sessions/2/summary-draft"]);
   });
