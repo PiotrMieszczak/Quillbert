@@ -29,9 +29,8 @@ export function ConnectionDraftCard({ campaignId, origin, onNavigate }: Connecti
   const [error, setError] = useState<string | null>(null);
 
   if (saved) {
-    const ends = [records?.get(refKey(saved.source)), records?.get(refKey(saved.target))];
-    if (!ends[0] || !ends[1]) return null;
-    const [from, to] = ends as [NamedRecord, NamedRecord];
+    // Past the lists' first page a name is not known; the card must still say it was saved.
+    const [from, to] = [saved.source, saved.target].map((end): NamedRecord => records?.get(refKey(end)) ?? { ...end, name: `${recordWord(end)} not in the list` });
     const open = () => {
       const view = showRecord(from);
       setError(view ? null : UNSAVED);

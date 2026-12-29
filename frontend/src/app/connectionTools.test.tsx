@@ -70,6 +70,21 @@ describe("open_connection_draft", () => {
     ]);
   });
 
+  it("still shows it as saved when a record is past the lists' first page", async () => {
+    await draft({ ...PAIR, kind: "enemy" });
+    PEOPLE.splice(1, 1);
+    try {
+      show(<Reply />);
+      const create = screen.getByRole("button", { name: "Create connection" }) as HTMLButtonElement;
+      await waitFor(() => expect(create.disabled).toBe(false));
+      fireEvent.click(create);
+      expect(await screen.findByText("Saved")).toBeTruthy();
+      expect(await screen.findByText(/not in the list/)).toBeTruthy();
+    } finally {
+      PEOPLE.splice(1, 0, person(2, "Malrec Thorne"));
+    }
+  });
+
   it("tells the GM to create the missing record when no pair is left", async () => {
     expect(await draft()).toMatchObject({ failed: true, text: expect.stringMatching(/must be in the campaign first/) });
   });
