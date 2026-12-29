@@ -1156,7 +1156,8 @@ OPEN_ADVENTURE_DRAFT = {
                         **_HOOK_FACTS,
                         sources=_ITEM_SOURCES,
                     ),
-                    "At least three, of different kinds.",
+                    "At least three, and the first three of three different kinds: one "
+                    "social, one investigation, and one exploration or combat.",
                     6,
                 )
                 | {"minItems": 3},

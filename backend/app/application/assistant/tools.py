@@ -125,6 +125,18 @@ _MAKE_ASK = re.compile(
 )
 _SURPRISE = re.compile(r"surpris|whatever|anything|zaskocz|cokolwiek", re.IGNORECASE)
 _FEW_WORDS = 12
+# The whole order in one phrase, with no "in" or "for" that would make it about a
+# part of an adventure: "make me a pirate adventure", "zrób mi piracką przygodę".
+_ONLY_MAKE = re.compile(
+    r"\b(?:make|create|build|write|draft|generate|design|invent|plan|prepare)"
+    r"(?: me| us| up)?(?: an?| another| some)?(?: new)?"
+    r"(?: (?!(?:for|in|to|of|this|that|my|our|the)\b)[\w-]+){0,2}"
+    r" (?:adventure|one-?shot)"
+    r"|\b(?:stwórz|stworzyć|zrób|zrobić|napisz|napisać|wymyśl|wymyślić|przygotuj"
+    r"|przygotować)(?: mi| nam)?(?: (?!(?:do|w|z|dla|tej|tę|mojej)\b)[\w-]+){0,2}"
+    r" przygod",
+    re.IGNORECASE,
+)
 
 
 def asks_first(text: str, reply_before: str | None) -> bool:
@@ -137,6 +149,19 @@ def asks_first(text: str, reply_before: str | None) -> bool:
         and _SURPRISE.search(text) is None
         and "?" not in (reply_before or "")
     )
+
+
+def while_asking(
+    tools: frozenset[str], text: str, reply_before: str | None
+) -> frozenset[str]:
+    """The tools left while Quillbert asks what kind of adventure. A message that is
+    only the order to make one means no other tool, and without the drafting tool the
+    model sometimes reaches for another."""
+    if not asks_first(text, reply_before):
+        return tools
+    if _ONLY_MAKE.search(text):
+        return frozenset()
+    return tools - {OPEN_ADVENTURE_DRAFT}
 
 
 _LABEL = re.compile(r"^S\d+$")

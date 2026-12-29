@@ -15,6 +15,7 @@ from app.application.assistant.tools import (
     local_today,
     offered,
     source_labels_in,
+    while_asking,
 )
 from app.application.dto import TurnCited, TurnDelta, TurnFinished, TurnToolCall
 from app.composition import UseCases
@@ -233,6 +234,7 @@ def test_a_turn_drafts_at_most_ten_characters(
 
 
 ADVENTURE = "open_adventure_draft"
+EDIT = "edit_adventure_draft"
 
 
 def test_an_adventure_draft_is_named_in_the_chip_and_cites_its_hooks_and_scenes(
@@ -1140,6 +1142,21 @@ def test_a_bare_ask_for_an_adventure_waits_for_answers(text, before, asks) -> No
     assert asks_first(text, before) is asks
 
 
+@pytest.mark.parametrize(
+    ("text", "left"),
+    [
+        ("Make me a pirate adventure", set()),
+        ("Zrób mi wesołą piracką przygodę", set()),
+        ("Add a new hook to this adventure", {EDIT}),
+        ("Write a scene for my adventure", {EDIT}),
+        ("Napisz scenę do przygody", {EDIT}),
+        ("Who is in this adventure?", {ADVENTURE, EDIT}),
+    ],
+)
+def test_only_an_order_to_make_an_adventure_leaves_no_tool(text, left) -> None:
+    assert while_asking(frozenset({ADVENTURE, EDIT}), text, None) == left
+
+
 def test_the_adventure_tool_waits_while_quillbert_asks(
     run_turn: RunAssistantTurn, start: StartConversation, fake_llm: FakeLLM
 ) -> None:
@@ -1157,5 +1174,5 @@ def test_the_adventure_tool_waits_while_quillbert_asks(
         return fake_llm.calls[-1].tools
 
     fake_llm.tool_calls = [ToolCall("call_1", ADVENTURE, _args(title="Low Tide"))]
-    assert ADVENTURE not in say("Help me create an adventure")
+    assert say("Help me create an adventure") == ()
     assert ADVENTURE in say("Something about the drowned bell, please, for one evening")

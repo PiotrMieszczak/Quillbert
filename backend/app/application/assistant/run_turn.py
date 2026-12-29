@@ -29,13 +29,13 @@ from app.application.assistant.tools import (
     OPEN_SESSION_DRAFT,
     SET_DIFFICULTY,
     SET_POSTURE,
-    asks_first,
     connection_names,
     draft_name,
     fight_size,
     fit_draft,
     offered,
     source_labels_in,
+    while_asking,
 )
 from app.application.dto import (
     TurnCited,
@@ -294,8 +294,7 @@ class RunAssistantTurn:
         while history and history[0].role is not Role.USER:
             history = history[1:]
 
-        if asks_first(text, self._reply_before(history)):
-            tools -= {OPEN_ADVENTURE_DRAFT}
+        tools = while_asking(tools, text, self._reply_before(history))
 
         hits = self._search.search(*reach, text, self._query_vector(text), self._top_k)
         earlier = self._earlier_ask(history)

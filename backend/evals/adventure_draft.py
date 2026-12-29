@@ -15,7 +15,7 @@ from datetime import UTC, date, datetime
 
 from app.adapters.llm.openrouter import OpenRouterChat
 from app.application.assistant.adventure_screen import adventure_lines
-from app.application.assistant.tools import OPEN_ADVENTURE_DRAFT, UI_TOOLS, asks_first
+from app.application.assistant.tools import UI_TOOLS, while_asking
 from app.config import Settings
 from app.domain.adventures import Adventure, Names, Scene
 from app.domain.assistant import Message, Mode, Role
@@ -151,9 +151,9 @@ def run(job):
             mode=MODE,
             history=history,
             hits=hits("grapple", "bargain", "maren"),
-            tools=UI_TOOLS - {OPEN_ADVENTURE_DRAFT}
-            if asks_first(turns[-1], turns[-2] if len(turns) > 1 else None)
-            else UI_TOOLS,
+            tools=while_asking(
+                UI_TOOLS, turns[-1], turns[-2] if len(turns) > 1 else None
+            ),
             cast=CAST,
             factions=FACTIONS,
             places=PLACES,

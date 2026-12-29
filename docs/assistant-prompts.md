@@ -295,8 +295,8 @@ reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no
 screen they come with each message, numbered, and `show_finding` opens one.
 `open_adventure_draft` shows the outline of a new adventure as one card, after three to five
 questions when the GM has not said what kind they want. A bare ask ("Help me create an
-adventure") is not offered the tool at all, so the questions always come first (ADR-0056). It holds no read-aloud text or GM notes; those
-come scene by scene (`evals/adventure_draft.py` checks it on the real model, ADR-0055).
+adventure") is not offered the tool at all, so the questions always come first (ADR-0056). It
+holds no read-aloud text or GM notes; those come scene by scene (`evals/adventure_draft.py` checks it on the real model, ADR-0055).
 `edit_adventure_draft` fills changes into the form of a written adventure: scenes added after a
 named one, changed, moved or removed, hooks, endings, who is in it. It names the adventure and
 its scenes from "Existing adventures" (the 20 newest, each with its scene titles), and can only
