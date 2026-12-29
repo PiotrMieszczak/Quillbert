@@ -10,6 +10,7 @@ from app.adapters.persistence.memory.characters import InMemoryCharacterRepo
 from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+from app.adapters.persistence.memory.edges import InMemoryEdgeRepo
 from app.adapters.persistence.memory.encounters import InMemoryEncounterRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
 from app.adapters.persistence.memory.maps import InMemoryMapRepo
@@ -25,6 +26,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlConnectionRepo,
     SqlConversationRepo,
     SqlDocumentRepo,
+    SqlEdgeRepo,
     SqlEncounterRepo,
     SqlFactionRepo,
     SqlMapRepo,
@@ -41,6 +43,7 @@ from app.ports.repositories import (
     ConnectionRepo,
     ConversationRepo,
     DocumentRepo,
+    EdgeRepo,
     EncounterRepo,
     FactionRepo,
     MapRepo,
@@ -100,7 +103,8 @@ def sessions(migrated: str) -> Iterator[sessionmaker[Session]]:
         session.execute(
             text(
                 "TRUNCATE citation, chunk, document, message, conversation, character, "
-                "encounter, quest, region, session, faction, map_marker, map, "
+                "relationship, encounter, quest, region, session, faction, "
+                "map_marker, map, "
                 "campaign_mcp_server, mcp_server, campaign, "
                 "sheet_template, profile "
                 "RESTART IDENTITY CASCADE"
@@ -207,3 +211,10 @@ def encounter_repo(request: pytest.FixtureRequest) -> EncounterRepo:
     if request.param == "memory":
         return InMemoryEncounterRepo()
     return SqlEncounterRepo(request.getfixturevalue("sessions"))
+
+
+@pytest.fixture(params=["memory", "postgres"])
+def edge_repo(request: pytest.FixtureRequest) -> EdgeRepo:
+    if request.param == "memory":
+        return InMemoryEdgeRepo()
+    return SqlEdgeRepo(request.getfixturevalue("sessions"))

@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Combobox } from "../../../ui/components";
 import { errorMessage } from "../model/errorMessage";
 import { childrenOf, descendantsOf, KIND_LABEL, notableUnder, REGION_KINDS, toDraft, type Region, type RegionDraft, type RegionKind } from "../model/types";
@@ -6,6 +6,8 @@ import { RegionTile, Star } from "./RegionBits";
 import styles from "./Regions.module.css";
 
 type RegionPageProps = {
+  /** Beside a saved record: how it is connected to others (ADR-0047). */
+  connections?: ReactNode;
   /** The saved place, or null for a new one started from `start`. */
   region: Region | null;
   start: RegionDraft;
@@ -24,7 +26,7 @@ type RegionPageProps = {
 /** One place's page, the hub of layout B (docs/design/overview.md §4): edited in place like
  *  the NPC page, with the notable places under it one tap away. Everything saves with Save. */
 export function RegionPage(props: RegionPageProps) {
-  const { region, start, all, onSave, onDelete, onDone, onOpen, onAddInside, onDirty } = props;
+  const { region, start, all, onSave, onDelete, onDone, onOpen, onAddInside, onDirty, connections } = props;
   const isNew = region === null;
   const [draft, setDraftState] = useState<RegionDraft | null>(isNew ? start : null);
   const [busy, setBusy] = useState(false);
@@ -238,25 +240,28 @@ export function RegionPage(props: RegionPageProps) {
             <input id={ids.tags} className={styles.input} maxLength={800} value={shown.tags} placeholder="Comma-separated" onChange={(event) => set("tags", event.target.value)} />
           </div>
         </div>
-        <section className={styles.secret} aria-labelledby={ids.notes}>
-          <h3 id={ids.notes} className={styles.secretTitle}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
-            </svg>
-            GM secret
-            <span className={styles.secretNote}>Only you see this</span>
-          </h3>
-          <textarea
-            className={styles.secretText}
-            rows={4}
-            maxLength={20000}
-            aria-labelledby={ids.notes}
-            value={shown.notes}
-            placeholder="What is really going on here"
-            onChange={(event) => set("notes", event.target.value)}
-          />
-        </section>
+        <div className={styles.side}>
+          <section className={styles.secret} aria-labelledby={ids.notes}>
+            <h3 id={ids.notes} className={styles.secretTitle}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
+              </svg>
+              GM secret
+              <span className={styles.secretNote}>Only you see this</span>
+            </h3>
+            <textarea
+              className={styles.secretText}
+              rows={4}
+              maxLength={20000}
+              aria-labelledby={ids.notes}
+              value={shown.notes}
+              placeholder="What is really going on here"
+              onChange={(event) => set("notes", event.target.value)}
+            />
+          </section>
+          {connections}
+        </div>
       </div>
 
       {error && (

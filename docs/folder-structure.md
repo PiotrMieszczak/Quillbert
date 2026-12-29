@@ -84,6 +84,7 @@ backend/
 │   │   ├── maps/                  # Map, Marker (ADR-0032)
 │   │   ├── quests/                # Quest (#249)
 │   │   ├── regions/               # Region (#250)
+│   │   ├── relationships/         # Edge: a connection between two records (ADR-0047)
 │   │   ├── combat/                # Crucible's engine: dice, rules packs, fights, forecasts (ADR-0038)
 │   │   ├── documents/             # Document, Chunk, chunking, file rules
 │   │   ├── assistant/             # Conversation, Message, Citation
@@ -109,6 +110,7 @@ backend/
 │   │   ├── cast/                  # characters, factions, portraits
 │   │   ├── sheets/
 │   │   ├── maps/                  # atlas.py: maps and markers
+│   │   ├── relationships/         # connections between records (ADR-0047)
 │   │   ├── crucible/              # encounters, forecasts and replays (#259)
 │   │   ├── sessions/              # played sessions: list, create, update, delete (#276)
 │   │   ├── documents/             # upload, ingest, list, get, delete; generated_source.py
@@ -266,6 +268,7 @@ frontend/
 │   │   ├── maps/                  # the campaign atlas (ADR-0032)
 │   │   ├── quests/                # the quest log (#249)
 │   │   ├── regions/               # places, the tree, Notable here (#250)
+│   │   ├── relationships/         # connections between records, the section and chat card (ADR-0047)
 │   │   ├── crucible/              # encounters, the fight field, replays (#259)
 │   │   ├── sessions/              # session log and summary, chat cards (#276)
 │   │   ├── library/

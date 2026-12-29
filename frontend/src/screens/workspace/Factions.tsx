@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { Campaign } from "../../domains/campaign";
 import { CardGrid, FactionCard, FactionPage, takeFactionInbox, useDraftInbox, useFactionInbox, useFactions } from "../../domains/cast";
+import { Connections } from "../../domains/relationships";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 
-export function Factions({ campaign }: { campaign: Campaign }) {
+export function Factions({ campaign, onNavigate }: { campaign: Campaign; onNavigate: (view: string) => void }) {
   // The faction shown in place of the list; id null is a new one.
   const [open, setOpen] = useState<{ id: string | null } | null>(() => {
     // Opened from a map marker that links to a faction, or from the chat.
@@ -21,7 +22,16 @@ export function Factions({ campaign }: { campaign: Campaign }) {
   const unsaved = useDraftInbox((state) => state.unsaved);
   useScreenView({ page: "factions", recordId: open?.id, creating: open !== null && open.id === null, unsaved });
   const factions = useFactions(campaign.id);
-  if (open) return <FactionPage key={open.id ?? "new"} campaignId={campaign.id} factionId={open.id} onClose={() => setOpen(null)} />;
+  if (open)
+    return (
+      <FactionPage
+        key={open.id ?? "new"}
+        campaignId={campaign.id}
+        factionId={open.id}
+        onClose={() => setOpen(null)}
+        connections={open.id && <Connections campaignId={campaign.id} type="faction" id={open.id} onNavigate={onNavigate} />}
+      />
+    );
   return (
     <div className={styles.view}>
       <header className={styles.header}>

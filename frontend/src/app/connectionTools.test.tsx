@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Citation } from "../domains/assistant";
+import { useDraftInbox } from "../domains/cast";
+import { clearConnectionDrafts, ConnectionDraftCard, Connections, useReplyConnections } from "../domains/relationships";
+import { assistantTools } from "./assistantTools";
+
+const person = (id: number, name: string) => ({ id, name, isPlayer: false, relationship: "neutral", role: null, level: null, location: null, tags: [], portraitUrl: null, playerProfile: null });
+const PEOPLE = [person(1, "Vespera Vale"), person(2, "Malrec Thorne"), person(3, "Twin"), person(4, "Twin")];
+const SAVED = { id: 9, source: { type: "character", id: 1 }, target: { type: "faction", id: 1 }, kind: "neutral", label: null };
+
+let saved: object[] = [];
+const writes: { method: string; url: string; body: unknown }[] = [];
+const showView = vi.fn();
+const CITATIONS = [{ label: "S1", filename: "session-3.md", heading: "Down the Stair" }] as unknown as Citation[];
+const tool = (name: string, args: object, id = "call_1") => assistantTools("c1", showView)({ id, name, args: JSON.stringify(args), messageId: "57" }, CITATIONS);
+const PAIR = { fromType: "character", fromName: "vespera vale", toType: "character", toName: "Malrec Thorne" };
+const COURT = { fromType: "faction", fromName: "Pale Court", toType: "character", toName: "Vespera Vale" };
+
+beforeEach(() => {
+  clearConnectionDrafts();
+  useDraftInbox.setState({ show: null, unsaved: false });
+  showView.mockClear();
+  saved = [SAVED];
+  writes.length = 0;
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+    if (init?.method) {
+      const body = JSON.parse(String(init.body));
+      writes.push({ method: init.method, url, body });
+      const made = { id: 10, ...body };
+      saved = [...saved, made];
+      return json(made, 201);
+    }
+    if (url.includes("/relationships")) return json(saved);
+    if (url.includes("/characters")) return json({ items: url.includes("isPlayer=true") ? [] : PEOPLE, nextCursor: null });
+    if (url.includes("/factions")) return json([{ id: 1, name: "Pale Court", relationship: "enemy" }]);
+    return json([]);
+  });
+});
+afterEach(cleanup);
+
+const Reply = () => useReplyConnections("57").map((origin) => <ConnectionDraftCard key={origin} campaignId="c1" origin={origin} onNavigate={showView} />);
+const show = (node: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{node}</QueryClientProvider>);
+
+describe("open_connection_draft", () => {
+  it("shows a card with where each part came from, and saves only on Create", async () => {
+    expect(await tool("open_connection_draft", { ...PAIR, kind: "enemy", label: "rivals", sources: { kind: ["GM", "S1", "S9"] } })).toEqual({
+      text: "Drafted a connection between Vespera Vale and Malrec Thorne.",
+      failed: false,
+    });
+    show(<Reply />);
+    expect(screen.getByText("From your message · session-3.md, “Down the Stair”")).toBeTruthy();
+    // The label names no source, so it is an idea.
+    expect(screen.getAllByText("✦ Idea, not from your material")).toHaveLength(1);
+    expect(writes).toEqual([]);
+    const create = screen.getByRole("button", { name: "Create connection" }) as HTMLButtonElement;
+    await waitFor(() => expect(create.disabled).toBe(false));
+    fireEvent.click(create);
+    expect(await screen.findByRole("article", { name: "Connected Vespera Vale and Malrec Thorne" })).toBeTruthy();
+    expect(writes).toEqual([
+      {
+        method: "POST",
+        url: "/api/v1/campaigns/c1/relationships",
+        body: { source: { type: "character", id: 1 }, target: { type: "character", id: 2 }, kind: "enemy", label: "rivals" },
+      },
+    ]);
+  });
+
+  it("discards without saving", async () => {
+    await tool("open_connection_draft", { ...PAIR, kind: "enemy" });
+    show(<Reply />);
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(screen.queryByRole("article")).toBeNull());
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    [{ ...PAIR, toName: "Malrek", kind: "enemy" }, /No character named Malrek/],
+    [{ ...PAIR, toName: "Twin", kind: "enemy" }, /2 records are named Twin/],
+    [{ ...PAIR, toName: "Vespera Vale", kind: "enemy" }, /cannot be connected to itself/],
+    [{ ...COURT, kind: "enemy" }, /already connected/],
+    [{ ...PAIR, kind: "rival" }, /not a kind of connection/],
+    [PAIR, /no kind/],
+    [{ ...PAIR, toType: "map", kind: "enemy" }, /cannot be connected/],
+    [{ ...PAIR, kind: "enemy", notes: "x" }, /no field called notes/],
+  ])("opens nothing for a bad or unclear ask, and says why: %o", async (args, why) => {
+    const result = await tool("open_connection_draft", args);
+    expect(result).toMatchObject({ failed: true, text: expect.stringMatching(why) });
+    show(<Reply />);
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+});
+
+describe("edit_connection", () => {
+  it("opens the saved connection with the change filled in and unsaved", async () => {
+    expect(await tool("edit_connection", { ...COURT, fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "enemy", label: "hunts her" })).toMatchObject({ failed: false });
+    expect(showView).toHaveBeenCalledWith("npcs");
+    expect(useDraftInbox.getState().show).toMatchObject({ id: "1" });
+    show(<Connections campaignId="c1" type="character" id="1" onNavigate={() => {}} />);
+    expect(((await screen.findByLabelText("Kind")) as HTMLSelectElement).value).toBe("enemy");
+    expect((screen.getByLabelText("In a few words") as HTMLInputElement).value).toBe("hunts her");
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(writes).toEqual([]);
+    // A second ask must not drop the first one's unsaved change.
+    expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved connection/) });
+  });
+
+  it("changes nothing over unsaved work, or for a pair that is not connected", async () => {
+    expect(await tool("edit_connection", { ...PAIR, kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/not connected yet/) });
+    useDraftInbox.setState({ unsaved: true });
+    expect(await tool("edit_connection", { fromType: "character", fromName: "Vespera Vale", toType: "faction", toName: "Pale Court", kind: "ally" })).toMatchObject({ failed: true, text: expect.stringMatching(/unsaved changes/) });
+    expect(showView).not.toHaveBeenCalled();
+  });
+});

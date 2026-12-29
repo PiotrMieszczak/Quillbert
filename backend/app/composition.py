@@ -28,6 +28,7 @@ from app.adapters.persistence.memory.chunk_search import InMemoryChunkSearch
 from app.adapters.persistence.memory.connections import InMemoryConnectionRepo
 from app.adapters.persistence.memory.conversations import InMemoryConversationRepo
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
+from app.adapters.persistence.memory.edges import InMemoryEdgeRepo
 from app.adapters.persistence.memory.encounters import InMemoryEncounterRepo
 from app.adapters.persistence.memory.factions import InMemoryFactionRepo
 from app.adapters.persistence.memory.maps import InMemoryMapRepo
@@ -45,6 +46,7 @@ from app.adapters.persistence.sqlalchemy.repositories import (
     SqlConnectionRepo,
     SqlConversationRepo,
     SqlDocumentRepo,
+    SqlEdgeRepo,
     SqlEncounterRepo,
     SqlFactionRepo,
     SqlMapRepo,
@@ -138,6 +140,13 @@ from app.application.regions import (
     ListRegions,
     UpdateRegion,
 )
+from app.application.relationships import (
+    ConnectionLines,
+    CreateRelationship,
+    DeleteRelationship,
+    ListRelationships,
+    UpdateRelationship,
+)
 from app.application.sessions import (
     CreateSession,
     DeleteSession,
@@ -163,6 +172,7 @@ from app.ports.repositories import (
     ConnectionRepo,
     ConversationRepo,
     DocumentRepo,
+    EdgeRepo,
     EncounterRepo,
     FactionRepo,
     MapRepo,
@@ -229,6 +239,10 @@ class UseCases:
     get_region: GetRegion
     update_region: UpdateRegion
     delete_region: DeleteRegion
+    create_relationship: CreateRelationship
+    list_relationships: ListRelationships
+    update_relationship: UpdateRelationship
+    delete_relationship: DeleteRelationship
     create_session: CreateSession
     list_sessions: ListSessions
     update_session: UpdateSession
@@ -360,6 +374,7 @@ def build_use_cases(
     quests: QuestRepo | None = None,
     encounters: EncounterRepo | None = None,
     regions: RegionRepo | None = None,
+    edges: EdgeRepo | None = None,
     game_sessions: SessionRepo | None = None,
     connections: ConnectionRepo | None = None,
     mcp: McpClient | None = None,
@@ -401,8 +416,14 @@ def build_use_cases(
     region_repo: RegionRepo = regions or (
         InMemoryRegionRepo() if sessions is None else SqlRegionRepo(sessions)
     )
+    edge_repo: EdgeRepo = edges or (
+        InMemoryEdgeRepo() if sessions is None else SqlEdgeRepo(sessions)
+    )
     session_repo: SessionRepo = game_sessions or (
         InMemorySessionRepo() if sessions is None else SqlSessionRepo(sessions)
+    )
+    connection_lines = ConnectionLines(
+        edge_repo, character_repo, faction_repo, quest_repo, region_repo
     )
     map_repo: MapRepo = maps or (
         InMemoryMapRepo() if sessions is None else SqlMapRepo(sessions)
@@ -450,7 +471,9 @@ def build_use_cases(
         list_characters=ListCharacters(character_repo),
         get_character=GetCharacter(character_repo),
         update_character=UpdateCharacter(character_repo, sheet_repo),
-        delete_character=DeleteCharacter(character_repo, store, map_repo, quest_repo),
+        delete_character=DeleteCharacter(
+            character_repo, store, map_repo, quest_repo, edge_repo
+        ),
         set_character_portrait=SetCharacterPortrait(
             store, character_repo, max_bytes=MAX_IMAGE_BYTES
         ),
@@ -471,7 +494,7 @@ def build_use_cases(
         list_factions=ListFactions(faction_repo),
         get_faction=GetFaction(faction_repo),
         update_faction=UpdateFaction(faction_repo),
-        delete_faction=DeleteFaction(faction_repo, map_repo),
+        delete_faction=DeleteFaction(faction_repo, map_repo, edge_repo),
         create_encounter=CreateEncounter(encounter_repo),
         list_encounters=ListEncounters(encounter_repo),
         get_encounter=GetEncounter(encounter_repo),
@@ -485,12 +508,18 @@ def build_use_cases(
         list_quests=ListQuests(quest_repo),
         get_quest=GetQuest(quest_repo),
         update_quest=UpdateQuest(quest_repo, character_repo, region_repo),
-        delete_quest=DeleteQuest(quest_repo),
+        delete_quest=DeleteQuest(quest_repo, edge_repo),
         create_region=CreateRegion(region_repo),
         list_regions=ListRegions(region_repo),
         get_region=GetRegion(region_repo),
         update_region=UpdateRegion(region_repo),
-        delete_region=DeleteRegion(region_repo, quest_repo, map_repo),
+        delete_region=DeleteRegion(region_repo, quest_repo, map_repo, edge_repo),
+        create_relationship=CreateRelationship(
+            edge_repo, character_repo, faction_repo, quest_repo, region_repo
+        ),
+        list_relationships=ListRelationships(edge_repo),
+        update_relationship=UpdateRelationship(edge_repo),
+        delete_relationship=DeleteRelationship(edge_repo),
         create_session=CreateSession(session_repo, source),
         list_sessions=ListSessions(session_repo),
         update_session=UpdateSession(session_repo, source),
@@ -542,6 +571,8 @@ def build_use_cases(
             regions=region_repo,
             maps=map_repo,
             sessions=session_repo,
+            factions=faction_repo,
+            connections=connection_lines,
             reader=ScreenReader(
                 character_repo,
                 faction_repo,
@@ -550,6 +581,7 @@ def build_use_cases(
                 map_repo,
                 session_repo,
                 document_repo,
+                connection_lines,
             ),
         ),
         list_messages=ListMessages(conversations, provider),
@@ -628,6 +660,10 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.get_region = cases.get_region
     app.state.update_region = cases.update_region
     app.state.delete_region = cases.delete_region
+    app.state.create_relationship = cases.create_relationship
+    app.state.list_relationships = cases.list_relationships
+    app.state.update_relationship = cases.update_relationship
+    app.state.delete_relationship = cases.delete_relationship
     app.state.create_session = cases.create_session
     app.state.list_sessions = cases.list_sessions
     app.state.update_session = cases.update_session

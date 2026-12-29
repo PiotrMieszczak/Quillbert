@@ -10,11 +10,12 @@ import {
   useOpenRecord,
   type Relationship,
 } from "../../domains/cast";
+import { Connections } from "../../domains/relationships";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 
-export function Npcs({ campaign }: { campaign: Campaign }) {
+export function Npcs({ campaign, onNavigate }: { campaign: Campaign; onNavigate: (view: string) => void }) {
   const [relationship, setRelationship] = useState<Relationship | null>(null);
   // The character shown in place of the list: a draft or a character from the chat, else the
   // one the GM picked; id null is a new one.
@@ -31,6 +32,7 @@ export function Npcs({ campaign }: { campaign: Campaign }) {
         assistantDraft={open.drafted}
         showPortrait={open.portrait}
         campaignId={campaign.id}
+        connections={open.id && <Connections campaignId={campaign.id} type="character" id={open.id} onNavigate={onNavigate} />}
         systemId={systemId}
         systemName={campaign.system}
         characterId={open.id}

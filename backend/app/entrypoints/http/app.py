@@ -16,6 +16,9 @@ from app.entrypoints.http.routers.factions import router as factions_router
 from app.entrypoints.http.routers.maps import router as maps_router
 from app.entrypoints.http.routers.quests import router as quests_router
 from app.entrypoints.http.routers.regions import router as regions_router
+from app.entrypoints.http.routers.relationships import (
+    router as relationships_router,
+)
 from app.entrypoints.http.routers.sessions import router as sessions_router
 from app.entrypoints.http.routers.settings import router as settings_router
 from app.entrypoints.http.routers.sheets import router as sheets_router
@@ -42,6 +45,7 @@ def create_http_app(
     app.include_router(quests_router)
     app.include_router(crucible_router)
     app.include_router(regions_router)
+    app.include_router(relationships_router)
     app.include_router(sessions_router)
     app.include_router(maps_router)
     app.include_router(sheets_router)

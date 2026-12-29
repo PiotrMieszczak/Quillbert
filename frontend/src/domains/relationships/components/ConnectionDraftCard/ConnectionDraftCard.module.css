@@ -1,0 +1,169 @@
+/* The draft cards' frame (RegionDraftCard), around a pair instead of one record. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 14px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  animation: global(qb-pop) 0.5s var(--ease-spring) backwards;
+}
+
+/* Two ends of one line, in the kind's colour. */
+.pair {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  font: inherit;
+}
+
+.end {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-left: 22px;
+}
+
+.end::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  background: var(--tone);
+  border-radius: 50%;
+}
+
+.end:first-child::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: -17px;
+  left: 4.5px;
+  width: 2px;
+  background: var(--tone);
+}
+
+.name {
+  color: var(--text-primary);
+  font: 600 16px/1.3 var(--font-display);
+  overflow-wrap: anywhere;
+}
+
+.type,
+.how,
+.state {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.how {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.fields {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.field {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.field dt {
+  color: var(--text-muted);
+  font: 500 11px var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.field dd,
+.field dd p {
+  margin: 0;
+  color: var(--text-primary);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.field dd .from,
+.field dd .idea {
+  margin-top: 1px;
+  color: var(--text-muted);
+  font: 500 11px var(--font-mono);
+}
+
+.field dd .idea {
+  color: var(--accent);
+}
+
+.error {
+  margin: 0;
+  color: var(--rel-enemy);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.primary,
+.secondary {
+  padding: 6px 12px;
+  border-radius: var(--radius-button);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--accent);
+  border: 0;
+  color: var(--surface-app);
+  font-weight: 600;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.secondary {
+  background: none;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+}

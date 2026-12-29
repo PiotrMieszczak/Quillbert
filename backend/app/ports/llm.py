@@ -109,6 +109,8 @@ class LLMProvider(Protocol):
         page: str | None = None,
         sessions: Sequence[str] = (),
         today: date | None = None,
+        factions: Sequence[str] = (),
+        connections: Sequence[str] = (),
     ) -> Generator[str | ToolCall | Usage, None, None]:
         """Yield text deltas, then any tool calls, then one Usage. Prompting and
         grounding belong to the adapter; `history` ends with the question and `hits`
@@ -126,6 +128,8 @@ class LLMProvider(Protocol):
         may quote; `page` is the page and record they have open (ADR-0046).
         `sessions` lists the played sessions, newest first, each with the
         id a session tool names it by; `today` is the date where the GM is.
+        `connections` lists how its records are already connected and `factions` its
+        factions, which the connection tools name (ADR-0047).
         `session_id` groups one conversation's calls at the provider. Raises
         LLMError. Closing the generator abandons the upstream call."""
         ...

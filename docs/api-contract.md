@@ -9,9 +9,9 @@ caller.
 
 | Section | Status |
 |---------|--------|
-| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Quests, Regions, MCP servers | Built |
+| Auth, Campaigns, Documents, My library, Characters, Sheets (`GET`, `PUT`; draft Planned), Factions, Maps, Relationships (`/graph` Planned, #304), Quests, Regions, MCP servers | Built |
 | Assistant | Built for conversations and messages; tool events beyond retrieval are Planned |
-| Search (`/search`), Relationships | Planned; retrieval runs inside the assistant turn, not as a route |
+| Search (`/search`) | Planned; retrieval runs inside the assistant turn, not as a route |
 | Settings | Planned (PR #210) |
 
 ## Conventions
@@ -360,14 +360,28 @@ Marker titles and descriptions are written to one campaign document per map,
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/campaigns/{cid}/relationships` | All edges |
-| `GET` | `/campaigns/{cid}/graph` | Nodes and edges ready to render |
-| `POST` | `/campaigns/{cid}/relationships` | Create an edge |
-| `PATCH` | `/campaigns/{cid}/relationships/{id}` | Change kind |
+| `GET` | `/campaigns/{cid}/relationships` | All connections, by id |
+| `GET` | `/campaigns/{cid}/graph` | Planned (#304): nodes and edges ready to render |
+| `POST` | `/campaigns/{cid}/relationships` | Connect two records |
+| `PATCH` | `/campaigns/{cid}/relationships/{id}` | Change `kind` or `label` |
 | `DELETE` | `/campaigns/{cid}/relationships/{id}` | Remove |
 
 ```jsonc
-// GET /campaigns/ashfall/graph — nodes and edges ready to render
+// POST body; the reply adds "id"
+{ "source": { "type": "character", "id": 4 }, "target": { "type": "faction", "id": 2 },
+  "kind": "enemy", "label": "hunted by the court" }
+```
+
+`type` is `character`, `faction`, `quest` or `region`, and both records must be in the
+campaign (`400`). `kind` defaults to `neutral`; `label` is optional, trimmed, at most 120
+characters. A connection has no direction: the reply may give the ends the other way round.
+A record cannot be connected to itself (`400`), and a pair that is connected already is a
+`409`. `PATCH` changes only the fields sent; `null` clears `label` and is refused for `kind`
+(`400`), and the ends cannot be changed. Deleting a record deletes its connections
+([ADR-0047](adr/adr-0047-record-connections.md)).
+
+```jsonc
+// Planned: GET /campaigns/ashfall/graph — nodes and edges ready to render
 { "nodes": [{ "id": "character:4", "type": "character", "name": "Brother Cael",
               "role": "Human Cleric", "level": 5, "faction": "The Ashfall Temple",
               "relationship": "ally" }],
@@ -547,7 +561,8 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 (`open_character_draft`, `open_quest_draft`, `open_region_draft`,
 `open_encounter_draft`, `set_posture`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
-`show_portrait`, `open_map`, `link_marker`, `open_page`) is offered to the model with the server's own
+`show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
+`edit_connection`) is offered to the model with the server's own
 description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads three entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
@@ -685,6 +700,15 @@ bio, read from `GET /campaigns/{cid}/characters/{id}`. Without a portrait the ca
 generated portraits (open at once when the draft had `portrait: true`) through the
 `…/portrait/prompt`, `…/portrait/generate` and `…/portrait` calls above; the link between reply and character
 lives in the browser for the session only.
+
+**Connections use two UI tools** ([ADR-0047](adr/adr-0047-record-connections.md)).
+`open_connection_draft` takes `fromType`, `fromName`, `toType`, `toName` and `kind`
+(required), `label`, and `sources` for `kind` and `label` (`S` labels, or `GM` for what the
+GM said); it shows a card whose Create is `POST …/relationships`. `edit_connection` takes the
+same pair with the new `kind` or `label`, opens the first record's page with the change filled
+in, and the GM saves it. The browser matches names exactly, ignoring case; no match, two
+matches, or a pair that is connected already (or, for a change, is not) opens nothing and the
+chat says why.
 
 **Memory drafts are a model tool call.** When the GM agrees to something, the model calls
 `propose_memory`; the server streams the call and writes nothing

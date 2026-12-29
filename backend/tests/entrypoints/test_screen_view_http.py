@@ -244,3 +244,26 @@ def test_a_screen_paragraph_carries_no_citation() -> None:
     cite = RunAssistantTurn._citations
     assert cite("Yae wants the bell. [S1] [Screen]", [hit]) == ()
     assert len(cite("From her page. [Screen]\n\nThe bell sank. [S1]", [hit])) == 1
+
+
+def test_the_open_record_names_its_connections(
+    client: TestClient, fake_llm, records
+) -> None:
+    ends = [
+        {"type": "character", "id": records["npcs"]},
+        {"type": "character", "id": records["players"]},
+    ]
+    _post(
+        client,
+        "relationships",
+        source=ends[0],
+        target=ends[1],
+        kind="enemy",
+        label="stole his bell",
+    )
+    said = "Connections: Bram (enemy, stole his bell)"
+    assert said in _ask(client, fake_llm, {"page": "npcs", "recordId": records["npcs"]})
+    seen = _ask(client, fake_llm, {"page": "players", "recordId": records["players"]})
+    assert "Connections: Yae (enemy, stole his bell)" in seen
+    quest = _ask(client, fake_llm, {"page": "quests", "recordId": records["quests"]})
+    assert "Connections: none yet" in quest

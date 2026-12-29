@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Combobox } from "../../../ui/components";
 import { errorMessage } from "../model/errorMessage";
 import { canReactivate, descendantsOf, MAX_STEPS, QUEST_STATUSES, STATUS_LABEL, STATUS_TONE, type Quest, type QuestDraft, type QuestStatus } from "../model/types";
@@ -10,6 +10,8 @@ export type Person = { id: string; name: string };
 export type Place = { id: string; name: string };
 
 type QuestPaneProps = {
+  /** Beside a saved record: how it is connected to others (ADR-0047). */
+  connections?: ReactNode;
   /** The saved quest, or null for a new one started from `start`. */
   quest: Quest | null;
   start: QuestDraft;
@@ -34,7 +36,7 @@ type QuestPaneProps = {
 /** One quest, open beside the log and edited in place like the NPC page. Status and steps save
  *  as soon as they change, for use at the table; the writing saves with Save changes. */
 export function QuestPane(props: QuestPaneProps) {
-  const { quest, start, all, people, places, onSave, onQuick, onDelete, onDone, onOpen, onAddSubquest, onDirty, onBack } = props;
+  const { quest, start, all, people, places, onSave, onQuick, onDelete, onDone, onOpen, onAddSubquest, onDirty, onBack, connections } = props;
   const isNew = quest === null;
   const [draft, setDraftState] = useState<QuestDraft | null>(isNew ? start : null);
   const [busy, setBusy] = useState(false);
@@ -260,25 +262,28 @@ export function QuestPane(props: QuestPaneProps) {
             </div>
           )}
         </div>
-        <section className={styles.secret} aria-labelledby={ids.notes}>
-          <h3 id={ids.notes} className={styles.secretTitle}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
-              <rect x="5" y="11" width="14" height="9" rx="2" />
-              <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
-            </svg>
-            GM secret
-            <span className={styles.secretNote}>Only you see this</span>
-          </h3>
-          <textarea
-            className={styles.secretText}
-            rows={4}
-            maxLength={20000}
-            aria-labelledby={ids.notes}
-            value={shown.notes}
-            placeholder="What is really going on"
-            onChange={(event) => set("notes", event.target.value)}
-          />
-        </section>
+        <div className={styles.side}>
+          <section className={styles.secret} aria-labelledby={ids.notes}>
+            <h3 id={ids.notes} className={styles.secretTitle}>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" strokeLinecap="round" />
+              </svg>
+              GM secret
+              <span className={styles.secretNote}>Only you see this</span>
+            </h3>
+            <textarea
+              className={styles.secretText}
+              rows={4}
+              maxLength={20000}
+              aria-labelledby={ids.notes}
+              value={shown.notes}
+              placeholder="What is really going on"
+              onChange={(event) => set("notes", event.target.value)}
+            />
+          </section>
+          {connections}
+        </div>
       </div>
 
       {error && (

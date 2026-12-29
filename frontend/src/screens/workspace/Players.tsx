@@ -1,10 +1,11 @@
 import { type Campaign, useSystems } from "../../domains/campaign";
 import { CardGrid, CharacterCard, CharacterPage, useCharacters, useDraftInbox, useOpenRecord } from "../../domains/cast";
+import { Connections } from "../../domains/relationships";
 import { useScreenView } from "../../lib/screenView";
 import { PageTitle } from "../../ui/components";
 import styles from "./Cast.module.css";
 
-export function Players({ campaign }: { campaign: Campaign }) {
+export function Players({ campaign, onNavigate }: { campaign: Campaign; onNavigate: (view: string) => void }) {
   // The character shown in place of the list: a draft or a character from the chat, else the
   // one the GM picked; id null is a new one.
   const { open, pick, close, created } = useOpenRecord(campaign.id, true);
@@ -21,6 +22,7 @@ export function Players({ campaign }: { campaign: Campaign }) {
         showPortrait={open.portrait}
         onCreated={created}
         campaignId={campaign.id}
+        connections={open.id && <Connections campaignId={campaign.id} type="character" id={open.id} onNavigate={onNavigate} />}
         systemId={systemId}
         systemName={campaign.system}
         characterId={open.id}

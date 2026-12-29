@@ -1,9 +1,10 @@
 import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
 import { mapToolFromChat, type FindRecord } from "../domains/maps";
-import { parseQuestDraft, putQuestInChat } from "../domains/quests";
+import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
 import { openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
 import { parseRegionDraft, putRegionInChat, regionsByName } from "../domains/regions";
+import { draftConnectionFromChat, editConnectionFromChat, type FindNamed } from "../domains/relationships";
 import { openPageFromChat } from "./openPage";
 import { setPanelSizeFromChat } from "./shell";
 import { draftSessionFromChat, editSessionFromChat, openSessionFromChat, summariseFromChat } from "../domains/sessions";
@@ -37,10 +38,12 @@ const WHAT: Record<string, string> = {
   open_map: "map",
   link_marker: "marker link",
   open_page: "page",
+  open_connection_draft: "connection",
+  edit_connection: "connection change",
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page"]);
+const REQUESTS = new Set(["set_posture", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -58,10 +61,20 @@ const findRecord =
     return (await by(campaignId, name)).map((record) => Number(record.id));
   };
 
+/** Finds what a connection may join, by exact name. */
+const findNamed =
+  (campaignId: string): FindNamed =>
+  async (type, name) => {
+    if (type === "character") return (await charactersByName(campaignId, name)).map((found) => ({ type, id: found.id, name: found.name, isPlayer: found.player !== null }));
+    if (type === "quest") return (await questsByName(campaignId, name)).map(({ id, title }) => ({ type, id, name: title }));
+    const by = { faction: factionsByName, region: regionsByName }[type];
+    return (await by(campaignId, name)).map((found) => ({ type, id: found.id, name: found.name }));
+  };
+
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
  *  place draft, a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
- *  the chat's width, a portrait, a map and its marker's link (ADR-0043), or any page or record
- *  by name (ADR-0046).
+ *  the chat's width, a portrait, a map and its marker's link (ADR-0043), any page or record by
+ *  name (ADR-0046), or a connection between two records to draft or change (ADR-0047).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
  *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
  *  the Sessions page, and nothing is saved until the GM clicks. */
@@ -91,6 +104,11 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
     if (call.name === "open_page") {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };
       return openPageFromChat(campaignId, args, showView);
+    }
+    if (call.name === "open_connection_draft" || call.name === "edit_connection") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (call.name === "edit_connection") return editConnectionFromChat(campaignId, args, findNamed(campaignId), showView);
+      return draftConnectionFromChat(campaignId, args, findNamed(campaignId), sourceName(citations), call.messageId, call.id);
     }
     if (call.name in CRUCIBLE) {
       if (!campaignId) return { text: "Open a campaign first.", failed: true };

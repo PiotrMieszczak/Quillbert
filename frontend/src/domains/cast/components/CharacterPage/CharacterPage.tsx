@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   charactersKey,
   deleteCharacter,
@@ -18,6 +18,8 @@ import { dndModifier, StatBlock } from "../StatBlock";
 import styles from "./CharacterPage.module.css";
 
 type CharacterPageProps = {
+  /** Beside a saved record: how it is connected to others (ADR-0047). */
+  connections?: ReactNode;
   campaignId: string;
   /** The campaign's system; undefined while the systems list loads. */
   systemId: string | undefined;
@@ -55,7 +57,7 @@ const PROFILE: [keyof CharacterDraft["profile"], string][] = [
  *  (docs/design/overview.md §4 → Detail views). The sheet follows the campaign system's
  *  (ADR-0030). */
 export function CharacterPage(props: CharacterPageProps) {
-  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft, showPortrait } = props;
+  const { campaignId, systemId, systemName, characterId, isPlayer, listLabel, onClose, onCreated, assistantDraft, showPortrait, connections } = props;
   // Set once a new character exists, so a failed portrait upload can be retried without creating it twice.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const id = characterId ?? createdId;
@@ -269,7 +271,12 @@ export function CharacterPage(props: CharacterPageProps) {
           : []),
       ]}
       pills={[[shown.species, shown.profile.class].filter((part) => part.trim()).join(" · "), shown.location]}
-      aside={<Secret {...text("notes")} />}
+      aside={
+        <>
+          <Secret {...text("notes")} />
+          {!isNew && connections}
+        </>
+      }
     />
   );
 }

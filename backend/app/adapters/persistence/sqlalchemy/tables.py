@@ -167,6 +167,46 @@ class RegionRow(Base):
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
 
 
+class RelationshipRow(Base):
+    """A connection between two records. See docs/data-model.md `relationship`."""
+
+    __tablename__ = "relationship"
+    __table_args__ = (
+        CheckConstraint(
+            "source_type IN ('character', 'faction', 'quest', 'region') AND "
+            "target_type IN ('character', 'faction', 'quest', 'region')",
+            name="end_types",
+        ),
+        # One fixed order, so the unique pair covers both directions (DEC-003).
+        CheckConstraint(
+            "(source_type, source_id) < (target_type, target_id)", name="end_order"
+        ),
+        CheckConstraint(
+            "kind IN ('ally', 'enemy', 'family', 'professional', 'neutral')",
+            name="kind",
+        ),
+        UniqueConstraint(
+            "campaign_id",
+            "source_type",
+            "source_id",
+            "target_type",
+            "target_id",
+            name="uq_relationship_pair",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    campaign_id: Mapped[str] = mapped_column(
+        ForeignKey("campaign.id", ondelete="CASCADE")
+    )
+    source_type: Mapped[str] = mapped_column(Text)
+    source_id: Mapped[int] = mapped_column(Integer)
+    target_type: Mapped[str] = mapped_column(Text)
+    target_id: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(Text)
+    label: Mapped[str | None] = mapped_column(Text)
+
+
 class SessionRow(Base):
     """A played session and the GM's log of it. See docs/data-model.md `session`."""
 

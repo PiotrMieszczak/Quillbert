@@ -5,8 +5,9 @@ import dataclasses
 from typing import Any
 
 from app.domain.quests import Quest, QuestStatus, clean_quest
+from app.domain.relationships import End, EndType
 from app.domain.shared import NotFound, ValidationFailed
-from app.ports.repositories import CharacterRepo, QuestRepo, RegionRepo
+from app.ports.repositories import CharacterRepo, EdgeRepo, QuestRepo, RegionRepo
 
 # Fields a quest always has: sending null for one is an error, not a clear.
 REQUIRED = {"title", "status", "steps_done", "steps_total"}
@@ -131,10 +132,12 @@ class UpdateQuest:
 
 
 class DeleteQuest:
-    def __init__(self, repo: QuestRepo) -> None:
+    def __init__(self, repo: QuestRepo, edges: EdgeRepo) -> None:
         self._repo = repo
+        self._edges = edges
 
     def execute(self, *, campaign_id: str, quest_id: int) -> None:
         # Its subquests move up to its parent rather than going with it (DEC-017).
         if self._repo.remove(campaign_id, quest_id) is None:
             raise NotFound("quest not found")
+        self._edges.remove_end(campaign_id, End(EndType.QUEST, quest_id))

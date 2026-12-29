@@ -14,6 +14,7 @@ from app.adapters.persistence.sqlalchemy.tables import (
     MessageRow,
     QuestRow,
     RegionRow,
+    RelationshipRow,
     SessionRow,
 )
 from app.domain.assistant import Citation, Conversation, Message, Mode, Role, Trace
@@ -24,6 +25,7 @@ from app.domain.connections import Connection
 from app.domain.documents import Document, DocumentKind, DocumentSource, DocumentStatus
 from app.domain.quests import Quest, QuestStatus
 from app.domain.regions import Region, RegionKind
+from app.domain.relationships import Edge, End, EndType
 from app.domain.sessions import GameSession
 
 
@@ -305,6 +307,30 @@ def region_from_row(row: RegionRow) -> Region:
         read_aloud=row.read_aloud,
         notes=row.notes,
         tags=tuple(row.tags),
+    )
+
+
+def edge_to_row(edge: Edge) -> RelationshipRow:
+    return RelationshipRow(
+        id=edge.id,
+        campaign_id=edge.campaign_id,
+        source_type=edge.source.type.value,
+        source_id=edge.source.id,
+        target_type=edge.target.type.value,
+        target_id=edge.target.id,
+        kind=edge.kind.value,
+        label=edge.label,
+    )
+
+
+def edge_from_row(row: RelationshipRow) -> Edge:
+    return Edge(
+        id=row.id,
+        campaign_id=row.campaign_id,
+        source=End(EndType(row.source_type), row.source_id),
+        target=End(EndType(row.target_type), row.target_id),
+        kind=Relationship(row.kind),
+        label=row.label,
     )
 
 

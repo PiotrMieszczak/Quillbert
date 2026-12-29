@@ -12,6 +12,7 @@ from app.domain.maps import Map, Marker, TargetType
 from app.domain.profiles import Profile
 from app.domain.quests import Quest, QuestStatus
 from app.domain.regions import Region
+from app.domain.relationships import Edge, End
 from app.domain.sessions import GameSession
 from app.domain.sheets import Sheet
 
@@ -182,6 +183,35 @@ class RegionRepo(Protocol):
 
     def list(self, campaign_id: str) -> list[Region]:
         """The campaign's regions in creation order (id)."""
+        ...
+
+
+class EdgeRepo(Protocol):
+    """Connections between two records (ADR-0047). Every read takes the campaign id, as
+    CharacterRepo does (DEC-005)."""
+
+    def next_edge_id(self) -> int: ...
+
+    def add(self, edge: Edge) -> None:
+        """Raises Conflict when the pair is already connected."""
+        ...
+
+    def get(self, campaign_id: str, edge_id: int) -> Edge | None: ...
+
+    def update(self, edge: Edge) -> None:
+        """Persist every field. Raises NotFound when its campaign has no such id."""
+        ...
+
+    def remove(self, campaign_id: str, edge_id: int) -> Edge | None:
+        """Delete and return the edge, or None when the campaign has none such."""
+        ...
+
+    def remove_end(self, campaign_id: str, end: End) -> None:
+        """Delete every edge of a record that is itself being deleted."""
+        ...
+
+    def list(self, campaign_id: str) -> list[Edge]:
+        """The campaign's edges in creation order (id)."""
         ...
 
 

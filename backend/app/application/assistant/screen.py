@@ -6,9 +6,11 @@ import json
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from app.application.relationships import ConnectionLines
 from app.domain.cast import Relationship
 from app.domain.documents import Shelf
 from app.domain.quests import QuestStatus
+from app.domain.relationships import End, EndType
 from app.ports.repositories import (
     CharacterRepo,
     DocumentRepo,
@@ -36,6 +38,14 @@ _FILTERS = {
     "npcs": {r.value for r in Relationship},
     "quests": {s.value for s in QuestStatus},
     "documents": {"campaign", "library"},
+}
+# Which kind of record a page's id names, for its connections.
+_ENDS = {
+    "npcs": EndType.CHARACTER,
+    "players": EndType.CHARACTER,
+    "factions": EndType.FACTION,
+    "quests": EndType.QUEST,
+    "regions": EndType.REGION,
 }
 # Longest text one field, and one session log, may add to the prompt.
 _FIELD = 2000
@@ -117,6 +127,7 @@ class ScreenReader:
         maps: MapRepo,
         sessions: SessionRepo,
         documents: DocumentRepo,
+        connections: ConnectionLines | None = None,
     ) -> None:
         self._characters = characters
         self._factions = factions
@@ -125,6 +136,7 @@ class ScreenReader:
         self._maps = maps
         self._sessions = sessions
         self._documents = documents
+        self._connections = connections
 
     def read(self, view: ScreenView, campaign_id: str, owner_id: str | None) -> str:
         lines = [f"Page: {_PAGES[view.page]}"]
@@ -139,11 +151,20 @@ class ScreenReader:
             return "\n".join([*lines, *self._list(view, campaign_id, owner_id)])
         lines.append("Open on it:")
         lines += record
+        lines += self._connected(view, campaign_id)
         if view.unsaved:
             lines.append(
                 "It has changes that are not saved. You see the saved version only"
             )
         return "\n".join(lines)
+
+    def _connected(self, view: ScreenView, campaign_id: str) -> list[str]:
+        """The connections shown on the open record's page (ADR-0047)."""
+        end = _ENDS.get(view.page)
+        if end is None or self._connections is None:
+            return []
+        others = self._connections.of(campaign_id, End(end, view.record_id or 0))
+        return _names("Connections", others)
 
     def _record(self, view: ScreenView, campaign_id: str) -> list[str] | None:
         read = {

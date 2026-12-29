@@ -9,6 +9,8 @@ import { Quests } from "./Quests";
 const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock("../../lib/api", () => ({ apiFetch: api.apiFetch, ApiError: class extends Error {} }));
+// The Connections section has its own tests.
+vi.mock("../../domains/relationships", () => ({ Connections: () => null }));
 vi.mock("../../domains/cast", () => ({
   useCharacters: () => ({ data: [{ id: "7", name: "Brother Cael" }] }),
 }));
@@ -48,7 +50,7 @@ const show = () => {
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <Quests campaign={{ id: "c1" } as Campaign} />
+      <Quests campaign={{ id: "c1" } as Campaign} onNavigate={() => {}} />
     </QueryClientProvider>,
   );
 };

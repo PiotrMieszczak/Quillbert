@@ -375,6 +375,13 @@
   min-width: 0;
 }
 
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 .field {
   display: flex;
   flex-direction: column;

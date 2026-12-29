@@ -28,6 +28,9 @@ OPEN_MAP = "open_map"
 LINK_MARKER = "link_marker"
 # Any page, or a record on it by name (ADR-0046).
 OPEN_PAGE = "open_page"
+# Connections between two records (ADR-0047).
+OPEN_CONNECTION_DRAFT = "open_connection_draft"
+EDIT_CONNECTION = "edit_connection"
 
 UI_TOOLS = frozenset(
     {
@@ -48,6 +51,8 @@ UI_TOOLS = frozenset(
         OPEN_MAP,
         LINK_MARKER,
         OPEN_PAGE,
+        OPEN_CONNECTION_DRAFT,
+        EDIT_CONNECTION,
     }
 )
 
