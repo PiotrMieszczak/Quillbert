@@ -7,6 +7,7 @@ from app.adapters.llm.prompts import profile, quillbert
 from app.adapters.llm.prompts.tools import SCHEMAS, TRAVELLER_ENCOUNTER_DRAFT
 from app.domain.assistant import Message, Mode, Role
 from app.ports.search import Hit
+from app.version import APP_VERSION
 
 NOW = datetime(2026, 10, 21, tzinfo=UTC)
 
@@ -151,3 +152,16 @@ def test_every_conversation_gets_the_quillbert_profile() -> None:
         quillbert.VERSION,
         quillbert.REFUSAL,
     )
+
+
+def test_only_a_question_about_the_version_gets_it() -> None:
+    def prompt(question: str) -> str:
+        messages, _ = quillbert.compose([_message(Role.USER, question)], [])
+        assert messages[0]["content"] == quillbert.SYSTEM
+        return messages[-1]["content"]
+
+    line = f"The Quillbert app is running version {APP_VERSION}."
+    assert line in prompt("Which version are you?")
+    assert line in prompt("Jaką masz wersję?")
+    assert "running version" not in prompt("How does grappling work?")
+    assert "running version" not in prompt("Is there an inversion spell?")

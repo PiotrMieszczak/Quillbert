@@ -1,0 +1,31 @@
+.version,
+.reload {
+  font: 500 11px/1.4 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.version {
+  color: var(--text-muted);
+}
+
+.reload {
+  min-height: 28px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reload:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.reload:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}

@@ -23,6 +23,7 @@ from app.entrypoints.http.routers.relationships import (
 from app.entrypoints.http.routers.sessions import router as sessions_router
 from app.entrypoints.http.routers.settings import router as settings_router
 from app.entrypoints.http.routers.sheets import router as sheets_router
+from app.entrypoints.http.routers.version import router as version_router
 
 
 def create_http_app(
@@ -54,4 +55,5 @@ def create_http_app(
     app.include_router(connections_router)
     app.include_router(catalog_router)
     app.include_router(settings_router)
+    app.include_router(version_router)
     return app

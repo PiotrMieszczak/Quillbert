@@ -119,6 +119,24 @@
   color: var(--accent);
 }
 
+/* The version stays readable while the rail is collapsed; only the reload hint's detail hides. */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  margin-top: 4px;
+}
+
+.detail {
+  display: none;
+}
+
+.rail:hover .detail,
+.rail:has(:focus-visible) .detail {
+  display: inline;
+}
+
 @media (max-width: 900px) {
   .rail {
     display: none;

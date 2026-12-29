@@ -204,6 +204,10 @@ stroke icon (`frontend/src/app/shell/NavIcon.tsx`; Crucible's is two crossed swo
 `aria-current="page"`; hover fills `--surface-subtle` and turns the icon gold. No edge bar,
 tilt or nudge. Labels and wordmark fade in only when expanded; collapsed items keep their
 label as the accessible name.
+The rail ends with the running version (*v1.17.0*, 11px `--text-muted`), readable while collapsed;
+once the server is on a later release it turns into an `--accent` button, *Reload for v1.18.0*
+(*Reload* while collapsed), and nothing reloads by itself. Settings has the same line at its foot,
+which is where a phone shows it (#330).
 Until a destination's view is built it is hidden from the rail and the tab bar, never shown
 leading to placeholder content (`built` in `frontend/src/app/shell/navItems.ts`). NPCs,
 Players and Factions read the cast API; the NPC relationship filter is applied by the

@@ -279,6 +279,10 @@ the record in focus, the filters, and the connections shown, up to 60 (ADR-0050)
 question that the open map already answers is answered in words; the model used to open the
 same map again and say nothing.
 
+A question that names a version ("which version are you?", "jaka wersja?") also gets one line with
+the running release, so Quillbert can answer it without a source; no other message carries it
+(#330).
+
 The session tools (#276) also get "Existing sessions, newest first" (id, date and title,
 never the log) and "Today", the GM's calendar day. A log is a record, so it holds only what
 the GM said in the chat or what the Sources say; a field the GM told Quillbert carries the

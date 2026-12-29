@@ -274,6 +274,7 @@ frontend/
 │   │   ├── sessions/              # session log and summary, chat cards (#276)
 │   │   ├── library/
 │   │   ├── assistant/
+│   │   ├── version/               # the running version, the reload hint (#330)
 │   │   ├── world/                 # (planned)
 │   │   └── adventure/             # writing adventures (ADR-0054), checking uploaded ones (ADR-0053)
 │   │       ├── model/

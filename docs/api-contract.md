@@ -47,6 +47,11 @@ address is registered; the SPA shows the same message either way.
 Unauthenticated requests return `401`; requesting another user's resource returns `404`,
 not `403` — a `403` confirms the resource exists.
 
+## Version
+
+`GET /version` → `{ "version": "1.17.0" }`, the release the server runs (#330). The page asks on
+load and when its tab is shown again, and offers a reload when the server is on a later one.
+
 ## Campaigns
 
 | Method | Path | Purpose |
