@@ -936,7 +936,8 @@ REVIEW_DOCUMENT = {
                     "maxLength": 300,
                     "description": (
                         "The file, by its name in Sources or as the game master gave "
-                        "it. Leave it out for the file open on the Adventures page."
+                        "it. An empty string only for the file open on the Adventures "
+                        "page."
                     ),
                 },
                 "pageFrom": {
@@ -946,6 +947,7 @@ REVIEW_DOCUMENT = {
                 },
                 "pageTo": {"type": "integer", "minimum": 1},
             },
+            "required": ["filename"],
             "additionalProperties": False,
         },
     },
@@ -1342,7 +1344,8 @@ OPEN_MIND_MAP = {
                 | {
                     "description": (
                         "The exact existing name of the record to put in focus with "
-                        "everything it is connected to. Leave it out for the whole map."
+                        "everything it is connected to. An empty string only for the "
+                        "whole map."
                     )
                 },
                 "show": {
@@ -1354,6 +1357,9 @@ OPEN_MIND_MAP = {
                     ),
                 },
             },
+            # Asked for even when empty: left optional, the model often called this
+            # with no arguments although the game master had named the record.
+            "required": ["name"],
             "additionalProperties": False,
         },
     },

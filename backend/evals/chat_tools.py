@@ -152,6 +152,27 @@ CASES = [
         "Mira",
     ),
     (
+        "mind map pl",
+        "Pokaż, z kim powiązana jest Mira Vell",
+        blank,
+        "open_mind_map",
+        "Mira",
+    ),
+    (
+        "whole map",
+        "Open the mind map",
+        blank,
+        "open_mind_map",
+        r'^(?!.*"name": ?"[^"])',
+    ),
+    (
+        "check open file",
+        "Check this adventure for plot holes again",
+        page,
+        "review_document",
+        r'"filename": ?"(The Drowned Bell[^"]*)?"',
+    ),
+    (
         "add scene",
         "Add a setback scene after the ambush",
         written,

@@ -178,7 +178,7 @@ describe("open_mind_map", () => {
   const map = () => useMindMap.getState();
 
   it("opens the whole map, or one record with only the kinds asked for", async () => {
-    expect(await tool("open_mind_map", {})).toEqual({ text: "Opened the mind map.", failed: false });
+    expect(await tool("open_mind_map", { name: "" })).toEqual({ text: "Opened the mind map.", failed: false });
     expect(showView).toHaveBeenCalledWith("mindmap");
     expect(await tool("open_mind_map", { name: "vespera vale", show: ["faction"] })).toMatchObject({ failed: false });
     expect(map()).toMatchObject({ focus: { type: "character", id: "1" }, shown: ["character", "faction"] });

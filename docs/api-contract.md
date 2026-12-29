@@ -824,8 +824,8 @@ in (on the mind map, when that is open, the panel there), and the GM saves it. T
 matches, or a drafted pair that is connected already opens nothing and the chat says why; the
 other pairs still open. A change to a pair that is not connected yet opens a draft card instead.
 
-**The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes an
-optional `name` with its `type`, and `show`, a list of the kinds to leave on. It opens the page
+**The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes a
+`name`, empty for the whole map, with its `type`, and `show`, a list of the kinds to leave on. It opens the page
 around that record, saves nothing, and refuses an unknown name, a name two records share, and a
 page with unsaved changes.
 
