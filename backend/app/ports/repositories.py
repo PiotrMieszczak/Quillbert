@@ -30,8 +30,11 @@ class ConversationRepo(Protocol):
         """Store the message with its citations and trace, in one transaction."""
         ...
 
-    def list_for_campaign(self, campaign_id: str) -> list[Conversation]:
-        """Newest first."""
+    def list_for_campaign(
+        self, campaign_id: str, character_id: int | None = None
+    ) -> list[Conversation]:
+        """Newest first: Quillbert's own conversations, or with `character_id` the
+        talks with that character (ADR-0051)."""
         ...
 
     def keep_citations(self, document_id: int) -> None:

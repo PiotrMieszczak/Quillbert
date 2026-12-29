@@ -2,11 +2,18 @@ from collections.abc import Callable, Collection, Generator, Sequence
 from dataclasses import dataclass
 from datetime import date
 
-from app.adapters.llm.prompts import profile, quillbert, route, summary
+from app.adapters.llm.prompts import (
+    in_character,
+    profile,
+    quillbert,
+    route,
+    summary,
+    talk_profile,
+)
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
 from app.domain.sheets import Sheet
-from app.ports.llm import Pick, Profile, SourceCard, ToolCall, Usage
+from app.ports.llm import Pick, Profile, SourceCard, Speaker, ToolCall, Usage
 from app.ports.search import Hit
 
 
@@ -37,10 +44,28 @@ class FakeLLM:
         self.routes: list[list[dict[str, str]]] = []
         self.summaries: list[list[dict[str, str]]] = []
         self.summary = "The party went on. [L1]"
+        # In-character turns: the composed messages, and the scripted reply.
+        self.talks: list[list[dict]] = []
+        self.speech = '*Taps the table.*\n"Speak, then."'
         self._router = router
 
     def profile(self, mode: Mode) -> Profile:
         return profile(mode)
+
+    def talk_profile(self) -> Profile:
+        return talk_profile()
+
+    def speak(
+        self,
+        *,
+        speaker: Speaker,
+        history: Sequence[Message],
+        hits: Sequence[Hit],
+        session_id: str | None = None,
+    ) -> Generator[str | Usage, None, None]:
+        self.talks.append(in_character.compose(speaker, history, hits))
+        yield self.speech
+        yield Usage("fake", 10, 5, 0.0)
 
     def describe_look(
         self, *, character: str, setting: str | None, hits: Sequence[Hit]

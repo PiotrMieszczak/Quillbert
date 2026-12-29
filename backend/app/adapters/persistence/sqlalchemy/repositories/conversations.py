@@ -68,10 +68,17 @@ class SqlConversationRepo:
                 raise NotFound("conversation not found") from exc
             raise
 
-    def list_for_campaign(self, campaign_id: str) -> list[Conversation]:
+    def list_for_campaign(
+        self, campaign_id: str, character_id: int | None = None
+    ) -> list[Conversation]:
+        talk = (
+            ConversationRow.character_id.is_(None)
+            if character_id is None
+            else ConversationRow.character_id == character_id
+        )
         query = (
             select(ConversationRow)
-            .where(ConversationRow.campaign_id == campaign_id)
+            .where(ConversationRow.campaign_id == campaign_id, talk)
             .options(_WITH_CITATIONS)
             .order_by(ConversationRow.id.desc())
         )

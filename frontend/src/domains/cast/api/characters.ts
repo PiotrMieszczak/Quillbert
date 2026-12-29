@@ -77,6 +77,7 @@ export type CharacterDetailDto = CharacterDto & {
   disposition: string | null;
   species: string | null;
   appearance: string | null;
+  voice: string | null;
   lastSeen: string | null;
   quote: string | null;
   notes: string | null;
@@ -98,6 +99,7 @@ export const toDetail = (dto: CharacterDetailDto): CharacterDetail => ({
   disposition: dto.disposition ?? "",
   species: dto.species ?? "",
   appearance: dto.appearance ?? "",
+  voice: dto.voice ?? "",
   lastSeen: dto.lastSeen ?? "",
   tags: dto.tags,
   quote: dto.quote ?? "",
@@ -123,6 +125,7 @@ export const toBody = (draft: CharacterDraft) => ({
   disposition: blankToNull(draft.disposition),
   species: blankToNull(draft.species),
   appearance: blankToNull(draft.appearance),
+  voice: blankToNull(draft.voice),
   lastSeen: blankToNull(draft.lastSeen),
   tags: draft.tags,
   quote: blankToNull(draft.quote),

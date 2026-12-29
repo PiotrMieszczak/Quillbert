@@ -199,6 +199,7 @@ Covers NPCs and player characters; `isPlayer` selects the list.
 { "id": 4, "name": "Brother Cael", "role": "Human Cleric", "level": 5,
   "isPlayer": true, "relationship": "ally", "location": "The Party",
   "disposition": "Steadfast", "species": "Human", "appearance": "Grey-robed, lamp in hand.",
+  "voice": "Soft, unhurried; blesses every sentence.",
   "lastSeen": "Session 13",
   "stats": { "abilities": { "STR": 14, "WIS": 17 }, "combat": { "AC": 18, "HP": 47 } },
   "tags": ["Healer", "Faith"],
@@ -586,9 +587,10 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
-`edit_connection`, `open_mind_map`) is offered to the model with the server's own
+`edit_connection`, `open_mind_map`,
+`open_talk`) is offered to the model with the server's own
 description and schema; any other is dropped
-([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads three entries.
+([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads four entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
 night" gets the right date; any other shape is dropped.
 `{"description": "screen_view", "value": "<JSON>"}` says what the GM has open
@@ -619,7 +621,9 @@ says so ([ADR-0045](adr/adr-0045-stale-forecast-in-view.md)). The server names
 each outcome in words ("won but a PC died", "total party wipe"), so a reply cannot read
 the death count as every death. Other keys and out-of-range values are dropped, and what is left
 reaches the prompt as data under "On the game master's Crucible screen"
-([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). Any other entry is ignored. `threadId`
+([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). The fourth,
+`{"description": "npc_secret", "value": "on"}`, is read only in a talk: the NPC is given the
+GM's notes on it ([ADR-0051](adr/adr-0051-npc-talks.md), DEC-004). Any other entry is ignored. `threadId`
 must equal the conversation id in the path.
 
 ```jsonc
@@ -649,6 +653,16 @@ must equal the conversation id in the path.
 
 `GET /campaigns/{cid}/conversations` lists newest first. The panel opens the newest one, or
 starts one on the first send.
+
+**Talks with an NPC** ([ADR-0051](adr/adr-0051-npc-talks.md)) use the same routes.
+`POST …/conversations` with `{ "mode": "research", "characterId": 7 }` starts a talk with
+character 7 of this campaign (`404` for any other). `GET …/conversations?characterId=7`
+lists that NPC's talks; without it the list holds only Quillbert's conversations. Each item
+adds `characterId`, `firstLine` (the GM's first line), `lastLine` (the NPC's last spoken
+line), `lines` (messages) and `checks` (replies that offered a check). A talk streams the
+same events: the `search_documents` tool call, whose result is the list of what the NPC
+was given ("Knows: record · GM secret · 2 connections · 3 passages (notes.md)"), then text,
+never citations or UI tools.
 
 **Streaming response.** `text/event-stream`, carrying
 [AG-UI](https://docs.ag-ui.com/concepts/events) events in the protocol's own framing: one
@@ -706,7 +720,7 @@ data: {"type":"TOOL_CALL_END","toolCallId":"call_1"}
 ```
 
 Fields: `name` (required), `isPlayer`, `role`, `relationship`, `location`, `disposition`,
-`species`, `appearance` (physical look only),
+`species`, `appearance` (physical look only), `voice` (how they speak and move),
 `bio`, `quote`, `portrait` (the GM wants a portrait), `stats`, and for a player character `playerName`, `class`, `race`, `background`. `stats` is offered only when the
 campaign's system has a sheet, with the sheet's sections and fields as its schema; the
 server keeps only the values the sheet accepts, and drops `stats` when there is no sheet.

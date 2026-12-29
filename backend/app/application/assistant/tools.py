@@ -43,6 +43,8 @@ OPEN_CONNECTION_DRAFT = "open_connection_draft"
 EDIT_CONNECTION = "edit_connection"
 # The mind map, whole or around one record (ADR-0050).
 OPEN_MIND_MAP = "open_mind_map"
+# Speak as an NPC: opens that NPC's talk (ADR-0051).
+OPEN_TALK = "open_talk"
 
 UI_TOOLS = frozenset(
     {
@@ -67,6 +69,7 @@ UI_TOOLS = frozenset(
         OPEN_CONNECTION_DRAFT,
         EDIT_CONNECTION,
         OPEN_MIND_MAP,
+        OPEN_TALK,
     }
 )
 
@@ -250,6 +253,15 @@ def local_today(context: list[tuple[str, str]]) -> date | None:
         return date.fromisoformat(raw) if len(raw) == 10 else None
     except ValueError:
         return None
+
+
+NPC_SECRET = "npc_secret"
+
+
+def npc_secret(context: list[tuple[str, str]]) -> bool:
+    """The GM's switch for an NPC's own notes in a talk (ADR-0051, DEC-004): only the
+    exact value "on" sends them."""
+    return any(name == NPC_SECRET and value == "on" for name, value in context)
 
 
 CRUCIBLE_VIEW = "crucible_view"

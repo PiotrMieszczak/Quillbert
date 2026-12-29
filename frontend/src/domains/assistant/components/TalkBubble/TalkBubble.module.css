@@ -1,0 +1,203 @@
+/* A talk with an NPC (docs/design/overview.md → AI panel → Talk mode, ADR-0051). */
+.arrive {
+  animation: global(rise) 0.25s ease both;
+}
+
+.gmRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.gm {
+  max-width: 85%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 9px 13px;
+  border: 1px solid var(--border-default);
+  border-radius: 14px 14px 4px 14px;
+  background: var(--surface-elevated);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.gmText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gmNote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.gmNoteLabel {
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--border-default);
+  color: var(--text-muted);
+  font: 600 10px/1.4 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.reply {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font: 600 13px/1 var(--font-display);
+}
+
+.who img,
+.initial {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.initial {
+  display: grid;
+  place-items: center;
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.gesture {
+  margin: 0;
+  color: var(--text-secondary);
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.speech {
+  margin: 0;
+  color: var(--text-primary);
+  font: 400 15px/1.6 var(--font-display);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.check {
+  margin-top: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+}
+
+.checkHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 8px 12px;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.checkHint {
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+
+.branch {
+  display: grid;
+  grid-template-columns: 62px 1fr auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.branch p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.success,
+.failure {
+  padding-top: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.success {
+  color: var(--success);
+}
+
+.failure {
+  color: var(--text-muted);
+}
+
+.pick {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-button);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pick:hover,
+.pick:focus-visible {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+.actions {
+  display: flex;
+  gap: 14px;
+}
+
+.textButton,
+.copied {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.textButton:hover,
+.textButton:focus-visible {
+  color: var(--accent);
+}
+
+.copied {
+  color: var(--success);
+}

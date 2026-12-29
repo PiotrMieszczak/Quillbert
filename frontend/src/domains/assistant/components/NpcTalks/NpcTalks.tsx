@@ -1,0 +1,66 @@
+import { useTalks } from "../../api/conversations";
+import { firstName, startTalk, type TalkWith } from "../../model/talk";
+import { parseGmLine } from "../../model/talkReply";
+import styles from "./NpcTalks.module.css";
+
+const DATE = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** The NPC page's Talk button, beside its menu (ADR-0051). */
+export function TalkButton({ who }: { who: TalkWith }) {
+  return (
+    <button type="button" className={styles.talkButton} onClick={() => startTalk(who)}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
+        <path d="M4 5h16v10H9l-5 4z" strokeLinejoin="round" />
+      </svg>
+      Talk to {firstName(who.name)}
+    </button>
+  );
+}
+
+/** The NPC page's Talks tab: every past talk with them, newest first, and a new one. */
+export function NpcTalks({ who }: { who: TalkWith }) {
+  const talks = useTalks(who.campaignId, who.characterId);
+  return (
+    <section className={styles.panel} aria-labelledby="npc-talks-title">
+      <header className={styles.head}>
+        <div>
+          <h2 id="npc-talks-title" className={styles.title}>
+            Talks with {who.name}
+          </h2>
+          <p className={styles.lead}>Quillbert plays {firstName(who.name)} from this record. Nothing said in a talk is canon until you keep it in the notes.</p>
+        </div>
+        <button type="button" className={styles.primary} onClick={() => startTalk(who)}>
+          New talk
+        </button>
+      </header>
+      {talks.isPending ? (
+        <p className={styles.empty}>Loading talks…</p>
+      ) : talks.isError ? (
+        <p className={styles.empty} role="alert">
+          Couldn’t load the talks. {talks.error instanceof Error ? talks.error.message : ""}
+        </p>
+      ) : talks.data.length === 0 ? (
+        <p className={styles.empty}>No talks yet.</p>
+      ) : (
+        <ul className={styles.list}>
+          {talks.data.map((talk) => (
+            <li key={talk.id}>
+              <button type="button" className={styles.row} onClick={() => startTalk(who, talk.id)}>
+                <span className={styles.date}>{DATE.format(talk.startedAt)}</span>
+                <span className={styles.lines}>
+                  {talk.firstLine && <span className={styles.first}>{parseGmLine(talk.firstLine).text || talk.firstLine}</span>}
+                  {talk.lastLine && <span className={styles.last}>{talk.lastLine}</span>}
+                </span>
+                <span className={styles.meta}>
+                  {talk.lines} {talk.lines === 1 ? "line" : "lines"}
+                  {talk.checks > 0 && <span className={styles.tag}>Check offered</span>}
+                </span>
+                <span className={styles.continue}>Continue ›</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

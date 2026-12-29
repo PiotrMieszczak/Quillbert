@@ -100,6 +100,7 @@ def test_create_returns_the_detail_with_text_cleaned(gm: TestClient, url: str) -
         "disposition": None,
         "species": None,
         "appearance": None,
+        "voice": None,
         "lastSeen": None,
         "stats": {"abilities": {"STR": 14}},
         "quote": None,
@@ -502,3 +503,13 @@ def test_species_and_appearance_are_kept_and_cleared(gm: TestClient, url: str) -
     assert response.status_code == 200
     assert response.json()["appearance"] is None
     assert response.json()["species"] == "Aslan"
+
+
+def test_voice_is_kept_and_cleared(gm: TestClient, url: str) -> None:
+    created = _create(gm, url, voice=" Quiet, slow sentences. ")
+    assert created["voice"] == "Quiet, slow sentences."
+
+    response = gm.patch(f"{url}/{created['id']}", json={"voice": None})
+    assert response.status_code == 200
+    assert response.json()["voice"] is None
+    assert gm.post(url, json={"name": "Long", "voice": "x" * 601}).status_code == 422

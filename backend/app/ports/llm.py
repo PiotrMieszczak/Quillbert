@@ -45,8 +45,23 @@ class Profile:
 
     def refused(self, reply: str) -> bool:
         """The reply opens with the refusal sentence; ideas may follow it (ADR-0026).
-        English only: translations are v2."""
+        English only: translations are v2. A profile with no refusal never refuses."""
+        if not self.refusal:
+            return False
         return reply.strip().lower().startswith(self.refusal.rstrip(".").lower())
+
+
+@dataclass(frozen=True)
+class Speaker:
+    """The NPC an in-character talk plays (ADR-0051), as the prompt sees it: their
+    saved record as label and value, never the GM's notes unless `secret` carries
+    them because the GM switched that on (DEC-004)."""
+
+    name: str
+    record: tuple[tuple[str, str | None], ...]
+    secret: str | None = None
+    connections: tuple[str, ...] = ()
+    system: str | None = None
 
 
 @dataclass(frozen=True)
@@ -76,6 +91,23 @@ class LLMProvider(Protocol):
     """The Gateway boundary (BND-002, ADR-0006). Adapters live in app.adapters.llm."""
 
     def profile(self, mode: Mode) -> Profile: ...
+
+    def talk_profile(self) -> Profile:
+        """The in-character profile (ADR-0051), recorded on a talk's replies."""
+        ...
+
+    def speak(
+        self,
+        *,
+        speaker: Speaker,
+        history: Sequence[Message],
+        hits: Sequence[Hit],
+        session_id: str | None = None,
+    ) -> Generator[str | Usage, None, None]:
+        """Yield the NPC's reply in deltas, then one Usage (ADR-0051). `history` ends
+        with the GM's line; `hits` are passages the NPC may know. No tools, no
+        citations. Raises LLMError. Closing the generator abandons the call."""
+        ...
 
     def describe_look(
         self, *, character: str, setting: str | None, hits: Sequence[Hit]

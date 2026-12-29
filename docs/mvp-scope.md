@@ -108,7 +108,8 @@ drafted from those rules and saved by the admin ([ADR-0030](adr/adr-0030-sheet-s
 - Chat panel streaming [AG-UI](https://docs.ag-ui.com/) events over SSE ([ADR-0009](adr/adr-0009-ag-ui-protocol.md))
 - **Plot analysis and drafting** in the same panel: plot holes, fixes, hooks, read-aloud
 - **Saved notes and a per-user style guide** as the assistant's memory
-- **In-character chat** entered from a character page, with their portrait in the header
+- **In-character chat** entered from a character page, with their portrait in the header;
+  each talk is kept on that NPC's Talks tab ([ADR-0051](adr/adr-0051-npc-talks.md), #229)
 - Retrieval grounded in the active campaign's indexed chunks, with citations
 - LLM Gateway abstracting provider; OpenRouter is the single provider, restricted to a
   zero-retention allowlist; the active model is admin/env config, not a user-facing

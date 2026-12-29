@@ -299,6 +299,7 @@ class CharacterRow(Base):
     disposition: Mapped[str | None] = mapped_column(Text)
     species: Mapped[str | None] = mapped_column(Text)
     appearance: Mapped[str | None] = mapped_column(Text)
+    voice: Mapped[str | None] = mapped_column(Text)
     last_seen: Mapped[str | None] = mapped_column(Text)
     stats: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default="{}")
     tags: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
@@ -319,6 +320,10 @@ class ConversationRow(Base):
     )
     mode: Mapped[str] = mapped_column(Text)
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # An in-character talk's NPC (ADR-0051); deleting the NPC deletes its talks.
+    character_id: Mapped[int | None] = mapped_column(
+        ForeignKey("character.id", ondelete="CASCADE"), index=True
+    )
 
     messages: Mapped[list["MessageRow"]] = relationship(
         order_by="MessageRow.id", cascade="all, delete-orphan"

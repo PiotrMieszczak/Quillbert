@@ -69,6 +69,8 @@ export const UI_TOOLS = [
   { name: "edit_connection", description: "", parameters: {} },
   // The mind map, whole or around one record (ADR-0050).
   { name: "open_mind_map", description: "", parameters: {} },
+  // A talk with a listed NPC, in character (ADR-0051).
+  { name: "open_talk", description: "", parameters: {} },
 ];
 
 /** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app

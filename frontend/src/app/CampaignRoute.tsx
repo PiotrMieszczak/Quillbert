@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from "react-router";
 import { setScreenContext } from "../domains/assistant";
 import { useAuthStore } from "../domains/auth";
 import { useCampaigns, type Campaign } from "../domains/campaign";
-import { showCharacter } from "../domains/cast";
+import { keepInNotes, showCharacter } from "../domains/cast";
 import { crucibleView } from "../domains/crucible";
 import { showQuest } from "../domains/quests";
 import { showRegion } from "../domains/regions";
@@ -107,6 +107,13 @@ function Workspace({ campaign, view }: { campaign: Campaign; view: string }) {
         if (!hasChatDraft(campaign.id)) return true;
         if (!window.confirm("Start a new conversation and drop the session draft in this one?")) return false;
         dropChatDrafts(campaign.id);
+        return true;
+      }}
+      onKeepInNotes={(characterId, text) => {
+        // Asked first, so a "no" leaves no note waiting on the NPC page.
+        if (!confirmLeave()) return false;
+        if (!keepInNotes(String(characterId), text)) return false;
+        withoutAsking(() => setView("npcs"));
         return true;
       }}
       replyExtra={(message, closePanel) => (

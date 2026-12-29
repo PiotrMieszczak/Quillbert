@@ -6,7 +6,11 @@ from app.domain.assistant import Mode
 
 
 class CreateConversationBody(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     mode: Mode = Mode.RESEARCH
+    # Set: an in-character talk with this NPC (ADR-0051).
+    character_id: int | None = Field(default=None, alias="characterId")
 
 
 class ConversationOut(BaseModel):
@@ -16,6 +20,12 @@ class ConversationOut(BaseModel):
     campaign_id: str = Field(alias="campaignId")
     mode: Mode
     started_at: datetime = Field(alias="startedAt")
+    character_id: int | None = Field(default=None, alias="characterId")
+    # What a talk is listed by on its NPC's page (ADR-0051).
+    first_line: str | None = Field(default=None, alias="firstLine")
+    last_line: str | None = Field(default=None, alias="lastLine")
+    lines: int = 0
+    checks: int = 0
 
 
 class CitationOut(BaseModel):

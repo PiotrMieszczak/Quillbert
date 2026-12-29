@@ -17,6 +17,7 @@ EDITABLE = REQUIRED | {
     "disposition",
     "species",
     "appearance",
+    "voice",
     "last_seen",
     "quote",
     "notes",

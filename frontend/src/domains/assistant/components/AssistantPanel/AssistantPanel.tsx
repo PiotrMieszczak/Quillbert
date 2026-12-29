@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 // import { flare } from "../../../../lib/flare";
 import type { Campaign } from "../../../campaign";
 import { useChat } from "../../api/useChat";
+import { firstName, leaveTalk, startTalk, useTalkStore } from "../../model/talk";
 import type { Message, RunTool } from "../../model/types";
 import { Composer } from "../Composer";
 import { MessageList } from "../MessageList";
@@ -30,6 +31,9 @@ type AssistantPanelProps = {
   replyExtra?: (message: Message) => ReactNode;
   /** Asked before a new conversation replaces this one; false keeps it. */
   onLeaveChat?: () => boolean;
+  /** A talk's "Keep in notes": open the NPC with the reply added to its GM notes, unsaved
+   *  (ADR-0051). False when the page could not take it, e.g. over unsaved work. */
+  onKeepInNotes?: (characterId: number, text: string) => boolean;
 };
 
 export function AssistantPanel({
@@ -44,11 +48,42 @@ export function AssistantPanel({
   onTool,
   replyExtra,
   onLeaveChat,
+  onKeepInNotes,
 }: AssistantPanelProps) {
-  const chat = useChat(campaign.id, onTool);
+  const stored = useTalkStore((state) => state.talk);
+  const pending = useTalkStore((state) => state.pending);
+  const secret = useTalkStore((state) => state.secret);
+  const setSecret = useTalkStore((state) => state.setSecret);
+  // A talk from another campaign never shows here.
+  const talk = stored?.campaignId === campaign.id ? stored : null;
+  const chat = useChat(
+    campaign.id,
+    onTool,
+    talk && { characterId: talk.characterId, conversationId: talk.conversationId, at: talk.at, secret },
+  );
   const { abort } = chat;
   const [draft, setDraft] = useState("");
+  const [given, setGiven] = useState(false);
+  const [keepFailed, setKeepFailed] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Quillbert's open_talk waits for its own reply to end, then the talk opens (ADR-0051).
+  useEffect(() => {
+    if (pending && pending.campaignId === campaign.id && !chat.sending) startTalk(pending, null);
+  }, [pending, campaign.id, chat.sending]);
+
+  // Opening a talk shows the panel and puts the cursor in the composer.
+  const talkAt = talk?.at;
+  useEffect(() => {
+    if (talkAt === undefined) return;
+    setGiven(false);
+    setKeepFailed(false);
+    setDraft("");
+    onOpen();
+    setTimeout(() => inputRef.current?.focus(), 60);
+    // onOpen is the shell's and stable enough; a talk opens once per `at`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [talkAt]);
 
   // The panel stays mounted when closed; closing stops the reply in flight.
   useEffect(() => {
@@ -85,18 +120,48 @@ export function AssistantPanel({
     inputRef.current?.focus();
   };
 
+  const first = talk ? firstName(talk.name) : "";
+  // What the NPC was given on the last reply, e.g. "Knows: record · GM secret · 2 passages".
+  const lastGiven = [...chat.messages].reverse().find((message) => message.role === "assistant" && message.searched)?.searched;
+
   return (
-    <section className={styles.panel} aria-label="Quillbert">
+    <section className={styles.panel} aria-label={talk ? `Talk with ${talk.name}` : "Quillbert"}>
       <div className={styles.grabber} aria-hidden />
       <header className={styles.header}>
-        <div className={styles.spark} aria-hidden>
-          ✦
-        </div>
-        <div className={styles.titles}>
-          <div className={styles.title}>Quillbert</div>
-          <div className={styles.subtitle}>Answers from your documents</div>
-        </div>
-        <button
+        {talk ? (
+          <>
+            {talk.portrait ? (
+              <img className={styles.avatar} src={talk.portrait} alt="" />
+            ) : (
+              <div className={styles.spark} aria-hidden>
+                {talk.name.slice(0, 1)}
+              </div>
+            )}
+            <div className={styles.titles}>
+              <div className={styles.titleOne}>{talk.name}</div>
+              <div className={styles.inCharacter}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="M4 5h16v10H9l-5 4z" strokeLinejoin="round" />
+                </svg>
+                In character · not canon
+              </div>
+            </div>
+            <button type="button" className={styles.leave} onClick={leaveTalk} title="Back to Quillbert">
+              ‹ Leave
+            </button>
+          </>
+        ) : (
+          <>
+            <div className={styles.spark} aria-hidden>
+              ✦
+            </div>
+            <div className={styles.titles}>
+              <div className={styles.title}>Quillbert</div>
+              <div className={styles.subtitle}>Answers from your documents</div>
+            </div>
+          </>
+        )}
+        {!talk && <button
           type="button"
           className={styles.iconButton}
           aria-label="New conversation"
@@ -107,7 +172,7 @@ export function AssistantPanel({
           }}
         >
           ✎
-        </button>
+        </button>}
         {onToggleWide && (
           <button
             type="button"
@@ -130,6 +195,30 @@ export function AssistantPanel({
         </button>
       </header>
 
+      {talk && (
+        <div className={styles.talkStrip}>
+          <span>{first} knows the record</span>
+          <label className={styles.toggle} title="Send your GM notes on this NPC with each line">
+            <input type="checkbox" checked={secret} onChange={(event) => setSecret(event.target.checked)} />
+            <span className={styles.switch} aria-hidden />
+            GM secret
+          </label>
+          <button type="button" className={styles.givenLink} aria-expanded={given} onClick={() => setGiven(!given)}>
+            What {first} was given
+          </button>
+          {given && (
+            <p className={styles.given} role="status">
+              {lastGiven ?? `Nothing yet. Each line sends ${first}’s record${secret ? ", your GM notes" : ""}, connections and the passages that name them.`}
+            </p>
+          )}
+          {keepFailed && (
+            <p className={styles.keepFailed} role="alert">
+              Save or discard the page you have open first, then keep it again.
+            </p>
+          )}
+        </div>
+      )}
+
       <MessageList
         messages={chat.messages}
         intro={chat.empty && !chat.loading}
@@ -139,6 +228,16 @@ export function AssistantPanel({
         onOpenSource={onOpenSource}
         onAddDocuments={onAddDocuments}
         replyExtra={replyExtra}
+        talk={
+          talk
+            ? {
+                name: talk.name,
+                portrait: talk.portrait,
+                onCheck: chat.sending ? undefined : send,
+                onKeep: (text) => setKeepFailed(!(onKeepInNotes?.(talk.characterId, text) ?? false)),
+              }
+            : undefined
+        }
       />
       {/* Not while loading: a send before the list arrives would start a second conversation. */}
       <Composer
@@ -147,6 +246,8 @@ export function AssistantPanel({
         disabled={chat.sending || chat.loading}
         onSend={send}
         inputRef={inputRef}
+        placeholder={talk ? `Speak to ${first}…  [GM notes in brackets]` : undefined}
+        label={talk ? `Speak to ${talk.name}` : undefined}
       />
     </section>
   );

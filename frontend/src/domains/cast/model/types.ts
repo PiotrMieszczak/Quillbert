@@ -93,6 +93,8 @@ export type CharacterDraft = {
   species: string;
   /** What they look like, physically only; portraits start from it (#234). */
   appearance: string;
+  /** How they speak and move; the NPC follows it in a talk (ADR-0051). */
+  voice: string;
   lastSeen: string;
   tags: string[];
   quote: string;
@@ -124,6 +126,7 @@ export const emptyDraft = (isPlayer: boolean): CharacterDraft => ({
   disposition: "",
   species: "",
   appearance: "",
+  voice: "",
   lastSeen: "",
   tags: [],
   quote: "",

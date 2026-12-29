@@ -65,6 +65,7 @@ from app.application.assistant import (
 )
 from app.application.assistant.external import ExternalSources
 from app.application.assistant.screen import ScreenReader
+from app.application.assistant.talk import RunTalkTurn
 from app.application.campaigns import (
     CreateCampaign,
     GetCampaign,
@@ -560,7 +561,7 @@ def build_use_cases(
         set_avatar=SetAvatar(store, profile_repo, PillowAvatarEncoder()),
         remove_avatar=RemoveAvatar(store, profile_repo),
         get_avatar=GetAvatar(store, profile_repo),
-        start_conversation=StartConversation(conversations, time),
+        start_conversation=StartConversation(conversations, time, character_repo),
         list_conversations=ListConversations(conversations),
         run_turn=RunAssistantTurn(
             conversations,
@@ -580,6 +581,15 @@ def build_use_cases(
             sessions=session_repo,
             factions=faction_repo,
             connections=connection_lines,
+            talk=RunTalkTurn(
+                conversations,
+                provider,
+                time,
+                search,
+                embed,
+                character_repo,
+                connections=connection_lines,
+            ),
             reader=ScreenReader(
                 character_repo,
                 faction_repo,

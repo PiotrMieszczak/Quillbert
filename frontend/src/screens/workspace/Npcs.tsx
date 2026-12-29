@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NpcTalks, TalkButton } from "../../domains/assistant";
 import { type Campaign, useSystems } from "../../domains/campaign";
 import {
   CardGrid,
@@ -31,6 +32,11 @@ export function Npcs({ campaign, onNavigate }: { campaign: Campaign; onNavigate:
         key={open.key}
         assistantDraft={open.drafted}
         showPortrait={open.portrait}
+        keepNote={open.keep}
+        talk={{
+          button: (who) => <TalkButton who={{ campaignId: campaign.id, characterId: Number(who.id), name: who.name, portrait: who.portrait }} />,
+          tab: (who) => <NpcTalks who={{ campaignId: campaign.id, characterId: Number(who.id), name: who.name, portrait: who.portrait }} />,
+        }}
         campaignId={campaign.id}
         connections={open.id && <Connections campaignId={campaign.id} type="character" id={open.id} onNavigate={onNavigate} />}
         systemId={systemId}

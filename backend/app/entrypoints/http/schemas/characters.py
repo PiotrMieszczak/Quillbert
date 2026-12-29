@@ -7,6 +7,8 @@ from app.domain.cast import Relationship
 # Short labels shown on cards; long ones are free text on the detail page.
 SHORT = 120
 LONG = 2_000
+# How an NPC speaks and moves (ADR-0051): a few sentences, not a story.
+VOICE = 600
 
 
 class PlayerProfileIO(BaseModel):
@@ -34,6 +36,7 @@ class CreateCharacterBody(BaseModel):
     disposition: str | None = Field(None, max_length=SHORT)
     species: str | None = Field(None, max_length=SHORT)
     appearance: str | None = Field(None, max_length=LONG)
+    voice: str | None = Field(None, max_length=VOICE)
     last_seen: str | None = Field(None, alias="lastSeen", max_length=SHORT)
     stats: dict[str, Any] = Field(default_factory=dict)
     tags: list[str] = Field(default_factory=list)
@@ -57,6 +60,7 @@ class UpdateCharacterBody(BaseModel):
     disposition: str | None = Field(None, max_length=SHORT)
     species: str | None = Field(None, max_length=SHORT)
     appearance: str | None = Field(None, max_length=LONG)
+    voice: str | None = Field(None, max_length=VOICE)
     last_seen: str | None = Field(None, alias="lastSeen", max_length=SHORT)
     stats: dict[str, Any] | None = None
     tags: list[str] | None = None
@@ -89,6 +93,7 @@ class CharacterOut(CharacterListItemOut):
     disposition: str | None
     species: str | None
     appearance: str | None
+    voice: str | None
     last_seen: str | None = Field(alias="lastSeen")
     stats: dict[str, Any]
     quote: str | None

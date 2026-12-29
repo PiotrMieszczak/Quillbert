@@ -2,7 +2,7 @@ from contextlib import closing
 from itertools import chain
 
 from ag_ui.core import RunAgentInput, UserMessage
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import StreamingResponse
 
 from app.application.assistant import (
@@ -12,7 +12,7 @@ from app.application.assistant import (
     StartConversation,
 )
 from app.application.assistant.screen import screen_view
-from app.application.assistant.tools import crucible_screen, local_today
+from app.application.assistant.tools import crucible_screen, local_today, npc_secret
 from app.application.dto import ConversationView, MessageView
 from app.domain.shared import ValidationFailed
 from app.entrypoints.http.auth import require_campaign
@@ -52,6 +52,11 @@ def _conversation_out(view: ConversationView) -> ConversationOut:
         campaign_id=view.campaign_id,
         mode=view.mode,
         started_at=view.started_at,
+        character_id=view.character_id,
+        first_line=view.first_line,
+        last_line=view.last_line,
+        lines=view.lines,
+        checks=view.checks,
     )
 
 
@@ -97,10 +102,17 @@ def _question(body: RunAgentInput, conversation_id: int) -> str:
 
 
 @router.get("/conversations", response_model=list[ConversationOut])
-def list_conversations(campaign_id: str, request: Request) -> list[ConversationOut]:
+def list_conversations(
+    campaign_id: str,
+    request: Request,
+    character_id: int | None = Query(None, alias="characterId"),
+) -> list[ConversationOut]:
+    """Quillbert's conversations; with characterId, that NPC's talks (ADR-0051)."""
     return [
         _conversation_out(view)
-        for view in _conversations(request).execute(campaign_id=campaign_id)
+        for view in _conversations(request).execute(
+            campaign_id=campaign_id, character_id=character_id
+        )
     ]
 
 
@@ -108,7 +120,9 @@ def list_conversations(campaign_id: str, request: Request) -> list[ConversationO
 def create_conversation(
     campaign_id: str, body: CreateConversationBody, request: Request
 ) -> ConversationOut:
-    view = _start(request).execute(campaign_id=campaign_id, mode=body.mode)
+    view = _start(request).execute(
+        campaign_id=campaign_id, mode=body.mode, character_id=body.character_id
+    )
     return _conversation_out(view)
 
 
@@ -153,6 +167,10 @@ def send_message(
         screen=crucible_screen(context),
         view=screen_view(context),
         today=local_today(context),
+        # A talk only: the game's name for skill names, and the GM's switch for the
+        # NPC's own notes (ADR-0051, DEC-004).
+        system_name=campaign.system.name,
+        secret=npc_secret(context),
     )
     # Validation and not-found errors surface here as HTTP errors, before streaming.
     first = next(events)

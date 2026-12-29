@@ -5,7 +5,7 @@ import { emptyDraft, RELATIONSHIPS, type CharacterDraft, type Relationship, type
 
 /** Fields Quillbert may fill, with the longest value the NPC form takes (ADR-0037). GM notes
  *  are never among them. */
-const TEXT_FIELDS = { name: 120, role: 120, location: 120, disposition: 120, species: 120, appearance: 2000, bio: 4000, quote: 300 } as const;
+const TEXT_FIELDS = { name: 120, role: 120, location: 120, disposition: 120, species: 120, appearance: 2000, voice: 600, bio: 4000, quote: 300 } as const;
 /** Player characters only: the profile the Player tab shows. */
 const PROFILE_TEXT = { playerName: 120, class: 120, race: 120, background: 120 } as const;
 export type DraftField = keyof typeof TEXT_FIELDS | keyof typeof PROFILE_TEXT | "relationship" | "stats";
@@ -18,6 +18,7 @@ export const DRAFT_FIELD_LABELS: Record<DraftField, string> = {
   disposition: "Disposition",
   species: "Species",
   appearance: "Appearance",
+  voice: "Voice",
   bio: "Bio",
   quote: "Quote",
   playerName: "Player",
@@ -111,7 +112,7 @@ type DraftInbox = {
   /** Created characters whose draft asked for a portrait, by the same chat message. */
   portraitAsked: Record<string, boolean>;
   /** A character the chat asked the NPC page to show. */
-  show: { id: string; isPlayer: boolean; at: number; portrait?: boolean } | null;
+  show: { id: string; isPlayer: boolean; at: number; portrait?: boolean; keep?: string } | null;
   /** A record page with unsaved work is on screen; nothing may replace it. */
   unsaved: boolean;
   setUnsaved: (unsaved: boolean) => void;
@@ -184,12 +185,20 @@ export function showCharacter(id: string, isPlayer: boolean, portrait = false): 
   return true;
 }
 
+/** Opens an NPC's page with `text` added to its GM notes, unsaved, for the GM to save
+ *  (ADR-0051, ADR-0011). False while unsaved work is open. */
+export function keepInNotes(id: string, text: string): boolean {
+  if (useDraftInbox.getState().unsaved) return false;
+  useDraftInbox.setState({ incoming: null, show: { id, isPlayer: false, at: Date.now(), keep: text } });
+  return true;
+}
+
 /** Drops a waiting draft and what was created, e.g. when the GM leaves the campaign. */
 export function clearDraft() {
   useDraftInbox.setState({ chat: {}, incoming: null, show: null, created: {}, portraitAsked: {} });
 }
 
-type OpenRecord = { id: string | null; key: string | number; portrait?: boolean; drafted?: NonNullable<DraftInbox["incoming"]> };
+type OpenRecord = { id: string | null; key: string | number; portrait?: boolean; keep?: string; drafted?: NonNullable<DraftInbox["incoming"]> };
 
 /** Which character a cast list (NPCs or the party) shows in place of itself: a draft or a
  *  character the chat sent, else the one the GM picked. A created draft stays open as the saved
@@ -205,7 +214,7 @@ export function useOpenRecord(campaignId: string, isPlayer: boolean) {
   const open: OpenRecord | null = drafted
     ? { id: null, key: drafted.at, drafted }
     : sent
-      ? { id: sent.id, key: sent.at, portrait: sent.portrait }
+      ? { id: sent.id, key: sent.at, portrait: sent.portrait, keep: sent.keep }
       : picked && { id: picked.id, key: picked.key ?? picked.id ?? "new" };
   return {
     open,

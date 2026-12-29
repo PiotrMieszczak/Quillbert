@@ -18,13 +18,23 @@ type Run = {
   error?: string;
 };
 
+/** The talk the panel is in, if any (ADR-0051). `at` tells one opening from the next. */
+export type ChatTalk = { characterId: number; conversationId: number | null; at: number; secret: boolean };
+
 /** One campaign's assistant panel: the open conversation's history plus the reply being streamed.
- *  Opens the newest conversation; the first send creates one if there is none. */
-export function useChat(campaignId: string, runTool: RunTool) {
+ *  Opens the newest conversation; the first send creates one if there is none. In a talk it opens
+ *  the talk asked for, and a first send starts a talk with that NPC. */
+export function useChat(campaignId: string, runTool: RunTool, talk: ChatTalk | null = null) {
   const queryClient = useQueryClient();
   const conversations = useConversations(campaignId);
+  const talkWith = talk?.characterId ?? null;
+  const talkSecret = talk?.secret ?? false;
+  const scope = talk ? `talk:${talk.characterId}:${talk.at}` : "chat";
   // undefined follows the newest conversation, null is a blank new one, a number is a chosen/created one.
-  const [selected, setSelected] = useState<number | null | undefined>(undefined);
+  // Each scope keeps its own choice, so leaving a talk goes back to where the chat was.
+  const [chosen, setChosen] = useState<Record<string, number | null | undefined>>({});
+  const selected = scope in chosen ? chosen[scope] : talk ? talk.conversationId : undefined;
+  const setSelected = useCallback((id: number | null) => setChosen((known) => ({ ...known, [scope]: id })), [scope]);
   const conversationId = selected === undefined ? (conversations.data?.[0]?.id ?? null) : selected;
   const history = useMessages(campaignId, conversationId);
   const [run, setRun] = useState<Run | null>(null);
@@ -48,6 +58,14 @@ export function useChat(campaignId: string, runTool: RunTool) {
     abortRun.current?.();
   }, []);
 
+  // Opening or leaving a talk drops the reply in flight; the stored history stays.
+  const firstScope = useRef(scope);
+  useEffect(() => {
+    if (firstScope.current === scope) return;
+    firstScope.current = scope;
+    abort();
+  }, [scope, abort]);
+
   const send = useCallback(
     async (content: string) => {
       const gen = ++generation.current;
@@ -63,7 +81,7 @@ export function useChat(campaignId: string, runTool: RunTool) {
       let id = conversationId;
       if (id === null) {
         try {
-          id = (await createConversation(campaignId)).id;
+          id = (await createConversation(campaignId, talkWith)).id;
         } catch (error) {
           fail(error instanceof Error ? error.message : "Couldn’t start a conversation.");
           return;
@@ -96,7 +114,7 @@ export function useChat(campaignId: string, runTool: RunTool) {
           if (call.messageId) setActions((known) => ({ ...known, [call.messageId!]: line }));
         },
         onError: fail,
-      });
+      }, talkSecret ? [{ description: "npc_secret", value: "on" }] : []);
       abortRun.current = sending.abort;
       await sending.done;
       if (live()) abortRun.current = null;
@@ -106,13 +124,13 @@ export function useChat(campaignId: string, runTool: RunTool) {
       await queryClient.invalidateQueries({ queryKey: conversationsKey(campaignId) });
       if (live()) setRun(null);
     },
-    [campaignId, conversationId, queryClient, runTool],
+    [campaignId, conversationId, queryClient, runTool, talkWith, talkSecret, setSelected],
   );
 
   const newConversation = useCallback(() => {
     abort();
     setSelected(null);
-  }, [abort]);
+  }, [abort, setSelected]);
 
   /** Drops the failed run and hands its question back for editing. */
   const editLast = useCallback(() => {
@@ -145,7 +163,7 @@ export function useChat(campaignId: string, runTool: RunTool) {
   return {
     messages,
     /** The history is still loading for an existing conversation. */
-    loading: conversations.isPending || (conversationId !== null && history.isPending),
+    loading: (!talk && conversations.isPending) || (conversationId !== null && history.isPending),
     sending: run !== null && run.status !== "error",
     error: run?.status === "error" ? run.error : undefined,
     empty: messages.length === 0,

@@ -259,6 +259,7 @@ class ScreenReader:
             ("Disposition", c.disposition),
             ("Species", c.species),
             ("Appearance", c.appearance),
+            ("Voice", c.voice),
             ("Last seen", c.last_seen),
             ("Tags", ", ".join(c.tags)),
             ("Quote", c.quote),

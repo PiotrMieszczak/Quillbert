@@ -153,6 +153,8 @@ type RecordPageProps = {
   pills?: string[];
   /** Cards beside every tab, such as the GM secret; they stack under the tab below 900px. */
   aside?: ReactNode;
+  /** A saved record's main action beside the menu, such as Talk to an NPC (ADR-0051). */
+  heroAction?: ReactNode;
 };
 
 /** The frame of a character or faction page: who it is, then tabs. Every value is typed over in
@@ -247,7 +249,10 @@ export function RecordPage(props: RecordPageProps) {
                 </button>
               </>
             ) : (
-              <MoreMenu onDelete={() => setConfirming(true)} />
+              <>
+                {props.heroAction}
+                <MoreMenu onDelete={() => setConfirming(true)} />
+              </>
             )}
           </div>
         )}
