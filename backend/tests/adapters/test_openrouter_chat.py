@@ -217,6 +217,22 @@ def test_a_reply_cut_at_max_tokens_reports_the_finish_reason() -> None:
     assert usage.finish_reason == "length"
 
 
+def test_a_reply_the_provider_filtered_reports_it() -> None:
+    stopped = {
+        "model": "openai/gpt-6-luna",
+        "choices": [
+            {"delta": {"content": "the rite"}, "finish_reason": "content_filter"}
+        ],
+    }
+    body = _sse(_delta("And then "), stopped, USAGE, "[DONE]")
+    chat = _chat(lambda request: httpx.Response(200, content=body))
+
+    *_, usage = _run(chat)
+
+    assert isinstance(usage, Usage)
+    assert usage.finish_reason == "content_filter"
+
+
 def test_a_finished_reply_reports_stop() -> None:
     done = {"choices": [{"delta": {}, "finish_reason": "stop"}]}
     body = _sse(_delta("A grapple."), done, USAGE, "[DONE]")

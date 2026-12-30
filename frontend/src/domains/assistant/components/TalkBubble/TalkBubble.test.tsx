@@ -47,6 +47,11 @@ describe("TalkBubble", () => {
     expect(screen.queryByText(/\[New/)).toBeNull();
   });
 
+  it("says when the provider's content filter stopped the reply", () => {
+    render(<TalkBubble message={line("assistant", '"The rite begins at"', { filtered: true })} talk={view()} last />);
+    expect(screen.getByText(/content filter stopped this reply/)).toBeTruthy();
+  });
+
   it("names what it is doing before the first words", () => {
     render(<TalkBubble message={line("assistant", "", { phase: "waiting" })} talk={view()} last />);
     expect(screen.getByText("Reading Vespera’s record")).toBeTruthy();

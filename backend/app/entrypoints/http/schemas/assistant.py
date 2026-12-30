@@ -55,3 +55,4 @@ class MessageOut(BaseModel):
     citations: list[CitationOut] = []
     refused: bool = False
     truncated: bool = False
+    filtered: bool = False

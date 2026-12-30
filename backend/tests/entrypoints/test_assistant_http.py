@@ -170,6 +170,23 @@ def test_a_cut_reply_streams_dm_truncated_and_history_says_so(
     assert [m["truncated"] for m in messages] == [False, True]
 
 
+def test_a_filtered_reply_streams_dm_filtered_and_history_says_so(
+    client: TestClient, fake_llm, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stopped(self, **_):
+        yield "Idea: the cult"
+        yield Usage("fake", 10, 30, 0.0, finish_reason="content_filter")
+
+    monkeypatch.setattr(fake_llm.__class__, "stream", stopped)
+    conversation_id = _start(client)
+    events = _frames(_send(client, conversation_id, content="The rite").text)
+
+    assert events[-2].name == "dm.filtered"
+    messages = client.get(f"{BASE}/{conversation_id}/messages").json()
+    assert [m["filtered"] for m in messages] == [False, True]
+    assert [m["truncated"] for m in messages] == [False, False]
+
+
 def test_a_provider_failure_ends_with_run_error_and_stores_no_reply(
     client: TestClient, grounded: None, fake_llm, monkeypatch: pytest.MonkeyPatch
 ) -> None:

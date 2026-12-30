@@ -19,6 +19,7 @@ from app.application.dto import (
     TurnDelta,
     TurnEvent,
     TurnFailed,
+    TurnFiltered,
     TurnFinished,
     TurnSearched,
     TurnStarted,
@@ -278,6 +279,8 @@ class RunTalkTurn:
         )
         if usage is not None and usage.finish_reason == "length":
             yield TurnTruncated()
+        if usage is not None and usage.finish_reason == "content_filter":
+            yield TurnFiltered()
         yield TurnFinished(
             conversation_id=conversation_id, run_id=run_id, message_id=assistant_id
         )

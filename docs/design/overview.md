@@ -289,7 +289,9 @@ opens it from anywhere and focuses the composer.
   screen" (ADR-0046)
 - **Cut-off note**: a reply the token ceiling cut ends with "Cut off at the length limit.
   Ask Quillbert to continue, or for a shorter version." in `--text-secondary` 13px, under
-  the reply text
+  the reply text. A reply the provider's content filter stopped ends, in the same style, with
+  "The AI provider's content filter stopped this reply, so it may end early. Try rewording the
+  request."; in a talk, the same sentence without the last part (#341)
 - **Citations**: `[Sn]` in the text renders as a small superscript number. Once the reply
   has finished writing, source **chips** fade in together under it (`qb-fade .25s`, no
   overshoot): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in

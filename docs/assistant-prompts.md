@@ -595,7 +595,8 @@ reply, an HTTP error or more than 4 s means no source is asked and the search li
 - A `propose_memory` call is streamed as tool-call events and writes no row: no
   document, no settings change. The loop stops at 5 rounds with an error.
 - A stream that ends with `finish_reason: "length"` stores it, emits `dm.truncated`, and
-  the message's history entry says `truncated: true`.
+  the message's history entry says `truncated: true`. One that ends with
+  `finish_reason: "content_filter"` emits `dm.filtered` and says `filtered: true` (#341).
 - Every request body carries `zdr: true`, `require_parameters: true`, the pinned
   `only`, and `session_id`; `temperature` is absent unless configured.
 - The version hash changes if the system text or tool schema changes, and stays

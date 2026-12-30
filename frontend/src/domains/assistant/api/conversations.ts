@@ -46,6 +46,7 @@ type MessageDto = {
   toolLabel: string | null;
   refused: boolean;
   truncated: boolean;
+  filtered?: boolean;
   citations: CitationDto[];
 };
 
@@ -70,6 +71,7 @@ const toMessage = (dto: MessageDto): Message => ({
   searched: dto.toolLabel ?? undefined,
   refused: dto.refused,
   truncated: dto.truncated,
+  filtered: dto.filtered ?? false,
   action: dto.toolLabel?.match(DRAFTED) ? { text: dto.toolLabel.match(DRAFTED)![1], failed: false } : undefined,
 });
 

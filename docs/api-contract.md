@@ -747,7 +747,7 @@ must equal the conversation id in the path.
 // GET .../messages → MessageOut[]
 { "id": 57, "role": "assistant", "content": "A grapple is … [S1]",
   "createdAt": "…", "toolLabel": "Searched 2 documents · 6 passages", "refused": false,
-  "truncated": false,
+  "truncated": false, "filtered": false,
   "citations": [{ "label": "S1", "chunkId": 812, "documentId": 1,
                   "filename": "SRD 5.2.pdf", "pageFrom": 177, "heading": "Grappled",
                   "attribution": "SRD 5.2 · CC-BY-4.0" }] }
@@ -760,6 +760,7 @@ must equal the conversation id in the path.
   // refused: the reply opens with the refusal sentence ("Not in your material."), so the panel
   // offers next steps. English only; translated refusals are not flagged (v2).
   // truncated: the token ceiling cut the reply (finish_reason "length"); the panel says so.
+  // filtered: the provider's content filter stopped it (finish_reason "content_filter", #341).
 ```
 
 `GET /campaigns/{cid}/conversations` lists newest first. The panel opens the newest one, or
@@ -811,7 +812,9 @@ message's history entry carries `"refused": true`.
 
 **A cut-off reply is flagged.** When the provider stopped at the token ceiling
 (`finish_reason: "length"`), a `{"type":"CUSTOM","name":"dm.truncated","value":{}}` frame comes
-before `RUN_FINISHED`, and the message's history entry carries `"truncated": true`.
+before `RUN_FINISHED`, and the message's history entry carries `"truncated": true`. When the
+provider's content filter stopped it (`finish_reason: "content_filter"`), the frame is
+`dm.filtered` and the entry carries `"filtered": true` (#341). Both hold for talks too.
 
 On failure after `RUN_STARTED` (provider error, timeout, database error) the stream ends
 with `{"type":"RUN_ERROR","message":"…","code":"provider_error"}` and no assistant message

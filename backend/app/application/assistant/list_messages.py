@@ -26,6 +26,7 @@ class ListMessages:
                 refused=message.role is Role.ASSISTANT
                 and self._llm.profile(message.mode).refused(message.content),
                 truncated=message.trace is not None and message.trace.truncated,
+                filtered=message.trace is not None and message.trace.filtered,
             )
             for message in conversation.messages
         ]

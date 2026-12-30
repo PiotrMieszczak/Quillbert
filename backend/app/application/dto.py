@@ -35,6 +35,8 @@ class MessageView:
     refused: bool = False
     # The token ceiling cut the reply.
     truncated: bool = False
+    # The provider's content filter stopped the reply (#341).
+    filtered: bool = False
 
 
 @dataclass(frozen=True)
@@ -155,6 +157,11 @@ class TurnTruncated:
 
 
 @dataclass(frozen=True)
+class TurnFiltered:
+    """The provider's content filter stopped the reply; the panel says so (#341)."""
+
+
+@dataclass(frozen=True)
 class TurnRefused:
     """The stored reply is the refusal; the panel shows what to do next."""
 
@@ -175,6 +182,7 @@ TurnEvent = (
     | TurnToolCall
     | TurnRefused
     | TurnTruncated
+    | TurnFiltered
     | TurnFinished
     | TurnFailed
 )

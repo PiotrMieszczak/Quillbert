@@ -22,6 +22,8 @@ export type Message = {
   refused?: boolean;
   /** The token ceiling cut the reply, so the bubble says it is incomplete. */
   truncated?: boolean;
+  /** The provider's content filter stopped the reply, so the bubble says why it may end early (#341). */
+  filtered?: boolean;
   /** What a tool the reply called did on screen, e.g. "Opened a draft of Selma Varde". */
   action?: { text: string; failed: boolean };
   /** Set only on the live reply: the drafts being written so far, e.g. ["Yae", "a character"]. */

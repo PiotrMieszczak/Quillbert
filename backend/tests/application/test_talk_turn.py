@@ -4,11 +4,18 @@ import pytest
 from app.adapters.llm.fake import FakeLLM
 from app.adapters.llm.prompts import in_character
 from app.adapters.persistence.memory.documents import InMemoryDocumentRepo
-from app.application.dto import TurnDelta, TurnFinished, TurnSearched, TurnStarted
+from app.application.dto import (
+    TurnDelta,
+    TurnFiltered,
+    TurnFinished,
+    TurnSearched,
+    TurnStarted,
+)
 from app.composition import UseCases
 from app.domain.assistant import Mode, Role
 from app.domain.cast import Relationship
 from app.domain.shared import NotFound
+from app.ports.llm import Usage
 from tests.conftest import index_document
 
 SECRET = "She sold the crypt map to the ghoul smugglers."
@@ -169,3 +176,23 @@ def test_no_npc_has_read_a_written_adventure(
 
     assert "betray" not in fake_llm.talks[0][-1]["content"]
     assert events[1].result == "Knows: record · 0 passages"
+
+
+def test_a_talk_reply_the_provider_filtered_says_so(
+    use_cases: UseCases, fake_llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stopped(self, **_):
+        yield "“The rite begins at—”"
+        yield Usage("fake", 10, 5, 0.0, finish_reason="content_filter")
+
+    monkeypatch.setattr(fake_llm.__class__, "speak", stopped)
+    talk = _talk(use_cases, _vespera(use_cases))
+
+    events = _say(use_cases, talk, "Tell us about the rite.")
+
+    assert isinstance(events[-2], TurnFiltered)
+    _, reply = use_cases.list_messages.execute(
+        campaign_id="ashfall", conversation_id=talk
+    )
+    assert reply.filtered is True
+    assert reply.truncated is False

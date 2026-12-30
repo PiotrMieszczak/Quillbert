@@ -73,6 +73,13 @@ describe("MessageBubble", () => {
     expect(screen.queryByRole("button", { name: "Add documents" })).toBeNull();
   });
 
+  it("says when the provider's content filter stopped the reply", () => {
+    render(<MessageBubble message={reply({ content: "Idea: the rite", filtered: true })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />);
+
+    expect(screen.getByText(/content filter stopped this reply/)).toBeTruthy();
+    expect(screen.queryByText(/Cut off at the length limit/)).toBeNull();
+  });
+
   it("says when the length limit cut the reply", () => {
     render(
       <MessageBubble message={reply({ content: "Idea: the gate opens onto", truncated: true })} onLeave={vi.fn()} onAddDocuments={vi.fn()} />,

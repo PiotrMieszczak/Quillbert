@@ -13,6 +13,8 @@ export type RunHandlers = {
   onRefused: () => void;
   /** The token ceiling cut the reply (`dm.truncated`). */
   onTruncated: () => void;
+  /** The provider's content filter stopped the reply (`dm.filtered`, #341). */
+  onFiltered: () => void;
   /** A draft is being written: one label per tool call so far, e.g. ["Yae", "a character"]. */
   onDrafting: (names: string[]) => void;
   /** The reply called a UI tool; each call runs, in order, once the run has finished. */
@@ -103,6 +105,7 @@ export function sendMessage(
             if (event.name === "dm.citation") handlers.onCitation(toCitation(event.value as CitationDto));
             if (event.name === "dm.refused") handlers.onRefused();
             if (event.name === "dm.truncated") handlers.onTruncated();
+            if (event.name === "dm.filtered") handlers.onFiltered();
           },
           onRunFinishedEvent: () => {
             finished = true;

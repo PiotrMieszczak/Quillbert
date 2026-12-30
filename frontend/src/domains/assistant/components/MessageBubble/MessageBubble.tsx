@@ -117,6 +117,9 @@ function Reply({ message, onLeave, onAddDocuments, extra }: MessageBubbleProps) 
       {!writing && message.truncated && (
         <p className={styles.truncated}>Cut off at the length limit. Ask Quillbert to continue, or for a shorter version.</p>
       )}
+      {!writing && message.filtered && (
+        <p className={styles.truncated}>The AI provider’s content filter stopped this reply, so it may end early. Try rewording the request.</p>
+      )}
       {!writing && message.citations.length > 0 && (
         <ul className={styles.sources} aria-label="Sources">
           {message.citations.map((citation, index) => {
