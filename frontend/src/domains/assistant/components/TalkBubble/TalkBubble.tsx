@@ -81,6 +81,12 @@ export function TalkBubble({ message, talk, last }: { message: Message; talk: Ta
           />
         </section>
       )}
+      {reply.news.map((item, index) => (
+        <p key={index} className={styles.made}>
+          <span className={styles.madeTag}>New · not canon</span>
+          {item}
+        </p>
+      ))}
       {message.truncated && <p className={styles.note}>Cut off at the length limit.</p>}
       {!streaming && message.phase !== "done" && (
         <div className={styles.actions}>
