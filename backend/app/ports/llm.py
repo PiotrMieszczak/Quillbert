@@ -146,6 +146,12 @@ class LLMProvider(Protocol):
         its scene titles in order. Raises LLMError, also when cut short."""
         ...
 
+    def recheck(self, *, parts: Sequence[tuple[str, str]], fixes: Sequence[Fix]) -> str:
+        """The rewritten adventure read cold, as (label, text) `parts`, for the picked
+        problems that still stand: their repairs, as the JSON `read_repairs` reads
+        (#334). Raises LLMError, also when cut short."""
+        ...
+
     def stream(
         self,
         *,

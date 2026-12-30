@@ -646,7 +646,7 @@ what is not saved yet, then *Check an uploaded adventure*.
   in a dashed `--accent` box, so an idea never looks like the file's own words
 - **Using the ideas** ([ADR-0057](../adr/adr-0057-upgrading-a-checked-adventure.md)) — *Use this fix*
   under each idea for a fix, *Use this hook* under each new hook. A bar that stays in view counts
-  what is picked and holds *Make it an adventure*. That takes a minute or two; the GM can use other
+  what is picked and holds *Make it an adventure*. That takes a few minutes; the GM can use other
   pages. Then *Open the draft*, and the fixes that were not worked in are named
 - **What opens** — the form of a new adventure with every scene. A fix is dashed `--accent` with
   *Before the fix* and the old text under it; other fields say *From your file, page 3* or *Summed up

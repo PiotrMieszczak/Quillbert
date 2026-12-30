@@ -3,8 +3,9 @@
     python -m evals.rewrite --env ../.env --runs 5
 
 Checks an invented adventure with planted holes, makes it an adventure with every fix
-picked, as the page does, and checks the result. A run passes when every scene is there
-and no planted hole is reported again; the criterion is 4 of 5. `--fixes 1` picks only
+picked and read again, as the page does, and checks the result. A run passes when every
+scene is there, every fix is in and no planted hole is reported again; the criterion is
+4 of 5 (#334). `--fixes 1` picks only
 the first fix and prints what changed, to read. Not part of pytest: it spends money.
 """
 
@@ -14,6 +15,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from app.adapters.llm.openrouter import OpenRouterChat
+from app.application.adventures.rewrite import repaired
 from app.config import Settings
 from app.domain.adventures import Adventure, Hook, Names, Scene, source_text
 from app.domain.documents import (
@@ -41,8 +43,10 @@ AGAIN = {
     "Osric was never there, yet his prints are": r"^contradiction.*(Osric|Osryk)",
     "one page is the only way down": r"^(one_way|dead_end).*(hymn|page|stron|kart)",
     "an hour of air, three hours down": r"^(timing|contradiction).*(\bair\b|powietrz)",
-    "the Bellmouth lets everyone go": r"^motive.*(Bellmouth|Paszcz).*(releas|lets|let go|wypuszcz)",
-    "the coin leads nowhere": r"^dead_end.*(coin|Marrow|monet)",
+    "the Bellmouth lets everyone go": (
+        r"^motive.*(Bellmouth|Paszcz).*(releas|lets|let go|wypuszcz)"
+    ),
+    "the coin leads nowhere": r"^dead_end.*(coin|Marrow|monet[aąęyo])",
     "the healer burns the ropes": r"^motive.*(Cael|Kael|healer|uzdrowiciel)",
 }
 
@@ -92,7 +96,9 @@ def _passages(text: str) -> list[Passage]:
 
 
 def _planted(kinds: dict[str, str], said: str) -> str | None:
-    return next((name for name, seen in kinds.items() if re.search(seen, said)), None)
+    return next(
+        (name for name, seen in kinds.items() if re.search(seen, said, re.I)), None
+    )
 
 
 def run(chat: OpenRouterChat, name: str, most: int) -> tuple[bool, str]:
@@ -102,18 +108,22 @@ def run(chat: OpenRouterChat, name: str, most: int) -> tuple[bool, str]:
         first = read_review(chat.review(title=name, passages=read, party=PARTY), read)
         holes = [hole for hole in first.holes if hole.idea][:most]
         marks = [SceneMark(s.title, s.start) for s in first.scenes]
-        rewrite = read_rewrite(
+        fixes = [Fix(hole.problem, hole.idea or "") for hole in holes]
+        once = read_rewrite(
             chat.rewrite(
                 title=name,
                 passages=read,
                 scenes=[mark.title for mark in marks],
-                fixes=[Fix(hole.problem, hole.idea or "") for hole in holes],
+                fixes=fixes,
                 is_written=False,
             ),
             read,
             marks,
             len(holes),
         )
+        reread = time.monotonic()
+        rewrite = repaired(chat, once, fixes, None)
+        reread = time.monotonic() - reread
         adventure = made(first, rewrite)
         text = source_text(adventure, Names()) or ""
         again = _passages(text)
@@ -138,6 +148,13 @@ def run(chat: OpenRouterChat, name: str, most: int) -> tuple[bool, str]:
         f" {len(holes)} fixes worked in, {len(second.holes)} holes after,"
         f" {time.monotonic() - started:.0f} s"
     )
+    repairs = [c for c in rewrite.changes if c not in once.changes]
+    line += f"\n    second reading: {len(repairs)} parts repaired, {reread:.0f} s"
+    line += "".join(
+        f"\n    not worked in: {hole.idea}"
+        for n, hole in enumerate(holes)
+        if n not in used
+    )
     line += "".join(f"\n    BACK: {b}" for b in back)
     if back:
         line += "".join(f"\n    picked {n}: {h.idea}" for n, h in enumerate(holes))
@@ -145,11 +162,14 @@ def run(chat: OpenRouterChat, name: str, most: int) -> tuple[bool, str]:
     if most < 40:
         line += "".join(f"\n    fix: {h.problem} -> {h.idea}" for h in holes)
         line += "".join(
-            f"\n    change: {c.part} {c.scene} {c.title or ''}: {c.text}"
-            for c in rewrite.changes
+            f"\n    {name}: {c.part} {c.scene} {c.title or ''}: {c.text}"
+            for name, changes in (("before", once.changes), ("change", rewrite.changes))
+            for c in changes
         )
         line += f"\n{text}"
-    return len(marks) >= 5 and not blank and not back, line
+    return (
+        len(marks) >= 5 and not blank and not back and len(used) == len(holes)
+    ), line
 
 
 def main() -> None:

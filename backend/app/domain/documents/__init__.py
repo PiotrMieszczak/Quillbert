@@ -18,13 +18,17 @@ from app.domain.documents.review import (
     whole_text,
 )
 from app.domain.documents.rewrite import (
+    ADVENTURE_PARTS,
     Change,
     Fix,
     Outline,
     Part,
     Rewrite,
     SceneMark,
+    SceneText,
+    as_it_reads,
     read_fixes,
+    read_repairs,
     read_rewrite,
 )
 from app.domain.documents.values import (
@@ -35,6 +39,7 @@ from app.domain.documents.values import (
 )
 
 __all__ = [
+    "ADVENTURE_PARTS",
     "ALLOWED",
     "HOLE_KINDS",
     "HOOK_KINDS",
@@ -60,12 +65,15 @@ __all__ = [
     "Rewrite",
     "Scene",
     "SceneMark",
+    "SceneText",
     "Shelf",
+    "as_it_reads",
     "chunk_pages",
     "classify",
     "in_pages",
     "passages",
     "read_fixes",
+    "read_repairs",
     "read_review",
     "read_rewrite",
     "whole_text",

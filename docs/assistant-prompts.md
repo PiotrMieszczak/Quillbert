@@ -787,6 +787,10 @@ so), then `changes`, so that no fix hides in the outline. Without the notes a fi
 sentence and the problem stayed. For an adventure written here a
 shorter prompt asks for `plan` and `changes` alone. Model, token ceiling and effort are the check's.
 
+When fixes were picked, `LLMProvider.recheck` then reads the result cold, part by part
+([ADR-0058](adr/adr-0058-second-reading-of-a-rewrite.md), #334): for each picked problem it notes what
+the parts now say and what still stands, and sends repairs for those alone.
+
 `python -m evals.rewrite --runs 5` checks the invented adventure, picks every fix, and checks the
 result: no repaired hole may be reported again in 4 of 5 runs. Run it after changing this prompt or
 the review prompt.

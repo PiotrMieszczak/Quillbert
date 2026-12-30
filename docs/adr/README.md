@@ -65,6 +65,7 @@ knowing why it was made, it belongs in an ADR.
 | [0055](adr-0055-adventure-draft-in-one-call.md) | A new adventure is drafted as one outline, in one call, on one card | Accepted, decision 1 replaced by 0056 |
 | [0056](adr-0056-questions-before-an-adventure.md) | A bare ask for an adventure is answered with questions, and the draft tool waits | Accepted |
 | [0057](adr-0057-upgrading-a-checked-adventure.md) | A checked adventure is made editable in one call that keeps the file and the fixes apart | Accepted |
+| [0058](adr-0058-second-reading-of-a-rewrite.md) | Quillbert reads an upgraded adventure again before the game master sees it | Accepted |
 
 ## Format
 

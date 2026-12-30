@@ -3,8 +3,8 @@ the model wrote down of it, and the fixes they picked, kept apart. A part counts
 file's only when the file has its words, and every scene of the check is there whatever
 the model left out."""
 
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 
 from app.domain.documents.review import (
     Finder,
@@ -50,6 +50,15 @@ class Part:
 
     text: str
     passage: int | None
+
+
+@dataclass(frozen=True)
+class SceneText:
+    """A scene as far as a fix may change it."""
+
+    title: str
+    summary: str
+    read_aloud: str
 
 
 @dataclass(frozen=True)
@@ -155,6 +164,57 @@ def read_changes(data: dict, scenes: int, fixes: int) -> tuple[Change, ...]:
         kept.pop(key, None)
         kept[key] = Change(numbers, part, scene, title, text)
     return tuple(kept.values())
+
+
+def read_repairs(
+    reply: str, rewrite: Rewrite, scenes: int, fixes: int
+) -> tuple[Change, ...]:
+    """The changes with the second reading's repairs in them (#334). A repair replaces
+    the part it names, and serves the fixes that part served before too."""
+    kept = {_key(change): change for change in rewrite.changes}
+    for repair in read_changes(json_object(reply), scenes, fixes):
+        before = kept.get(_key(repair))
+        # It repairs scenes that are there; it does not write new ones.
+        if repair.part == "scene" and before is None:
+            continue
+        served = (*before.fixes, *repair.fixes) if before else repair.fixes
+        kept[_key(repair)] = replace(repair, fixes=tuple(dict.fromkeys(served)))
+    return tuple(kept.values())
+
+
+def _key(change: Change) -> tuple:
+    return (change.part, change.scene, change.title)
+
+
+def as_it_reads(
+    parts: Mapping[str, str],
+    scenes: Sequence[RewrittenScene | SceneText],
+    changes: Sequence[Change],
+) -> list[tuple[str, str]]:
+    """Every part under its label, with the changes in it: `parts` are the premise,
+    background and timeline by name."""
+    now = {(c.part, c.scene): c.text for c in changes if c.part != "scene"}
+
+    def added(after: int | None) -> list[tuple[str, str]]:
+        place = "before 1" if after is None else f"after {after + 1}"
+        return [
+            (f'scene {place}, "{c.title}"', c.text)
+            for c in changes
+            if c.part == "scene" and c.scene == after
+        ]
+
+    read = [(name, now.get((name, None), parts.get(name))) for name in ADVENTURE_PARTS]
+    read += added(None)
+    for at, scene in enumerate(scenes):
+        read += [
+            (
+                f'summary {at + 1}, "{scene.title}"',
+                now.get(("summary", at), scene.summary),
+            ),
+            (f"read_aloud {at + 1}", now.get(("read_aloud", at), scene.read_aloud)),
+            *added(at),
+        ]
+    return [(label, text) for label, text in read if text]
 
 
 def _outline(

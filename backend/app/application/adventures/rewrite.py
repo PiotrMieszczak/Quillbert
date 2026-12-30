@@ -1,22 +1,29 @@
 """An uploaded adventure as one the game master can edit, and picked fixes worked into
 one they wrote (#315, ADR-0057)."""
 
+import logging
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.application.documents import Reading, ReviewDocument
 from app.domain.adventures import Adventure
 from app.domain.documents import (
+    ADVENTURE_PARTS,
     Fix,
     Rewrite,
     SceneMark,
+    SceneText,
+    as_it_reads,
     read_fixes,
+    read_repairs,
     read_rewrite,
     whole_text,
 )
 from app.domain.shared import ValidationFailed
 from app.ports.llm import LLMError, LLMProvider
 from app.ports.repositories import AdventureRepo
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -92,7 +99,38 @@ class RewriteAdventure:
         )
         try:
             if written:
-                return read_fixes(reply, len(titles), len(job.fixes))
-            return read_rewrite(reply, read, job.scenes, len(job.fixes))
+                made = read_fixes(reply, len(titles), len(job.fixes))
+            else:
+                made = read_rewrite(reply, read, job.scenes, len(job.fixes))
         except ValueError as exc:
             raise LLMError(f"the rewrite is unreadable: {exc}") from exc
+        return repaired(self._llm, made, job.fixes, written)
+
+
+def repaired(
+    llm: LLMProvider, made: Rewrite, fixes: Sequence[Fix], written: Adventure | None
+) -> Rewrite:
+    """The rewrite after a second reading that repairs the picked holes still in it
+    (#334). It is good without one, so a failure here only costs the repairs."""
+    if not fixes:
+        return made
+    if made.outline:
+        outline, scenes = made.outline, made.outline.scenes
+        parts = {
+            name: part.text
+            for name in ADVENTURE_PARTS
+            if (part := getattr(outline, name))
+        }
+    else:
+        scenes = tuple(
+            SceneText(s.title, s.summary or "", s.read_aloud or "")
+            for s in written.scenes
+        )
+        parts = {name: getattr(written, name) or "" for name in ADVENTURE_PARTS}
+    try:
+        reply = llm.recheck(parts=as_it_reads(parts, scenes, made.changes), fixes=fixes)
+        changes = read_repairs(reply, made, len(scenes), len(fixes))
+    except (LLMError, ValueError) as exc:
+        logger.warning("the rewrite was not checked again: %s", exc)
+        return made
+    return replace(made, changes=changes)
