@@ -38,6 +38,12 @@ describe("parseTalkReply", () => {
     expect(reply.lines).toEqual([{ kind: "speech", text: "„Księga ze składu farbiarzy.”" }]);
   });
 
+  it("takes a New mark that shares a line with speech", () => {
+    const reply = parseTalkReply("„Połowę z góry.” [New: dowód na Radę; sto sztuk złota]");
+    expect(reply.news).toEqual(["dowód na Radę; sto sztuk złota"]);
+    expect(reply.lines).toEqual([{ kind: "speech", text: "„Połowę z góry.”" }]);
+  });
+
   it("has no check without a success line", () => {
     expect(parseTalkReply('"No."\n[failure] Nothing.').check).toBeNull();
   });

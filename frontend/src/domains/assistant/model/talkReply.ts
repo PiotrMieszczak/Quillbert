@@ -6,7 +6,8 @@ export type TalkReply = { lines: TalkLine[]; check: TalkCheck | null; news: stri
 
 const SUCCESS = /^\[\s*([^\]]+?)\s*[—–-]+\s*(success|sukces)\s*\]\s*(.*)$/i;
 const FAILURE = /^\[\s*(?:[^\]]*?[—–-]+\s*)?(failure|porażka|fail)\s*\]\s*(.*)$/i;
-const NEW = /^\[\s*(?:new|nowe|nowy|nowa)\s*:\s*(.+?)\s*\]$/i;
+// "[New: …]" on its own line, or after the speech on the same line.
+const NEW = /\[\s*(?:new|nowe|nowy|nowa)\s*:\s*([^\]]+?)\s*\]/gi;
 // A gesture may share a line with speech: "„Then prove it.”*He taps the staff.*"
 const GESTURE = /(\*[^*\n]+\*)/;
 
@@ -16,14 +17,11 @@ export function parseTalkReply(content: string): TalkReply {
   let check: TalkCheck | null = null;
   let branch: "success" | "failure" | null = null;
   for (const raw of content.split("\n")) {
-    const line = raw.trim();
+    const found = [...raw.matchAll(NEW)].map((match) => match[1]);
+    news.push(...found);
+    const line = raw.replace(NEW, "").trim();
+    if (found.length) branch = null;
     if (!line) continue;
-    const made = line.match(NEW);
-    if (made) {
-      news.push(made[1]);
-      branch = null;
-      continue;
-    }
     const success = line.match(SUCCESS);
     const failure = line.match(FAILURE);
     if (success && !check) {
