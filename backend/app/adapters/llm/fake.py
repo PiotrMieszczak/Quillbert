@@ -54,6 +54,9 @@ class FakeLLM:
         # The composed rewrites, and the JSON one answers with.
         self.rewrites: list[list[dict[str, str]]] = []
         self.rewrite_reply = "{}"
+        # The composed second readings, and the repairs one answers with.
+        self.rechecks: list[list[dict[str, str]]] = []
+        self.recheck_reply = '{"changes": []}'
         # In-character turns: the composed messages, and the scripted reply.
         self.talks: list[list[dict]] = []
         self.speech = '*Taps the table.*\n"Speak, then."'
@@ -116,6 +119,10 @@ class FakeLLM:
             rewrite.compose(title, passages, scenes, fixes, is_written)
         )
         return self.rewrite_reply
+
+    def recheck(self, *, parts: Sequence[tuple[str, str]], fixes: Sequence[Fix]) -> str:
+        self.rechecks.append(rewrite.compose_recheck(parts, fixes))
+        return self.recheck_reply
 
     def stream(
         self,

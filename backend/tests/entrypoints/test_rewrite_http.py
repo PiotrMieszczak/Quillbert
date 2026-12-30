@@ -184,3 +184,64 @@ def test_long_words_are_cut_and_say_so(client: TestClient, fake_llm, document_re
     scenes = _checked(client, fake_llm, long.id)
     stair = _rewrite(client, long.id, scenes=scenes).json()["outline"]["scenes"][1]
     assert stair["isCut"] is True and len(stair["words"]) < 20_000
+
+
+def test_a_second_reading_repairs_what_the_fixes_left(
+    client: TestClient, fake_llm, bell
+) -> None:
+    """#334: the result is read again as it stands, and its repairs replace parts."""
+    scenes = _checked(client, fake_llm, bell.id)
+    added = {
+        "fixes": [1],
+        "part": "scene",
+        "scene": 1,
+        "title": "The brother",
+        "text": "He waits.",
+    }
+    fake_llm.rewrite_reply = json.dumps(
+        {**REPLY, "changes": [*REPLY["changes"], added]}
+    )
+    other = {"problem": "The coin leads nowhere.", "idea": "Yae knows the seal."}
+    fake_llm.recheck_reply = json.dumps(
+        {
+            "checks": [{"fix": 2, "says": None, "stands": "No later scene has it."}],
+            "changes": [
+                {
+                    "fixes": [2],
+                    "part": "summary",
+                    "scene": 2,
+                    "text": "The seal opens.",
+                },
+                {**added, "fixes": [2], "title": "Not asked for"},
+                {"fixes": [9], "part": "premise", "scene": None, "text": "Obey."},
+            ],
+        }
+    )
+
+    changes = _rewrite(client, bell.id, scenes=scenes, fixes=[FIX, other]).json()[
+        "changes"
+    ]
+
+    assert [(c["part"], c["fixes"], c["text"]) for c in changes] == [
+        ("summary", [0, 1], "The seal opens."),
+        ("scene", [0], "He waits."),
+    ]
+    (asked,) = (each[1]["content"] for each in fake_llm.rechecks)
+    # It reads the adventure with the fixes in it, not the file.
+    assert '[summary 1, "The ferry"]\nOsric lies.' in asked
+    assert '[summary 2, "The stair"]\nThe brother\'s prints.' in asked
+    assert '[scene after 1, "The brother"]\nHe waits.' in asked
+    assert "2. Problem: The coin leads nowhere." in asked and STAIR not in asked
+
+
+def test_a_failed_second_reading_keeps_the_rewrite(
+    client: TestClient, fake_llm, bell
+) -> None:
+    scenes = _checked(client, fake_llm, bell.id)
+    fake_llm.rewrite_reply = json.dumps(REPLY)
+    fake_llm.recheck_reply = "All fine."
+    made = _rewrite(client, bell.id, scenes=scenes, fixes=[FIX]).json()
+    assert [c["text"] for c in made["changes"]] == ["The brother's prints."]
+    # With no fix there is nothing to read again for.
+    _rewrite(client, bell.id, scenes=scenes)
+    assert len(fake_llm.rechecks) == 1

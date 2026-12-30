@@ -37,7 +37,7 @@ export function MakeAdventure({ campaign, documentId, written, picked, making }:
     return (
       <div className={styles.bar} role="status">
         <span className={styles.spinner} aria-hidden />
-        <span className={styles.barNote}>{written ? "Working the fixes in." : "Making it an adventure, with every scene."} It takes a minute or two. You can use the other pages meanwhile.</span>
+        <span className={styles.barNote}>{written ? "Working the fixes in." : "Making it an adventure, with every scene."} It takes a few minutes. You can use the other pages meanwhile.</span>
       </div>
     );
   }

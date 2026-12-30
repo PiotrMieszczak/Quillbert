@@ -179,8 +179,11 @@ class OpenRouterChat:
             rewrite.compose(title, passages, scenes, fixes, is_written),
         )
 
+    def recheck(self, *, parts: Sequence[tuple[str, str]], fixes: Sequence[Fix]) -> str:
+        return self._read_whole("recheck", parts, rewrite.compose_recheck(parts, fixes))
+
     def _read_whole(
-        self, name: str, passages: Sequence[Passage], messages: list[dict[str, str]]
+        self, name: str, passages: Sequence, messages: list[dict[str, str]]
     ) -> str:
         # The same endpoint again (ADR-0053), with more room and more thought than a
         # chat reply: it reads a whole adventure and answers once.

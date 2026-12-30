@@ -94,5 +94,5 @@ export async function pickFixesFromChat(campaignId: string, args: unknown, openI
   const ticked = [holes.length && list(holes.length, "fix"), newHooks.length && list(newHooks.length, "new hook")].filter(Boolean).join(" and ") || "nothing";
   if (then !== "make") return { text: `Ticked ${ticked}.`, failed: false };
   void makeAdventure(campaignId, openId, adventure);
-  return { text: `Ticked ${ticked}. ${adventure ? "Working them in" : "Making it an adventure"} on the Adventures page. It takes a minute or two, and nothing is saved.`, failed: false };
+  return { text: `Ticked ${ticked}. ${adventure ? "Working them in" : "Making it an adventure"} on the Adventures page. It takes a few minutes, and nothing is saved.`, failed: false };
 }
