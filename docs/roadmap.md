@@ -9,7 +9,7 @@ Phases are not dated. They are sized relative to one another and gated on eviden
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 0 — Foundation | Partial | Apps, tokens, CSS Modules, Vitest, pytest. No Storybook or Playwright E2E yet |
+| 0 — Foundation | Partial | Apps, tokens, CSS Modules, Vitest, pytest, Playwright on the core loop. No Storybook yet |
 | 1 — Authentication and campaigns | Built | |
 | 2 — Documents and retrieval | Built | BND-001 is test-enforced |
 | 3 — Assistant | Partial | Quillbert profile, citations, ideas, GM MCP sources. Tools, `propose_*`, memory, style guide and in-character are Planned; the ADR-0026 model eval has not run |
@@ -151,7 +151,7 @@ After the records, because it renders relationships the earlier phases create.
 - Empty states for every collection (design gap — must be closed)
 - Accessibility pass: focus order, keyboard navigation, contrast, 44px touch targets
 - Performance: interactions under 300ms (PRIN-003)
-- End-to-end Playwright coverage of the core loop
+- End-to-end Playwright coverage of the core loop (Built, ADR-0059), then of every page and Quillbert tool (#344)
 - Error handling: failed uploads, unreachable provider, corrupt files
 
 **Exit gate.** AC-007 plus the full acceptance list in
