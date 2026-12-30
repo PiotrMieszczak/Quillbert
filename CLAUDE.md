@@ -155,6 +155,7 @@ Rules of thumb:
 ```bash
 cd backend && .venv/bin/ruff check app tests && .venv/bin/python -m pytest -q   # Postgres tests skip without TEST_DATABASE_URL
 cd frontend && npm test && npx tsc -b && npm run lint && npm run build
+cd frontend && npm run test:e2e   # needs the throwaway Postgres below
 ```
 
 Postgres tests need a throwaway pgvector: [backend/README.md → Run the Postgres tests](backend/README.md#run-the-postgres-tests).

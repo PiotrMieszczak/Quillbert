@@ -66,6 +66,7 @@ knowing why it was made, it belongs in an ADR.
 | [0056](adr-0056-questions-before-an-adventure.md) | A bare ask for an adventure is answered with questions, and the draft tool waits | Accepted |
 | [0057](adr-0057-upgrading-a-checked-adventure.md) | A checked adventure is made editable in one call that keeps the file and the fixes apart | Accepted |
 | [0058](adr-0058-second-reading-of-a-rewrite.md) | Quillbert reads an upgraded adventure again before the game master sees it | Accepted |
+| [0059](adr-0059-end-to-end-tests.md) | End-to-end tests drive the real app with a scripted model | Accepted |
 
 ## Format
 

@@ -191,6 +191,24 @@ pytest -rs
 docker stop test-pg
 ```
 
+### Run the end-to-end tests
+
+Playwright drives the built frontend against this backend, on the same throwaway Postgres in a
+database of its own ([ADR-0059](../docs/adr/adr-0059-end-to-end-tests.md)). It starts and stops
+both apps itself, and needs no key. With `test-pg` from above running:
+
+```bash
+docker exec test-pg createdb -U dm dm_e2e   # once per container
+cd ../frontend
+npx playwright install chromium   # once
+npm run test:e2e                  # add -- --ui to watch and step through
+```
+
+`E2E_DATABASE_URL` points it at another local database, `E2E_PYTHON` at another Python than
+`backend/.venv`. A test asks Quillbert something with `gm.ask(question, { reply, calls })`: the
+scripted model gives that reply and calls those tools. Two tests cannot script the same question
+differently.
+
 ### Start over
 
 ```bash
