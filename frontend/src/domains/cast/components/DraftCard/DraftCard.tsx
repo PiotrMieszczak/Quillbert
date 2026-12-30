@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { charactersKey, saveCharacter } from "../../api/characters";
 import { useSheet } from "../../api/sheets";
 import { dropFromChat, offerDraft, recordCreated, useDraftInbox } from "../../model/assistantDraft";
@@ -52,6 +52,7 @@ export function DraftCard({ campaignId, systemId, origin, onShowForm, onLeave }:
       setSaving(false);
     }
   };
+  useEffect(() => void create(), []);
   const edit = () => {
     if (!offerDraft(drafted, campaignId, origin)) {
       setError("Save or discard the record you’re editing first.");
