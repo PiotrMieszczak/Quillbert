@@ -47,6 +47,11 @@ class Trace:
         """The token ceiling cut the reply (docs/assistant-prompts.md)."""
         return self.finish_reason == "length"
 
+    @property
+    def filtered(self) -> bool:
+        """The provider's content filter stopped the reply (#341)."""
+        return self.finish_reason == "content_filter"
+
 
 @dataclass(frozen=True)
 class Message:

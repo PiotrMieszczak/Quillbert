@@ -12,6 +12,7 @@ type Run = {
   searched?: string;
   refused?: boolean;
   truncated?: boolean;
+  filtered?: boolean;
   citations: Citation[];
   action?: Message["action"];
   drafting?: string[];
@@ -103,6 +104,7 @@ export function useChat(campaignId: string, runTool: RunTool, talk: ChatTalk | n
         onDrafting: (drafting) => patch({ status: "streaming", drafting }),
         onRefused: () => patch({ refused: true }),
         onTruncated: () => patch({ truncated: true }),
+        onFiltered: () => patch({ filtered: true }),
         onToolCall: async (call) => {
           if (!live()) return;
           // Several drafts in one reply read as one line: "Drafted Yae. Drafted Eihei."
@@ -153,6 +155,7 @@ export function useChat(campaignId: string, runTool: RunTool, talk: ChatTalk | n
         searched: run.searched,
         refused: run.refused,
         truncated: run.truncated,
+        filtered: run.filtered,
         action: run.action,
         drafting: run.drafting,
         phase: run.status,

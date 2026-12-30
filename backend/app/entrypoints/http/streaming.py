@@ -23,6 +23,7 @@ from app.application.dto import (
     TurnDelta,
     TurnEvent,
     TurnFailed,
+    TurnFiltered,
     TurnFinished,
     TurnRefused,
     TurnSearched,
@@ -94,6 +95,8 @@ def _events(turn: Iterable[TurnEvent]) -> Iterator[BaseEvent]:
                 yield CustomEvent(name="dm.refused", value={})
             case TurnTruncated():
                 yield CustomEvent(name="dm.truncated", value={})
+            case TurnFiltered():
+                yield CustomEvent(name="dm.filtered", value={})
             case TurnFinished():
                 yield RunFinishedEvent(thread_id=thread_id, run_id=run_id)
             case TurnFailed():

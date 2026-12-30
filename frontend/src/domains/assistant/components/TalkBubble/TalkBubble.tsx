@@ -88,6 +88,7 @@ export function TalkBubble({ message, talk, last }: { message: Message; talk: Ta
         </p>
       ))}
       {message.truncated && <p className={styles.note}>Cut off at the length limit.</p>}
+      {message.filtered && <p className={styles.note}>The AI provider’s content filter stopped this reply, so it may end early.</p>}
       {!streaming && message.phase !== "done" && (
         <div className={styles.actions}>
           <button type="button" className={styles.textButton} onClick={() => talk.onKeep(message.content)}>
