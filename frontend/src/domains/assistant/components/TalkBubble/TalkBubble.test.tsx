@@ -40,6 +40,13 @@ describe("TalkBubble", () => {
     expect(talk.onKeep).toHaveBeenCalledWith(reply.content);
   });
 
+  it("shows what the reply made up apart from the speech", () => {
+    render(<TalkBubble message={line("assistant", '"Bring me the ledger."\n[New: the dyers’ ledger; 40 gold]')} talk={view()} last />);
+    expect(screen.getByText("New · not canon")).toBeTruthy();
+    expect(screen.getByText("the dyers’ ledger; 40 gold")).toBeTruthy();
+    expect(screen.queryByText(/\[New/)).toBeNull();
+  });
+
   it("names what it is doing before the first words", () => {
     render(<TalkBubble message={line("assistant", "", { phase: "waiting" })} talk={view()} last />);
     expect(screen.getByText("Reading Vespera’s record")).toBeTruthy();

@@ -330,7 +330,10 @@ opens it from anywhere and focuses the composer.
   `--text-secondary` italics, speech in Source Serif 4 15px. No Idea labels: the whole talk
   is not canon. A reply that offers a check ends in a box "{Skill} check · You roll. Pick
   what happened." with a Success and a Failure row and **Passed** / **Failed**, which send
-  "[{Skill} — success]" or "[{Skill} — failure]" as the GM's next line. Under a reply, **Copy**
+  "[{Skill} — success]" or "[{Skill} — failure]" as the GM's next line. What the reply made up for the party to act on (a job, a name, a place, a price),
+  sent as a last "[New: …]" line, shows apart under the speech: a `--surface-raised` row with a
+  2px `--accent` left rule, "New · not canon" in `--accent`, then the item (#338). A
+  `*gesture*` that shares a line with speech still renders as a gesture. Under a reply, **Copy**
   and **Keep in notes**, which opens the NPC's page with the reply added to the GM notes,
   unsaved (ADR-0011). The composer says "Speak to {first}…  [GM notes in brackets]".
   Quillbert opens a talk with `open_talk`
