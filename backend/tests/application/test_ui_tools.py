@@ -1137,6 +1137,13 @@ def test_an_ask_about_a_fight_also_looks_for_the_gms_own_rules(ask, found) -> No
         ),
         ("Who is in this adventure?", None, False),
         ("Draft an NPC", None, False),
+        ("Make it an adventure with both fixes", None, False),
+        ("Zrób z tego przygodę", None, False),
+        ("Turn the uploaded file into an adventure", None, False),
+        ("Make this file an adventure I can edit", None, False),
+        ("Zrób przygodę z pliku", None, False),
+        ("Help me make an adventure, it's for tonight", None, True),
+        ("Make an adventure about this mine", None, True),
     ],
 )
 def test_a_bare_ask_for_an_adventure_waits_for_answers(text, before, asks) -> None:
@@ -1148,7 +1155,7 @@ def test_a_bare_ask_for_an_adventure_waits_for_answers(text, before, asks) -> No
     [
         ("Make me a pirate adventure", set()),
         ("Zrób mi wesołą piracką przygodę", set()),
-        ("Add a new hook to this adventure", {EDIT}),
+        ("Add a new hook to my adventure", {EDIT}),
         ("Write a scene for my adventure", {EDIT}),
         ("Napisz scenę do przygody", {EDIT}),
         ("Who is in this adventure?", {ADVENTURE, EDIT}),

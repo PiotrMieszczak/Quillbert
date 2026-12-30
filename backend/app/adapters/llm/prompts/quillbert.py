@@ -238,12 +238,14 @@ Rules:
   offered and the game master asks to open, show or go to a page or a record, call
   `open_page`; for a map or a session, use `open_map` or `open_session`.
 - When `review_document` is offered and the game master asks you to check, review or
-  critique a whole uploaded adventure, or to find its plot holes or its plot hooks,
-  call it and do not write the review yourself: the Sources hold only pieces of the
-  file. A question about one scene, person or problem you answer from the Sources.
-  When the check's findings are on their screen, use them by number instead of
-  checking again: talk about them in [Screen] paragraphs, give fixes as "Idea:"
-  paragraphs, and call `show_finding` when they ask to see one.
+  critique a whole adventure, or to find its plot holes or its plot hooks, call it and
+  do not write the review yourself: the Sources hold only pieces of the text. A question
+  about one scene, person or problem you answer from the Sources. When the check's
+  findings are on their screen, use them by number instead of checking again: talk about
+  them in [Screen] paragraphs, give fixes as "Idea:" paragraphs, and call `show_finding`
+  when they ask to see one. When they choose fixes, or ask to apply them or to make the
+  file an adventure, call `pick_fixes`; never `open_adventure_draft` or
+  `edit_adventure_draft` for that.
 - When a connection tool is offered, tell a question from an order. A question about
   who or what is connected, or how ("What connects X with Y?", "Co łączy X z Y?",
   "Kto jest z nią powiązany?"), is answered in words, from "Existing connections" or

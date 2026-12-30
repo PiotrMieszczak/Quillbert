@@ -8,13 +8,14 @@ from app.adapters.llm.prompts import (
     profile,
     quillbert,
     review,
+    rewrite,
     route,
     summary,
     talk_profile,
 )
 from app.domain.assistant import Message, Mode
 from app.domain.combat import Rules
-from app.domain.documents import Passage
+from app.domain.documents import Fix, Passage
 from app.domain.sheets import Sheet
 from app.ports.llm import Pick, Profile, SourceCard, Speaker, ToolCall, Usage
 from app.ports.search import Hit
@@ -50,6 +51,9 @@ class FakeLLM:
         self.reviews: list[list[dict[str, str]]] = []
         # The JSON a review answers with; None finds one scene and nothing wrong.
         self.review_reply: str | None = None
+        # The composed rewrites, and the JSON one answers with.
+        self.rewrites: list[list[dict[str, str]]] = []
+        self.rewrite_reply = "{}"
         # In-character turns: the composed messages, and the scripted reply.
         self.talks: list[list[dict]] = []
         self.speech = '*Taps the table.*\n"Speak, then."'
@@ -98,6 +102,20 @@ class FakeLLM:
             "quote": first.text[:80],
         }
         return json.dumps({"scenes": [scene]})
+
+    def rewrite(
+        self,
+        *,
+        title: str,
+        passages: Sequence[Passage],
+        scenes: Sequence[str],
+        fixes: Sequence[Fix],
+        is_written: bool,
+    ) -> str:
+        self.rewrites.append(
+            rewrite.compose(title, passages, scenes, fixes, is_written)
+        )
+        return self.rewrite_reply
 
     def stream(
         self,

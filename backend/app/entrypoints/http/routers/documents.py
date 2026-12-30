@@ -1,3 +1,4 @@
+import json
 import logging
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -5,7 +6,9 @@ from concurrent.futures import TimeoutError as StillRunning
 
 from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 
+from app.application.adventures import RewriteAdventure
 from app.application.connections import RateLimit
 from app.application.documents import (
     DeleteDocument,
@@ -16,18 +19,36 @@ from app.application.documents import (
     UploadDocument,
 )
 from app.application.dto import DocumentView
-from app.domain.documents import Passage, Quote, Review, Shelf
+from app.domain.documents import (
+    Fix,
+    Outline,
+    Part,
+    Passage,
+    Quote,
+    Review,
+    Rewrite,
+    SceneMark,
+    Shelf,
+)
 from app.domain.shared import ValidationFailed
 from app.entrypoints.http.auth import require_campaign, require_identity
 from app.entrypoints.http.schemas.documents import (
+    ChangeOut,
     DocumentOut,
     EndingOut,
     HoleOut,
     HookOut,
+    NamedOut,
+    OutlineOut,
+    PartOut,
+    PlaceOut,
     QuoteOut,
     ReviewBody,
     ReviewOut,
     ReviewSceneOut,
+    RewriteBody,
+    RewriteOut,
+    RewrittenSceneOut,
 )
 from app.ports.auth import Identity
 from app.ports.llm import LLMError
@@ -137,17 +158,17 @@ def delete_document(campaign_id: str, document_id: int, request: Request) -> Res
 _BEAT_S = 10
 
 
+def _place(passage: Passage) -> PlaceOut:
+    return PlaceOut(
+        page_from=passage.page_from, page_to=passage.page_to, heading=passage.heading
+    )
+
+
 def _review_out(reading: Reading, review: Review) -> ReviewOut:
     places: dict[int, Passage] = {p.number: p for p in reading.passages}
 
     def at(text: str, passage: int) -> QuoteOut:
-        place = places[passage]
-        return QuoteOut(
-            text=text,
-            page_from=place.page_from,
-            page_to=place.page_to,
-            heading=place.heading,
-        )
+        return QuoteOut(text=text, **_place(places[passage]).model_dump())
 
     def quoted(quote: Quote) -> QuoteOut:
         return at(quote.text, quote.passage)
@@ -157,7 +178,7 @@ def _review_out(reading: Reading, review: Review) -> ReviewOut:
         filename=reading.document.filename,
         meta=reading.document.meta,
         scenes=[
-            ReviewSceneOut(title=s.title, at=at(s.text, s.passage))
+            ReviewSceneOut(title=s.title, at=at(s.text, s.passage), start=s.start)
             for s in review.scenes
         ],
         hooks=[
@@ -224,18 +245,105 @@ def review_document(
     limit: RateLimit = request.app.state.review_limit
     limit.hit(identity.user_id)
 
+    return _answered(
+        lambda: _review_out(reading, review.review(reading)),
+        "Quillbert couldn't check this file right now. Try again.",
+    )
+
+
+def _answered(make: Callable[[], BaseModel], sorry: str) -> StreamingResponse:
+    """The answer once it is ready, over a connection kept open until then. A failure
+    comes as `{"error": ...}`, as the response has begun by then."""
+
     def answer() -> str:
         try:
-            return _review_out(reading, review.review(reading)).model_dump_json(
-                by_alias=True
-            )
+            return make().model_dump_json(by_alias=True)
         except LLMError as exc:
-            logger.warning("review failed: %s", exc)
+            logger.warning("reading a whole file failed: %s", exc)
         except Exception:
-            logger.exception("review broke")
-        return '{"error": "Quillbert couldn\'t check this file right now. Try again."}'
+            logger.exception("reading a whole file broke")
+        return json.dumps({"error": sorry})
 
     return StreamingResponse(_kept_open(answer, _BEAT_S), media_type="application/json")
+
+
+def _rewrite_out(reading: Reading, rewrite: Rewrite) -> RewriteOut:
+    places = {p.number: _place(p) for p in reading.passages}
+
+    def part(said: Part | None) -> PartOut | None:
+        if said is None:
+            return None
+        at = None if said.passage is None else places[said.passage]
+        return PartOut(text=said.text, at=at)
+
+    def outline(o: Outline) -> OutlineOut:
+        return OutlineOut(
+            title=part(o.title),
+            premise=part(o.premise),
+            background=part(o.background),
+            timeline=part(o.timeline),
+            levels=part(o.levels),
+            place=part(o.place),
+            opening=o.opening,
+            is_opening_cut=o.is_opening_cut,
+            scenes=[
+                RewrittenSceneOut(
+                    title=s.title,
+                    at=places[s.passage],
+                    purpose=s.purpose,
+                    summary=s.summary,
+                    read_aloud=s.read_aloud,
+                    words=s.words,
+                    is_cut=s.is_cut,
+                )
+                for s in o.scenes
+            ],
+            characters=[NamedOut(name=c.name, role=c.role) for c in o.characters],
+            factions=[NamedOut(name=f.name, role=f.role) for f in o.factions],
+        )
+
+    return RewriteOut(
+        outline=outline(rewrite.outline) if rewrite.outline else None,
+        changes=[
+            ChangeOut(
+                fixes=list(c.fixes),
+                part=c.part,
+                scene=c.scene,
+                title=c.title,
+                text=c.text,
+            )
+            for c in rewrite.changes
+        ],
+    )
+
+
+@router.post("/documents/{document_id}/adventure", response_model=RewriteOut)
+def rewrite_document(
+    campaign_id: str,
+    document_id: int,
+    body: RewriteBody,
+    request: Request,
+    identity: Identity = Depends(require_identity),  # noqa: B008
+) -> StreamingResponse:
+    """A checked file as an adventure in parts, with the picked fixes worked in; the
+    file stays as it is and nothing is stored (ADR-0057). Answers as the review does,
+    and shares its limit."""
+    rewriting: RewriteAdventure = request.app.state.rewrite_adventure
+    job = rewriting.read(
+        campaign_id=campaign_id,
+        owner_id=identity.user_id,
+        document_id=document_id,
+        scenes=[SceneMark(s.title, s.start) for s in body.scenes],
+        fixes=[Fix(f.problem, f.idea) for f in body.fixes],
+        page_from=body.page_from,
+        page_to=body.page_to,
+    )
+    limit: RateLimit = request.app.state.review_limit
+    limit.hit(identity.user_id)
+    return _answered(
+        lambda: _rewrite_out(job.reading, rewriting.rewrite(job)),
+        "Quillbert couldn't make this adventure right now. Try again.",
+    )
 
 
 # --- the caller's library: every campaign of theirs reads it ----------------------

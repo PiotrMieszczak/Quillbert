@@ -48,6 +48,8 @@ class Scene:
     passage: int
     # The file's own words from where the scene opens, up to the next scene.
     text: str
+    # Where that is in the whole text read, for a call that reads the same pages again.
+    start: int
 
 
 @dataclass(frozen=True)
@@ -111,17 +113,17 @@ def _repeated(before: str, after: str) -> int:
     return next((n for n in range(most, 0, -1) if before.endswith(after[:n])), 0)
 
 
-class _Finder:
+class Finder:
     """Finds a quote in the passages, blind to case, line breaks and the shape of
     quotation marks and dashes, which a model rarely copies exactly."""
 
     def __init__(self, read: Sequence[Passage]) -> None:
-        self._read = {p.number: (p.text, *_plain(p.text)) for p in read}
+        self._read = {p.number: (p.text, *plain(p.text)) for p in read}
 
     def find(self, quote: object, passage: object) -> Quote | None:
         if not isinstance(quote, str):
             return None
-        said = _plain(quote)[0].strip()
+        said = plain(quote)[0].strip()
         # Then without the marks a model puts around a quote.
         bare = said.strip(" \"'.…")
         if len(bare) < _MIN_QUOTE:
@@ -131,8 +133,8 @@ class _Finder:
         # the number the file gives it.
         for wanted in dict.fromkeys((said, bare)):
             for number in [*named, *self._read]:
-                text, plain, places = self._read[number]
-                at = plain.find(wanted)
+                text, same, places = self._read[number]
+                at = same.find(wanted)
                 if at >= 0:
                     end = places[at + len(wanted) - 1] + 1
                     return Quote(text[places[at] : end], number)
@@ -144,7 +146,7 @@ _SAME = str.maketrans(
 )
 
 
-def _plain(text: str) -> tuple[str, list[int]]:
+def plain(text: str) -> tuple[str, list[int]]:
     """`text` for comparing, and where each of its characters came from."""
     out: list[str] = []
     places: list[int] = []
@@ -162,35 +164,41 @@ def _plain(text: str) -> tuple[str, list[int]]:
 _OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 
 
+def json_object(reply: str) -> dict:
+    """The one JSON object in a model's reply, or ValueError."""
+    match = _OBJECT.search(reply)
+    data = json.loads(match.group(0)) if match else None
+    if not isinstance(data, dict):
+        raise ValueError("the reply is not a JSON object")
+    return data
+
+
 def read_review(reply: str, read: Sequence[Passage]) -> Review:
     """The model's JSON as a review. A finding whose quote is not in the file is
     dropped, and so is a contradiction with fewer than two different ones. Raises
     ValueError when the reply is not the JSON object asked for."""
-    match = _OBJECT.search(reply)
-    data = json.loads(match.group(0)) if match else None
-    if not isinstance(data, dict):
-        raise ValueError("the review is not a JSON object")
-    finder = _Finder(read)
+    data = json_object(reply)
+    finder = Finder(read)
 
     opens: list[tuple[str, Quote]] = []
     # The model's scene number to its place in `opens`, as unquotable ones drop out.
     kept: dict[int, int] = {}
-    for number, item in enumerate(_items(data, "scenes"), 1):
-        title, quote = _line(item.get("title"), 120), _quote(finder, item)
+    for number, item in enumerate(items(data, "scenes"), 1):
+        title, quote = one_line(item.get("title"), 120), _quote(finder, item)
         if title and quote:
             kept[number] = len(opens)
             opens.append((title, quote))
 
     hooks: list[Hook] = []
-    for item in _items(data, "hooks"):
-        title, quote = _line(item.get("title"), 120), _quote(finder, item)
-        draw, kind = _line(item.get("draw")), item.get("kind")
+    for item in items(data, "hooks"):
+        title, quote = one_line(item.get("title"), 120), _quote(finder, item)
+        draw, kind = one_line(item.get("draw")), item.get("kind")
         if title and quote and draw and kind in HOOK_KINDS:
-            hooks.append(Hook(title, kind, draw, _line(item.get("missing")), quote))
+            hooks.append(Hook(title, kind, draw, one_line(item.get("missing")), quote))
 
     holes: list[Hole] = []
-    for item in _items(data, "holes"):
-        problem, kind = _line(item.get("problem")), item.get("kind")
+    for item in items(data, "holes"):
+        problem, kind = one_line(item.get("problem")), item.get("kind")
         listed = item.get("quotes")
         quotes = tuple(
             dict.fromkeys(
@@ -204,18 +212,19 @@ def read_review(reply: str, read: Sequence[Passage]) -> Review:
             continue
         number = item.get("scene")
         scene = kept.get(number) if isinstance(number, int) else None
-        holes.append(Hole(kind, problem, quotes, _line(item.get("idea")), scene))
+        holes.append(Hole(kind, problem, quotes, one_line(item.get("idea")), scene))
 
     endings = [
         Ending(title, quote)
-        for item in _items(data, "endings")
-        if (title := _line(item.get("title"), 120)) and (quote := _quote(finder, item))
+        for item in items(data, "endings")
+        if (title := one_line(item.get("title"), 120))
+        and (quote := _quote(finder, item))
     ]
     listed = data.get("ideas")
     ideas = [
         idea
         for each in (listed if isinstance(listed, list) else [])[:3]
-        if (idea := _line(each))
+        if (idea := one_line(each))
     ]
     return Review(
         _scenes(opens, read), tuple(hooks), tuple(holes), tuple(endings), tuple(ideas)
@@ -226,26 +235,42 @@ def _scenes(
     opens: Sequence[tuple[str, Quote]], read: Sequence[Passage]
 ) -> tuple[Scene, ...]:
     """Each scene with the file's text from its opening words to the next scene's."""
-    whole = "\n\n".join(p.text for p in read)
-    starts: dict[int, int] = {}
-    at = 0
-    for passage in read:
-        starts[passage.number] = at
-        at += len(passage.text) + 2
+    whole = whole_text(read)
+    starts = passage_starts(read)
     begins = [
         starts[quote.passage] + whole[starts[quote.passage] :].find(quote.text)
         for _, quote in opens
     ]
     return tuple(
         Scene(
-            title,
-            quote.passage,
-            whole[begin : min((b for b in begins if b > begin), default=len(whole))][
-                :_SCENE_TEXT
-            ].strip(),
+            title, quote.passage, text_from(whole, begin, begins)[:_SCENE_TEXT], begin
         )
         for (title, quote), begin in zip(opens, begins, strict=True)
     )
+
+
+_BETWEEN = "\n\n"
+
+
+def whole_text(read: Sequence[Passage]) -> str:
+    return _BETWEEN.join(p.text for p in read)
+
+
+def passage_starts(read: Sequence[Passage]) -> dict[int, int]:
+    """Where each passage begins in `whole_text`, by its number."""
+    starts: dict[int, int] = {}
+    at = 0
+    for passage in read:
+        starts[passage.number] = at
+        at += len(passage.text) + len(_BETWEEN)
+    return starts
+
+
+def text_from(whole: str, begin: int, begins: Sequence[int]) -> str:
+    """The text from one scene's opening to the next one after it in the file."""
+    return whole[
+        begin : min((b for b in begins if b > begin), default=len(whole))
+    ].strip()
 
 
 def in_pages(
@@ -264,18 +289,18 @@ def in_pages(
     ]
 
 
-def _items(data: dict, key: str) -> list[dict]:
+def items(data: dict, key: str) -> list[dict]:
     listed = data.get(key)
     if not isinstance(listed, list):
         return []
     return [item for item in listed[:_MOST] if isinstance(item, dict)]
 
 
-def _quote(finder: _Finder, item: dict) -> Quote | None:
+def _quote(finder: Finder, item: dict) -> Quote | None:
     return finder.find(item.get("quote"), item.get("passage"))
 
 
-def _line(value: object, limit: int = _TEXT) -> str | None:
+def one_line(value: object, limit: int = _TEXT) -> str | None:
     if not isinstance(value, str):
         return None
     return " ".join(value.split())[:limit] or None

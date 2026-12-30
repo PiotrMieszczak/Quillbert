@@ -644,6 +644,15 @@ what is not saved yet, then *Check an uploaded adventure*.
 - **The open scene** — the scene of the worst hole opens first. Its text from the file, and
   beside it each hole: its kind, the problem, the quotes with their page, and *Idea for a fix*
   in a dashed `--accent` box, so an idea never looks like the file's own words
+- **Using the ideas** ([ADR-0057](../adr/adr-0057-upgrading-a-checked-adventure.md)) — *Use this fix*
+  under each idea for a fix, *Use this hook* under each new hook. A bar that stays in view counts
+  what is picked and holds *Make it an adventure*. That takes a minute or two; the GM can use other
+  pages. Then *Open the draft*, and the fixes that were not worked in are named
+- **What opens** — the form of a new adventure with every scene. A fix is dashed `--accent` with
+  *Before the fix* and the old text under it; other fields say *From your file, page 3* or *Summed up
+  from your file, page 3*. The file's own words are in each scene's GM notes
+- **One written here** — the button is *Work the fixes in*, then *See the changes*: its form, with
+  each change before and after and *Undo Quillbert's changes*
 - **Narrow** — the three columns stack. On a phone (≤900px) the line runs down the page and
   the open scene sits inside it
 

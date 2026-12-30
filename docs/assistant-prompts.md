@@ -231,7 +231,7 @@ Protection and a list of weapons, with no posture (ADR-0041; both versions are i
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `open_adventure_draft` for a whole new one (ADR-0055), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `pick_fixes` to tick its fixes and make the adventure from them (ADR-0057), `open_adventure_draft` for a whole new one (ADR-0055), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044, ADR-0049), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -296,7 +296,8 @@ the end of the log; it can't rewrite the log, because the model never sees the w
 reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no summary.
 `review_document` starts the check of a whole file on the Adventures page (see
 [Review prompt](#review-prompt)), and the reply lists no findings of its own; once they are on
-screen they come with each message, numbered, and `show_finding` opens one.
+screen they come with each message, numbered, and `show_finding` opens one. `pick_fixes` ticks them
+and, asked to, makes the adventure. "Make it an adventure" is never a bare ask for a new one.
 `open_adventure_draft` shows the outline of a new adventure as one card, after three to five
 questions when the GM has not said what kind they want. A bare ask ("Help me create an
 adventure") is not offered the tool at all, so the questions always come first (ADR-0056). It
@@ -774,3 +775,18 @@ token ceiling is `review_max_tokens` (24,000) and the effort `review_reasoning_e
 `python -m evals.review` runs it on `backend/evals/adventures/`: one invented adventure with six
 planted holes and four hooks, in English and Polish, and a sound one. Run it after changing
 the prompt or the model.
+
+## Rewrite prompt
+
+Making a checked adventure editable ([ADR-0057](adr/adr-0057-upgrading-a-checked-adventure.md), #315)
+is one non-streaming call, `LLMProvider.rewrite`, with its prompt in
+`backend/app/adapters/llm/prompts/rewrite.py`. It gets the same passages as the check, the titles of
+its scenes and the ticked fixes, fenced. One JSON object comes back: first what the file says, with
+its faults, then `plan` (the model's notes: what settles each problem, and every part that has to say
+so), then `changes`, so that no fix hides in the outline. Without the notes a fix went into one
+sentence and the problem stayed. For an adventure written here a
+shorter prompt asks for `plan` and `changes` alone. Model, token ceiling and effort are the check's.
+
+`python -m evals.rewrite --runs 5` checks the invented adventure, picks every fix, and checks the
+result: no repaired hole may be reported again in 4 of 5 runs. Run it after changing this prompt or
+the review prompt.

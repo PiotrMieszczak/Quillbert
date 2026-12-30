@@ -115,6 +115,7 @@ carries it too.
 | `POST` | `/campaigns/{cid}/documents/{id}/retry` | Re-run a failed extraction |
 | `DELETE` | `/campaigns/{cid}/documents/{id}` | Remove document, chunks, and index rows |
 | `POST` | `/campaigns/{cid}/documents/{id}/review` | Check an adventure for plot hooks and plot holes; stores nothing |
+| `POST` | `/campaigns/{cid}/documents/{id}/adventure` | A checked adventure in parts, with picked fixes worked in; stores nothing |
 
 ```jsonc
 // GET /campaigns/ashfall/documents
@@ -151,7 +152,8 @@ the caller's library.
 ```jsonc
 { "documentId": 4, "filename": "The Drowned Bell.pdf", "meta": "62 passages · 2 unreadable",
   "scenes": [{ "title": "The ferryman's price",
-               "at": { "text": "Osric counts your coins twice…", "pageFrom": 8, "pageTo": 8, "heading": "Scene 2" } }],
+               "at": { "text": "Osric counts your coins twice…", "pageFrom": 8, "pageTo": 8, "heading": "Scene 2" },
+               "start": 4120 }],
   "hooks": [{ "title": "The missing brother", "kind": "social", "draw": "Mira begs for help.",
               "missing": "No link to a character.", "quote": { … } }],
   "holes": [{ "kind": "contradiction", "scene": 0, "problem": "…", "quotes": [{ … }, { … }], "idea": "…" }],
@@ -163,11 +165,43 @@ the caller's library.
   `contradiction`, `motive`, `one_way`, `dead_end`, `timing`. Holes come worst first; `scene`
   is a position in `scenes`, or `null`.
 - Every quote is the file's own text. A scene's `text` runs to the next scene, up to 3,000
-  characters. `idea` and `ideas` are the model's, never facts.
+  characters; `start` is where it opens in the text read, for the call below. `idea` and `ideas` are the model's, never facts.
 - `400`: not indexed yet, no text on those pages, or more than 600,000 characters (the detail
   gives the length). `429` after three a minute. All before the model is called.
 - **The answer takes a minute or more.** Spaces are sent before the JSON to keep the
   connection open, so a failure of the model arrives as `{"error": "…"}` with status `200`.
+
+### Making it an adventure ([ADR-0057](adr/adr-0057-upgrading-a-checked-adventure.md))
+
+`POST …/documents/{id}/adventure` takes the pages and the `scenes` of the check, and only the
+fixes the GM ticked:
+
+```jsonc
+{ "pageFrom": null, "pageTo": null,
+  "scenes": [{ "title": "The ferryman's price", "start": 4120 }],
+  "fixes": [{ "problem": "…", "idea": "…" }] }
+```
+
+```jsonc
+{ "outline": {
+    "title": { "text": "The Drowned Bell", "at": { "pageFrom": 1, "pageTo": 1, "heading": null } },
+    "premise": { … }, "background": { … }, "timeline": null, "levels": { … }, "place": null,
+    "opening": "…", "isOpeningCut": false,
+    "scenes": [{ "title": "…", "at": { … }, "purpose": "Obstacle", "summary": "…", "readAloud": "…",
+                 "words": "…", "isCut": false }],
+    "characters": [{ "name": "Osric Vane", "role": "the ferryman" }], "factions": [] },
+  "changes": [{ "fixes": [0], "part": "summary", "scene": 1, "title": null, "text": "…" }] }
+```
+
+- `outline` holds what the file says. A part with `"at": null` is not in the file in those words, so
+  the page marks it as an idea. `scenes` are the ones sent, each with the file's own `words` (up to
+  19,800 characters; `isCut` says the end is left out). `opening` is the text before the first.
+- `changes` are ideas. `part` is `premise`, `background`, `timeline`, `summary`, `read_aloud` or
+  `scene` (a new one, after position `scene`, or first when that is `null`). `text` is the whole part
+  as it reads with the fixes in; `fixes` are positions in the list sent.
+- For the document of an adventure written here, `scenes` is ignored, `outline` is `null`, and at
+  least one fix is needed.
+- Errors, the limit (shared with the check) and the spaces before the JSON are as above.
 
 ### My library ([ADR-0027](adr/adr-0027-layered-knowledge-admin-vault.md))
 
@@ -654,7 +688,7 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast`, `open_replay`, `open_session`,
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
-`edit_connection`, `review_document`, `show_finding`, `open_adventure_draft`, `edit_adventure_draft`,
+`edit_connection`, `review_document`, `show_finding`, `pick_fixes`, `open_adventure_draft`, `edit_adventure_draft`,
 `open_mind_map`, `open_talk`) is offered to the model with the server's own
 description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads six entries.
@@ -693,8 +727,8 @@ reaches the prompt as data under "On the game master's Crucible screen"
 ([ADR-0040](adr/adr-0040-crucible-ag-ui-tools.md)). The fourth is
 `{"description": "review_view", "value": "<JSON>"}`, read only while the Adventures page is
 open with `checking`, where `recordId` is the checked document: `{"checking": true}`, or the `holes` (`kind`,
-`problem`, `idea`, `scene` title, `page`) and `hooks` (`title`, `missing`, `page`) in the order
-on screen, up to 40 of each, cut short ([ADR-0053](adr/adr-0053-adventure-review.md)). The fifth,
+`problem`, `idea`, `scene` title, `page`, `picked`), `hooks` (`title`, `missing`, `page`) and
+`newHooks` (`idea`, `picked`) in the order on screen, and `making` (`making`, `made`, `failed`), up to 40 of each, cut short ([ADR-0053](adr/adr-0053-adventure-review.md)). The fifth,
 `{"description": "npc_secret", "value": "on"}`, is read only in a talk: the NPC is given the
 GM's notes on it ([ADR-0051](adr/adr-0051-npc-talks.md), DEC-004). The sixth, `{"description": "adventure_form", "value": "<JSON>"}`, is a written adventure's
 form while it is new or has unsaved changes: `title`, `premise`, `background`, `timeline`, `endings`,
@@ -837,6 +871,14 @@ for the texts and a list of `S` labels on each hook and scene. A hook names the
 `playerCharacter` it starts from, or an empty string. It shows a card whose Create is
 `POST …/adventures`; an unknown field, no title or no scene opens nothing. The browser links exact
 names and lists the others as not in the campaign yet.
+
+**The check of an adventure uses three.** `review_document` takes a `filename`, which may also be the
+title of a written adventure, and optional pages; `show_finding` a `kind` and a `number`
+([ADR-0053](adr/adr-0053-adventure-review.md)). `pick_fixes` takes `holes` and `newHooks`, the numbers
+of everything ticked afterwards, and `then`: `wait`, or `make` to also make the adventure or work the
+fixes in
+([ADR-0057](adr/adr-0057-upgrading-a-checked-adventure.md)). A number the check does not have, or a
+hole without an idea, ticks nothing.
 
 **The mind map uses one** ([ADR-0050](adr/adr-0050-mind-map-page.md)). `open_mind_map` takes a
 `name`, empty for the whole map, with its `type`, and `show`, a list of the kinds to leave on. It opens the page

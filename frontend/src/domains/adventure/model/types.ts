@@ -1,7 +1,8 @@
 /** A review of one uploaded adventure (ADR-0053). Quotes are the file's own words; `idea` and
  *  `ideas` are Quillbert's, never facts. */
 
-export type Quote = { text: string; pageFrom: number | null; pageTo: number | null; heading: string | null };
+export type Place = { pageFrom: number | null; pageTo: number | null; heading: string | null };
+export type Quote = Place & { text: string };
 
 export type HookKind = "combat" | "exploration" | "investigation" | "social";
 export type HoleKind = "contradiction" | "motive" | "one_way" | "dead_end" | "timing";
@@ -21,8 +22,9 @@ export type Review = {
   filename: string;
   /** Pages the file's reading could not make out. */
   unreadable: number;
-  /** `at.text` runs from the scene's opening words to the next scene. */
-  scenes: { title: string; at: Quote }[];
+  /** `at.text` runs from the scene's opening words to the next scene; `start` is where it opens in
+   *  the text read, which only the server uses. */
+  scenes: { title: string; at: Quote; start: number }[];
   hooks: Hook[];
   /** Worst first. */
   holes: Hole[];
@@ -50,7 +52,7 @@ export const HOOK_LABEL: Record<HookKind, string> = {
 
 /** "Your file, page 3". The heading only stands in for a missing page: it names where the passage
  *  begins, which may be a section before the quote. */
-export function placeOf({ pageFrom, pageTo, heading }: Quote): string {
+export function placeOf({ pageFrom, pageTo, heading }: Place): string {
   if (pageFrom === null) return heading ? `Your file, “${heading}”` : "Your file";
   return pageTo !== null && pageTo !== pageFrom ? `Your file, pages ${pageFrom} to ${pageTo}` : `Your file, page ${pageFrom}`;
 }
@@ -70,6 +72,10 @@ export function findingIn(review: Review, key: string | null): Finding | null {
   const listed = { scene: review.scenes, hook: review.hooks, hole: review.holes, ending: review.endings }[kind];
   return at in listed ? { kind, at } : null;
 }
+
+/** What the GM ticked to use, by place in `holes` and in `ideas`. */
+export type Picked = { holes: number[]; ideas: number[] };
+export const NONE_PICKED: Picked = { holes: [], ideas: [] };
 
 /** What to show first: the scene of the worst hole, else the first scene. */
 export function firstOpen(review: Review): Finding | null {

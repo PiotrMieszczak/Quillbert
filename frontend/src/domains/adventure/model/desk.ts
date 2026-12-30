@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { FieldNotes } from "./rewrite";
 import { sceneName, type Adventure, type AdventureDraft } from "./written";
 
 /** One adventure being written. It outlives the page, so looking an NPC up loses nothing; closing
@@ -9,6 +10,8 @@ export type Desk = {
   from: AdventureDraft;
   /** What Quillbert filled in and the GM has not touched since: "premise", "12.summary". */
   ideas: string[];
+  /** Where a field's text is from, and how it read before a fix (ADR-0057). */
+  notes: FieldNotes;
   /** The desk before Quillbert's last change, until the GM writes on. */
   undo: Desk | null;
   /** The open scene while it is not saved yet, so has no address. */
@@ -51,8 +54,8 @@ export const anyUnsavedAdventure = () => Object.values(get().desks).some(isDirty
 export const draftOf = ({ id: _id, sourceId: _source, ...draft }: Adventure): AdventureDraft => draft;
 
 /** Starts writing: from a saved adventure, or under NEW from a layout or a draft from the chat. */
-export function openDesk(campaignId: string, id: string, from: AdventureDraft, filled: Partial<Pick<Desk, "draft" | "ideas" | "origin">> = {}): Desk {
-  const desk: Desk = { draft: from, from, ideas: [], undo: null, scene: null, savedAs: null, origin: null, ...filled };
+export function openDesk(campaignId: string, id: string, from: AdventureDraft, filled: Partial<Pick<Desk, "draft" | "ideas" | "notes" | "scene" | "origin">> = {}): Desk {
+  const desk: Desk = { draft: from, from, ideas: [], notes: {}, undo: null, scene: null, savedAs: null, origin: null, ...filled };
   put(campaignId, id, desk);
   return desk;
 }
@@ -60,13 +63,17 @@ export function openDesk(campaignId: string, id: string, from: AdventureDraft, f
 /** The GM's own change. `touched` names what is no longer Quillbert's idea. */
 export function write(campaignId: string, id: string, draft: AdventureDraft, touched?: string) {
   const desk = deskOf(campaignId, id);
-  if (desk) put(campaignId, id, { ...desk, draft, undo: null, ideas: touched ? desk.ideas.filter((idea) => idea !== touched) : desk.ideas });
+  if (!desk) return;
+  const { ideas, notes } = desk;
+  // Their own words are no longer the file's; how it read before a fix still helps them write.
+  const kept = touched && notes[touched] ? { ...notes, [touched]: { before: notes[touched].before } } : notes;
+  put(campaignId, id, { ...desk, draft, undo: null, ideas: touched ? ideas.filter((idea) => idea !== touched) : ideas, notes: kept });
 }
 
 /** Quillbert's change, kept apart from the GM's writing until they save. */
-export function fill(campaignId: string, id: string, base: AdventureDraft, change: { draft: AdventureDraft; ideas: string[]; scene: string | null }) {
+export function fill(campaignId: string, id: string, base: AdventureDraft, change: { draft: AdventureDraft; ideas: string[]; notes?: FieldNotes; scene: string | null }) {
   const desk = deskOf(campaignId, id) ?? openDesk(campaignId, id, base);
-  put(campaignId, id, { ...desk, draft: change.draft, ideas: [...new Set([...desk.ideas, ...change.ideas])], scene: change.scene, undo: { ...desk, undo: null } });
+  put(campaignId, id, { ...desk, draft: change.draft, ideas: [...new Set([...desk.ideas, ...change.ideas])], notes: { ...desk.notes, ...change.notes }, scene: change.scene, undo: { ...desk, undo: null } });
 }
 
 export function undoFill(campaignId: string, id: string) {

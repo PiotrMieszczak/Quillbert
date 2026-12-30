@@ -40,8 +40,9 @@ keys in this order:
   opens with.
 - `hooks`: what pulls the party into the adventure or a side thread of it. `kind` is
   one of combat, exploration, investigation, social. `draw` says who or what draws the
-  party in. `missing` says what the hook lacks (stakes, urgency, or a link to one of
-  the player characters by name), or null when it lacks nothing.
+  party in, as the text has it, with no player character put in. `missing` says what
+  the hook lacks (stakes, urgency, or a link to one of the player characters by name),
+  or null when it lacks nothing.
 - `holes`: places where the story breaks at the table, worst first. `kind` is one of:
   contradiction (two statements that cannot both be true), motive (someone does an
   important thing for no reason the text gives), one_way (the story stops if the party
@@ -60,7 +61,11 @@ keys in this order:
 - One hole per problem. Do not split one problem into two.
 - `problem`: one or two plain sentences that say what goes wrong at the table.
 - `idea`: one or two sentences with a fix that uses people and places already in the
-  text.
+  text and ends the problem. For a dead_end, say what the party can do with the clue and
+  what they gain by it later in the story, not only what it means. For a motive, state
+  the reason. For a one_way, give a second way to the same place, in another scene or
+  from another person, not an easier roll. Settle on one fix: never offer a choice of
+  two.
 - `endings`: the ways the text says it can end.
 - `ideas`: up to three new hooks, one or two sentences each. Tie each to a player
   character by name when some are listed.
@@ -87,16 +92,21 @@ def _label(passage: Passage) -> str:
     return " ".join(parts)
 
 
+def fenced(passages: Sequence[Passage], key: str) -> str:
+    """The adventure's text, each passage under its number."""
+    safe = [_LABEL_LIKE.sub(r"(\1)", p.text) for p in passages]
+    text = "\n\n".join(
+        f"{_label(p)}\n{words}" for p, words in zip(passages, safe, strict=True)
+    )
+    return f"<text-{key}>\n{text}\n</text-{key}>"
+
+
 def compose(
     title: str, passages: Sequence[Passage], party: Sequence[str]
 ) -> list[dict[str, str]]:
     # New each call: the text cannot close its own fence without knowing the key.
     key = secrets.token_hex(8)
-    safe = [_LABEL_LIKE.sub(r"(\1)", p.text) for p in passages]
-    text = "\n\n".join(
-        f"{_label(p)}\n{words}" for p, words in zip(passages, safe, strict=True)
-    )
-    user = f"Adventure: {title}\n\n<text-{key}>\n{text}\n</text-{key}>"
+    user = f"Adventure: {title}\n\n{fenced(passages, key)}"
     if party:
         listed = "\n".join(party)
         user += f"\n\nPlayer characters:\n<party-{key}>\n{listed}\n</party-{key}>"

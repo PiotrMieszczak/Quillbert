@@ -53,6 +53,7 @@ view = {
         },
     ],
     "hooks": [{"title": "The missing brother", "missing": "a deadline", "page": 1}],
+    "newHooks": [{"idea": "A scholar who studies the bell owes Mira Vell a favour."}],
 }
 page = "\n".join(
     [
@@ -126,6 +127,28 @@ CASES = [
         "hymn|stair",
     ),
     ("show hole", "Show me hole 2", page, "show_finding", r"2"),
+    (
+        "pick fix",
+        "Use the fix for hole 2",
+        page,
+        "pick_fixes",
+        r'(?=.*"holes": ?\[2\])(?=.*"newHooks": ?\[\])(?=.*"then": ?"wait")',
+    ),
+    (
+        "make adventure",
+        "Make this file an adventure I can edit, with both fixes and the new hook",
+        page,
+        "pick_fixes",
+        r'(?=.*"holes": ?\[1, ?2\])(?=.*"newHooks": ?\[1\])(?=.*"then": ?"make")',
+    ),
+    (
+        "make adventure pl",
+        "Popraw obie dziury i zrób z tego przygodę",
+        page,
+        "pick_fixes",
+        r'(?=.*"holes": ?\[1, ?2\])(?=.*"then": ?"make")',
+    ),
+    ("check written", "Check Low Tide for plot holes", blank, "review_document", "Low"),
     ("show hole pl", "Pokaż mi pierwszą dziurę", page, "show_finding", r"1"),
     (
         "one question",

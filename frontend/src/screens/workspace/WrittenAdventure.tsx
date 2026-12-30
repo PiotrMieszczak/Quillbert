@@ -272,7 +272,7 @@ function Page({ campaign, adventure }: { campaign: Campaign; adventure: Adventur
       </div>
 
       {desk ? (
-        <AdventureForm draft={desk.draft} ideas={desk.ideas} records={records} busy={busy} openId={openId} onOpen={open} onWrite={(draft, touched) => write(campaign.id, id, draft, touched)} onAddScene={addScene} onRemoveScene={removeScene} />
+        <AdventureForm draft={desk.draft} ideas={desk.ideas} notes={desk.notes} records={records} busy={busy} openId={openId} onOpen={open} onWrite={(draft, touched) => write(campaign.id, id, draft, touched)} onAddScene={addScene} onRemoveScene={removeScene} />
       ) : (
         adventure && (
           <AdventureStory

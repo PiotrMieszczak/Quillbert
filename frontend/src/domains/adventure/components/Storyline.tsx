@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { HOLE_LABEL, HOOK_LABEL, placeOf, type Finding, type Hole, type Quote, type Review } from "../model/types";
+import { HOLE_LABEL, HOOK_LABEL, placeOf, type Finding, type Hole, type Picked, type Quote, type Review } from "../model/types";
 import styles from "./Adventure.module.css";
 import { useInLine } from "./inLine";
 
@@ -7,11 +7,14 @@ type StorylineProps = {
   review: Review;
   open: Finding | null;
   onOpen: (finding: Finding) => void;
+  /** What the GM ticked to use in the adventure. */
+  picked: Picked;
+  onPick: (picked: Picked) => void;
 };
 
 /** The check as a storyline: hooks, a numbered line of scenes with a red count where the story
  *  breaks, endings, and the open one below; on a phone it opens inside the line. */
-export function Storyline({ review, open, onOpen }: StorylineProps) {
+export function Storyline({ review, open, onOpen, picked, onPick }: StorylineProps) {
   const inLine = useInLine();
   const { scenes, hooks, holes, endings, ideas } = review;
   const numbered = holes.map((hole, at) => ({ hole, at }));
@@ -20,7 +23,8 @@ export function Storyline({ review, open, onOpen }: StorylineProps) {
   const named = open?.kind === "hole" ? open.at : null;
   // A hole opens the scene it is in.
   const sceneAt = open?.kind === "scene" ? open.at : named !== null ? holes[named].scene : null;
-  const holeCards = (list: typeof numbered) => list.map(({ hole, at }) => <HoleCard key={at} hole={hole} number={at + 1} named={at === named} />);
+  const toggled = (list: number[], at: number) => (list.includes(at) ? list.filter((one) => one !== at) : [...list, at]);
+  const holeCards = (list: typeof numbered) => list.map(({ hole, at }) => <HoleCard key={at} hole={hole} number={at + 1} named={at === named} isPicked={picked.holes.includes(at)} onPick={() => onPick({ ...picked, holes: toggled(picked.holes, at) })} />);
 
   const scene = (at: number) => {
     const here = numbered.filter(({ hole }) => hole.scene === at);
@@ -103,6 +107,7 @@ export function Storyline({ review, open, onOpen }: StorylineProps) {
             <div key={at} className={styles.idea}>
               <b>Idea</b>
               {idea}
+              <Use label="Use this hook" name={`Use hook idea ${at + 1}`} checked={picked.ideas.includes(at)} onChange={() => onPick({ ...picked, ideas: toggled(picked.ideas, at) })} />
             </div>
           ))}
         </section>
@@ -143,7 +148,17 @@ function Card({ title, note, isOpen, onOpen, children }: { title: string; note?:
   );
 }
 
-function HoleCard({ hole, number, named }: { hole: Hole; number: number; named: boolean }) {
+/** The label is short beside its idea; its name tells one from another. */
+const Use = ({ label, name, checked, onChange }: { label: string; name: string; checked: boolean; onChange: () => void }) => (
+  <label className={styles.use}>
+    <input type="checkbox" aria-label={name} checked={checked} onChange={onChange} />
+    {label}
+  </label>
+);
+
+type HoleCardProps = { hole: Hole; number: number; named: boolean; isPicked: boolean; onPick: () => void };
+
+function HoleCard({ hole, number, named, isPicked, onPick }: HoleCardProps) {
   const ref = useBringIntoView(named);
   return (
     <div ref={ref} className={named ? styles.holeNamed : styles.hole} role="group" aria-label={`Plot hole ${number}: ${HOLE_LABEL[hole.kind]}`}>
@@ -159,6 +174,7 @@ function HoleCard({ hole, number, named }: { hole: Hole; number: number; named: 
         <div className={styles.idea}>
           <b>Idea for a fix</b>
           {hole.idea}
+          <Use label="Use this fix" name={`Use the fix for plot hole ${number}`} checked={isPicked} onChange={onPick} />
         </div>
       )}
     </div>
