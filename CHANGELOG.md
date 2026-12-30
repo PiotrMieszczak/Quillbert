@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.2](https://github.com/PiotrMieszczak/Quillbert/compare/v1.19.1...v1.19.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **assistant:** say when the provider filters a reply ([#342](https://github.com/PiotrMieszczak/Quillbert/issues/342)) ([b2c7816](https://github.com/PiotrMieszczak/Quillbert/commit/b2c781650eb711d4c29d05659c3f5357ddf70b1a)), closes [#341](https://github.com/PiotrMieszczak/Quillbert/issues/341)
+
 ## [1.19.1](https://github.com/PiotrMieszczak/Quillbert/compare/v1.19.0...v1.19.1) (2026-12-30)
 
 
