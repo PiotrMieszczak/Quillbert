@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.19.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.18.0...v1.19.0) (2026-12-30)
+
+
+### Features
+
+* **adventures:** read an upgrade again and repair ([#336](https://github.com/PiotrMieszczak/Quillbert/issues/336)) ([fdcc801](https://github.com/PiotrMieszczak/Quillbert/commit/fdcc8011c4f6c358409b7badabe86b572382bbfa))
+* **adventures:** upgrade a checked adventure ([#333](https://github.com/PiotrMieszczak/Quillbert/issues/333)) ([4900cab](https://github.com/PiotrMieszczak/Quillbert/commit/4900cab1ebc1c16e5b6055438e566e89beb31c01))
+
 ## [1.18.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.17.0...v1.18.0) (2026-12-29)
 
 
