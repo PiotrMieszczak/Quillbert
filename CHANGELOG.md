@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.1](https://github.com/PiotrMieszczak/Quillbert/compare/v1.19.0...v1.19.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **assistant:** let an NPC answer with a real job ([#339](https://github.com/PiotrMieszczak/Quillbert/issues/339)) ([3036e04](https://github.com/PiotrMieszczak/Quillbert/commit/3036e04c88116616cc0ee5f5442f398f5fd2c3e9)), closes [#338](https://github.com/PiotrMieszczak/Quillbert/issues/338)
+
 ## [1.19.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.18.0...v1.19.0) (2026-12-30)
 
 
