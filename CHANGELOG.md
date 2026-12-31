@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.19.3](https://github.com/PiotrMieszczak/Quillbert/compare/v1.19.2...v1.19.3) (2026-12-31)
+
+
+### Bug Fixes
+
+* **assistant:** keep the first reply on screen ([#348](https://github.com/PiotrMieszczak/Quillbert/issues/348)) ([2cc4bea](https://github.com/PiotrMieszczak/Quillbert/commit/2cc4bea28d69abbe5597e67b96a5d4ee672aa920)), closes [#346](https://github.com/PiotrMieszczak/Quillbert/issues/346)
+
 ## [1.19.2](https://github.com/PiotrMieszczak/Quillbert/compare/v1.19.1...v1.19.2) (2026-12-30)
 
 
