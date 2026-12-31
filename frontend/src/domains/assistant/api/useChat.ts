@@ -44,15 +44,23 @@ export function useChat(campaignId: string, runTool: RunTool, talk: ChatTalk | n
   const generation = useRef(0);
   const abortRun = useRef<(() => void) | null>(null);
 
+  /** Loads the stored history again. A first load still on its way is dropped before that: the
+   *  query would wait for it instead, and it may have been read before the reply was stored (#346). */
+  const reload = useCallback(async () => {
+    const queryKey = conversationsKey(campaignId);
+    await queryClient.cancelQueries({ queryKey });
+    await queryClient.invalidateQueries({ queryKey });
+  }, [campaignId, queryClient]);
+
   /** Drops the reply in flight, e.g. when the panel closes or a new conversation starts. */
   const abort = useCallback(() => {
     generation.current++;
     // The server may have stored the question before the abort landed.
-    if (abortRun.current) void queryClient.invalidateQueries({ queryKey: conversationsKey(campaignId) });
+    if (abortRun.current) void reload();
     abortRun.current?.();
     abortRun.current = null;
     setRun(null);
-  }, [campaignId, queryClient]);
+  }, [reload]);
 
   useEffect(() => () => {
     generation.current++;
@@ -123,10 +131,10 @@ export function useChat(campaignId: string, runTool: RunTool, talk: ChatTalk | n
       if (failed || !live()) return;
       patch({ status: "done" });
       // Keep the live reply on screen until the stored one has loaded, so nothing flickers.
-      await queryClient.invalidateQueries({ queryKey: conversationsKey(campaignId) });
+      await reload();
       if (live()) setRun(null);
     },
-    [campaignId, conversationId, queryClient, runTool, talkWith, talkSecret, setSelected],
+    [campaignId, conversationId, reload, runTool, talkWith, talkSecret, setSelected],
   );
 
   const newConversation = useCallback(() => {

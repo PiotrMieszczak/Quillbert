@@ -59,6 +59,37 @@ test("a drafted NPC is saved only when the GM clicks Create (AC-013, BND-007)", 
   await expect(page.getByRole("main").getByText("Vessa Korrin")).toBeVisible();
 });
 
+test("a first reply stays when the history loads slower than the reply (#346)", async ({ gm, page }) => {
+  await gm.createCampaign("Ashfall Reach");
+  let asked = false;
+  let held = false;
+  let refresh = () => {};
+  const refreshed = new Promise<void>((resolve) => (refresh = resolve));
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/messages")) asked = true;
+    if (asked && request.method() === "GET" && request.url().endsWith("/conversations")) refresh();
+  });
+  // The first history is read before the reply is stored, and arrives after the page asked again.
+  await page.route("**/conversations/*/messages", async (route) => {
+    if (held || route.request().method() !== "GET") return route.fallback();
+    held = true;
+    const response = await route.fetch();
+    await refreshed;
+    await route.fulfill({ response });
+  });
+
+  const reply = await gm.ask("Make me a smuggler.", {
+    reply: "Here is a smuggler for you.",
+    calls: [{ name: "open_character_draft", args: { name: "Joss Pell" } }],
+  });
+  // Sending opens again once the stored history has replaced the live reply.
+  await page.getByRole("textbox", { name: "Message Quillbert" }).fill("Thanks!");
+  await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+
+  await expect(reply).toBeVisible();
+  await expect(page.getByRole("article", { name: "Draft of Joss Pell" })).toBeVisible();
+});
+
 test("another GM cannot open the campaign (AC-010)", async ({ gm, browser }) => {
   const campaign = await gm.createCampaign("Ashfall Reach");
 
