@@ -3,7 +3,6 @@
 import json
 import math
 import re
-import time
 from collections.abc import Generator, Sequence
 from itertools import count
 from typing import Any
@@ -13,10 +12,6 @@ from app.adapters.llm.fake_embedder import FakeEmbedder
 from app.domain.assistant import Message
 from app.ports.llm import LLMError, ToolCall, Usage
 from pydantic import BaseModel
-
-# A real model takes seconds. A reply that beats the page's first load of the
-# conversation vanishes until a reload (#346); drop this once that is fixed.
-THINKING_SECONDS = 0.5
 
 
 class ScriptedCall(BaseModel):
@@ -57,7 +52,6 @@ class ScriptedLLM(FakeLLM):
             for item in super().stream(history=history, **kwargs)
             if isinstance(item, Usage)
         ]
-        time.sleep(THINKING_SECONDS)
         yield script.reply
         for call in script.calls:
             yield ToolCall(f"e2e-{next(self._ids)}", call.name, json.dumps(call.args))
