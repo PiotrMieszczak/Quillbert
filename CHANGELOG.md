@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.20.0](https://github.com/PiotrMieszczak/Quillbert/compare/v1.19.3...v1.20.0) (2027-01-01)
+
+
+### Features
+
+* **assistant:** save a reply as a campaign note ([#351](https://github.com/PiotrMieszczak/Quillbert/issues/351)) ([b76d77b](https://github.com/PiotrMieszczak/Quillbert/commit/b76d77bee5e436e30c72c86452d0e22028f0e0c3))
+
 ## [1.19.3](https://github.com/PiotrMieszczak/Quillbert/compare/v1.19.2...v1.19.3) (2026-12-31)
 
 
