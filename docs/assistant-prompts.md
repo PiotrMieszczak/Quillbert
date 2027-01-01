@@ -301,7 +301,7 @@ the end of the log; it can't rewrite the log, because the model never sees the w
 reads the whole log (see [Summary prompt](#summary-prompt)); the reply writes no summary.
 `review_document` starts the check of a whole file on the Adventures page (see
 [Review prompt](#review-prompt)), and the reply lists no findings of its own; once they are on
-screen they come with each message, numbered, and `show_finding` opens one. `pick_fixes` ticks them
+screen they come with each message, numbered, and `show_finding` opens one when the GM asks to see it; a question about one is answered in words. `pick_fixes` ticks them
 and, asked to, makes the adventure. "Make it an adventure" is never a bare ask for a new one.
 `open_adventure_draft` shows the outline of a new adventure as one card, after three to five
 questions when the GM has not said what kind they want. A bare ask ("Help me create an
