@@ -24,6 +24,7 @@ from app.application.assistant.tools import (
     OPEN_CONNECTION_DRAFT,
     OPEN_ENCOUNTER_DRAFT,
     OPEN_MAP,
+    OPEN_NOTE_DRAFT,
     OPEN_QUEST_DRAFT,
     OPEN_REGION_DRAFT,
     OPEN_SESSION_DRAFT,
@@ -101,6 +102,7 @@ _UNNAMED = {
     OPEN_SESSION_DRAFT: ("title", "a session"),
     OPEN_ADVENTURE_DRAFT: ("title", "an adventure"),
     OPEN_ENCOUNTER_DRAFT: ("name", "an encounter"),
+    OPEN_NOTE_DRAFT: ("title", "a note"),
 }
 # Reciprocal rank fusion's constant, as in the SQL search (ADR-0021).
 _RRF_K = 60

@@ -24,7 +24,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Authentication | Built | Supabase email/password, Google, password reset; every route owner-scoped |
 | Shell and navigation | Partial | Login, campaign picker, shell, mobile shell. Settings is Planned (PR #210) |
 | Documents | Built | Upload (PDF, Markdown, text, DOCX), extraction, OCR, hybrid search, personal library |
-| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, quest drafts, place drafts and session logs, shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, `propose_memory`, saved notes, style guide, in-character chat, wizard-vault (ADR-0029) |
+| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, quest drafts, place drafts, session logs and notes to save (ADR-0060), shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, style guide, in-character chat, wizard-vault (ADR-0029) |
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
 | NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
 | Regions | Built | #250 (under #215) |
@@ -94,9 +94,9 @@ something was retrieved or invented.
 | **Quillbert** | Side panel | Facts cite `[Sn]`; ideas (plot fixes, hooks, read-aloud) are uncited and marked "Idea — not from your material" |
 | **In character** | Panel, opened from a character | Within one voice; never canon unless saved |
 
-**Memory** is what the GM saves: a `propose_memory` draft becomes a Markdown note in the
-library (indexed and cited like any upload), or an addition to the GM's per-user style
-guide. Conversations themselves are never indexed. Replies and notes follow the language
+**Memory** is what the GM saves: a reply, or an `open_note_draft` card Quillbert opens,
+becomes a Markdown note among the campaign's documents (indexed and cited like any upload).
+Additions to the GM's per-user style guide are planned (#192). Conversations themselves are never indexed. Replies and notes follow the language
 of the GM's question.
 
 Built-in rules: the D&D SRD 5.2 (2024) and an original summary of the Traveller 2e core
@@ -240,8 +240,8 @@ The MVP is done when all of the following hold:
   suggested fixes carry no `[Sn]` (ADR-0026 IMP-006).
 - **AC-017** Unsaved assistant and in-character output is never indexed. Asking about
   something only invented in a conversation returns the AC-003 statement.
-- **AC-020** Saying "yes, go with that" yields a `propose_memory` draft and writes
-  nothing. After the GM saves it, the note appears in the library, and a question in a
+- **AC-020** Saying "yes, go with that" yields an `open_note_draft` card and writes
+  nothing. After the GM saves it, the note appears in Documents, and a question in a
   new conversation cites it.
 - **AC-021** A line saved to the style guide changes later drafts in every campaign of
   that GM, and appears in no other user's prompt.

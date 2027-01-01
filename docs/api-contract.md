@@ -689,7 +689,7 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
 `edit_connection`, `review_document`, `show_finding`, `pick_fixes`, `open_adventure_draft`, `edit_adventure_draft`,
-`open_mind_map`, `open_talk`) is offered to the model with the server's own
+`open_mind_map`, `open_talk`, `open_note_draft`) is offered to the model with the server's own
 description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads six entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
@@ -888,27 +888,24 @@ hole without an idea, ticks nothing.
 around that record, saves nothing, and refuses an unknown name, a name two records share, and a
 page with unsaved changes.
 
-**Memory drafts are a model tool call.** When the GM agrees to something, the model calls
-`propose_memory`; the server streams the call and writes nothing
-([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)):
+**A note is a card until the GM saves it** ([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)).
+When the GM asks Quillbert to remember something or accepts an idea, the model calls
+`open_note_draft`; the server streams the call and writes nothing:
 
 ```
-data: {"type":"TOOL_CALL_START","toolCallId":"t2","toolCallName":"propose_memory"}
+data: {"type":"TOOL_CALL_START","toolCallId":"t2","toolCallName":"open_note_draft"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"t2","delta":"{\"target\":\"campaign\",\"title\":\"Old Tam kept the signet\",\"body\":\"Old Tam (Abbot Corvin) kept the Abbot's signet ring…\"}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"t2","delta":"{\"language\":\"English\",\"title\":\"Old Tam kept the signet\",\"text\":\"Old Tam (Abbot Corvin) kept the Abbot's signet ring…\"}"}
 
 data: {"type":"TOOL_CALL_END","toolCallId":"t2"}
 ```
 
-The panel renders the arguments as an editable card. `target` is `campaign` or `style`;
-`title` is under 8 words; `body` is Markdown in the language of the GM's message. Save:
-
-- `campaign` → the ordinary `POST /campaigns/{cid}/documents` with a file
-  `notes/<slug>.md` holding `# <title>` and the body. It is indexed and cited like any
-  upload.
-- `style` → `PATCH /settings` with `styleGuide` set to the current guide plus the body.
-
-Discarding the card sends nothing.
+The panel shows `title` (up to 120 characters) and `text` (up to 20,000) as an editable card,
+the same one **Save to notes** opens under a reply. Saving it is the ordinary
+`POST /campaigns/{cid}/documents` with a file `note-<title>.md` holding `# <title>` and the
+text, indexed and cited like any upload. A 200 instead of a 201 means the campaign already
+held that note, so the card offers no Undo. Undo is `DELETE` on the document. Discarding the
+card sends nothing.
 
 **Citations are a custom event.** AG-UI has no citation type — grounding is a product
 concern, not a protocol one — so they are emitted as a namespaced `dm.citation` custom
@@ -921,8 +918,7 @@ explicitly rather than answering unsourced (AC-003).
 Citations follow `TextMessageEnd`: they are parsed from the finished text. The panel marks
 each paragraph that holds none of the cited labels as an idea (ADR-0026). The retrieval
 step is reported as the `search_documents` tool call above even though the server runs
-it, not the model; `propose_memory` is the only model-driven tool, in a loop bounded at 5
-iterations. There is no `dm.proposal` yet.
+it, not the model; the tools the model calls itself are the UI tools above. There is no `dm.proposal` yet.
 
 A stream always opens with `RUN_STARTED` and closes with exactly one of `RUN_FINISHED` or
 `RUN_ERROR`. A stream ending without either is a bug: the client cannot tell it from a

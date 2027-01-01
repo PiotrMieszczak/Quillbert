@@ -177,9 +177,9 @@ sequenceDiagram
     R-->>API: context + citations, or nothing above the floor
     API-->>U: AG-UI: TOOL_CALL_RESULT
     API->>GW: prompt(style guide, context, question)
-    GW-->>API: token stream, or a propose_memory call
+    GW-->>API: token stream, or an open_note_draft call
     API-->>U: AG-UI: TEXT_MESSAGE_CONTENT (delta, repeated)
-    API-->>U: AG-UI: TOOL_CALL_START/ARGS/END propose_memory (a draft; nothing written)
+    API-->>U: AG-UI: TOOL_CALL_START/ARGS/END open_note_draft (a draft; nothing written)
     API-->>U: AG-UI: CUSTOM dm.citation
     API-->>U: AG-UI: RUN_FINISHED
 ```
@@ -266,14 +266,13 @@ server tools yet. Only a drafted fight over its budget is sent back, once
 | `edit_adventure_draft` | Fills changes into the form of a written adventure, on the Adventures page ([ADR-0054](adr/adr-0054-written-adventures.md)) | **Draft only** | Built, run by the browser |
 | `get_character`, `get_faction` | Campaign entities | — | Planned (#167) |
 | `propose_character`, `propose_faction` | A draft plus per-field sources | **Draft only** | Planned (#166, #168) |
-| `propose_memory` | A campaign note or a style-guide addition ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)) | **Draft only** | Planned (#91) |
+| `open_note_draft` | Shows a campaign note as a card under the reply ([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)) | **Draft only** | Built, run by the browser |
 
 **No tool writes.** A proposal returns a populated form with the chunk ids each field came
 from; the GM edits and submits through the normal `POST /characters`. The model suggests,
 the GM commits — which is what keeps this downstream of
 [ADR-0002](adr/adr-0002-deterministic-extraction.md) rather than in violation of it. A
-saved campaign note is submitted through the normal document upload as `notes/<slug>.md`;
-a style addition through `PATCH /settings`.
+saved campaign note is submitted through the normal document upload as `note-<title>.md`.
 
 ### What owns what
 
@@ -373,4 +372,4 @@ place. Every paragraph without a valid citation is marked as an idea
 output is **never indexed** unless the GM saves it as a note — otherwise invention
 becomes retrievable as fact, defeating
 [ADR-0002](adr/adr-0002-deterministic-extraction.md) from the other direction.
-*Partly built:* the panel marks uncited paragraphs as ideas (`paragraphs.ts`); nothing is indexed from a conversation because nothing can be saved yet. In-character is built ([ADR-0051](adr/adr-0051-npc-talks.md)): its own profile in `prompts/in_character.py`, no paragraph marks since the whole talk is shown as not canon, and talks are never indexed.
+*Partly built:* the panel marks uncited paragraphs as ideas (`paragraphs.ts`); nothing is indexed from a conversation until the GM saves a note, which is then an ordinary document (ADR-0060). In-character is built ([ADR-0051](adr/adr-0051-npc-talks.md)): its own profile in `prompts/in_character.py`, no paragraph marks since the whole talk is shown as not canon, and talks are never indexed.

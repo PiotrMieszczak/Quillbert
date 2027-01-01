@@ -61,6 +61,15 @@ describe("several drafts in one reply", () => {
 
 });
 
+describe("a note to save", () => {
+  it("opens under its reply, and only with a campaign and text", () => {
+    const note = call('{"language": "English", "title": "The bell", "text": "It is cracked. [S1]"}', "open_note_draft");
+    expect(assistantTools("c1")(note, [citation])).toEqual({ failed: false, text: "Drafted a note: The bell." });
+    expect(assistantTools(null)(note, [])).toMatchObject({ failed: true });
+    expect(assistantTools("c1")(call('{"title": "The bell"}', "open_note_draft"), [])).toMatchObject({ failed: true });
+  });
+});
+
 describe("quest drafts", () => {
   beforeEach(() => {
     useDraftInbox.setState({ chat: {} });

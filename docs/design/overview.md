@@ -297,21 +297,23 @@ opens it from anywhere and focuses the composer.
   overshoot): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in
   `--text-muted`. The chip's tooltip adds the heading and an SRD source's attribution
   ("SRD 5.2 · CC-BY-4.0"). A saved note cites as its filename
-  (`notes/old-tam-kept-the-signet.md`). A chip is a button: it opens Documents, scrolls
+  (`note-old-tam-kept-the-signet.md`). A chip is a button: it opens Documents, scrolls
   to that document and flashes its row (an `--accent` outline and wash, `qb-flash 2s`); on
   mobile it first closes the sheet. It cannot open the cited page itself, because there is
   no document viewer yet
 - **Actions** under a finished reply (not the intro): **Copy**, which turns to a green
-  "Copied" with a check for 1.6s. *Save to notes* (with its seal animation) waits on the
-  memory slice ([#91](https://github.com/PiotrMieszczak/Quillbert/issues/91)); *Retry* on a
-  finished reply waits on a regenerate endpoint, since re-asking would duplicate the
-  stored exchange
-- **Memory card** (slice 3) under the reply when the model calls `propose_memory`:
-  "Remember for this campaign" or "Add to my style guide", an editable title and body,
-  **Save** and **Discard**. Save uploads the note or updates the style guide
-  ([api-contract.md](../api-contract.md)); until then nothing is stored. Design gap: the
-  card's exact layout is unspecified, and the prototype's one-click "Save to notes" is
-  an alternative to it (#91 decides)
+  "Copied" with a check for 1.6s. **Save to notes** (bookmark icon)
+  stands beside it, except under a refusal. *Retry* on a finished reply waits on a regenerate
+  endpoint, since re-asking would duplicate the stored exchange
+- **Note card** ([ADR-0060](../adr/adr-0060-saving-a-note-from-the-chat.md)): takes the place of
+  Save to notes under the reply, whether the GM or Quillbert opened it. `--surface-raised`,
+  `--border-default`, `--radius-card`, no coloured side bar. Mono state line "Note · not saved", the
+  title in the display face, the text in a field that grows to 280px, "Keep only what is true in
+  your campaign. Quillbert will cite it as fact.", then **Save note** and **Discard**. A failed
+  save keeps the text and says why. Once saved it is one row: a green bookmark, the title,
+  "Saved to notes", **View** (Documents, with the row flashed) and **Undo**, which deletes the note
+  and brings the card back. A note the campaign already held says "Already in your notes" and has
+  no Undo. Buttons are 44px tall on a phone
 - Composer: `--surface-raised` card whose border moves to `--border-emphasis` on focus;
   an auto-growing textarea (`max-height: 120px`, placeholder "Ask about your
   documents…"), a `⌘K` keycap while empty (desktop), and a send button that is muted

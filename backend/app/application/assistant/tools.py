@@ -55,6 +55,8 @@ EDIT_ADVENTURE_DRAFT = "edit_adventure_draft"
 OPEN_MIND_MAP = "open_mind_map"
 # Speak as an NPC: opens that NPC's talk (ADR-0051).
 OPEN_TALK = "open_talk"
+# A note of what the GM decided, for them to save (ADR-0060).
+OPEN_NOTE_DRAFT = "open_note_draft"
 
 UI_TOOLS = frozenset(
     {
@@ -85,6 +87,7 @@ UI_TOOLS = frozenset(
         EDIT_ADVENTURE_DRAFT,
         OPEN_MIND_MAP,
         OPEN_TALK,
+        OPEN_NOTE_DRAFT,
     }
 )
 

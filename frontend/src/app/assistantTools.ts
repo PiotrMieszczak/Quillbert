@@ -1,7 +1,7 @@
 import { editAdventureFromChat, fetchAdventures, NEW, parseAdventureDraft, pickFixesFromChat, putAdventureInChat, reviewFromChat, showFindingFromChat, type Adventure, type NamedFile } from "../domains/adventure";
 import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
-import { fetchDocuments } from "../domains/library";
+import { fetchDocuments, parseNoteDraft, putNoteInChat } from "../domains/library";
 import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
 import { cruciblePlace, openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDifficultyFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
@@ -52,6 +52,7 @@ const WHAT: Record<string, string> = {
   edit_adventure_draft: "adventure",
   open_mind_map: "mind map",
   open_talk: "talk",
+  open_note_draft: "note",
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
@@ -96,7 +97,7 @@ const filesOf = async (campaignId: string): Promise<NamedFile[]> => {
  *  place draft, a whole adventure (ADR-0055), a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
  *  the chat's width, a portrait, a map and its marker's link (ADR-0043), any page or record by
  *  name (ADR-0046), a connection between two records to draft or change (ADR-0048), the mind map (ADR-0050),
- *  the check of an adventure, its findings (ADR-0053) and the fixes picked from it (ADR-0057), or changes to a written one (ADR-0054).
+ *  the check of an adventure, its findings (ADR-0053) and the fixes picked from it (ADR-0057), changes to a written one (ADR-0054), or a note to save (ADR-0060).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
  *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
  *  the Sessions page, and nothing is saved until the GM clicks. */
@@ -208,6 +209,14 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
       if (!call.messageId) return { text: "Quillbert’s draft arrived without its reply, so nothing opened. Ask again.", failed: true };
       putAdventureInChat(adventure, campaignId, call.messageId, call.id);
       return { text: `Drafted ${adventure.draft.title}.`, failed: false };
+    }
+    if (call.name === "open_note_draft") {
+      const note = parseNoteDraft(args, citations);
+      if ("error" in note) return { text: `Quillbert’s note couldn’t open: ${note.error}`, failed: true };
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (!call.messageId) return { text: "Quillbert’s draft arrived without its reply, so nothing opened. Ask again.", failed: true };
+      putNoteInChat(note, campaignId, call.messageId, call.id);
+      return { text: `Drafted a note: ${note.title}.`, failed: false };
     }
     if (call.name === "open_quest_draft") {
       const quest = parseQuestDraft(args, sourceName(citations));

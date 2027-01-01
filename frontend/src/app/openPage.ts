@@ -1,5 +1,6 @@
 import { adventuresByName } from "../domains/adventure";
 import { charactersByName, factionsByName } from "../domains/cast";
+import { fetchDocuments, isNamed } from "../domains/library";
 import { questsByName } from "../domains/quests";
 import { regionsByName } from "../domains/regions";
 import { leavingLosesWork } from "../lib/screenView";
@@ -20,6 +21,13 @@ const onCastPage = (isPlayer: boolean) => async (campaignId: string, name: strin
   return asked.length > 0 ? asked : all;
 };
 
+/** A file of the campaign, or else of the GM's library, which Documents shows on its other tab. */
+const documentsByName = async (campaignId: string, name: string): Promise<Named[]> => {
+  const named = async (source: Parameters<typeof fetchDocuments>[0]) => (await fetchDocuments(source)).filter((document) => isNamed(document.name, name));
+  const here = await named({ campaignId });
+  return here.length > 0 ? here.map(({ id }) => ({ id })) : (await named("library")).map(({ id }) => ({ id: `${id}?shelf=library` }));
+};
+
 /** Pages whose records open by name, and how each finds one. */
 const RECORDS: Record<string, { what: string; find: (campaignId: string, name: string) => Promise<Named[]> }> = {
   npcs: { what: "character", find: onCastPage(false) },
@@ -28,6 +36,7 @@ const RECORDS: Record<string, { what: string; find: (campaignId: string, name: s
   quests: { what: "quest", find: questsByName },
   regions: { what: "place", find: regionsByName },
   adventures: { what: "written adventure", find: adventuresByName },
+  documents: { what: "file or note", find: documentsByName },
 };
 
 const fail = (text: string): Result => ({ text, failed: true });

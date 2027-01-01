@@ -489,10 +489,11 @@ as no result, so the assistant still says the material does not cover it rather 
 only those at or above `retrieval_floor` cosine similarity, and both are scoped to the
 campaign's `indexed` documents (BND-003). With no query vector it runs keyword-only.
 
-**Saved notes are documents.** When the GM saves a `propose_memory` campaign draft, it is
-uploaded as an ordinary `DOC` named `notes/<slug>.md` and goes through the same
-deterministic pipeline ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)). No
-note table exists: the library lists, edits and deletes notes like any document, and
+**Saved notes are documents.** When the GM saves a note from the chat, it is
+uploaded as an ordinary `DOC` named `note-<title>.md` and goes through the same
+deterministic pipeline
+([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)). No
+note table exists: Documents lists and deletes notes like any document, and
 retrieval cites them like any chunk. The text is the GM's — they saved it — so BND-001
 holds.
 Retrieval for a campaign searches two layers in the same query: the campaign's chunks and
@@ -627,7 +628,7 @@ Google identity — live in Supabase's `auth` schema, not here. This record is t
 | `display_name` | text | "Game Master"; on first read, the email's local part |
 | `table_name` | text? | "The Ashfall Table" |
 | `avatar_key` | text? | File store key of the avatar, re-encoded to a 256×256 WebP |
-| `style_guide` | text? | "How I write adventures" — the GM's writing standards, placed after the system prompt in every campaign ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)). Edited in Settings or by saving a `propose_memory` style draft |
+| `style_guide` | text? | "How I write adventures" — the GM's writing standards, placed after the system prompt in every campaign ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)). Planned (#192) |
 | `created_at` | timestamp | |
 
 No email, password or email-verification columns here: Supabase Auth owns them, and the

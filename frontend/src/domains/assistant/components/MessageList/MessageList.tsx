@@ -15,6 +15,8 @@ type MessageListProps = {
   onAddDocuments: () => void;
   /** What the app shows under a stored reply, such as the character a tool call created. */
   replyExtra?: (message: Message) => ReactNode;
+  /** What stands beside a stored reply's Copy; `question` is the line it answered (#91). */
+  replyNote?: (message: Message, question: string) => ReactNode;
   /** In a talk with an NPC, every line renders as the talk's (ADR-0051). */
   talk?: TalkView;
 };
@@ -29,7 +31,7 @@ const INTRO: Message = {
 };
 
 export function MessageList(props: MessageListProps) {
-  const { messages, intro, error, onRetry, onEditQuestion, onLeave, onAddDocuments, replyExtra, talk } = props;
+  const { messages, intro, error, onRetry, onEditQuestion, onLeave, onAddDocuments, replyExtra, replyNote, talk } = props;
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,13 +50,14 @@ export function MessageList(props: MessageListProps) {
         messages.map((message, index) => (
           <TalkBubble key={message.id} message={message} talk={talk} last={index === messages.length - 1} />
         ))}
-      {!talk && messages.map((message) => (
+      {!talk && messages.map((message, index) => (
         <MessageBubble
           key={message.id}
           message={message}
           onLeave={onLeave}
           onAddDocuments={onAddDocuments}
           extra={message.role === "assistant" && !message.phase ? replyExtra?.(message) : undefined}
+          note={message.role === "assistant" && !message.phase ? replyNote?.(message, messages[index - 1]?.content ?? "") : undefined}
         />
       ))}
       {error && (
