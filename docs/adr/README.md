@@ -33,7 +33,7 @@ knowing why it was made, it belongs in an ADR.
 | [0023](adr-0023-system-rules-library.md) | Open rules references ship as a shared system library | Superseded |
 | [0024](adr-0024-quillbert-prompt-profiles.md) | Quillbert prompt profiles, stamped by hash, traced on the message | Accepted; the profile split replaced by [0026](adr-0026-one-assistant-claim-provenance.md), hash stamping stands |
 | [0025](adr-0025-jev-routes-intent.md) | One composer; Jev routes each message, and every reply shows its mode | Superseded |
-| [0026](adr-0026-one-assistant-claim-provenance.md) | One assistant; provenance per claim; memory is what the GM saves | Accepted |
+| [0026](adr-0026-one-assistant-claim-provenance.md) | One assistant; provenance per claim; memory is what the GM saves | Accepted; the `propose_memory` tool replaced by [0060](adr-0060-saving-a-note-from-the-chat.md) |
 | [0027](adr-0027-layered-knowledge-admin-vault.md) | Layered knowledge: an admin vault, a GM library, and the campaign | Accepted; the vault layer replaced by [0029](adr-0029-wizard-vault-service.md) |
 | [0028](adr-0028-safety-without-surveillance.md) | Safety without surveillance | Accepted |
 | [0029](adr-0029-wizard-vault-service.md) | The shared vault is wizard-vault, a separate service read over MCP | Accepted; its transport replaced by [0031](adr-0031-gm-connected-sources.md). Not wired yet |
@@ -67,6 +67,7 @@ knowing why it was made, it belongs in an ADR.
 | [0057](adr-0057-upgrading-a-checked-adventure.md) | A checked adventure is made editable in one call that keeps the file and the fixes apart | Accepted |
 | [0058](adr-0058-second-reading-of-a-rewrite.md) | Quillbert reads an upgraded adventure again before the game master sees it | Accepted |
 | [0059](adr-0059-end-to-end-tests.md) | End-to-end tests drive the real app with a scripted model | Accepted |
+| [0060](adr-0060-saving-a-note-from-the-chat.md) | A note from the chat is one editable card, saved as an ordinary upload | Accepted |
 
 ## Format
 

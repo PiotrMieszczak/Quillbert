@@ -30,6 +30,8 @@ type AssistantPanelProps = {
   /** What to show under a stored reply, such as the character its draft became. `ask` sends a
    *  message as the GM's; absent while a reply is running. */
   replyExtra?: (message: Message, ask?: (content: string) => void) => ReactNode;
+  /** What stands beside a stored reply's Copy: saving it as a note, or that note (#91). */
+  replyNote?: (message: Message, question: string) => ReactNode;
   /** Asked before a new conversation replaces this one; false keeps it. */
   onLeaveChat?: () => boolean;
   /** A talk's "Keep in notes": open the NPC with the reply added to its GM notes, unsaved
@@ -48,6 +50,7 @@ export function AssistantPanel({
   onAddDocuments,
   onTool,
   replyExtra,
+  replyNote,
   onLeaveChat,
   onKeepInNotes,
 }: AssistantPanelProps) {
@@ -229,6 +232,7 @@ export function AssistantPanel({
         onLeave={onLeave}
         onAddDocuments={onAddDocuments}
         replyExtra={replyExtra && ((message) => replyExtra(message, chat.sending ? undefined : send))}
+        replyNote={replyNote}
         talk={
           talk
             ? {

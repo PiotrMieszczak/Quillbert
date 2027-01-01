@@ -6,6 +6,7 @@ import { useAuthStore } from "../domains/auth";
 import { useCampaigns, type Campaign } from "../domains/campaign";
 import { keepInNotes } from "../domains/cast";
 import { crucibleView } from "../domains/crucible";
+import { ReplyNotes } from "../domains/library";
 import { dropChatDrafts, hasChatDraft, localDay } from "../domains/sessions";
 import { Message } from "../screens/message/Message";
 import { Adventures } from "../screens/workspace/Adventures";
@@ -137,6 +138,7 @@ function Workspace({ campaign, view, place }: { campaign: Campaign; view: string
           onAsk={ask}
         />
       )}
+      replyNote={(message, question, closePanel) => <ReplyNotes campaignId={campaign.id} message={message} question={question} onLeave={closePanel} />}
     >
       <View campaign={campaign} {...place} />
       <DocumentToasts

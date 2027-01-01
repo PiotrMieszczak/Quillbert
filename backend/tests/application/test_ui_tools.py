@@ -839,6 +839,25 @@ def test_the_gms_own_encounter_rule_is_found_for_a_fight_asked_in_other_words(
 SESSION = "open_session_draft"
 
 
+def test_a_note_reaches_the_browser_and_is_not_saved(
+    start: StartConversation,
+    run_turn: RunAssistantTurn,
+    document_repo: InMemoryDocumentRepo,
+    fake_llm: FakeLLM,
+) -> None:
+    arguments = _args(language="English", title="The bell", text="It is cracked.")
+    fake_llm.tool_calls = [ToolCall("call-1", "open_note_draft", arguments)]
+
+    _, events = _ask(run_turn, start, ["open_note_draft"])
+
+    (call,) = [event for event in events if isinstance(event, TurnToolCall)]
+    assert (call.name, json.loads(call.arguments)["title"]) == (
+        "open_note_draft",
+        "The bell",
+    )
+    assert document_repo.all() == []
+
+
 def test_a_session_draft_reaches_the_browser_and_is_not_saved(
     use_cases: UseCases, fake_llm: FakeLLM
 ) -> None:

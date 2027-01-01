@@ -52,7 +52,8 @@ decision is a *new* ADR that supersedes the old one, never an edit to history.
 Index, titles and status: [docs/adr/README.md](docs/adr/README.md). Superseded — never cite
 as current, cite what replaced them: 0003, 0005, 0006, 0007, 0008, 0010, 0013, 0014, 0016,
 0022, 0023, 0025. Partly replaced by 0026: 0012 (in-character mode stands) and 0024 (the
-profile split). Partly replaced by 0029: 0027 (its vault layer; campaign and GM library stand).
+profile split). Partly replaced by 0060: 0026 (the `propose_memory` tool; the rest stands).
+Partly replaced by 0029: 0027 (its vault layer; campaign and GM library stand).
 Partly replaced by 0031: 0029 (its transport; the vault as a source stands).
 Partly replaced by 0035: 0031 (the connection cap in decision 5, and decision 6; the rest stands).
 Partly replaced by 0056: 0055 (how many questions come before a draft; the rest stands).

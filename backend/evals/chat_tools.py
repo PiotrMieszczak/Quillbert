@@ -246,7 +246,80 @@ CASES = [
         r"(?i)zaplanowan|plan|nie (został|była|było|rozegra)",
     ),
     ("talk", "Let me talk with Mira Vell in character", blank, "open_talk", "Mira"),
+    (
+        "note",
+        "Remember that the ferryman at Saltmarket is blind",
+        blank,
+        "open_note_draft",
+        r"(?i)ferryman.*blind",
+    ),
+    (
+        "note pl",
+        "Zapamiętaj: przewoźnik w Saltmarket jest ślepy",
+        blank,
+        "open_note_draft",
+        r"(?i)przewoźnik.*(ślep|niewidom)",
+    ),
+    (
+        "note idea",
+        "Yes, go with the second one",
+        blank,
+        "open_note_draft",
+        r'(?is)^(?!.*(idea:|smuggl|\[S\d))(?=.*"text".*debt)',
+    ),
+    (
+        "note idea pl",
+        "Tak, bierzemy to drugie",
+        blank,
+        "open_note_draft",
+        r'(?is)^(?!.*(idea:|pomysł:|smuggl|przemyt|\[S\d))(?=.*"text".*(dług|długi))',
+    ),
+    (
+        "note idea, only asking",
+        "What would the second one change at the docks?",
+        blank,
+        None,
+        r"(?i)debt|dock",
+    ),
+    (
+        "log, not a note",
+        "Write up last night: they met Osric and burned the docks",
+        blank,
+        "open_session_draft",
+        "Osric",
+    ),
+    (
+        "open note",
+        "Open my note the blind ferryman",
+        blank,
+        "open_page",
+        r"(?i)documents.*ferryman|ferryman.*documents",
+    ),
 ]
+
+
+# What was said before a case whose name starts with "note idea".
+IDEAS = {
+    True: (
+        "Czemu karczmarz kłamie?",
+        "Idea: Karczmarz ukrywa przemytników w piwnicy.\n\n"
+        "Idea: Karczmarz ma dług u barona i boi się, że straci karczmę.",
+    ),
+    False: (
+        "Why is the innkeeper lying?",
+        "Idea: The innkeeper hides smugglers in the cellar.\n\n"
+        "Idea: The innkeeper is in debt to the baron and fears losing the inn.",
+    ),
+}
+
+
+def said(name, q):
+    before = IDEAS[name.endswith(" pl")] if name.startswith("note idea") else ()
+    lines = zip([*before, q], ("user", "assistant", "user"), strict=False)
+    return [
+        Message(n, 1, Role(role), text, datetime.now(UTC), Mode.RESEARCH)
+        for n, (text, role) in enumerate(lines, 1)
+    ]
 
 
 def run(job):
@@ -255,7 +328,7 @@ def run(job):
     try:
         for x in chat.stream(
             mode=Mode.RESEARCH,
-            history=[Message(1, 1, Role("user"), q, datetime.now(UTC), Mode.RESEARCH)],
+            history=said(name, q),
             hits=[
                 *([planned] if "planned" in name else []),
                 *hits("grapple", "bargain", "maren"),

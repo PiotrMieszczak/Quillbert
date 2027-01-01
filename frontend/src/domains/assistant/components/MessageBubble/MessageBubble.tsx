@@ -14,6 +14,8 @@ type MessageBubbleProps = {
   onAddDocuments: () => void;
   /** Shown under the reply's text, e.g. the character its draft became. */
   extra?: ReactNode;
+  /** Beside Copy: saving the reply as a note, or the note it became (#91). */
+  note?: ReactNode;
 };
 
 const CITATION = /\[S(\d+)\]/g;
@@ -61,7 +63,7 @@ function Body({ text }: { text: string }) {
   );
 }
 
-export function MessageBubble({ message, onLeave, onAddDocuments, extra }: MessageBubbleProps) {
+export function MessageBubble({ message, onLeave, onAddDocuments, extra, note }: MessageBubbleProps) {
   if (message.role === "user") {
     return (
       <article className={[styles.userRow, message.phase && styles.arrive].filter(Boolean).join(" ")}>
@@ -69,10 +71,10 @@ export function MessageBubble({ message, onLeave, onAddDocuments, extra }: Messa
       </article>
     );
   }
-  return <Reply message={message} onLeave={onLeave} onAddDocuments={onAddDocuments} extra={extra} />;
+  return <Reply message={message} onLeave={onLeave} onAddDocuments={onAddDocuments} extra={extra} note={note} />;
 }
 
-function Reply({ message, onLeave, onAddDocuments, extra }: MessageBubbleProps) {
+function Reply({ message, onLeave, onAddDocuments, extra, note }: MessageBubbleProps) {
   const live = message.phase !== undefined;
   const streaming = message.phase === "waiting" || message.phase === "streaming";
   const words = message.content.match(WORDS) ?? [];
@@ -161,7 +163,12 @@ function Reply({ message, onLeave, onAddDocuments, extra }: MessageBubbleProps) 
           </button>
         </div>
       )}
-      {!writing && message.id !== "intro" && <CopyButton text={message.content} />}
+      {!writing && message.id !== "intro" && (
+        <div className={styles.actions}>
+          <CopyButton text={message.content} />
+          {note}
+        </div>
+      )}
     </article>
   );
 }
@@ -214,13 +221,11 @@ function CopyButton({ text }: { text: string }) {
   };
 
   return (
-    <div className={styles.actions}>
-      <button type="button" className={[styles.action, result && styles[result]].filter(Boolean).join(" ")} onClick={copy}>
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-          <path d={result === "copied" ? "M2.5 7.2l3 3L11.5 4" : "M4.5 4.5V2.5h7v7h-2M2.5 4.5h7v7h-7z"} />
-        </svg>
-        <span aria-live="polite">{result === "copied" ? "Copied" : result === "failed" ? "Couldn’t copy" : "Copy"}</span>
-      </button>
-    </div>
+    <button type="button" className={[styles.action, result && styles[result]].filter(Boolean).join(" ")} onClick={copy}>
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={result === "copied" ? "M2.5 7.2l3 3L11.5 4" : "M4.5 4.5V2.5h7v7h-2M2.5 4.5h7v7h-7z"} />
+      </svg>
+      <span aria-live="polite">{result === "copied" ? "Copied" : result === "failed" ? "Couldn’t copy" : "Copy"}</span>
+    </button>
   );
 }

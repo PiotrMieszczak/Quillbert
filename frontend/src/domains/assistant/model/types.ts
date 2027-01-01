@@ -80,6 +80,8 @@ export const UI_TOOLS = [
   { name: "open_mind_map", description: "", parameters: {} },
   // A talk with a listed NPC, in character (ADR-0051).
   { name: "open_talk", description: "", parameters: {} },
+  // A note to save from the chat (ADR-0060).
+  { name: "open_note_draft", description: "", parameters: {} },
 ];
 
 /** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app

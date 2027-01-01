@@ -906,8 +906,9 @@ OPEN_PAGE = {
                     "maxLength": 200,
                     "description": (
                         "The exact name of the NPC, player character, faction, quest, "
-                        "place or written adventure to open there. Leave it out for "
-                        "the page alone."
+                        "place or written adventure to open there. For `documents`, "
+                        "a file's or saved note's name as the Sources or the screen "
+                        "give it. Leave it out for the page alone."
                     ),
                 },
             },
@@ -1630,6 +1631,49 @@ OPEN_TALK = {
     },
 }
 
+OPEN_NOTE_DRAFT = {
+    "type": "function",
+    "function": {
+        "name": "open_note_draft",
+        "description": (
+            "Show the game master a card in the chat with a short note to keep in the "
+            "campaign, which they edit, save or discard. Call it when they ask you to "
+            "remember, note or keep something, or accept an idea you gave. Once they "
+            "save it, the note is a Source in later chats. It saves nothing."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "language": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": (
+                        "The language of the game master's latest message, such as "
+                        "Polish. The title and the text are written in it."
+                    ),
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "What was decided, in under 8 words.",
+                },
+                "text": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": (
+                        "Only what they decided or told you, stated as campaign fact "
+                        "in 1 to 5 sentences that make sense without this chat: name "
+                        'who and what, never "he" or "the second idea" alone. Leave '
+                        'out ideas they did not accept, "Idea:" and Source ids.'
+                    ),
+                },
+            },
+            "required": ["language", "title", "text"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
@@ -1658,6 +1702,7 @@ SCHEMAS = {
     "edit_adventure_draft": EDIT_ADVENTURE_DRAFT,
     "open_mind_map": OPEN_MIND_MAP,
     "open_talk": OPEN_TALK,
+    "open_note_draft": OPEN_NOTE_DRAFT,
 }
 
 _STATS_TEXT = (

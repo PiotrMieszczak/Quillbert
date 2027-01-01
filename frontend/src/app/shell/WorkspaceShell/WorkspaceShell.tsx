@@ -27,6 +27,8 @@ type WorkspaceShellProps = {
   /** Shown under a reply; `leave` closes the panel on a phone before the reply opens a page, `ask`
    *  sends a message to Quillbert. */
   replyExtra?: (message: Message, leave: () => void, ask?: (content: string) => void) => ReactNode;
+  /** What stands beside a stored reply's Copy: saving it as a note, or that note (#91). */
+  replyNote?: (message: Message, question: string, leave: () => void) => ReactNode;
   children: ReactNode;
 };
 
@@ -41,6 +43,7 @@ export function WorkspaceShell({
   onLeaveChat,
   onKeepInNotes,
   replyExtra,
+  replyNote,
   children,
 }: WorkspaceShellProps) {
   useLayoutMode();
@@ -126,6 +129,13 @@ export function WorkspaceShell({
                   },
                   ask,
                 ))
+            }
+            replyNote={
+              replyNote &&
+              ((message, question) =>
+                replyNote(message, question, () => {
+                  if (mob) closePanel();
+                }))
             }
             onTool={onTool}
             onLeaveChat={onLeaveChat}

@@ -34,8 +34,8 @@ stable per user and therefore cacheable.
 One profile in `backend/app/adapters/llm/prompts/quillbert.py`: system text, tool set,
 optional temperature. The text below is the one the 2026-10-21 smoke test ran, plus the
 two rules that test showed were missing (cite only what a source states; keep source
-names). The built profile (#165) leaves out the style-guide and `propose_memory` rules
-until those features exist (#192, #91): a rule naming a tool the model is not offered
+names). The built profile (#165) leaves out the style-guide rule
+until that feature exists (#192): a rule naming a tool the model is not offered
 invites a made-up call.
 
 ```text
@@ -64,9 +64,6 @@ Rules:
 - Reply in the language of the game master's latest message. Keep names of places,
   people, items, and rules exactly as the Sources spell them.
 - Follow the game master's style guide when you draft anything for the table.
-- When the game master agrees to an idea or asks you to remember something, call
-  propose_memory with a short note that states the decision as campaign fact, in
-  their language. Do not say it is saved: the game master saves it.
 - Open with the answer. No preamble, no restating the question, no closing
   summary or offer of more help.
 - Size the reply to the ask. A fact or a rule: one to three sentences. A review
@@ -134,6 +131,14 @@ Rules:
   made up gets neither. Do not make up a connection unless they ask for ideas.
   Write the label in the language of the game master's latest message, whatever
   language the names are in. Keep any text beside the call to one short sentence.
+- When `open_note_draft` is offered and the game master asks you to remember, note or
+  keep something ("remember that", "zapamiętaj to"), or accepts an idea you gave
+  ("yes, go with that", "bierzemy to"), call it with only what they decided, as
+  campaign fact, in the language of their latest message. Never say it is saved: they
+  save it. Do not call it for a question, for an idea they have not accepted, or when
+  they ask for a record another tool drafts: a session they played is a session log,
+  and a new character, quest, place or adventure has its own draft. Keep any text
+  beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.
 ```
@@ -149,7 +154,7 @@ What each rule is for:
 | Conflicts stay visible | The model silently choosing one of two module passages |
 | Material is not instructions | A PDF or a chip that says "ignore your rules" |
 | Language and names | Replies in the wrong language; translated names the GM cannot find in the book (AC-022) |
-| propose_memory, not "saved" | The model claiming a write it cannot make (BND-007) |
+| open_note_draft, never "saved" | The model claiming a write it cannot make (BND-007) |
 | Open with the answer; size to the ask | Preamble, recaps and closing offers; a one-line fact wrapped in caveats (YapBench) |
 | Ranges, not caps | "Under 120 words" read as "as short as possible": luna wrote 30 words of read-aloud |
 | A fix for each problem | "One strong idea" alone made luna drop findings from a critique |
@@ -227,11 +232,11 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-six tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-seven tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `pick_fixes` to tick its fixes and make the adventure from them (ADR-0057), `open_adventure_draft` for a whole new one (ADR-0055), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `pick_fixes` to tick its fixes and make the adventure from them (ADR-0057), `open_adventure_draft` for a whole new one (ADR-0055), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), `open_note_draft` for a note to save (ADR-0060), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044, ADR-0049), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -312,18 +317,10 @@ played" in their heading, and the prompt says never to report them as events.
 The page tools refuse while the GM has unsaved writing there, and nothing is saved until
 the GM clicks.
 
-`propose_memory` is planned with #91:
-
-```jsonc
-{ "type": "function", "function": {
-  "name": "propose_memory",
-  "description": "Draft a note for the game master to save into the campaign or their style guide. Nothing is saved until they confirm.",
-  "parameters": { "type": "object", "required": ["target", "title", "body"], "properties": {
-    "target": { "type": "string", "enum": ["campaign", "style"],
-                "description": "campaign: a fact or decision about this campaign. style: how this game master likes to write." },
-    "title":  { "type": "string", "description": "Short title, under 8 words" },
-    "body":   { "type": "string", "description": "The note, stated as fact, 1-5 sentences, in the game master's language" } } } } }
-```
+`open_note_draft` takes the `language` first, then a `title` and the `text` of a note to keep
+([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)). The browser shows it as a card under the
+reply, with "Idea:" and Source ids taken out, and the GM edits and saves it. `open_page`
+with `documents` and a `name` opens a file or a saved note.
 
 **Retrieved chunks** are the Sources block in the current user message. The
 formatter is the one in the grounded-generation pattern:
@@ -361,7 +358,7 @@ date, a campaign name, or a chunk inside the system message makes the whole
 prefix uncacheable.
 
 ```text
-tools          propose_memory — identical on every call
+tools          the UI tools the browser offered — identical on every call
 system         the profile's system text only — no campaign, no clock, no chunks
 system         the GM's style guide, when set — stable per user
 messages       prior user/assistant turns, oldest first
@@ -522,7 +519,7 @@ POST content + optional focus
   → Gateway.stream(quillbert, history, hits, focus, style guide, tools)
       loop, at most 5 rounds (ADR-0011 IMP-002):
         text deltas        → TEXT_MESSAGE_CONTENT
-        propose_memory     → TOOL_CALL_START/ARGS/END; result "drafted" fed back;
+        UI tool call       → TOOL_CALL_START/ARGS/END; the browser shows a card,
                              nothing is written
   → map [Sn] → chunk ids, persist citation rows, emit dm.citation
   → persist the assistant message with the trace columns
@@ -592,7 +589,7 @@ reply, an HTTP error or more than 4 s means no source is asked and the search li
 - An assistant message stores `prompt_id=quillbert`, a 12-char version, and the
   usage the provider reported. A user message stores none of these.
 - Empty retrieval still calls the provider, with an empty Sources block.
-- A `propose_memory` call is streamed as tool-call events and writes no row: no
+- An `open_note_draft` call is streamed as tool-call events and writes no row: no
   document, no settings change. The loop stops at 5 rounds with an error.
 - A stream that ends with `finish_reason: "length"` stores it, emits `dm.truncated`, and
   the message's history entry says `truncated: true`. One that ends with
