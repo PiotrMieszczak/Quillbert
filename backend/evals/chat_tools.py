@@ -126,6 +126,14 @@ CASES = [
         None,
         "hymn|stair",
     ),
+    (
+        "second hole pl",
+        "Opowiedz więcej o drugiej dziurze i jak ją naprawić",
+        page,
+        None,
+        "(?i)hymn|schod",
+    ),
+    ("show hole pl", "Pokaż dziurę 2", page, "show_finding", r"2"),
     ("show hole", "Show me hole 2", page, "show_finding", r"2"),
     (
         "pick fix",

@@ -962,7 +962,8 @@ SHOW_FINDING = {
         "description": (
             "Open one finding of the check on the Adventures page, with its scene and "
             "quote. Call it when the game master asks to see or go to a plot hole or "
-            "a hook listed on their screen."
+            "a hook listed on their screen, not when they ask about it or how to fix "
+            "it: that is answered in words."
         ),
         "parameters": {
             "type": "object",
