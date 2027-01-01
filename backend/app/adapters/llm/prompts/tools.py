@@ -907,8 +907,9 @@ OPEN_PAGE = {
                     "description": (
                         "The exact name of the NPC, player character, faction, quest, "
                         "place or written adventure to open there. For `documents`, "
-                        "a file's or saved note's name as the Sources or the screen "
-                        "give it. Leave it out for the page alone."
+                        "the name of a file or a saved note as they say it: the app "
+                        "finds it, so call this even when you cannot see it. Leave "
+                        "it out for the page alone."
                     ),
                 },
             },
