@@ -2,8 +2,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../../../../lib/api";
 import { PlaceLink } from "../../../../lib/PlaceLink";
-import { deleteDocument, documentsKey, uploadDocument } from "../../api/documents";
-import { changeNote, dropNote, NOTE_TEXT_MAX, NOTE_TITLE_MAX, noteFile, noteText, noteTitle, putNoteInChat, useNotes, useReplyNotes } from "../../model/note";
+import { deleteDocument, documentsKey } from "../../api/documents";
+import { useSaveNote } from "../../api/notes";
+import { changeNote, dropNote, NOTE_TEXT_MAX, NOTE_TITLE_MAX, noteText, noteTitle, putNoteInChat, useNotes, useReplyNotes } from "../../model/note";
 import styles from "./NoteCard.module.css";
 
 type Reply = { id: string; content: string; refused?: boolean; citations: Parameters<typeof noteText>[1] };
@@ -45,12 +46,13 @@ export function ReplyNotes({ campaignId, message, question, onLeave }: ReplyNote
 
 type NoteCardProps = { campaignId: string; origin: string; onLeave: () => void; focus?: boolean };
 
-/** A note the GM can trim before saving. Save is the ordinary document upload, so the note is
- *  indexed and cited like any file; until then it is only here (BND-007, BND-008). Undo deletes the
+/** A note the GM can trim before saving. Once saved it is a document like
+ *  any other, indexed and cited; until then it is only here (BND-007, BND-008). Undo deletes the
  *  document and brings the unsaved card back. */
 export function NoteCard({ campaignId, origin, onLeave, focus = false }: NoteCardProps) {
   const note = useNotes((state) => state.notes[origin]);
   const queryClient = useQueryClient();
+  const saveNote = useSaveNote(campaignId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -83,8 +85,8 @@ export function NoteCard({ campaignId, origin, onLeave, focus = false }: NoteCar
   };
   const save = () =>
     run(async () => {
-      const { document, duplicate } = await uploadDocument(source, noteFile(note));
-      changeNote(origin, { saved: { documentId: document.id, twin: duplicate } });
+      const { note: kept, duplicate } = await saveNote(note);
+      changeNote(origin, { saved: { documentId: kept.id, twin: duplicate } });
     }, "Not saved, your text is still here.");
   const undo = (documentId: string) =>
     run(async () => {

@@ -122,11 +122,14 @@ from app.application.crucible import (
 )
 from app.application.documents import (
     DeleteDocument,
+    EditNote,
     GeneratedSource,
     GetDocument,
+    GetNote,
     IngestDocument,
     ListDocuments,
     ReviewDocument,
+    SaveNote,
     UploadDocument,
 )
 from app.application.maps import Atlas
@@ -296,6 +299,9 @@ class UseCases:
     list_documents: ListDocuments
     get_document: GetDocument
     delete_document: DeleteDocument
+    get_note: GetNote
+    save_note: SaveNote
+    edit_note: EditNote
     # None when nothing could embed real vectors: uploads then stay queued (#64).
     worker: IngestionWorker | None
     chunk_search: ChunkSearch
@@ -489,6 +495,7 @@ def build_use_cases(
         max_bytes=settings.max_upload_mb * 1024 * 1024,
     )
     delete_document = DeleteDocument(store, document_repo)
+    get_note = GetNote(store, document_repo)
     source = GeneratedSource(upload_document, delete_document, conversations)
     adventure_parts = (
         adventure_repo,
@@ -649,13 +656,20 @@ def build_use_cases(
                 connection_lines,
                 graph,
                 adventure_repo,
+                get_note,
             ),
+            documents=document_repo,
         ),
         list_messages=ListMessages(conversations, provider),
         upload_document=upload_document,
         list_documents=ListDocuments(document_repo),
         get_document=GetDocument(document_repo),
         delete_document=delete_document,
+        get_note=get_note,
+        save_note=SaveNote(upload_document, get_note),
+        edit_note=EditNote(
+            upload_document, delete_document, get_note, conversations, document_repo
+        ),
         worker=None
         if embed is None
         else IngestionWorker(
@@ -768,5 +782,8 @@ def build_app(use_cases: UseCases | None = None) -> FastAPI:
     app.state.list_documents = cases.list_documents
     app.state.get_document = cases.get_document
     app.state.delete_document = cases.delete_document
+    app.state.get_note = cases.get_note
+    app.state.save_note = cases.save_note
+    app.state.edit_note = cases.edit_note
     app.state.token_verifier = cases.token_verifier
     return app

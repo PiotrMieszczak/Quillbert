@@ -13,4 +13,5 @@ def document_view(document: Document) -> DocumentView:
         progress=document.progress,
         error=document.error,
         systems=document.systems,
+        title=document.title,
     )

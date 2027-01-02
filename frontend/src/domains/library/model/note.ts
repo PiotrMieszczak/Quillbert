@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
+import type { LibraryDocument } from "./types";
 
 export const NOTE_TITLE_MAX = 120;
 export const NOTE_TEXT_MAX = 20000;
@@ -13,7 +14,7 @@ export type Note = {
   saved?: { documentId: string; twin: boolean };
 };
 
-type NoteSource = { label: string; filename: string; page: number | null; attribution: string | null };
+export type NoteSource = { label: string; filename: string; page: number | null; attribution: string | null };
 
 const CITE_GROUP = /[ \t]*\[(S\d+(?:[,\s]+S\d+)*)\]/g;
 const MARKS = /[ \t]*\[(?:crucible|screen)\]/gi;
@@ -47,18 +48,13 @@ const slug = (text: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
 
-/** The note as the file it is uploaded as. Letters of any alphabet stay in the name. */
-export function noteFile({ title, text }: Pick<Note, "title" | "text">): File {
-  const name = [...slug(title)].slice(0, 80).join("") || "untitled";
-  return new File([`# ${title.trim().replace(/\s+/g, " ")}\n\n${text.trim()}\n`], `note-${name}.md`, { type: "text/markdown" });
-}
-
-/** Whether `name`, as Quillbert or the GM puts it, is this file: its name with or without the
- *  extension, or a note's title. */
-export function isNamed(filename: string, name: string): boolean {
+/** Whether `name`, as Quillbert or the GM puts it, is this document: a file's name with or without
+ *  the extension, or a note's title, also as replies cite it ("note-the-bell.md"). */
+export function isNamed(document: Pick<LibraryDocument, "name" | "isNote">, name: string): boolean {
   const bare = (text: string) => slug(text.replace(/\.(pdf|md|txt|docx)$/i, ""));
   const wanted = bare(name);
-  return wanted !== "" && (bare(filename) === wanted || bare(filename) === `note-${wanted}`);
+  const own = document.isNote ? slug(document.name) : bare(document.name);
+  return wanted !== "" && (own === wanted || (document.isNote && `note-${own}` === wanted));
 }
 
 /** Checks Quillbert's `open_note_draft` arguments; anything else is an error, and nothing opens. */
@@ -85,6 +81,14 @@ export function changeNote(origin: string, change: Partial<Pick<Note, "title" | 
 
 export function dropNote(origin: string) {
   useNotes.setState(({ notes: { [origin]: _dropped, ...notes } }) => ({ notes }));
+}
+
+/** An edited note is a new document. Its card follows it, without Undo, which would take the GM's
+ *  later changes too. */
+export function followNote(from: string, to: string) {
+  useNotes.setState(({ notes }) => ({
+    notes: Object.fromEntries(Object.entries(notes).map(([origin, note]) => [origin, note.saved?.documentId === from ? { ...note, saved: { documentId: to, twin: true } } : note])),
+  }));
 }
 
 export const clearNotes = () => useNotes.setState({ notes: {} });

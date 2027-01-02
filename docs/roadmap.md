@@ -93,8 +93,8 @@ Retrieval becomes conversation.
   (`require_parameters`, `session_id`, reasoning budget)
   ([ADR-0026](adr/adr-0026-one-assistant-claim-provenance.md)). Gated on the model eval in
   [assistant-prompts.md](assistant-prompts.md#model-choice)
-- **Quillbert, slice 3**: memory. Notes saved from the chat as documents are built
-  ([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)); the per-user style guide (#192) is not
+- **Quillbert, slice 3**: memory. Notes saved from the chat, and their page, are built
+  ([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md), [ADR-0061](adr/adr-0061-notes-are-read-and-edited.md)); the per-user style guide (#192) is not
 - **Layered knowledge**: GM library ([ADR-0027](adr/adr-0027-layered-knowledge-admin-vault.md),
   epic #99), and the shared vault (rules, craft, templates) as its own service,
   `wizard-vault`, read over MCP ([ADR-0029](adr/adr-0029-wizard-vault-service.md), #125)

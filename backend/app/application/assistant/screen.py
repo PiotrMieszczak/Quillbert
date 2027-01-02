@@ -11,12 +11,14 @@ from app.application.assistant.adventure_screen import (
     adventure_lines,
 )
 from app.application.assistant.review_screen import review_screen
+from app.application.documents import GetNote
 from app.application.relationships import ConnectionLines, GetGraph, LinkKind
 from app.domain.adventures import Names
 from app.domain.cast import Relationship
 from app.domain.documents import Shelf
 from app.domain.quests import Quest, QuestStatus
 from app.domain.relationships import End, EndType
+from app.domain.shared import NotFound
 from app.ports.repositories import (
     AdventureRepo,
     CharacterRepo,
@@ -47,7 +49,7 @@ _PAGES = {
 _FILTERS = {
     "npcs": {r.value for r in Relationship},
     "quests": {s.value for s in QuestStatus},
-    "documents": {"campaign", "library"},
+    "documents": {"campaign", "notes", "library"},
 }
 # The mind map can show several kinds of record, and one quest status, at once.
 _MAP_FILTERS = {t.value for t in EndType} | {s.value for s in QuestStatus}
@@ -169,6 +171,7 @@ class ScreenReader:
         connections: ConnectionLines | None = None,
         graph: GetGraph | None = None,
         adventures: AdventureRepo | None = None,
+        notes: GetNote | None = None,
     ) -> None:
         self._characters = characters
         self._factions = factions
@@ -180,6 +183,7 @@ class ScreenReader:
         self._connections = connections
         self._graph = graph
         self._adventures = adventures
+        self._notes = notes
 
     def read(self, view: ScreenView, campaign_id: str, owner_id: str | None) -> str:
         lines = [f"Page: {_PAGES[view.page]}"]
@@ -286,6 +290,7 @@ class ScreenReader:
             "quests": self._quest,
             "regions": self._region,
             "sessions": self._session,
+            "documents": self._note,
         }.get(view.page)
         if view.page == _ADVENTURES:
             return self._adventure(campaign_id, view.record_id or 0, view.scene_id)
@@ -417,6 +422,18 @@ class ScreenReader:
             f"Log: {_cut(s.log, _LOG)}" if s.log else "Log: empty",
         ]
 
+    def _note(self, campaign_id: str, ident: int) -> list[str] | None:
+        if self._notes is None:
+            return None
+        try:
+            note = self._notes.execute(campaign_id=campaign_id, document_id=ident)
+        except NotFound:
+            return None
+        return [
+            *_fields(("Saved note", note.document.title)),
+            f"Its text: {_cut(note.text, _LOG)}",
+        ]
+
     def _adventure(
         self, campaign_id: str, ident: int, scene_id: int | None
     ) -> list[str] | None:
@@ -475,7 +492,11 @@ class ScreenReader:
         if page == "documents":
             library = view.filter == "library" and owner_id
             shelf = Shelf.gm(owner_id) if library else Shelf.campaign(campaign_id)
+            kept = self._documents.list_shelf(shelf)
+            if view.filter == "notes":
+                titles = (d.title for d in kept if d.title)
+                return ["Tab: Notes", *_names("Saved notes", titles)]
             tab = "My library" if library else "This campaign"
-            files = self._documents.list_shelf(shelf)
-            return [f"Tab: {tab}", *_names("Files", (d.filename for d in files))]
+            files = (d.filename for d in kept if d.title is None)
+            return [f"Tab: {tab}", *_names("Files", files)]
         return []

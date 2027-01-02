@@ -67,7 +67,8 @@ knowing why it was made, it belongs in an ADR.
 | [0057](adr-0057-upgrading-a-checked-adventure.md) | A checked adventure is made editable in one call that keeps the file and the fixes apart | Accepted |
 | [0058](adr-0058-second-reading-of-a-rewrite.md) | Quillbert reads an upgraded adventure again before the game master sees it | Accepted |
 | [0059](adr-0059-end-to-end-tests.md) | End-to-end tests drive the real app with a scripted model | Accepted |
-| [0060](adr-0060-saving-a-note-from-the-chat.md) | A note from the chat is one editable card, saved as an ordinary upload | Accepted |
+| [0060](adr-0060-saving-a-note-from-the-chat.md) | A note from the chat is one editable card, saved as an ordinary upload | Accepted; "no new endpoint" replaced by [0061](adr-0061-notes-are-read-and-edited.md) |
+| [0061](adr-0061-notes-are-read-and-edited.md) | A saved note is read and edited on its own page, and an edit replaces it | Accepted |
 
 ## Format
 

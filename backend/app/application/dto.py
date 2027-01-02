@@ -100,6 +100,22 @@ class DocumentView:
     progress: int
     error: str | None
     systems: tuple[str, ...] = ()
+    # Set for a note only (ADR-0061).
+    title: str | None = None
+
+
+@dataclass(frozen=True)
+class NoteView:
+    document: DocumentView
+    text: str
+    saved_at: datetime
+
+
+@dataclass(frozen=True)
+class NoteResult:
+    note: NoteView
+    # False when the campaign already had this very note.
+    created: bool
 
 
 @dataclass(frozen=True)

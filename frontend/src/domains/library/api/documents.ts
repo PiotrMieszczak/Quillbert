@@ -4,7 +4,7 @@ import type { DocumentStatus, LibraryDocument } from "../model/types";
 
 /** The backend's document (docs/api-contract.md → Documents). Stays inside api/ (ADR-0015).
  *  shortcut: written by hand; generate it from openapi.json once the type generator lands. */
-type DocumentDto = {
+export type DocumentDto = {
   id: number;
   filename: string;
   kind: LibraryDocument["kind"];
@@ -15,6 +15,8 @@ type DocumentDto = {
   error: string | null;
   /** Library only (ADR-0027): systems it applies to; empty means all. */
   systems: string[];
+  /** A note's title (ADR-0061); null for a file. */
+  title: string | null;
 };
 
 const STATUS: Record<DocumentDto["status"], DocumentStatus> = {
@@ -25,9 +27,10 @@ const STATUS: Record<DocumentDto["status"], DocumentStatus> = {
   awaiting_ocr: "Awaiting OCR",
 };
 
-const toDocument = (dto: DocumentDto): LibraryDocument => ({
+export const toDocument = (dto: DocumentDto): LibraryDocument => ({
   id: String(dto.id),
-  name: dto.filename,
+  name: dto.title ?? dto.filename,
+  isNote: dto.title != null,
   kind: dto.kind,
   pages: dto.pageCount,
   meta: dto.status === "failed" ? (dto.error ?? "extraction failed") : (dto.meta ?? "waiting for extraction"),

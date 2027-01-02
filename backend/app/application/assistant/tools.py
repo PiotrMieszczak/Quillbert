@@ -57,6 +57,8 @@ OPEN_MIND_MAP = "open_mind_map"
 OPEN_TALK = "open_talk"
 # A note of what the GM decided, for them to save (ADR-0060).
 OPEN_NOTE_DRAFT = "open_note_draft"
+# A saved note: fills changes into its page (ADR-0061).
+EDIT_NOTE = "edit_note"
 
 UI_TOOLS = frozenset(
     {
@@ -88,6 +90,7 @@ UI_TOOLS = frozenset(
         OPEN_MIND_MAP,
         OPEN_TALK,
         OPEN_NOTE_DRAFT,
+        EDIT_NOTE,
     }
 )
 

@@ -859,7 +859,8 @@ OPEN_PAGE = {
         "description": (
             "Show a page of the app, or one record on it. Call it when the game "
             "master asks to open, show or go to one. For one map use open_map, and "
-            "for one session open_session. `library` is My library, the documents "
+            "for one session open_session. `notes` is the list of notes they saved. "
+            "`library` is My library, the documents "
             "every campaign of theirs reads; `settings` is their account. Those two "
             "are outside the campaign, so the chat closes when they open. It saves "
             "nothing, and refuses while they have unsaved changes on screen."
@@ -878,6 +879,7 @@ OPEN_PAGE = {
                         "maps",
                         "sessions",
                         "documents",
+                        "notes",
                         "adventures",
                         "crucible",
                         "library",
@@ -906,10 +908,10 @@ OPEN_PAGE = {
                     "maxLength": 200,
                     "description": (
                         "The exact name of the NPC, player character, faction, quest, "
-                        "place or written adventure to open there. For `documents`, "
-                        "the name of a file or a saved note as they say it: the app "
-                        "finds it, so call this even when you cannot see it. Leave "
-                        "it out for the page alone."
+                        "place or written adventure to open there. For `documents` or "
+                        "`notes`, the name of a file or a saved note as they say it: "
+                        "the app finds it, so call this even when you cannot see it. "
+                        "Leave it out for the page alone."
                     ),
                 },
             },
@@ -1676,6 +1678,83 @@ OPEN_NOTE_DRAFT = {
     },
 }
 
+EDIT_NOTE = {
+    "type": "function",
+    "function": {
+        "name": "edit_note",
+        "description": (
+            "Fill changes into a note that is already saved, on its page, unsaved, for "
+            "the game master to save or discard. Send only what changes. Never for "
+            "something new to remember: that is open_note_draft. It refuses while they "
+            "have unsaved writing on screen."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "language": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": (
+                        "The language the note is written in, such as Polish. Every "
+                        "new word is written in it."
+                    ),
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": (
+                        'Its exact title from "Existing notes". Leave it out for the '
+                        "note open on their screen."
+                    ),
+                },
+                "newTitle": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "Only when the title should change.",
+                },
+                "replace": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "description": "Words of the note to put other words in place of.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "old": {
+                                "type": "string",
+                                "maxLength": 20000,
+                                "description": (
+                                    "The words as they stand in the note, copied "
+                                    "exactly: the whole sentence that changes."
+                                ),
+                            },
+                            "new": {
+                                "type": "string",
+                                "maxLength": 20000,
+                                "description": (
+                                    "What stands there instead. Empty to take the "
+                                    "words out."
+                                ),
+                            },
+                        },
+                        "required": ["old", "new"],
+                        "additionalProperties": False,
+                    },
+                },
+                "addText": {
+                    "type": "string",
+                    "maxLength": 20000,
+                    "description": (
+                        "A new paragraph for the end of the note, stated as campaign "
+                        'fact. No "Idea:" and no Source ids.'
+                    ),
+                },
+            },
+            "required": ["language"],
+            "additionalProperties": False,
+        },
+    },
+}
+
 SCHEMAS = {
     "open_character_draft": OPEN_CHARACTER_DRAFT,
     "open_quest_draft": OPEN_QUEST_DRAFT,
@@ -1705,6 +1784,7 @@ SCHEMAS = {
     "open_mind_map": OPEN_MIND_MAP,
     "open_talk": OPEN_TALK,
     "open_note_draft": OPEN_NOTE_DRAFT,
+    "edit_note": EDIT_NOTE,
 }
 
 _STATS_TEXT = (

@@ -88,6 +88,11 @@ planned = Hit(
     plan[start : plan.index("## Low Tide (planned, not played): scene 2")],
     1.0,
 )
+a_note = (
+    "Page: Document Library\nOpen on it:\nSaved note: The abbey bell\n"
+    "Its text: The abbey bell rings by itself at low tide.\n\n"
+    "The abbot cracked it the night the monks left. Nobody in Saltmarket speaks of it."
+)
 # name, question, page on screen, the one tool wanted (or None), and words of its
 # arguments or of the reply
 CASES = [
@@ -300,7 +305,58 @@ CASES = [
         "Open my note the blind ferryman",
         blank,
         "open_page",
-        r"(?i)documents.*ferryman|ferryman.*documents",
+        r"(?i)(documents|notes).*ferryman|ferryman.*(documents|notes)",
+    ),
+    ("open notes", "Show me my notes", blank, "open_page", '"notes"'),
+    ("open notes pl", "Pokaż moje notatki", blank, "open_page", '"notes"'),
+    (
+        "edit open note",
+        "Change this: it was Osric who cracked it, not the abbot",
+        a_note,
+        "edit_note",
+        r'(?is)(?=.*"old": ?"[^"]*abbot)(?=.*"new": ?"[^"]*Osric)',
+    ),
+    (
+        "edit open note pl",
+        "Popraw to: dzwon pękł przez Osrica, a nie przez opata",
+        a_note,
+        "edit_note",
+        r'(?is)(?=.*"old": ?"[^"]*abbot)(?=.*"new": ?"[^"]*Osric)',
+    ),
+    (
+        "edit note by name",
+        "Add to my note about the blind ferryman that he has a dog",
+        blank,
+        "edit_note",
+        r'(?is)(?=.*"note": ?"The blind ferryman")(?=.*"addText": ?"[^"]*dog)',
+    ),
+    (
+        "edit note by name pl",
+        "Dopisz do notatki The blind ferryman, że ma psa",
+        blank,
+        "edit_note",
+        r'(?is)(?=.*"note": ?"The blind ferryman")(?=.*"addText": ?"[^"]*(dog|psa))',
+    ),
+    (
+        "rename note",
+        "Rename this note to The cracked bell",
+        a_note,
+        "edit_note",
+        r'(?is)"newTitle": ?"The cracked bell"',
+    ),
+    (
+        "new, not an edit",
+        "Remember that the innkeeper owes the baron money",
+        a_note,
+        "open_note_draft",
+        "(?i)baron",
+    ),
+    (
+        "ask about the open note",
+        "Who cracked the bell, according to this note?",
+        a_note,
+        None,
+        "(?i)abbot",
     ),
 ]
 
@@ -345,6 +401,7 @@ def run(job):
             adventures=[
                 '"Low Tide", ready, scenes: "The docks", "The ambush", "The bell"'
             ],
+            notes=["The abbey bell", "The blind ferryman"],
             page=pg,
             today=date.today(),
         ):

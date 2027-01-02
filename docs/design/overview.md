@@ -297,10 +297,10 @@ opens it from anywhere and focuses the composer.
   overshoot): mono 11.5px, 26px tall — the number in `--accent`, the filename, and `p. N` in
   `--text-muted`. The chip's tooltip adds the heading and an SRD source's attribution
   ("SRD 5.2 · CC-BY-4.0"). A saved note cites as its filename
-  (`note-old-tam-kept-the-signet.md`). A chip is a button: it opens Documents, scrolls
-  to that document and flashes its row (an `--accent` outline and wash, `qb-flash 2s`); on
-  mobile it first closes the sheet. It cannot open the cited page itself, because there is
-  no document viewer yet
+  (`note-old-tam-kept-the-signet.md`). A chip is a button: for a note it opens the note's page; for
+  a file it opens Documents, scrolls to that document and flashes its row (an `--accent` outline
+  and wash, `qb-flash 2s`), since there is no viewer for files yet. On mobile it first closes
+  the sheet
 - **Actions** under a finished reply (not the intro): **Copy**, which turns to a green
   "Copied" with a check for 1.6s. **Save to notes** (bookmark icon)
   stands beside it, except under a refusal. *Retry* on a finished reply waits on a regenerate
@@ -311,7 +311,7 @@ opens it from anywhere and focuses the composer.
   title in the display face, the text in a field that grows to 280px, "Keep only what is true in
   your campaign. Quillbert will cite it as fact.", then **Save note** and **Discard**. A failed
   save keeps the text and says why. Once saved it is one row: a green bookmark, the title,
-  "Saved to notes", **View** (Documents, with the row flashed) and **Undo**, which deletes the note
+  "Saved to notes", **View** (the note's page) and **Undo**, which deletes the note
   and brings the card back. A note the campaign already held says "Already in your notes" and has
   no Undo. Buttons are 44px tall on a phone
 - Composer: `--surface-raised` card whose border moves to `--border-emphasis` on focus;
@@ -362,6 +362,7 @@ opens it from anywhere and focuses the composer.
 a refused file stays as a red `Failed` row with the server's reason and a dismiss button;
 a stored document has a remove (trash) button that turns into **Remove** / **Keep** before
 anything is deleted; bytes the campaign already has show "already in the library as …" and add no row. The list polls while anything is queued or processing. Loading, load-error (with *Try again*) and empty states sit where the list goes |
+| **A note** | Built (#350), as approved 2027-01-02 ([ADR-0061](../adr/adr-0061-notes-are-read-and-edited.md)). Documents has three tabs, *This campaign*, *Notes* and *My library*; notes are only on theirs, newest first, never among the files. A row shows a `NOTE` badge and the title, and the whole row opens the note in place of the list, under *‹ All notes*: one card, at most 780px wide, with the title (600 26px) and the text (16.5px) in Source Serif 4, both edited in place, and *Your note, saved 1 January. Quillbert cites it as fact.* between them. Unsaved changes pin a bar to the card's foot: *Not saved yet. Until you save, Quillbert answers from the old text.*, *Discard*, *Save changes*. What Quillbert changed (`edit_note`) has a dashed `--accent` border on a gold wash, and the bar says *Quillbert changed this.* Leaving with unsaved changes asks first. The overflow menu holds *Delete note*, confirmed in place. On a phone buttons are 44px tall and the bar leaves room for the round Quillbert button |
 | **Mind map** | Built (#304), layout C as approved 2026-12-29: a free board of records and their connections. See [§5](#5-mind-map) |
 | **Sessions** | Built (#276), layout A as approved 2026-12-27. A gold *New session* button by the title; under it every session, newest first, as a sideways-scrolling strip of date tiles (day over month in a 46px tile) with the title and *Summary saved* or *No summary yet*, the open one outlined in `--accent`. The open session is one card, edited in place: its date tile, the title in Source Serif 4, *Played on*, *Length* and *Tags* on one line, then **Log** (Inter) beside **Summary** (Source Serif 4), both plain text that grows with the writing. *Not saved yet*, *Discard* and *Save changes* pin to the card's foot while there is unsaved writing, which is kept when the GM moves to another page or campaign, as is a drafted card in the chat; signing out, closing the tab or starting a new conversation asks before losing either; switching sessions over it is refused with a note. The overflow menu holds Delete, confirmed in place. **Summarise the log** sits by the Summary label once a log is saved. The draft takes the summary's place on a gold wash (*Draft from this log, not saved*): each paragraph ends with the numbers of the log lines it rests on, and a number selects that line in the log and scrolls to it, while the draft stays in view beside it. An idea sits in a dashed box, *Idea, not from your log. It isn't saved.* Under it, *Save summary* / *Edit* / *Draft again* / *Discard draft*; the tile reads *Summary in draft* (#277). Under 620px of card width (a phone, or a narrow window beside the open panel) a Log / Summary switch shows one column at a time. In the chat, a drafted session is a card with its date tile, a source line per field, and *Create session* / *Edit on page* / *Discard*; changes to a saved one are filled in on the page, with *Save changes* / *Undo* / *Show the page* on the card |
 | **Settings** | Reached via avatar, not the rail |

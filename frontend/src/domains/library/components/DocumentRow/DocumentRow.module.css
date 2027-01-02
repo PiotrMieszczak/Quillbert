@@ -203,3 +203,28 @@
 .titleLine .name {
   min-width: 0;
 }
+
+/* A note opens; the whole row is its target, under the row's own buttons. */
+.open {
+  text-decoration: none;
+}
+
+.open::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.row:has(.open:hover) .open {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.icon,
+.action,
+.danger,
+.check {
+  position: relative;
+  z-index: 1;
+}

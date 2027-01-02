@@ -15,6 +15,7 @@ from app.application.assistant.tools import (
     CRUCIBLE_TOOLS,
     EDIT_ADVENTURE_DRAFT,
     EDIT_CONNECTION,
+    EDIT_NOTE,
     FIGHT_ASK,
     FIGHT_RULES_QUERY,
     LINK_MARKER,
@@ -54,6 +55,7 @@ from app.application.dto import (
 from app.application.relationships import ConnectionLines
 from app.domain.assistant import Citation, Message, Role, Trace
 from app.domain.combat import NO_BUDGET, Pack, budget_lines, level_of, pack_for
+from app.domain.documents import Shelf
 from app.domain.regions import RegionKind
 from app.domain.shared import NotFound, ValidationFailed
 from app.ports.clock import Clock
@@ -63,6 +65,7 @@ from app.ports.repositories import (
     AdventureRepo,
     CharacterRepo,
     ConversationRepo,
+    DocumentRepo,
     FactionRepo,
     MapRepo,
     ProfileRepo,
@@ -169,6 +172,7 @@ class RunAssistantTurn:
         connections: ConnectionLines | None = None,
         adventures: AdventureRepo | None = None,
         talk: RunTalkTurn | None = None,
+        documents: DocumentRepo | None = None,
     ) -> None:
         self._repo = repo
         self._talk = talk
@@ -190,6 +194,7 @@ class RunAssistantTurn:
         self._factions = factions
         self._connections = connections
         self._adventures = adventures
+        self._documents = documents
 
     def execute(
         self,
@@ -380,6 +385,7 @@ class RunAssistantTurn:
             cast=self._cast(campaign_id) if tools else (),
             quests=self._quest_titles(campaign_id) if tools else (),
             adventures=self._adventure_titles(campaign_id) if tools else (),
+            notes=self._note_titles(campaign_id) if EDIT_NOTE in tools else (),
             places=self._places(campaign_id) if tools else (),
             maps=self._atlas(campaign_id) if tools & MAP_TOOLS else (),
             screen=screen,
@@ -584,6 +590,14 @@ class RunAssistantTurn:
             + (", ".join(f'"{s.title}"' for s in a.scenes) or "none")
             for a in self._adventures.list(campaign_id)[:_ADVENTURE_LIMIT]
         ]
+
+    def _note_titles(self, campaign_id: str) -> list[str]:
+        """The saved notes by title, newest first, so a change can name one
+        (ADR-0061)."""
+        if self._documents is None:
+            return []
+        shelf = self._documents.list_shelf(Shelf.campaign(campaign_id))
+        return [d.title for d in reversed(shelf) if d.title][:_CAST_LIMIT]
 
     def _places(self, campaign_id: str) -> list[str]:
         """The campaign's places as "name, kind, in parent", so a region draft can

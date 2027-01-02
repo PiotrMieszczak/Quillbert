@@ -20,6 +20,8 @@ class DocumentStatus(StrEnum):
 class DocumentSource(StrEnum):
     UPLOAD = "upload"
     GOOGLE_DRIVE = "google_drive"
+    # Written in the app and editable there (ADR-0061).
+    NOTE = "note"
 
 
 @dataclass(frozen=True)

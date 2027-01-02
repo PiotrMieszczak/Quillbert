@@ -32,6 +32,7 @@ def test_upload_returns_202_with_a_queued_document(client: TestClient) -> None:
         "progress": 0,
         "error": None,
         "systems": [],
+        "title": None,
     }
 
 

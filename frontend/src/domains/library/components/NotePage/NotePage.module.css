@@ -1,0 +1,276 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 780px;
+  animation: global(rise) 0.3s var(--ease);
+}
+
+.back {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: 36px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text-primary);
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.headText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Both read as text until the GM points at them, as on the other pages. */
+.title,
+.text {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% + 16px);
+  margin-left: -8px;
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-input);
+  background: transparent;
+  color: var(--text-primary);
+  caret-color: var(--accent);
+  field-sizing: content;
+  resize: none;
+  outline: none;
+}
+
+.title {
+  font: 600 26px/1.2 var(--font-display);
+  text-wrap: balance;
+}
+
+.text {
+  padding-block: 8px;
+  min-height: 180px;
+  font: 400 16.5px/1.6 var(--font-display);
+}
+
+.title:hover,
+.text:hover {
+  border-color: var(--border-default);
+}
+
+.title:focus,
+.text:focus {
+  border-color: var(--accent);
+}
+
+.text.filled {
+  border: 1px dashed var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-app));
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.menuWrap {
+  position: relative;
+  flex: none;
+}
+
+.more {
+  width: 34px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-emphasis);
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 -20px -20px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-default);
+  border-radius: 0 0 var(--radius-card) var(--radius-card);
+  background: var(--surface-raised);
+}
+
+.barNote {
+  flex: 1 1 260px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-wrap: pretty;
+}
+
+.quiet,
+.save {
+  padding: 7px 12px;
+  border-radius: var(--radius-lg);
+  font: 500 13px var(--font-body);
+  white-space: nowrap;
+}
+
+.quiet {
+  border: 1px solid var(--border-emphasis);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+.save {
+  border: 0;
+  background: var(--accent);
+  color: var(--surface-app);
+  font-weight: 600;
+}
+
+.quiet:hover:not(:disabled) {
+  border-color: var(--border-hover);
+}
+
+.save:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.menu {
+  position: absolute;
+  z-index: 3;
+  top: 36px;
+  right: 0;
+  width: max-content;
+  min-width: 180px;
+  max-width: 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card);
+}
+
+.confirm {
+  margin: 0;
+  padding: 4px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.danger,
+.dangerSolid {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  font: 500 13px var(--font-body);
+  white-space: nowrap;
+}
+
+.danger {
+  background: none;
+  color: var(--rel-enemy);
+  text-align: left;
+}
+
+.danger:hover {
+  background: var(--surface-hover);
+}
+
+.dangerSolid {
+  background: var(--rel-enemy);
+  color: var(--surface-app);
+  font-weight: 600;
+}
+
+.quiet:disabled,
+.save:disabled,
+.dangerSolid:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.back:focus-visible,
+.more:focus-visible,
+.quiet:focus-visible,
+.save:focus-visible,
+.danger:focus-visible,
+.dangerSolid:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0;
+  color: var(--rel-enemy);
+  font-size: 13px;
+}
+
+@media (max-width: 900px) {
+  .quiet,
+  .save,
+  .danger,
+  .dangerSolid {
+    min-height: 44px;
+    padding-inline: 16px;
+    font-size: 14px;
+  }
+
+  .more {
+    width: 44px;
+    height: 44px;
+  }
+
+  .menu {
+    top: 50px;
+  }
+
+  .back {
+    min-height: 44px;
+  }
+
+  /* The round Quillbert button floats over the bar's right end. */
+  .bar {
+    justify-content: flex-start;
+    padding-right: 76px;
+  }
+
+  .barNote {
+    flex-basis: 100%;
+  }
+}

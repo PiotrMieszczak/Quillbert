@@ -7,7 +7,7 @@ import { clearNotes, putNoteInChat } from "../../model/note";
 import { ReplyNotes } from "./NoteCard";
 
 const reply = { id: "57", content: "Idea: the bell is cracked.", citations: [] };
-let sent: { method: string; url: string; file?: File }[];
+let sent: { method: string; url: string; body?: unknown }[];
 let answer: () => Response;
 
 const show = (message: Partial<typeof reply> & { refused?: boolean } = {}) =>
@@ -19,15 +19,15 @@ const show = (message: Partial<typeof reply> & { refused?: boolean } = {}) =>
     </QueryClientProvider>,
   );
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
-const stored = (status: number) => () => new Response(JSON.stringify({ id: 9, filename: "note.md", status: "pending" }), { status });
+const stored = (status: number) => () => new Response(JSON.stringify({ id: 9, filename: "note-the-bell.md", title: "The bell", text: "x", status: "queued", savedAt: "2027-01-02T10:00:00Z" }), { status });
 
 beforeEach(() => {
   clearNotes();
   sent = [];
-  answer = stored(201);
+  answer = stored(202);
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const method = init.method ?? "GET";
-    sent.push({ method, url: String(url), file: init.body instanceof FormData ? (init.body.get("file") as File) : undefined });
+    sent.push({ method, url: String(url), body: typeof init.body === "string" ? JSON.parse(init.body) : undefined });
     return method === "DELETE" ? new Response(null, { status: 204 }) : answer();
   });
 });
@@ -49,8 +49,7 @@ describe("Save to notes", () => {
     fireEvent.change(title, { target: { value: "The bell" } });
     click("Save note");
     await screen.findByText("Saved to notes");
-    expect(sent[0]).toMatchObject({ method: "POST", file: { name: "note-the-bell.md" } });
-    expect(await sent[0].file?.text()).toBe("# The bell\n\nthe bell is cracked.\n");
+    expect(sent[0]).toEqual({ method: "POST", url: "/api/v1/campaigns/c1/notes", body: { title: "The bell", text: "the bell is cracked." } });
     expect(screen.getByRole("link", { name: "View" }).getAttribute("href")).toContain("documents/9");
   });
 

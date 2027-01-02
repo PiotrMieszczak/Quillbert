@@ -227,6 +227,29 @@ Upload returns `202 Accepted` immediately with `status: "queued"`. The client po
 list while any document is `queued`, `processing`, or `awaiting_ocr`, then stops (PRIN-003 — upload never
 blocks).
 
+`title` is set for a saved note and `null` for every file.
+
+## Notes
+
+A note the GM keeps is a campaign document with a title ([ADR-0061](adr/adr-0061-notes-are-read-and-edited.md)). It is listed and deleted
+under `/documents`.
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| `POST` | `/campaigns/{cid}/notes` | Save a note: `{"title", "text"}`. `202`, or `200` with the note the campaign already had |
+| `GET` | `/campaigns/{cid}/notes/{id}` | The note with its whole text. `404` for a document that is not a note |
+| `PUT` | `/campaigns/{cid}/notes/{id}` | Replace it: same body |
+
+```jsonc
+{ "id": 41, "filename": "note-the-abbey-bell.md", "title": "The abbey bell", /* …the document's fields */
+  "text": "It is cracked.", "savedAt": "2027-01-02T10:00:00Z" }
+```
+
+The title has 1 to 120 characters on one line, the text 1 to 20,000 (`400`). A `PUT` stores the
+new version, lets older replies keep the passage they cited, then removes the old one, so the
+answer has a **new id** and the old one is `404`. Text that another document already holds is
+`409`, and the note stays as it was. A `PUT` that changes nothing returns the note as it is.
+
 ## Search
 
 | Method | Path | Purpose |
@@ -689,7 +712,7 @@ and `state`. Of `tools` it reads only the names: a name on the server's UI tool 
 `open_session_draft`, `edit_session_draft`, `summarise_session`, `set_panel_width`,
 `show_portrait`, `open_map`, `link_marker`, `open_page`, `open_connection_draft`,
 `edit_connection`, `review_document`, `show_finding`, `pick_fixes`, `open_adventure_draft`, `edit_adventure_draft`,
-`open_mind_map`, `open_talk`, `open_note_draft`) is offered to the model with the server's own
+`open_mind_map`, `open_talk`, `open_note_draft`, `edit_note`) is offered to the model with the server's own
 description and schema; any other is dropped
 ([ADR-0037](adr/adr-0037-ag-ui-frontend-tools.md)). Of `context` it reads six entries.
 `{"description": "today", "value": "2026-12-27"}` is the GM's own calendar day, so "last
@@ -706,7 +729,7 @@ night" gets the right date; any other shape is dropped.
   "sceneId": null,       // adventures: the saved scene open in the written adventure
   "creating": false,     // a new record is being written there
   "unsaved": false,      // the open record has unsaved changes
-  "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | library;
+  "filter": "ally" }     // npcs: relationship; quests: status; documents: campaign | notes | library;
                          // mindmap: the kinds shown and a quest status, comma-separated
 ```
 
@@ -901,11 +924,15 @@ data: {"type":"TOOL_CALL_END","toolCallId":"t2"}
 ```
 
 The panel shows `title` (up to 120 characters) and `text` (up to 20,000) as an editable card,
-the same one **Save to notes** opens under a reply. Saving it is the ordinary
-`POST /campaigns/{cid}/documents` with a file `note-<title>.md` holding `# <title>` and the
-text, indexed and cited like any upload. A 200 instead of a 201 means the campaign already
-held that note, so the card offers no Undo. Undo is `DELETE` on the document. Discarding the
-card sends nothing.
+the same one **Save to notes** opens under a reply. Saving it is `POST /campaigns/{cid}/notes`.
+A `200` instead of a `202` means the campaign already held that note, so the card offers no Undo.
+Undo is `DELETE` on the document. Discarding the card sends nothing.
+
+`edit_note` changes a saved note ([ADR-0061](adr/adr-0061-notes-are-read-and-edited.md)): `language`, the
+`note`'s title (left out for the open one), and any of `newTitle`, `replace` (`[{"old", "new"}]`,
+words as they stand in the note) and `addText`, a paragraph for its end. The browser opens the note
+with the changes filled in and marked; the GM's **Save changes** is the `PUT`. It changes nothing when
+the page has unsaved writing, when no note or two notes have that title, or when the words are not there.
 
 **Citations are a custom event.** AG-UI has no citation type — grounding is a product
 concern, not a protocol one — so they are emitted as a namespaced `dm.citation` custom

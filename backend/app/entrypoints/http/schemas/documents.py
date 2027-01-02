@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domain.documents import DocumentKind, DocumentStatus
@@ -18,6 +20,18 @@ class DocumentOut(BaseModel):
     error: str | None
     # Library only (ADR-0027): the systems it applies to; empty means all.
     systems: list[str] = []
+    # Set for a note the GM keeps (ADR-0061); null for a file.
+    title: str | None = None
+
+
+class NoteBody(BaseModel):
+    title: str
+    text: str
+
+
+class NoteOut(DocumentOut):
+    text: str
+    saved_at: datetime = Field(alias="savedAt")
 
 
 class ReviewBody(BaseModel):

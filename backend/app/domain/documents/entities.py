@@ -30,6 +30,8 @@ class Document:
     error: str | None = None
     source: DocumentSource = DocumentSource.UPLOAD
     source_ref: str | None = None
+    # A note's own title; None for every other document.
+    title: str | None = None
     owner_id: str | None = None
     # Systems a library document applies to; empty means all.
     systems: tuple[str, ...] = ()
