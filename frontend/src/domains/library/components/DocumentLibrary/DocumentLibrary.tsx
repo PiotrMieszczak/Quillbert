@@ -113,7 +113,8 @@ export function DocumentLibrary({ source, defaultSystem = "", focus, onUploadClo
     }
   }
 
-  const rows = documents.data ?? [];
+  // Notes have their own tab (ADR-0061).
+  const rows = (documents.data ?? []).filter(({ isNote }) => !isNote);
 
   return (
     <div

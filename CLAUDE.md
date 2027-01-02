@@ -57,6 +57,7 @@ Partly replaced by 0029: 0027 (its vault layer; campaign and GM library stand).
 Partly replaced by 0031: 0029 (its transport; the vault as a source stands).
 Partly replaced by 0035: 0031 (the connection cap in decision 5, and decision 6; the rest stands).
 Partly replaced by 0056: 0055 (how many questions come before a draft; the rest stands).
+Partly replaced by 0061: 0060 (decision 3, no new endpoint; the rest stands).
 
 ### The four that break the product if broken
 

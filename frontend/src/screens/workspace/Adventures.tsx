@@ -99,7 +99,7 @@ function Uploads({ campaign, hidden, ready }: { campaign: Campaign; hidden: Set<
   const here = useDocuments({ campaignId: campaign.id });
   const library = useDocuments("library");
   const both: Shelf[] = [here, library];
-  const filesOf = (shelf: Shelf) => (ready ? (shelf.data ?? []).filter(({ id }) => !hidden.has(id)) : []);
+  const filesOf = (shelf: Shelf) => (ready ? (shelf.data ?? []).filter(({ id, isNote }) => !isNote && !hidden.has(id)) : []);
   const failed = both.find((shelf) => shelf.isError);
   const loading = !ready || both.some((shelf) => shelf.isPending);
   const empty = !loading && !failed && both.every((shelf) => filesOf(shelf).length === 0);

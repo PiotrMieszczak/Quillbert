@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PlaceLink } from "../../../../lib/PlaceLink";
 import type { DocumentStatus, LibraryDocument } from "../../model/types";
 import styles from "./DocumentRow.module.css";
 
@@ -54,10 +55,16 @@ export function DocumentRow({ document, tags, onDismiss, onCancel, onRemove, onC
     <li ref={rowRef} className={styles.row}>
       {/* Keyed by the request, so a second click restarts the animation. */}
       {flash && <span key={flash} className={styles.flash} aria-hidden />}
-      <span className={styles.thumb}>{document.kind}</span>
+      <span className={styles.thumb}>{document.isNote ? "NOTE" : document.kind}</span>
       <span className={styles.body}>
         <span className={styles.titleLine}>
-          <span className={styles.name}>{document.name}</span>
+          {document.isNote ? (
+            <PlaceLink to={`documents/${document.id}`} className={`${styles.name} ${styles.open}`}>
+              {document.name}
+            </PlaceLink>
+          ) : (
+            <span className={styles.name}>{document.name}</span>
+          )}
           {tags?.map((tag) => (
             <span key={tag} className={styles.tag}>
               {tag}

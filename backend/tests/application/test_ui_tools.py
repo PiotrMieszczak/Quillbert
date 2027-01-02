@@ -858,6 +858,26 @@ def test_a_note_reaches_the_browser_and_is_not_saved(
     assert document_repo.all() == []
 
 
+def test_the_saved_notes_titles_reach_the_model_when_it_may_edit_one(
+    use_cases: UseCases, fake_llm: FakeLLM
+) -> None:
+    for title in ("The bell", "The blind ferryman"):
+        use_cases.save_note.execute(campaign_id="ashfall", title=title, text="Secret.")
+    use_cases.save_note.execute(campaign_id="elsewhere", title="Other", text="x")
+    change = _args(language="English", note="The bell", addText="It is silver.")
+    fake_llm.tool_calls = [ToolCall("call-1", "edit_note", change)]
+
+    _, events = _ask(use_cases.run_turn, use_cases.start_conversation, ["edit_note"])
+
+    prompt = fake_llm.calls[-1].messages[-1]["content"]
+    assert "Existing notes (data):\n- The blind ferryman\n- The bell" in prompt
+    assert "Other" not in prompt
+    assert [e.arguments for e in events if isinstance(e, TurnToolCall)] == [change]
+    # Nothing is changed: the GM saves it on the page (BND-007).
+    saved = use_cases.get_note.execute(campaign_id="ashfall", document_id=1)
+    assert saved.text == "Secret."
+
+
 def test_a_session_draft_reaches_the_browser_and_is_not_saved(
     use_cases: UseCases, fake_llm: FakeLLM
 ) -> None:

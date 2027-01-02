@@ -3,7 +3,7 @@ import { finishedNotice, finishedSince } from "./finished";
 import type { LibraryDocument } from "./types";
 
 const doc = (id: string, status: LibraryDocument["status"], meta = ""): LibraryDocument => ({
-  id, name: `${id}.pdf`, kind: "PDF", pages: 1, meta, status, progress: 0, systems: [],
+  id, name: `${id}.pdf`, isNote: false, kind: "PDF", pages: 1, meta, status, progress: 0, systems: [],
 });
 
 describe("finishedSince", () => {

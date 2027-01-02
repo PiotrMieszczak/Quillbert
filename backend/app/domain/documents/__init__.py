@@ -1,6 +1,12 @@
 from app.domain.documents.chunking import Block, Chunk, Page, chunk_pages
 from app.domain.documents.entities import Document
 from app.domain.documents.files import ALLOWED, SNIFF_BYTES, classify
+from app.domain.documents.notes import (
+    clean_note,
+    note_file,
+    note_filename,
+    note_text,
+)
 from app.domain.documents.review import (
     HOLE_KINDS,
     HOOK_KINDS,
@@ -70,7 +76,11 @@ __all__ = [
     "as_it_reads",
     "chunk_pages",
     "classify",
+    "clean_note",
     "in_pages",
+    "note_file",
+    "note_filename",
+    "note_text",
     "passages",
     "read_fixes",
     "read_repairs",

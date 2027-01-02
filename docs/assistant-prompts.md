@@ -139,6 +139,14 @@ Rules:
   they ask for a record another tool drafts: a session they played is a session log,
   and a new character, quest, place or adventure has its own draft. Keep any text
   beside the call to one short sentence.
+- When `edit_note` is offered and the game master asks to correct, change, shorten
+  or add to a note they already saved ("change my note about...", "dopisz do
+  notatki..."), or speaks of the note open on their screen, call it once with
+  every change and not `open_note_draft`. Something new to remember that names no
+  note is a new note. Copy the words to replace exactly from the screen or the
+  Sources; if you can see neither, say so and ask them to open the note. Send only
+  what changes, and do not write the new text out in the reply. Never say it is
+  saved: they save it. Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.
 ```
@@ -232,11 +240,11 @@ system text (providers cache `tools`, then `system`, then `messages`). The tool 
 the same on every call, so it never breaks the cache, except that the draft tool's `stats`
 property follows the campaign system's sheet (data, not prompt text; not in the version),
 and in a Traveller campaign `open_encounter_draft` takes foes as characteristics,
-Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-seven tools are built,
+Protection and a list of weapons, with no posture (ADR-0041; both versions are in the hash). Twenty-eight tools are built,
 `open_character_draft`, `open_quest_draft`, `open_region_draft`, `open_session`,
 `open_session_draft`, `edit_session_draft` (ADR-0037) and `summarise_session` (ADR-0042), two that
 change only the screen, `set_panel_width` (the chat's width) and `show_portrait` (a
-character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `pick_fixes` to tick its fixes and make the adventure from them (ADR-0057), `open_adventure_draft` for a whole new one (ADR-0055), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), `open_note_draft` for a note to save (ADR-0060), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
+character's portrait at full size), two for Maps, `open_map` and `link_marker` (ADR-0043), `open_page` for any page or a record on it by name (ADR-0046), My library and a Settings tab included (ADR-0052; the app builds the address from the record it found, never the model, and opens a character on its own page when the model names the other one), `open_connection_draft` and `edit_connection` for connections between two records (ADR-0048), `open_mind_map` for the mind map, whole or around one record (ADR-0050), `review_document` and `show_finding` for the check of an adventure (ADR-0053), `pick_fixes` to tick its fixes and make the adventure from them (ADR-0057), `open_adventure_draft` for a whole new one (ADR-0055), `edit_adventure_draft` for changes to a written one (ADR-0054), `open_talk`, which opens a talk with a listed NPC (ADR-0051), `open_note_draft` for a note to save (ADR-0060), `edit_note` for changes to a saved one (ADR-0061), and Crucible's `open_encounter_draft`, `set_posture`, `set_difficulty`, `reread_sheets`, `run_forecast` and `open_replay`
 (ADR-0040, ADR-0044, ADR-0049), schemas in `prompts/tools.py`.
 They are UI tools: the browser names them in the run input, the server offers its own
 schemas, and the browser runs a call by showing a draft card under the reply. The schemas
@@ -320,7 +328,12 @@ the GM clicks.
 `open_note_draft` takes the `language` first, then a `title` and the `text` of a note to keep
 ([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)). The browser shows it as a card under the
 reply, with "Idea:" and Source ids taken out, and the GM edits and saves it. `open_page`
-with `documents` and a `name` opens a file or a saved note.
+with `documents` or `notes` and a `name` opens a file or a saved note.
+
+`edit_note` names a saved note from "Existing notes" (titles only, newest first), or the open one, and
+sends only the change: words to `replace`, `addText`, `newTitle`. The model may have seen only part of a
+note, so it never sends the whole text. The browser fills the change in, marked, for the GM to save
+([ADR-0061](adr/adr-0061-notes-are-read-and-edited.md)).
 
 **Retrieved chunks** are the Sources block in the current user message. The
 formatter is the one in the grounded-generation pattern:

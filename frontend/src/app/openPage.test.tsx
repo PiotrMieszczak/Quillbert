@@ -44,9 +44,9 @@ describe("open_page", () => {
     showView.mockClear();
     useDraftInbox.setState({ show: null, unsaved: false });
     vi.stubGlobal("fetch", async (url: string) => {
-      const files = (names: string[], from: number) => names.map((filename, index) => ({ id: from + index, filename, status: "indexed" }));
+      const files = (names: string[], from: number, title: string | null = null) => names.map((filename, index) => ({ id: from + index, filename, title, status: "indexed" }));
       if (String(url).includes("/documents")) {
-        const body = String(url).includes("/campaigns/") ? files(["note-the-bell.md"], 20) : files(["Rules.pdf", "The Bell.pdf"], 30);
+        const body = String(url).includes("/campaigns/") ? files(["note-the-bell.md"], 20, "The bell") : files(["Rules.pdf", "The Bell.pdf"], 30);
         return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       const body = String(url).includes("/characters")
@@ -70,7 +70,9 @@ describe("open_page", () => {
     expect(await open({ page: "documents", name: "the bell" })).toMatchObject({ failed: false });
     expect(await open({ page: "documents", name: "Rules.pdf" })).toMatchObject({ failed: false });
     expect(await open({ page: "documents", name: "Lost" })).toMatchObject({ failed: true });
-    expect(showView.mock.calls.flat()).toEqual(["documents/20", "documents/30?shelf=library"]);
+    expect(await open({ page: "notes", name: "note-the-bell.md" })).toMatchObject({ failed: false });
+    expect(await open({ page: "notes" })).toEqual({ text: "Opened your notes.", failed: false });
+    expect(showView.mock.calls.flat()).toEqual(["documents/20", "documents/30?shelf=library", "documents/20", "documents?shelf=notes"]);
   });
 
   it("opens a player looked for among the NPCs, and the other way round", async () => {

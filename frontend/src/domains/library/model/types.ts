@@ -13,7 +13,10 @@ export type DocumentStatus =
 
 export type LibraryDocument = {
   id: string;
+  /** The file name, or a note's title. */
   name: string;
+  /** Written and edited in the app (ADR-0061), not an uploaded file. */
+  isNote: boolean;
   kind: DocumentKind;
   /** Unknown until extraction counts them. */
   pages: number | null;
@@ -23,4 +26,12 @@ export type LibraryDocument = {
   progress: number;
   /** Systems a library document applies to; empty means all. */
   systems: string[];
+};
+
+export type SavedNote = {
+  id: string;
+  title: string;
+  text: string;
+  /** ISO 8601. */
+  savedAt: string;
 };

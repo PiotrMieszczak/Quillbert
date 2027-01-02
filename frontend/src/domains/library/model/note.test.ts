@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNamed, NOTE_TITLE_MAX, noteFile, noteText, noteTitle, parseNoteDraft } from "./note";
+import { clearNotes, followNote, isNamed, NOTE_TITLE_MAX, noteText, noteTitle, parseNoteDraft, putNoteInChat, changeNote, useNotes } from "./note";
 
 const sources = [
   { label: "S1", filename: "Ashfall Abbey.pdf", page: 12, attribution: null },
@@ -16,7 +16,7 @@ describe("a reply as note text", () => {
   ])("%s", (_, reply, note) => expect(noteText(reply, sources)).toBe(note));
 });
 
-describe("the note's title and file", () => {
+describe("the note's title and name", () => {
   it("starts from the question's first line, cut at a word", () => {
     expect(noteTitle("  Who is the abbot?\nAnd why?")).toBe("Who is the abbot?");
     const long = noteTitle("bell ".repeat(60));
@@ -24,18 +24,23 @@ describe("the note's title and file", () => {
     expect(long).toMatch(/bell…$/);
   });
 
-  it("is a Markdown file named after the title, in any alphabet", async () => {
-    const file = noteFile({ title: " Żółw i dzwon: kto/co? ", text: "Dzwon jest pęknięty.\n" });
-    expect(file.name).toBe("note-żółw-i-dzwon-kto-co.md");
-    expect(await file.text()).toBe("# Żółw i dzwon: kto/co?\n\nDzwon jest pęknięty.\n");
-    expect(noteFile({ title: "???", text: "x" }).name).toBe("note-untitled.md");
+  it("is found by title, as replies cite it, or by a file's name with or without the extension", () => {
+    const note = { name: "Żółw i dzwon", isNote: true };
+    const file = { name: "Ashfall Abbey.pdf", isNote: false };
+    for (const name of ["żółw i dzwon", "note-żółw-i-dzwon", "note-żółw-i-dzwon.md"]) expect(isNamed(note, name)).toBe(true);
+    for (const name of ["ashfall abbey", "Ashfall Abbey.pdf"]) expect(isNamed(file, name)).toBe(true);
+    expect(isNamed(file, "Abbey")).toBe(false);
+    expect(isNamed({ name: "???.pdf", isNote: false }, "!")).toBe(false);
   });
 
-  it("is found by title, or by file name with or without the extension", () => {
-    for (const name of ["Żółw i dzwon", "note-żółw-i-dzwon", "note-żółw-i-dzwon.md"]) expect(isNamed("note-żółw-i-dzwon.md", name)).toBe(true);
-    expect(isNamed("Ashfall Abbey.pdf", "ashfall abbey")).toBe(true);
-    expect(isNamed("Ashfall Abbey.pdf", "Abbey")).toBe(false);
-    expect(isNamed("???.pdf", "!")).toBe(false);
+  it("keeps its chat card on the new version after an edit, without Undo", () => {
+    clearNotes();
+    putNoteInChat({ title: "Bell", text: "x" }, "c1", "57", "button");
+    changeNote("57/button", { saved: { documentId: "9", twin: false } });
+    followNote("8", "10");
+    expect(useNotes.getState().notes["57/button"].saved).toEqual({ documentId: "9", twin: false });
+    followNote("9", "10");
+    expect(useNotes.getState().notes["57/button"].saved).toEqual({ documentId: "10", twin: true });
   });
 });
 

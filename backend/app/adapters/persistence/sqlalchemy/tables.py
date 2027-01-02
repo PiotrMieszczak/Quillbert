@@ -523,6 +523,8 @@ class DocumentRow(Base):
     storage_key: Mapped[str] = mapped_column(Text)
     source: Mapped[str] = mapped_column(Text)
     source_ref: Mapped[str | None] = mapped_column(Text)
+    # A note's own title (ADR-0061); null for every other document.
+    title: Mapped[str | None] = mapped_column(Text)
     sha256: Mapped[str] = mapped_column(Text)
     # tsvector config. 'simple' stems nothing (ADR-0021 IMP-011).
     language: Mapped[str] = mapped_column(

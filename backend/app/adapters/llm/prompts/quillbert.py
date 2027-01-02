@@ -269,6 +269,14 @@ Rules:
   they ask for a record another tool drafts: a session they played is a session log,
   and a new character, quest, place or adventure has its own draft. Keep any text
   beside the call to one short sentence.
+- When `edit_note` is offered and the game master asks to correct, change, shorten
+  or add to a note they already saved ("change my note about...", "dopisz do
+  notatki..."), or speaks of the note open on their screen, call it once with
+  every change and not `open_note_draft`. Something new to remember that names no
+  note is a new note. Copy the words to replace exactly from the screen or the
+  Sources; if you can see neither, say so and ask them to open the note. Send only
+  what changes, and do not write the new text out in the reply. Never say it is
+  saved: they save it. Keep any text beside the call to one short sentence.
 - Plain text. Separate every paragraph, and every "Idea:", with a blank line.
   Lines starting with "- " are fine. No headings, tables, or bold.\
 """
@@ -324,6 +332,7 @@ def compose(
     connections: Sequence[str] = (),
     budget: Sequence[str] = (),
     adventures: Sequence[str] = (),
+    notes: Sequence[str] = (),
 ) -> tuple[list[dict[str, str]], dict[str, Hit]]:
     """Provider messages and the label -> hit map.
 
@@ -384,6 +393,11 @@ def compose(
         # The played sessions, on the same terms: a session tool names one by its id.
         lines = "\n".join(f"- {line}" for line in sessions)
         content += f"\n\nExisting sessions, newest first (data):\n{lines}"
+    if notes:
+        # The saved notes' titles, on the same terms: a change names one from here
+        # (ADR-0061).
+        lines = "\n".join(f"- {title}" for title in notes)
+        content += f"\n\nExisting notes (data):\n{lines}"
     if budget:
         # How to size a fight for this party, from the server's SRD tables (ADR-0049).
         lines = "\n".join(f"- {line}" for line in budget)

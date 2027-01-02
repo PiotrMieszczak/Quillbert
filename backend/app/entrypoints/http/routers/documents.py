@@ -63,7 +63,7 @@ router = APIRouter(
 library_router = APIRouter(prefix="/api/v1/library")
 
 
-def _out(view: DocumentView) -> DocumentOut:
+def document_out(view: DocumentView) -> DocumentOut:
     return DocumentOut(
         id=view.id,
         filename=view.filename,
@@ -74,6 +74,7 @@ def _out(view: DocumentView) -> DocumentOut:
         progress=view.progress,
         error=view.error,
         systems=list(view.systems),
+        title=view.title,
     )
 
 
@@ -104,17 +105,17 @@ def _upload(
     if not result.created:
         # The same bytes were already on this shelf: that document, nothing new.
         response.status_code = 200
-    return _out(result.document)
+    return document_out(result.document)
 
 
 def _list(request: Request, shelf: Shelf) -> list[DocumentOut]:
     documents: ListDocuments = request.app.state.list_documents
-    return [_out(view) for view in documents.execute(shelf=shelf)]
+    return [document_out(view) for view in documents.execute(shelf=shelf)]
 
 
 def _get(request: Request, shelf: Shelf, document_id: int) -> DocumentOut:
     document: GetDocument = request.app.state.get_document
-    return _out(document.execute(shelf=shelf, document_id=document_id))
+    return document_out(document.execute(shelf=shelf, document_id=document_id))
 
 
 def _delete(request: Request, shelf: Shelf, document_id: int) -> Response:

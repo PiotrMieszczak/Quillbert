@@ -267,12 +267,13 @@ server tools yet. Only a drafted fight over its budget is sent back, once
 | `get_character`, `get_faction` | Campaign entities | — | Planned (#167) |
 | `propose_character`, `propose_faction` | A draft plus per-field sources | **Draft only** | Planned (#166, #168) |
 | `open_note_draft` | Shows a campaign note as a card under the reply ([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)) | **Draft only** | Built, run by the browser |
+| `edit_note` | Fills changes into a saved note on its page ([ADR-0061](adr/adr-0061-notes-are-read-and-edited.md)) | **Draft only** | Built, run by the browser |
 
 **No tool writes.** A proposal returns a populated form with the chunk ids each field came
 from; the GM edits and submits through the normal `POST /characters`. The model suggests,
 the GM commits — which is what keeps this downstream of
 [ADR-0002](adr/adr-0002-deterministic-extraction.md) rather than in violation of it. A
-saved campaign note is submitted through the normal document upload as `note-<title>.md`.
+saved campaign note goes through `/notes`, which stores it as an ordinary document.
 
 ### What owns what
 

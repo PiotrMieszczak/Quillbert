@@ -3,7 +3,13 @@ from typing import BinaryIO
 
 from app.application.documents.views import document_view
 from app.application.dto import UploadResult
-from app.domain.documents import SNIFF_BYTES, Document, Shelf, classify
+from app.domain.documents import (
+    SNIFF_BYTES,
+    Document,
+    DocumentSource,
+    Shelf,
+    classify,
+)
 from app.domain.shared import ValidationFailed
 from app.ports.clock import Clock
 from app.ports.files import FileStore
@@ -28,8 +34,9 @@ class UploadDocument:
         filename: str,
         content: BinaryIO,
         systems: tuple[str, ...] = (),
+        title: str | None = None,
     ) -> UploadResult:
-        """`systems` applies to a library document only."""
+        """`systems` applies to a library document only; a `title` makes it a note."""
         if shelf.campaign_id is not None and not shelf.campaign_id.strip():
             raise ValidationFailed("campaign_id is required")
         if shelf.campaign_id is not None:
@@ -55,6 +62,8 @@ class UploadDocument:
                 owner_id=shelf.owner_id,
                 systems=tuple(dict.fromkeys(systems)),
                 filename=name,
+                title=title,
+                source=DocumentSource.UPLOAD if title is None else DocumentSource.NOTE,
                 kind=kind,
                 sha256=stored.sha256,
                 storage_key=stored.key,

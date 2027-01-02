@@ -5,6 +5,7 @@ export function pendingFromFile(file: File, id: string, error?: string): Library
   return {
     id,
     name: file.name,
+    isNote: false,
     kind: file.name.toLowerCase().endsWith(".pdf") ? "PDF" : "DOC",
     pages: null,
     meta: error ?? "uploading…",

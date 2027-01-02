@@ -459,8 +459,9 @@ The ingestion pipeline's output. See [architecture.md](architecture.md).
 | `progress` | int | 0–100, drives the progress bar |
 | `error` | text? | populated on `failed` |
 | `storage_key` | text | opaque key into the `FileStore` — a path locally, an object key when hosted |
-| `source` | enum | `upload` \| `google_drive` — where it was imported from (ADR-0017) |
+| `source` | enum | `upload` \| `google_drive` \| `note` — where it was imported from (ADR-0017), or a note written in the app (ADR-0061) |
 | `source_ref` | text? | the Drive file id when `source = google_drive` |
+| `title` | text? | a note's title as the GM wrote it; null for every other document |
 | `sha256` | text | content hash; the same file uploaded twice is not extracted or embedded twice (ADR-0021 IMP-003). Unique per campaign, and per system for library documents |
 | `uploaded_at` | timestamp | |
 
@@ -489,13 +490,13 @@ as no result, so the assistant still says the material does not cover it rather 
 only those at or above `retrieval_floor` cosine similarity, and both are scoped to the
 campaign's `indexed` documents (BND-003). With no query vector it runs keyword-only.
 
-**Saved notes are documents.** When the GM saves a note from the chat, it is
-uploaded as an ordinary `DOC` named `note-<title>.md` and goes through the same
-deterministic pipeline
-([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)). No
-note table exists: Documents lists and deletes notes like any document, and
-retrieval cites them like any chunk. The text is the GM's — they saved it — so BND-001
-holds.
+**Saved notes are documents.** A note the GM saves is a `DOC` with `source = note` and its
+`title`, stored as `note-<title>.md` and put through the same deterministic pipeline
+([ADR-0060](adr/adr-0060-saving-a-note-from-the-chat.md)). No note table exists: retrieval cites
+notes like any chunk. An edit stores a new document, lets older replies keep the passage they
+cited, and removes the old one ([ADR-0061](adr/adr-0061-notes-are-read-and-edited.md)). The text is
+the GM's — they saved it — so BND-001 holds.
+
 Retrieval for a campaign searches two layers in the same query: the campaign's chunks and
 its owner's GM library, the latter filtered to the campaign's system
 ([ADR-0027](adr/adr-0027-layered-knowledge-admin-vault.md)). The shared vault,

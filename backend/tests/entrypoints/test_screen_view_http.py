@@ -374,3 +374,23 @@ def test_an_adventures_form_is_cut_to_its_schema() -> None:
         ]
     )
     assert elsewhere is not None and elsewhere.form == ()
+
+
+def test_an_open_note_is_read_out_and_the_tabs_do_not_mix(
+    client: TestClient, fake_llm
+) -> None:
+    body = {"title": "The bell", "text": "It is cracked."}
+    note = client.post(f"{BASE}/notes", json=body).json()
+    file = {"file": ("Rules.txt", b"Roll high.", "text/plain")}
+    upload = client.post(f"{BASE}/documents", files=file).json()
+
+    def seen(**view) -> str:
+        return _ask(client, fake_llm, {"page": "documents", **view})
+
+    opened = seen(recordId=note["id"], unsaved=True)
+    assert "Saved note: The bell\nIts text: It is cracked." in opened
+    assert "You see the saved version only" in opened
+    notes = seen(filter="notes")
+    assert "Tab: Notes\nSaved notes: The bell" in notes and "Rules.txt" not in notes
+    files = seen(filter="campaign", recordId=upload["id"])
+    assert "Files: Rules.txt" in files and "note-the-bell.md" not in files

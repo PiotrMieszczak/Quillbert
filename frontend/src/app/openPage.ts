@@ -23,7 +23,7 @@ const onCastPage = (isPlayer: boolean) => async (campaignId: string, name: strin
 
 /** A file of the campaign, or else of the GM's library, which Documents shows on its other tab. */
 const documentsByName = async (campaignId: string, name: string): Promise<Named[]> => {
-  const named = async (source: Parameters<typeof fetchDocuments>[0]) => (await fetchDocuments(source)).filter((document) => isNamed(document.name, name));
+  const named = async (source: Parameters<typeof fetchDocuments>[0]) => (await fetchDocuments(source)).filter((document) => isNamed(document, name));
   const here = await named({ campaignId });
   return here.length > 0 ? here.map(({ id }) => ({ id })) : (await named("library")).map(({ id }) => ({ id: `${id}?shelf=library` }));
 };
@@ -54,14 +54,16 @@ export async function openPageFromChat(campaignId: string, args: unknown, showVi
     showView(tab ? `settings/${tab}` : "library");
     return { text: tab ? `Opened Settings, ${SETTINGS_TABS.find((item) => item.id === tab)?.label}.` : "Opened My library.", failed: false };
   }
-  const page = NAV_ITEMS.find((item) => item.id === given.page);
+  // The notes are a tab of Documents; either page finds a note or a file.
+  const notes = given.page === "notes";
+  const page = NAV_ITEMS.find((item) => item.id === (notes ? "documents" : given.page));
   if (!page) return fail("Quillbert asked for a page this app doesn’t have.");
   const name = typeof given.name === "string" ? given.name.trim() : "";
   if (leavingLosesWork()) return fail(UNSAVED);
   const records = RECORDS[page.id];
   if (!name || !records) {
-    showView(page.id);
-    return { text: `Opened ${page.label}.`, failed: false };
+    showView(notes ? "documents?shelf=notes" : page.id);
+    return { text: `Opened ${notes ? "your notes" : page.label}.`, failed: false };
   }
   let found: Named[];
   try {

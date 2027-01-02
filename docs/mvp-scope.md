@@ -24,7 +24,7 @@ release), **Partial** (some of the section runs), **Planned** (not started).
 | Authentication | Built | Supabase email/password, Google, password reset; every route owner-scoped |
 | Shell and navigation | Partial | Login, campaign picker, shell, mobile shell. Settings is Planned (PR #210) |
 | Documents | Built | Upload (PDF, Markdown, text, DOCX), extraction, OCR, hybrid search, personal library |
-| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, quest drafts, place drafts, session logs and notes to save (ADR-0060), shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, style guide, in-character chat, wizard-vault (ADR-0029) |
+| Assistant | Partial | Quillbert profile, streaming, citations and marked ideas, cut-off flag, GM-connected MCP sources (ADR-0031). NPC and player-character drafts, quest drafts, place drafts, session logs and notes to save or change (ADR-0060, ADR-0061), shown as a card in the chat through AG-UI tools, with stats from the system's sheet (ADR-0037). Planned: read tools, faction drafts, style guide, in-character chat, wizard-vault (ADR-0029) |
 | Maps | Built | Atlas, markers, tags, links; marker text is a source (v1.7.0) |
 | NPCs, Players, Factions | Built | Lists, tabbed record pages, portraits, generated NPC portraits (ADR-0036), per-system sheets. Relationship filters and faction emblems are Planned |
 | Regions | Built | #250 (under #215) |
@@ -95,7 +95,8 @@ something was retrieved or invented.
 | **In character** | Panel, opened from a character | Within one voice; never canon unless saved |
 
 **Memory** is what the GM saves: a reply, or an `open_note_draft` card Quillbert opens,
-becomes a Markdown note among the campaign's documents (indexed and cited like any upload).
+becomes a Markdown note on the Notes tab of Documents (indexed and cited like any upload), where
+the GM reads and edits it ([ADR-0061](adr/adr-0061-notes-are-read-and-edited.md)).
 Additions to the GM's per-user style guide are planned (#192). Conversations themselves are never indexed. Replies and notes follow the language
 of the GM's question.
 
@@ -241,8 +242,8 @@ The MVP is done when all of the following hold:
 - **AC-017** Unsaved assistant and in-character output is never indexed. Asking about
   something only invented in a conversation returns the AC-003 statement.
 - **AC-020** Saying "yes, go with that" yields an `open_note_draft` card and writes
-  nothing. After the GM saves it, the note appears in Documents, and a question in a
-  new conversation cites it.
+  nothing. After the GM saves it, the note appears on the Notes tab of Documents, and a
+  question in a new conversation cites it. After an edit, it cites the new text.
 - **AC-021** A line saved to the style guide changes later drafts in every campaign of
   that GM, and appears in no other user's prompt.
 - **AC-022** A question in Polish (or German) over English documents is answered in

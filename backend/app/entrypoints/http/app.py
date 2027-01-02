@@ -15,6 +15,7 @@ from app.entrypoints.http.routers.documents import library_router
 from app.entrypoints.http.routers.documents import router as documents_router
 from app.entrypoints.http.routers.factions import router as factions_router
 from app.entrypoints.http.routers.maps import router as maps_router
+from app.entrypoints.http.routers.notes import router as notes_router
 from app.entrypoints.http.routers.quests import router as quests_router
 from app.entrypoints.http.routers.regions import router as regions_router
 from app.entrypoints.http.routers.relationships import (
@@ -41,6 +42,7 @@ def create_http_app(
     app.include_router(campaigns_router)
     app.include_router(assistant_router)
     app.include_router(documents_router)
+    app.include_router(notes_router)
     app.include_router(library_router)
     app.include_router(characters_router)
     app.include_router(factions_router)

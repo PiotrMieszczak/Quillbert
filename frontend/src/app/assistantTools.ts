@@ -1,7 +1,7 @@
 import { editAdventureFromChat, fetchAdventures, NEW, parseAdventureDraft, pickFixesFromChat, putAdventureInChat, reviewFromChat, showFindingFromChat, type Adventure, type NamedFile } from "../domains/adventure";
 import type { Citation, RunTool } from "../domains/assistant";
 import { charactersByName, factionsByName, parseAssistantDraft, putInChat, showPortraitFromChat } from "../domains/cast";
-import { fetchDocuments, parseNoteDraft, putNoteInChat } from "../domains/library";
+import { editNoteFromChat, fetchDocuments, parseNoteDraft, putNoteInChat } from "../domains/library";
 import { mapToolFromChat, type FindRecord } from "../domains/maps";
 import { parseQuestDraft, putQuestInChat, questsByName } from "../domains/quests";
 import { cruciblePlace, openEncounterDraft, replayFromChat, rereadFromChat, runFromChat, setDifficultyFromChat, setPostureFromChat, type Rules } from "../domains/crucible";
@@ -53,10 +53,11 @@ const WHAT: Record<string, string> = {
   open_mind_map: "mind map",
   open_talk: "talk",
   open_note_draft: "note",
+  edit_note: "note change",
 };
 
 /** Tools that open no draft, so a bad call reads as a request. */
-const REQUESTS = new Set(["set_posture", "set_difficulty", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection", "open_mind_map", "open_talk", "review_document", "show_finding", "pick_fixes"]);
+const REQUESTS = new Set(["set_posture", "set_difficulty", "reread_sheets", "run_forecast", "open_replay", "open_encounter_draft", "set_panel_width", "show_portrait", "open_map", "link_marker", "open_page", "edit_connection", "edit_note", "open_mind_map", "open_talk", "review_document", "show_finding", "pick_fixes"]);
 
 const CRUCIBLE: Record<string, (campaignId: string, args: unknown, rules?: Rules) => Promise<{ text: string; failed: boolean }>> = {
   open_encounter_draft: openEncounterDraft,
@@ -90,14 +91,14 @@ const findNamed =
 const filesOf = async (campaignId: string): Promise<NamedFile[]> => {
   const [here, library, written] = await Promise.all([fetchDocuments({ campaignId }), fetchDocuments("library"), fetchAdventures(campaignId)]);
   const titles = new Map(written.map(({ sourceId, title }) => [sourceId, title]));
-  return [...here, ...library].map(({ id, name, status }) => ({ id, name: titles.get(id) ?? name, ready: status === "Indexed" }));
+  return [...here, ...library].filter(({ isNote }) => !isNote).map(({ id, name, status }) => ({ id, name: titles.get(id) ?? name, ready: status === "Indexed" }));
 };
 
 /** Runs the UI tools Quillbert may call (ADR-0037): an NPC or player draft, a quest draft, a
  *  place draft, a whole adventure (ADR-0055), a session to open, draft, change or summarise, a change to the Crucible page (ADR-0040),
  *  the chat's width, a portrait, a map and its marker's link (ADR-0043), any page or record by
  *  name (ADR-0046), a connection between two records to draft or change (ADR-0048), the mind map (ADR-0050),
- *  the check of an adventure, its findings (ADR-0053) and the fixes picked from it (ADR-0057), changes to a written one (ADR-0054), or a note to save (ADR-0060).
+ *  the check of an adventure, its findings (ADR-0053) and the fixes picked from it (ADR-0057), changes to a written one (ADR-0054), a note to save (ADR-0060), or changes to a saved one (ADR-0061).
  *  Each changes only what is on screen: a draft shows as a card under the reply, a Crucible tool
  *  shows that page through `showView`, in the stat block of the campaign's `rules`, a session tool
  *  the Sessions page, and nothing is saved until the GM clicks. */
@@ -217,6 +218,16 @@ export function assistantTools(campaignId: string | null, showView: (view: strin
       if (!call.messageId) return { text: "Quillbert’s draft arrived without its reply, so nothing opened. Ask again.", failed: true };
       putNoteInChat(note, campaignId, call.messageId, call.id);
       return { text: `Drafted a note: ${note.title}.`, failed: false };
+    }
+    if (call.name === "edit_note") {
+      if (!campaignId) return { text: "Open a campaign first.", failed: true };
+      if (leavingLosesWork()) return { text: UNSAVED, failed: true };
+      const view = screenView();
+      const openId = view?.page === "documents" && view.recordId != null ? String(view.recordId) : null;
+      return editNoteFromChat(campaignId, args, citations, openId).then(({ place, ...result }) => {
+        if (place) showView(place);
+        return result;
+      });
     }
     if (call.name === "open_quest_draft") {
       const quest = parseQuestDraft(args, sourceName(citations));

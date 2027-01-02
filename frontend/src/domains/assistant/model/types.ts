@@ -82,6 +82,8 @@ export const UI_TOOLS = [
   { name: "open_talk", description: "", parameters: {} },
   // A note to save from the chat (ADR-0060).
   { name: "open_note_draft", description: "", parameters: {} },
+  // Fills changes into a saved note, for the GM to save (ADR-0061).
+  { name: "edit_note", description: "", parameters: {} },
 ];
 
 /** AG-UI context the open page describes itself with, e.g. Crucible's view (ADR-0040). The app

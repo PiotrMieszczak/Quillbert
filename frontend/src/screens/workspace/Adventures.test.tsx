@@ -26,7 +26,7 @@ const review = {
   endings: [{ title: "The bell is silent", quote: said("The bell cracks.", 4) }],
   ideas: ["A scholar owes the party a favour."],
 };
-const file = { id: 7, title: "Bell.pdf", filename: "Bell.pdf", kind: "PDF", system: null, status: "indexed", pageCount: 20, meta: "20 pages", progress: null, error: null };
+const file = { id: 7, title: null, filename: "Bell.pdf", kind: "PDF", system: null, status: "indexed", pageCount: 20, meta: "20 pages", progress: null, error: null };
 let answer: unknown;
 const asked = vi.fn();
 
