@@ -667,7 +667,9 @@ def build_use_cases(
         delete_document=delete_document,
         get_note=get_note,
         save_note=SaveNote(upload_document, get_note),
-        edit_note=EditNote(upload_document, delete_document, get_note, conversations),
+        edit_note=EditNote(
+            upload_document, delete_document, get_note, conversations, document_repo
+        ),
         worker=None
         if embed is None
         else IngestionWorker(

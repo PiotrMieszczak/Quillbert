@@ -160,9 +160,36 @@ def test_the_old_note_stays_when_the_new_one_cannot_be_kept(
         broken.setattr(edit._conversations, "keep_citations", full)
         assert gm.put(one, json=BELL | {"text": "New."}).status_code == 404
 
+    with monkeypatch.context() as broken:
+
+        def down(*_args, **_kwargs):
+            raise OSError("the database is away")
+
+        broken.setattr(edit._conversations, "keep_citations", down)
+        with pytest.raises(OSError, match="away"):
+            gm.put(one, json=BELL | {"text": "New."})
+
     assert _documents(gm, campaign) == before
     assert gm.get(one).json() == note
     assert other["id"] != note["id"]
+
+
+def test_the_new_note_stays_when_only_the_old_file_cannot_be_removed(
+    app,  # noqa: F811
+    gm: TestClient,  # noqa: F811
+    campaign: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    note = _save(gm, campaign)
+
+    def stuck(*_args, **_kwargs):
+        raise OSError("the file would not go")
+
+    monkeypatch.setattr(app.state.edit_note._delete_document._files, "delete", stuck)
+    edited = gm.put(f"{campaign}/notes/{note['id']}", json=BELL | {"text": "New."})
+
+    assert (edited.status_code, edited.json()["text"]) == (200, "New.")
+    assert [row[0] for row in _documents(gm, campaign)] == [edited.json()["id"]]
 
 
 def test_an_upload_is_not_a_note(gm: TestClient, campaign: str) -> None:  # noqa: F811

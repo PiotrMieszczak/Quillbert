@@ -73,11 +73,13 @@ class EditNote:
         delete_document: DeleteDocument,
         notes: GetNote,
         conversations: ConversationRepo,
+        repo: DocumentRepo,
     ) -> None:
         self._upload = upload
         self._delete_document = delete_document
         self._notes = notes
         self._conversations = conversations
+        self._repo = repo
 
     def execute(
         self, *, campaign_id: str, document_id: int, title: str, text: str
@@ -102,9 +104,15 @@ class EditNote:
             # Gone by now when another tab saved or deleted it first: this one loses,
             # so a note never ends up with two versions.
             self._delete_document.execute(shelf=shelf, document_id=document_id)
-        except Exception:
+        except NotFound:
             self._delete_document.execute(shelf=shelf, document_id=new.id)
             raise
+        except Exception:
+            # Only while the old note is still there. When its row went and just its
+            # file would not go, the new note is the only copy left.
+            if self._repo.get(shelf, document_id) is not None:
+                self._delete_document.execute(shelf=shelf, document_id=new.id)
+                raise
         return self._notes.execute(campaign_id=campaign_id, document_id=new.id)
 
 

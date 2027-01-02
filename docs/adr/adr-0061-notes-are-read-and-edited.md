@@ -57,6 +57,8 @@ Proposed | **Accepted** | Rejected | Superseded | Deprecated
 - **NEG-001**: A link to an old version of a note leads nowhere once it is edited.
 - **NEG-002**: For the seconds the new version takes to index, neither version is cited.
 - **NEG-003**: There is no version history.
+- **NEG-004**: Keeping the citations and deleting the old version are two transactions. If only the
+  delete fails, the old note stays, but older replies already show their passage as an earlier version.
 
 ## Alternatives Considered
 
